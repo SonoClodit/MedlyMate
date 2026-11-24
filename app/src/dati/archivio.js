@@ -5,6 +5,10 @@
 import { useSyncExternalStore } from 'react';
 
 export const CHIAVI = {
+  aggiornato: 'medlymate.aggiornato', // quando sono cambiati per l'ultima volta i dati sincronizzati
+  daCaricare: 'medlymate.daCaricare',
+  utente: 'medlymate.utente', // di chi sono i dati su questo dispositivo
+  corsi: 'medlymate.corsi',
   impostazioni: 'medlymate.impostazioni',
   appelli: 'medlymate.appelli',
   moduli: 'medlymate.moduli',
@@ -14,7 +18,8 @@ export const CHIAVI = {
   focus: 'medlymate.focus',
   tema: 'medlymate.tema',
 };
-const SINCRONIZZATE = new Set([CHIAVI.impostazioni, CHIAVI.appelli, CHIAVI.moduli, CHIAVI.fatti, CHIAVI.pianoGiorno]);
+export const SINCRONIZZATE = { impostazioni: CHIAVI.impostazioni, appelli: CHIAVI.appelli, moduli: CHIAVI.moduli, fatti: CHIAVI.fatti, pianoGiorno: CHIAVI.pianoGiorno };
+const DA_SINCRONIZZARE = new Set(Object.values(SINCRONIZZATE));
 
 const memoria = new Map();
 const ascoltatori = new Set();
@@ -28,7 +33,7 @@ export function leggi(chiave, iniziale) {
   return valore;
 }
 
-function grezzo(chiave, valore) {
+export function grezzo(chiave, valore) {
   try {
     if (valore === undefined || valore === null) localStorage.removeItem(chiave);
     else localStorage.setItem(chiave, JSON.stringify(valore));
@@ -40,12 +45,21 @@ export function scrivi(chiave, valore) {
   if (prima !== undefined && JSON.stringify(prima) === JSON.stringify(valore)) return;
   memoria.set(chiave, valore);
   grezzo(chiave, valore);
-  if (SINCRONIZZATE.has(chiave)) {
+  if (DA_SINCRONIZZARE.has(chiave)) {
     grezzo('medlymate.aggiornato', new Date().toISOString());
     grezzo('medlymate.daCaricare', true);
+    for (const f of alCambioSincronizzato) f();
   }
   avvisa();
 }
+
+// Chi deve sapere che un dato da sincronizzare è cambiato (il caricamento verso l'account).
+const alCambioSincronizzato = new Set();
+export const quandoCambiaSincronizzato = (f) => { alCambioSincronizzato.add(f); return () => alCambioSincronizzato.delete(f); };
+
+// Rilegge tutto da localStorage (dopo aver preso i dati dall'account o dopo l'uscita).
+export function ricarica() { memoria.clear(); avvisa(); }
+export const leggiGrezzo = (chiave, iniziale) => { try { return JSON.parse(localStorage.getItem(chiave)) ?? iniziale; } catch { return iniziale; } };
 
 function avvisa() {
   versione += 1;

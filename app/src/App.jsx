@@ -11,7 +11,15 @@ import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
 import { APP_ATTUALE } from './dati/config.js';
 import { Icona, Monogramma } from './componenti/Icona.jsx';
 import { Oggi, Libretto } from './schermate/Oggi.jsx';
+import { Pulsante } from './componenti/base.jsx';
 import { Focus, cronometro } from './schermate/Focus.jsx';
+import { Accesso, NuovaPassword } from './schermate/Accesso.jsx';
+import { Configurazione } from './schermate/Configurazione.jsx';
+import { account, entra, sincronizza, esci, programmaCaricamento } from './dati/sincronia.js';
+import { aggiornaOrari, orariDaAggiornare } from './dati/orari.js';
+import { tokenDaHash } from '@core/account.js';
+import { serveConfigurazione } from '@core/sincronia.js';
+import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
 
 const VISTE = [
   { id: 'oggi', nome: 'Oggi', icona: 'oggi' },
@@ -96,7 +104,22 @@ function PillolaFocus({ sessione, nomeDi }) {
   );
 }
 
-function Planner({ d }) {
+function Account({ onEsci }) {
+  const [inCorso, setInCorso] = useState(false);
+  const io = account.utente();
+  return (
+    <section aria-labelledby="titolo-account" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda">
+      <h2 id="titolo-account" className="text-sezione font-[650]">Account</h2>
+      <p className="text-[0.95rem] text-testo-2">
+        {io ? <>Sei entrato come <b className="text-testo">{io.email}</b>. I dati si salvano anche nel tuo account e passano tra iPhone e iPad.</> : 'Non sei collegato.'}
+      </p>
+      {io && <div><Pulsante variante="secondario" disabled={inCorso} onClick={async () => { setInCorso(true); await onEsci(); }}>{inCorso ? 'Esco…' : 'Esci'}</Pulsante></div>}
+      <p className="text-dettaglio text-testo-3">Uscendo, i dati vengono tolti da questo dispositivo e restano nel tuo account.</p>
+    </section>
+  );
+}
+
+function Planner({ d, onEsci }) {
   return (
     <div className="grid gap-4">
       <header className="grid gap-1 pt-2">
@@ -109,11 +132,12 @@ function Planner({ d }) {
         </p>
       </header>
       <Libretto esami={d.esami} />
+      <Account onEsci={onEsci} />
     </div>
   );
 }
 
-export default function App() {
+function AppPrincipale({ onEsci }) {
   const vista = useVista();
   const ora = useOrologio(60_000);
   const oggi = oggiLocale(new Date(ora));
@@ -144,11 +168,74 @@ export default function App() {
           <motion.main key={vista} id="contenuto" tabIndex={-1}
             initial={ridotto ? schermata.ridotto : schermata.iniziale} animate={ridotto ? schermata.ridotto : schermata.visibile} exit={{ opacity: 0, transition: { duration: 0.12 } }}
             className="gutter mx-auto w-full max-w-[1080px] pb-[calc(120px+env(safe-area-inset-bottom))] outline-none desktop:pt-8 desktop:pb-16">
-            {vista === 'oggi' ? <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} /> : <Planner d={d} />}
+            {vista === 'oggi' ? <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} /> : <Planner d={d} onEsci={onEsci} />}
           </motion.main>
         </AnimatePresence>
       </div>
       {f.sessione && <PillolaFocus sessione={f.sessione} nomeDi={nomeDi} />}
     </div>
   );
+}
+
+// Fasi dell'app, come nell'app attuale: caricamento → accesso | nuova password | configurazione | app.
+export default function App() {
+  const [fase, setFase] = useState('caricamento');
+  const [esitoAccesso, setEsitoAccesso] = useState(null);
+
+  const dopoAccesso = async () => {
+    setFase('caricamento');
+    const r = await entra();
+    if (!r.ok) { setEsitoAccesso({ errore: r.errore }); setFase('accesso'); return; }
+    const imp = { ...IMPOSTAZIONI_INIZIALI, ...leggi(CHIAVI.impostazioni, {}) };
+    setFase(serveConfigurazione(imp) ? 'configurazione' : 'app');
+    if (orariDaAggiornare()) aggiornaOrari({ silenzioso: true });
+  };
+
+  // Avvio: link dalle email di Supabase (#access_token=…), sessione salvata, oppure accesso.
+  useEffect(() => {
+    const avvia = async () => {
+      const daLink = tokenDaHash(location.hash);
+      if (daLink) {
+        history.replaceState(null, '', `${location.pathname}${location.search}`);
+        if (daLink.errore) { setEsitoAccesso({ errore: daLink.errore }); setFase('accesso'); return; }
+        try { await account.sessioneDaLink(daLink); } catch (e) { setEsitoAccesso({ errore: e.message }); setFase('accesso'); return; }
+        if (daLink.type === 'recovery') { setFase('nuova-password'); return; }
+      }
+      if (!account.utente()) { setFase('accesso'); return; }
+      await dopoAccesso();
+    };
+    avvia();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Tornando all'app (per esempio dall'iPad all'iPhone): le modifiche più recenti, poi quelle in sospeso.
+  useEffect(() => {
+    if (fase !== 'app') return undefined;
+    const visibile = async () => {
+      if (document.visibilityState !== 'visible' || !account.utente()) return;
+      try { await sincronizza(); } catch { /* senza rete si continua con i dati del dispositivo */ }
+      programmaCaricamento(0);
+      if (orariDaAggiornare()) aggiornaOrari({ silenzioso: true });
+    };
+    document.addEventListener('visibilitychange', visibile);
+    return () => document.removeEventListener('visibilitychange', visibile);
+  }, [fase]);
+
+  const onEsci = async () => {
+    await esci();
+    setEsitoAccesso({ ok: 'Sei uscito. I tuoi dati restano nel tuo account' });
+    history.replaceState(null, '', `${location.pathname}${location.search}`);
+    setFase('accesso');
+  };
+
+  if (fase === 'caricamento') {
+    return (
+      <main className="grid min-h-dvh place-items-center" aria-busy="true" aria-label="Caricamento">
+        <Monogramma size={56} className="text-grafica" />
+      </main>
+    );
+  }
+  if (fase === 'accesso') return <Accesso esitoIniziale={esitoAccesso} onEntrato={() => { setEsitoAccesso(null); dopoAccesso(); }} />;
+  if (fase === 'nuova-password') return <NuovaPassword onFatto={() => dopoAccesso()} />;
+  if (fase === 'configurazione') return <Configurazione onFinita={() => { location.hash = '#oggi'; setFase('app'); }} />;
+  return <AppPrincipale onEsci={onEsci} />;
 }

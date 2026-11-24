@@ -1,0 +1,71 @@
+// Controlli dei moduli: campi di testo, selettori nativi, scelte a segmenti, spunte. Bersagli ≥ 44 px.
+import { useId } from 'react';
+import { Icona } from './Icona.jsx';
+
+const CAMPO = 'h-12 w-full rounded-campo bg-superficie px-3.5 text-[1rem] text-testo bordo-sottile outline-none transition-shadow focus:shadow-[inset_0_0_0_2px_var(--grafica)]';
+
+export function Campo({ etichetta, aiuto, id, className = '', ...resto }) {
+  const auto = useId();
+  const i = id ?? auto;
+  return (
+    <div className={`grid gap-1.5 ${className}`}>
+      <label htmlFor={i} className="text-[0.9rem] font-semibold text-testo-2">{etichetta}</label>
+      <input id={i} className={CAMPO} {...resto} />
+      {aiuto && <p className="text-dettaglio text-testo-3">{aiuto}</p>}
+    </div>
+  );
+}
+
+export function Scelta({ etichetta, valore, onCambia, opzioni, id, inRiga = false }) {
+  const auto = useId();
+  const i = id ?? auto;
+  return (
+    <div className={inRiga ? 'flex min-h-14 items-center justify-between gap-3' : 'grid gap-1.5'}>
+      <label htmlFor={i} className={`text-[0.9rem] ${inRiga ? 'text-testo' : 'font-semibold text-testo-2'}`}>{etichetta}</label>
+      <div className={`relative ${inRiga ? 'w-[150px] shrink-0' : ''}`}>
+        <select id={i} value={valore} onChange={(e) => onCambia(e.target.value)} className={`${CAMPO} appearance-none pr-10`}>
+          {opzioni.map((o) => <option key={o.valore} value={o.valore}>{o.testo}</option>)}
+        </select>
+        <Icona nome="freccia" size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rotate-90 text-testo-3" />
+      </div>
+    </div>
+  );
+}
+
+export function Segmenti({ etichetta, valore, onCambia, opzioni }) {
+  const id = useId();
+  return (
+    <div role="radiogroup" aria-labelledby={id} className="grid gap-1.5">
+      <span id={id} className="text-[0.9rem] font-semibold text-testo-2">{etichetta}</span>
+      <div className="grid grid-cols-2 gap-1 rounded-full bg-superficie-2 p-1">
+        {opzioni.map((o) => (
+          <button key={o.valore} type="button" role="radio" aria-checked={valore === o.valore} onClick={() => onCambia(o.valore)}
+            className={`h-11 rounded-full px-3 text-[0.9rem] font-bold transition-colors ${valore === o.valore ? 'bg-superficie text-azione shadow-scheda' : 'text-testo-2'}`}>
+            {o.testo}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Spunta({ etichetta, checked, onChange }) {
+  return (
+    <label className="flex min-h-12 cursor-pointer items-center gap-3 text-[0.95rem]">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
+      <span aria-hidden="true" className="grid h-6 w-6 shrink-0 place-items-center rounded-[7px] text-su-azione bordo-sottile peer-checked:bg-grafica peer-checked:shadow-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-grafica [&>svg]:opacity-0 peer-checked:[&>svg]:opacity-100">
+        <Icona nome="spunta" size={16} />
+      </span>
+      <span>{etichetta}</span>
+    </label>
+  );
+}
+
+// Messaggio di esito di un modulo: annunciato ai lettori di schermo, rosso solo per gli errori.
+export function Esito({ esito, id }) {
+  return (
+    <p id={id} role="status" aria-live="polite" className={`min-h-5 text-[0.9rem] ${esito?.errore ? 'font-semibold text-recupero' : 'text-testo-2'}`}>
+      {esito?.errore ?? esito?.ok ?? ''}
+    </p>
+  );
+}

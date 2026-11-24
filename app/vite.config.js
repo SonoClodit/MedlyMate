@@ -15,7 +15,10 @@ export default defineConfig({
       '@dati-piani': radice('../src/data/piani.json'),
       '@sistema': radice('../design/sistema'),
       '@kit': radice('../design/brand/kit'),
+      // accesso e dati su Supabase: lo stesso modulo dell'app attuale (nessuna libreria, solo chiave pubblica)
+      '@account': radice('../src/ui/account.js'),
     },
   },
-  server: { fs: { allow: [radice('..')] } },
+  // In sviluppo /api va alle funzioni pubblicate (orari.units.it si legge solo da lì).
+  server: { fs: { allow: [radice('..')] }, proxy: { '/api': { target: 'https://medlymate.vercel.app', changeOrigin: true } } },
 });
