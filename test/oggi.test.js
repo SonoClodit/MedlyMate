@@ -56,6 +56,21 @@ test('collocaStudio: mai sovrapposto a lezioni, e quello che non entra viene dic
   for (const p of pezzi) assert.ok(p.daMin >= h(20, 30) && p.aMin <= h(22));
 });
 
+test('collocaStudio: mai la mattina prima del primo impegno, anche se la sera non basta', () => {
+  const occupazioni = [{ daMin: h(10), aMin: h(13) }, { daMin: h(14, 30), aMin: h(20) }];
+  const { pezzi, nonCollocati } = collocaStudio({ occupazioni, attivita: [{ id: 's', minuti: 240 }] });
+  // 08:00–09:30 è libero ma è prima delle lezioni: non si usa. Restano 20:30–22:00 (90) e 13:30–14:00 (30).
+  assert.deepEqual(pezzi.map((p) => [p.daMin, p.aMin]), [[h(13, 30), h(14)], [h(20, 30), h(22)]]);
+  assert.deepEqual(nonCollocati, [{ id: 's', minuti: 120 }]);
+});
+
+test('collocaStudio: vale anche per il tirocinio; giorno senza impegni parte dalle 8', () => {
+  const t = collocaStudio({ occupazioni: [{ daMin: h(11), aMin: h(14), tipo: 'tirocinio' }], attivita: [{ id: 's', minuti: 600 }] });
+  assert.equal(t.pezzi.every((p) => p.daMin >= h(14, 30)), true);
+  const libero = collocaStudio({ occupazioni: [], attivita: [{ id: 's', minuti: 60 }] });
+  assert.deepEqual(libero.pezzi.map((p) => [p.daMin, p.aMin]), [[h(8), h(9)]]);
+});
+
 test('collocaStudio: lezioni annullate liberano tempo, buchi troppo corti saltati', () => {
   const occupazioni = [{ daMin: h(10), aMin: h(12), stato: 'annullata' }, { daMin: h(8, 30), aMin: h(9, 40) }, { daMin: h(10), aMin: h(21) }];
   const { pezzi, nonCollocati } = collocaStudio({ occupazioni, attivita: [{ id: 's', minuti: 60 }] });
@@ -128,12 +143,12 @@ test('giornata: recuperi di più giorni e minuti senza spazio', () => {
   ];
   const g = giornata({ oggi: '2026-11-24', occupazioni: lezioni, pianificati: p, esami, rischi: [] });
   assert.equal(g.daFare.find((a) => a.tipo === 'recupero').etichetta, 'Recupero di venerdì');
-  assert.deepEqual(g.daFare.map((a) => a.daMin), [h(8), h(19, 30), h(20, 30)]);
+  assert.deepEqual(g.daFare.map((a) => a.daMin), [h(19, 30), h(20, 30)]);
   const collocati = g.daFare.reduce((s, a) => s + a.minuti, 0);
-  // libero: 08:00–08:30, 13:30–13:30, 19:30–22:00 → 30 + 150 = 180 su 300 richiesti
-  assert.equal(collocati, 180);
+  // libero: solo 19:30–22:00 (prima delle 9 non si studia) → 150 su 300 richiesti
+  assert.equal(collocati, 150);
   assert.deepEqual(g.avvisi.map((a) => a.tipo), ['senza-spazio']);
-  assert.equal(g.avvisi[0].titolo, '2 h non entrano nella giornata');
+  assert.equal(g.avvisi[0].titolo, '2 h 30 non entrano nella giornata');
   assert.equal(g.frase, '3 lezioni e 4 h di studio. Resta 1 h da recuperare.');
 });
 

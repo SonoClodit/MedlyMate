@@ -24,11 +24,14 @@ function buchi({ occupazioni, dalMin, alMin, margineMin }) {
 }
 
 // Mette le attività (già in ordine di priorità) nei buchi: prima la sera dopo l'ultimo impegno,
-// poi i buchi precedenti dal più tardi. Un'attività può essere divisa in più pezzi.
+// poi i buchi tra un impegno e l'altro dal più tardi. Mai la mattina prima del primo impegno
+// (lo studente si prepara e raggiunge la sede). Un'attività può essere divisa in più pezzi.
 export function collocaStudio({ occupazioni, attivita, dalMin = INIZIO_MIN, alMin = FINE_MIN, margineMin = 30, minimoMin = 30 }) {
   const validi = occupazioni.filter((o) => o.stato !== 'annullata');
   const ultimaFine = validi.reduce((m, o) => Math.max(m, o.aMin), -Infinity);
-  const tutti = buchi({ occupazioni, dalMin, alMin, margineMin });
+  // giorno senza impegni: si può studiare da subito
+  const primoInizio = validi.length ? Math.min(...validi.map((o) => o.daMin)) : -Infinity;
+  const tutti = buchi({ occupazioni, dalMin, alMin, margineMin }).filter(([, b]) => b > primoInizio);
   const sera = tutti.filter(([a]) => a >= ultimaFine);
   const prima = tutti.filter(([a]) => a < ultimaFine).reverse();
   const ordine = [...sera, ...prima].map(([a, b]) => ({ inizio: a, fine: b }));
