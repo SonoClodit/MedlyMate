@@ -1,0 +1,520 @@
+[
+ {
+  "corso": "medicina",
+  "anno": 1,
+  "nome": "BIOLOGIA",
+  "cfu": 6,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 1,
+  "nome": "FISICA",
+  "cfu": 6,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 1,
+  "nome": "CHIMICA E PROPEDEUTICA BIOCHIMICA",
+  "cfu": 6,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 1,
+  "nome": "GENETICA MEDICA E BIOLOGIA MOLECOLARE",
+  "cfu": 7,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 1,
+  "nome": "STATISTICA MEDICA",
+  "cfu": 1,
+  "tipo": "pratico"
+ },
+ {
+  "corso": "medicina",
+  "anno": 1,
+  "nome": "BIOCHIMICA",
+  "cfu": 7,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 1,
+  "nome": "ISTOLOGIA ED EMBRIOLOGIA",
+  "cfu": 8,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 1,
+  "nome": "SCIENZE UMANE",
+  "cfu": 3,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 1,
+  "nome": "ANATOMIA DELL'APPARATO LOCOMOTORE",
+  "cfu": 3,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 1,
+  "nome": "LINGUA INGLESE – LIVELLO B2",
+  "cfu": 3,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 1,
+  "nome": "INGLESE MEDICO E COMMUNICATION SKILLS",
+  "cfu": 2,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 2,
+  "nome": "C.I. ANATOMIA UMANA",
+  "cfu": 13,
+  "tipo": "mnemonico"
+ },
+ {
+  "corso": "medicina",
+  "anno": 2,
+  "nome": "IMMUNOLOGIA",
+  "cfu": 5,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 2,
+  "nome": "MICROBIOLOGIA",
+  "cfu": 7,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 2,
+  "nome": "PATOLOGIA E FISIOPATOLOGIA",
+  "cfu": 9,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 2,
+  "nome": "C.I. FISIOLOGIA",
+  "cfu": 12,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 2,
+  "nome": "MEDICINA BASATA SULLE PROVE DI EVIDENZA 2° ANNO",
+  "cfu": 2,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 3,
+  "nome": "C.I. SEMEIOTICA E MEDICINA DI LABORATORIO",
+  "cfu": 12,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 3,
+  "nome": "FARMACOLOGIA E FARMACOVIGILANZA",
+  "cfu": 6,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 3,
+  "nome": "FISIOPATOLOGIA E PATOLOGIA INTEGRATA MEDICA",
+  "cfu": 18,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 3,
+  "nome": "FISIOPATOLOGIA E PATOLOGIA INTEGRATA CHIRURGICA",
+  "cfu": 7,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 3,
+  "nome": "MEDICINA BASATA SULLE PROVE DI EVIDENZA 3° ANNO",
+  "cfu": 3,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 4,
+  "nome": "DISCIPLINE TECNICO-SCIENTIFICHE DI SUPPORTO ALLA MEDICINA",
+  "cfu": 3,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 4,
+  "nome": "MALATTIE DEL SISTEMA NERVOSO E PSICHIATRIA",
+  "cfu": 8,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 4,
+  "nome": "C.I. DIAGNOSTICA PER IMMAGINI",
+  "cfu": 8,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 4,
+  "nome": "IGIENE E MEDICINA PREVENTIVA",
+  "cfu": 4,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 4,
+  "nome": "SANITA' PUBBLICA E MANAGEMENT SANITARIO",
+  "cfu": 10,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 4,
+  "nome": "ANATOMIA PATOLOGICA",
+  "cfu": 10,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 4,
+  "nome": "MEDICINA BASATA SULLE PROVE DI EVIDENZA 4° ANNO",
+  "cfu": 4,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 5,
+  "nome": "OFTALMOLOGIA E OTORINOLARINGOIATRIA",
+  "cfu": 7,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 5,
+  "nome": "ORTOPEDIA E RIABILITAZIONE",
+  "cfu": 4,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 5,
+  "nome": "MEDICINA INTERNA",
+  "cfu": 18,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 5,
+  "nome": "CHIRURGIA GENERALE E ONCOLOGIA",
+  "cfu": 11,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 5,
+  "nome": "MEDICINA BASATA SULLE PROVE DI EVIDENZA 5° ANNO",
+  "cfu": 3,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 6,
+  "nome": "EMERGENZE MEDICO CHIRURGICHE",
+  "cfu": 9,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 6,
+  "nome": "GINECOLOGIA E OSTETRICIA",
+  "cfu": 5,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 6,
+  "nome": "PEDIATRIA",
+  "cfu": 5,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 6,
+  "nome": "UROLOGIA",
+  "cfu": 3,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 6,
+  "nome": "MEDICINA SIMULATA E DI PRECISIONE",
+  "cfu": 5,
+  "tipo": "misto"
+ },
+ {
+  "corso": "medicina",
+  "anno": 6,
+  "nome": "MEDICINA BASATA SULLE PROVE DI EVIDENZA 6° ANNO",
+  "cfu": 6,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 1,
+  "nome": "BIOLOGIA",
+  "cfu": 6,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 1,
+  "nome": "FISICA",
+  "cfu": 6,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 1,
+  "nome": "CHIMICA E PROPEDEUTICA BIOCHIMICA",
+  "cfu": 6,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 1,
+  "nome": "BIOLOGIA MOLECOLARE E GENETICA MEDICA",
+  "cfu": 7,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 1,
+  "nome": "BIOCHIMICA",
+  "cfu": 6,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 1,
+  "nome": "C.I. ISTOLOGIA",
+  "cfu": 12,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 1,
+  "nome": "C.I. SCIENZE COMPORTAMENTALI E METODOLOGIA SCIENTIFICA",
+  "cfu": 8,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 1,
+  "nome": "LINGUA INGLESE – LIVELLO B2",
+  "cfu": 3,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 1,
+  "nome": "INGLESE MEDICO",
+  "cfu": 2,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 2,
+  "nome": "C.I. ANATOMIA UMANA",
+  "cfu": 13,
+  "tipo": "mnemonico"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 2,
+  "nome": "FISIOLOGIA",
+  "cfu": 9,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 2,
+  "nome": "IGIENE GENERALE ED APPLICATA",
+  "cfu": 6,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 2,
+  "nome": "MICROBIOLOGIA CLINICA",
+  "cfu": 7,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 2,
+  "nome": "PATOLOGIA E FISIOPATOLOGIA",
+  "cfu": 10,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 2,
+  "nome": "ANATOMIA PATOLOGICA",
+  "cfu": 5,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 2,
+  "nome": "MATERIALI DENTARI E TECNOLOGIE PROTESICHE",
+  "cfu": 9,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 3,
+  "nome": "C.I. PRINCIPI DI ODONTOIATRIA",
+  "cfu": 7,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 3,
+  "nome": "C.I. ANESTESIOLOGIA E FARMACOLOGIA",
+  "cfu": 11,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 3,
+  "nome": "DIAGNOSTICA PER IMMAGINI E RADIOTERAPIA",
+  "cfu": 7,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 3,
+  "nome": "ODONTOIATRIA CONSERVATIVA",
+  "cfu": 5,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 3,
+  "nome": "C.I. SCIENZE MEDICHE E CHIRURGICHE",
+  "cfu": 13,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 3,
+  "nome": "C.I. NEUROLOGIA E PSICHIATRIA",
+  "cfu": 6,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 4,
+  "nome": "C.I. DISCIPLINE ODONTOSTOMATOLOGICHE 1",
+  "cfu": 12,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 4,
+  "nome": "C.I. DISCIPLINE ODONTOSTOMATOLOGICHE CHIRURGICHE 1",
+  "cfu": 8,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 4,
+  "nome": "C.I. MEDICINA ORALE",
+  "cfu": 12,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 4,
+  "nome": "C.I. DISCIPLINE ODONTOSTOMATOLOGICHE 2",
+  "cfu": 10,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 5,
+  "nome": "PATOLOGIA PEDIATRICA E SPECIALE",
+  "cfu": 11,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 5,
+  "nome": "PATOLOGIA E TERAPIA MAXILLO-FACCIALE",
+  "cfu": 14,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 5,
+  "nome": "MEDICINA LEGALE",
+  "cfu": 3,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 5,
+  "nome": "ORTOGNATODONZIA",
+  "cfu": 12,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 5,
+  "nome": "C.I. DISCIPLINE ODONTOSTOMATOLOGICHE CHIRURGICHE 2",
+  "cfu": 10,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 5,
+  "nome": "STATISTICA E INFORMATICA",
+  "cfu": 7,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 6,
+  "nome": "TERAPIA ODONTOSTOMATOLOGICA 1",
+  "cfu": 10,
+  "tipo": "misto"
+ },
+ {
+  "corso": "odontoiatria",
+  "anno": 6,
+  "nome": "TERAPIA ODONTOSTOMATOLOGICA 2",
+  "cfu": 10,
+  "tipo": "misto"
+ }
+]
