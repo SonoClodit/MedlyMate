@@ -13,6 +13,8 @@ const TRATTI = {
   freccia: <path d="M9 5l7 7-7 7" />,
   indietro: <path d="M15 5l-7 7 7 7" />,
   chiudi: <path d="M6 6l12 12M18 6 6 18" />,
+  profilo: <><circle cx="12" cy="8.5" r="3.5" /><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5" /></>,
+  piu: <path d="M12 5v14M5 12h14" />,
   tema: <><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" stroke="none" /></>,
 };
 

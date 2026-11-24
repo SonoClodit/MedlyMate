@@ -62,7 +62,7 @@ export function PassoLezioni({ imp }) {
   );
 }
 
-export function PassoOre({ imp }) {
+export function PassoOre({ imp, inProfilo = false }) {
   const g = { inizioMin: 480, fineMin: 1320, preparazioneMin: 60, preferenza: 'sera', ...(imp.giornata ?? {}) };
   const giornata = (cambi) => salva({ giornata: { ...(imp.giornata ?? {}), ...cambi } });
   const liberi = ORDINE_GIORNI.filter((d) => imp.oreStudio[d] === TUTTO).length;
@@ -95,7 +95,7 @@ export function PassoOre({ imp }) {
             <Scelta key={d} inRiga etichetta={GIORNI[d]} valore={String(imp.oreStudio[d] ?? 0)} onCambia={(v) => salva({ oreStudio: { ...imp.oreStudio, [d]: Number(v) } })} opzioni={opzOre} />
           ))}
         </div>
-        <p className="text-dettaglio text-testo-3">Impegni personali e tirocini li aggiungi poi in Profilo.</p>
+        {!inProfilo && <p className="text-dettaglio text-testo-3">Impegni personali e tirocini li aggiungi poi in Profilo.</p>}
       </section>
     </div>
   );

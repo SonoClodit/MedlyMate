@@ -2,13 +2,13 @@
 import { useId } from 'react';
 import { Icona } from './Icona.jsx';
 
-const CAMPO = 'h-12 w-full rounded-campo bg-superficie px-3.5 text-[1rem] text-testo bordo-sottile outline-none transition-shadow focus:shadow-[inset_0_0_0_2px_var(--grafica)]';
+const CAMPO = 'h-12 w-full min-w-0 rounded-campo bg-superficie px-3.5 text-[1rem] text-testo bordo-sottile outline-none transition-shadow focus:shadow-[inset_0_0_0_2px_var(--grafica)]';
 
 export function Campo({ etichetta, aiuto, id, className = '', ...resto }) {
   const auto = useId();
   const i = id ?? auto;
   return (
-    <div className={`grid gap-1.5 ${className}`}>
+    <div className={`grid min-w-0 gap-1.5 ${className}`}>
       <label htmlFor={i} className="text-[0.9rem] font-semibold text-testo-2">{etichetta}</label>
       <input id={i} className={CAMPO} {...resto} />
       {aiuto && <p className="text-dettaglio text-testo-3">{aiuto}</p>}
@@ -40,7 +40,7 @@ export function Segmenti({ etichetta, valore, onCambia, opzioni }) {
       <div className="grid grid-cols-2 gap-1 rounded-full bg-superficie-2 p-1">
         {opzioni.map((o) => (
           <button key={o.valore} type="button" role="radio" aria-checked={valore === o.valore} onClick={() => onCambia(o.valore)}
-            className={`h-11 rounded-full px-3 text-[0.9rem] font-bold transition-colors ${valore === o.valore ? 'bg-superficie text-azione shadow-scheda' : 'text-testo-2'}`}>
+            className={`h-11 rounded-full px-3 text-[0.9rem] font-bold transition-colors ${valore === o.valore ? 'bg-azione text-su-azione' : 'text-testo-2'}`}>
             {o.testo}
           </button>
         ))}

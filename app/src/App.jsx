@@ -8,7 +8,6 @@ import { useGiornata } from './dati/useGiornata.js';
 import { useFocus } from './dati/useFocus.js';
 import { oggiLocale, oraLocale, useOrologio } from './dati/tempo.js';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
-import { APP_ATTUALE } from './dati/config.js';
 import { Icona, Monogramma } from './componenti/Icona.jsx';
 import { Oggi } from './schermate/Oggi.jsx';
 import { Pulsante } from './componenti/base.jsx';
@@ -16,6 +15,7 @@ import { Focus, cronometro } from './schermate/Focus.jsx';
 import { Accesso, NuovaPassword } from './schermate/Accesso.jsx';
 import { Configurazione } from './schermate/Configurazione.jsx';
 import { Esami } from './schermate/Esami.jsx';
+import { Profilo } from './schermate/Profilo.jsx';
 import { account, entra, sincronizza, esci, programmaCaricamento } from './dati/sincronia.js';
 import { aggiornaOrari, orariDaAggiornare } from './dati/orari.js';
 import { tokenDaHash } from '@core/account.js';
@@ -27,7 +27,9 @@ const VISTE = [
   { id: 'planner', nome: 'Planner', icona: 'planner' },
   { id: 'focus', nome: 'Focus', icona: 'focus' },
 ];
-const vistaDa = (hash) => (VISTE.some((v) => v.id === hash.slice(1)) ? hash.slice(1) : 'oggi');
+// Profilo non è nella navigazione principale: ci si arriva dalla testata o dalla barra laterale (PRD §3.1).
+const TUTTE = [...VISTE.map((v) => v.id), 'profilo'];
+const vistaDa = (hash) => (TUTTE.includes(hash.slice(1)) ? hash.slice(1) : 'oggi');
 
 function useVista() {
   const [vista, setVista] = useState(() => vistaDa(location.hash));
@@ -81,7 +83,10 @@ function Navigazione({ vista }) {
           </a>
         ))}
         <div className="mt-auto flex items-center justify-between px-2">
-          <a href={`${APP_ATTUALE}#profilo`} className="text-dettaglio font-semibold">Profilo</a>
+          <a href="#profilo" aria-current={vista === 'profilo' ? 'page' : undefined}
+            className={`flex h-11 items-center gap-2 rounded-full px-3 text-[0.95rem] font-semibold no-underline ${vista === 'profilo' ? 'bg-superficie-2 text-azione' : 'text-testo-2 hover:bg-superficie'}`}>
+            <Icona nome="profilo" size={20} />Profilo
+          </a>
           <TastoTema />
         </div>
       </nav>
@@ -105,29 +110,13 @@ function PillolaFocus({ sessione, nomeDi }) {
   );
 }
 
-function Account({ onEsci }) {
-  const [inCorso, setInCorso] = useState(false);
-  const io = account.utente();
-  return (
-    <section aria-labelledby="titolo-account" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda">
-      <h2 id="titolo-account" className="text-sezione font-[650]">Account</h2>
-      <p className="text-[0.95rem] text-testo-2">
-        {io ? <>Sei entrato come <b className="text-testo">{io.email}</b>. I dati si salvano anche nel tuo account e passano tra iPhone e iPad.</> : 'Non sei collegato.'}
-      </p>
-      {io && <div><Pulsante variante="secondario" disabled={inCorso} onClick={async () => { setInCorso(true); await onEsci(); }}>{inCorso ? 'Esco…' : 'Esci'}</Pulsante></div>}
-      <p className="text-dettaglio text-testo-3">Uscendo, i dati vengono tolti da questo dispositivo e restano nel tuo account.</p>
-    </section>
-  );
-}
-
-function Planner({ d, oggi, onEsci }) {
+function Planner({ d, oggi }) {
   return (
     <div className="grid gap-6">
       <header className="grid gap-1 pt-2">
         <h1 className="text-titolo font-[650]">Esami</h1>
       </header>
       <Esami d={d} oggi={oggi} />
-      <Account onEsci={onEsci} />
     </div>
   );
 }
@@ -142,7 +131,7 @@ function AppPrincipale({ onEsci }) {
   const ridotto = useReducedMotion();
   const nomeDi = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id ?? 'Studio');
 
-  useEffect(() => { document.title = `${VISTE.find((v) => v.id === vista).nome} · MedlyMate`; }, [vista]);
+  useEffect(() => { document.title = `${VISTE.find((v) => v.id === vista)?.nome ?? 'Profilo'} · MedlyMate`; }, [vista]);
 
   // "Avvia Focus" da Oggi: la sessione parte subito sul blocco scelto, con il suo tempo come obiettivo.
   const avviaDaOggi = ({ esameId, argomento, bloccoId, minuti }) => {
@@ -157,13 +146,20 @@ function AppPrincipale({ onEsci }) {
       <Navigazione vista={vista} />
       <div className="min-w-0 flex-1">
         <div className="gutter flex h-14 items-center justify-between desktop:hidden">
-          <Marchio /><TastoTema />
+          <Marchio />
+          <span className="flex items-center gap-1">
+            <TastoTema />
+            <a href="#profilo" aria-label="Profilo e impostazioni" aria-current={vista === 'profilo' ? 'page' : undefined}
+              className={`grid h-11 w-11 place-items-center rounded-full ${vista === 'profilo' ? 'bg-superficie-2 text-azione' : 'text-testo-2 hover:bg-superficie-2'}`}>
+              <Icona nome="profilo" size={22} />
+            </a>
+          </span>
         </div>
         <AnimatePresence mode="wait" initial={false}>
           <motion.main key={vista} id="contenuto" tabIndex={-1}
             initial={ridotto ? schermata.ridotto : schermata.iniziale} animate={ridotto ? schermata.ridotto : schermata.visibile} exit={{ opacity: 0, transition: { duration: 0.12 } }}
             className="gutter mx-auto w-full max-w-[1080px] pb-[calc(120px+env(safe-area-inset-bottom))] outline-none desktop:pt-8 desktop:pb-16">
-            {vista === 'oggi' ? <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} /> : <Planner d={d} oggi={oggi} onEsci={onEsci} />}
+            {vista === 'oggi' ? <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} /> : vista === 'profilo' ? <Profilo onEsci={onEsci} /> : <Planner d={d} oggi={oggi} />}
           </motion.main>
         </AnimatePresence>
       </div>

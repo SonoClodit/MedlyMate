@@ -1,0 +1,279 @@
+// Profilo: prima le cose che si cambiano spesso (giornata, ore, impegni, sessione), poi quelle impostate una volta.
+// Stesse regole e stessi controlli dell'app attuale (validaImpegno, validaSessione, validaTirocinio).
+import { useState } from 'react';
+import { validaImpegno, validaSessione, validaTirocinio } from '@core/occupazioni.js';
+import { orario, dataLunga, formatoDurata, GIORNI } from '@core/testi.js';
+import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
+import { Pulsante } from '../componenti/base.jsx';
+import { Campo, Scelta, Segmenti, Esito } from '../componenti/moduli.jsx';
+import { Icona } from '../componenti/Icona.jsx';
+import { CHIAVI, leggi, scrivi, useVersioneDati } from '../dati/archivio.js';
+import { aggiornaOrari, orariValidi, useStatoOrari } from '../dati/orari.js';
+import { account } from '../dati/sincronia.js';
+import { PassoCorso, PassoLezioni, PassoOre } from './Configurazione.jsx';
+
+const ORDINE_GIORNI = [1, 2, 3, 4, 5, 6, 0];
+const BREVI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+const minuti = (hhmm) => { const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm ?? ''); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; };
+const fine = (m) => (m === 1440 ? '24:00' : orario(m));
+const salva = (cambi) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), ...cambi });
+const nuovoId = (p) => `${p}${Date.now().toString(36)}`;
+
+function Sezione({ id, titolo, descrizione, children }) {
+  return (
+    <section aria-labelledby={id} className="grid scroll-mt-20 gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+      <div className="grid gap-1">
+        <h2 id={id} tabIndex={-1} className="text-sezione font-[650] outline-none">{titolo}</h2>
+        {descrizione && <p className="text-[0.92rem] text-testo-2">{descrizione}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Voci({ voci, onTogli, etichettaTogli }) {
+  if (!voci.length) return null;
+  return (
+    <ul className="m-0 grid list-none divide-y divide-linea p-0">
+      {voci.map((v) => (
+        <li key={v.id} className="flex items-center justify-between gap-3 py-2">
+          <div className="grid min-w-0">
+            <span className="font-bold">{v.titolo}</span>
+            <span className="text-dettaglio text-testo-3 numeri">{v.dettaglio}</span>
+          </div>
+          <Pulsante variante="testo" className="!h-11" onClick={() => onTogli(v.id)} aria-label={etichettaTogli(v)}>Togli</Pulsante>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Aggiungi({ titolo, aperto, setAperto, children }) {
+  return (
+    <div className="grid gap-3">
+      {!aperto ? (
+        <div><Pulsante variante="secondario" onClick={() => setAperto(true)}><Icona nome="piu" size={18} />{titolo}</Pulsante></div>
+      ) : (
+        <div className="grid gap-3 rounded-riga p-3 bordo-sottile">{children}</div>
+      )}
+    </div>
+  );
+}
+
+function Giorni({ etichetta, scelti, onCambia, giorni = ORDINE_GIORNI }) {
+  return (
+    <fieldset className="m-0 grid gap-1.5 border-0 p-0">
+      <legend className="pb-1.5 text-[0.9rem] font-semibold text-testo-2">{etichetta}</legend>
+      <div className="flex flex-wrap gap-1.5">
+        {giorni.map((g) => (
+          <label key={g} className="cursor-pointer">
+            <input type="checkbox" className="peer sr-only" checked={scelti.includes(g)} onChange={(e) => onCambia(e.target.checked ? [...scelti, g] : scelti.filter((x) => x !== g))} />
+            <span className="grid h-11 min-w-12 place-items-center rounded-full px-3 text-[0.9rem] font-bold text-testo-2 bordo-sottile peer-checked:bg-azione peer-checked:text-su-azione peer-checked:shadow-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-grafica">{BREVI[g]}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function Impegni({ imp }) {
+  const [aperto, setAperto] = useState(false);
+  const [x, setX] = useState({ nome: '', ricorrente: true, giorni: [], data: '', da: '18:00', a: '20:00' });
+  const [esito, setEsito] = useState(null);
+  const quando = (i) => (i.ricorrente ? `Ogni ${ORDINE_GIORNI.filter((d) => i.giorni.includes(d)).map((d) => BREVI[d]).join(', ')}` : `${GIORNI[new Date(`${i.data}T12:00:00`).getDay()]} ${dataLunga(i.data)}`);
+  const aggiungi = (e) => {
+    e.preventDefault();
+    const nuovo = { nome: x.nome.trim(), ricorrente: x.ricorrente, giorni: x.giorni, data: x.data, daMin: minuti(x.da), aMin: x.a === '00:00' ? 1440 : minuti(x.a) };
+    const errore = validaImpegno(nuovo);
+    if (errore) { setEsito({ errore }); return; }
+    salva({ impegni: [...(imp.impegni ?? []), { ...(nuovo.ricorrente ? { ...nuovo, data: null } : { ...nuovo, giorni: [] }), id: nuovoId('i') }] });
+    setEsito({ ok: `${nuovo.nome} aggiunto: il piano ne tiene conto` });
+    setX({ ...x, nome: '', giorni: [], data: '' });
+  };
+  return (
+    <Sezione id="sez-impegni" titolo="Impegni personali" descrizione="Sport, uscite, feste, lavoro: in quelle ore non si studia.">
+      <Voci voci={(imp.impegni ?? []).map((i) => ({ id: i.id, titolo: i.nome, dettaglio: `${quando(i)} · ${orario(i.daMin)}–${fine(i.aMin)}` }))}
+        onTogli={(id) => { salva({ impegni: imp.impegni.filter((i) => i.id !== id) }); setEsito({ ok: 'Impegno tolto' }); }} etichettaTogli={(v) => `Togli ${v.titolo}`} />
+      <Aggiungi titolo="Aggiungi un impegno" aperto={aperto} setAperto={setAperto}>
+        <form onSubmit={aggiungi} noValidate className="grid gap-3">
+          <Campo etichetta="Che impegno è" value={x.nome} onChange={(e) => setX({ ...x, nome: e.target.value })} placeholder="Per esempio Palestra" autoComplete="off" />
+          <Segmenti etichetta="Quando" valore={x.ricorrente ? 'si' : 'no'} onCambia={(v) => setX({ ...x, ricorrente: v === 'si' })}
+            opzioni={[{ valore: 'si', testo: 'Ogni settimana' }, { valore: 'no', testo: 'Una volta sola' }]} />
+          {x.ricorrente
+            ? <Giorni etichetta="Giorni" scelti={x.giorni} onCambia={(g) => setX({ ...x, giorni: g })} />
+            : <Campo etichetta="Giorno" type="date" value={x.data} onChange={(e) => setX({ ...x, data: e.target.value })} />}
+          <div className="grid grid-cols-2 gap-3">
+            <Campo etichetta="Dalle" type="time" step={900} value={x.da} onChange={(e) => setX({ ...x, da: e.target.value })} />
+            <Campo etichetta="Alle" type="time" step={900} value={x.a} onChange={(e) => setX({ ...x, a: e.target.value })} />
+          </div>
+          <Esito esito={esito} />
+          <div className="flex flex-wrap gap-2"><Pulsante type="submit">Aggiungi impegno</Pulsante><Pulsante variante="testo" onClick={() => { setAperto(false); setEsito(null); }}>Chiudi</Pulsante></div>
+        </form>
+      </Aggiungi>
+      {!aperto && <Esito esito={esito} />}
+    </Sezione>
+  );
+}
+
+function Sessione({ imp }) {
+  const [aperto, setAperto] = useState(false);
+  const [x, setX] = useState({ dal: '', al: '' });
+  const [esito, setEsito] = useState(null);
+  const aggiungi = (e) => {
+    e.preventDefault();
+    const errore = validaSessione(x);
+    if (errore) { setEsito({ errore }); return; }
+    salva({ sessioni: [...(imp.sessioni ?? []), { ...x, id: nuovoId('s') }].sort((a, b) => a.dal.localeCompare(b.dal)) });
+    setEsito({ ok: 'Sessione aggiunta: in quei giorni il piano usa il tempo libero che scegli' });
+    setX({ dal: '', al: '' });
+  };
+  return (
+    <Sezione id="sez-sessione" titolo="Sessione d’esami" descrizione="In sessione puoi studiare più del solito, anche tutto il tempo libero.">
+      <Scelta inRiga etichetta="In sessione studio al massimo" valore={imp.oreSessione === null || imp.oreSessione === undefined ? '' : String(imp.oreSessione)}
+        onCambia={(v) => salva({ oreSessione: v === '' ? null : Number(v) })}
+        opzioni={[{ valore: '', testo: 'Tutto il giorno' }, ...[6, 7, 8, 9, 10, 11, 12].map((h) => ({ valore: String(h), testo: `${h} h` }))]} />
+      <Voci voci={(imp.sessioni ?? []).map((s) => ({ id: s.id, titolo: `Dal ${dataLunga(s.dal)} al ${dataLunga(s.al)}`, dettaglio: 'Periodo di sessione' }))}
+        onTogli={(id) => { salva({ sessioni: imp.sessioni.filter((s) => s.id !== id) }); setEsito({ ok: 'Periodo di sessione tolto' }); }} etichettaTogli={(v) => `Togli la sessione ${v.titolo.toLowerCase()}`} />
+      <Aggiungi titolo="Aggiungi un periodo di sessione" aperto={aperto} setAperto={setAperto}>
+        <form onSubmit={aggiungi} noValidate className="grid gap-3">
+          <div className="grid grid-cols-2 gap-3">
+            <Campo etichetta="Dal" type="date" value={x.dal} onChange={(e) => setX({ ...x, dal: e.target.value })} />
+            <Campo etichetta="Al" type="date" value={x.al} onChange={(e) => setX({ ...x, al: e.target.value })} />
+          </div>
+          <Esito esito={esito} />
+          <div className="flex flex-wrap gap-2"><Pulsante type="submit">Aggiungi periodo</Pulsante><Pulsante variante="testo" onClick={() => { setAperto(false); setEsito(null); }}>Chiudi</Pulsante></div>
+        </form>
+      </Aggiungi>
+      {!aperto && <Esito esito={esito} />}
+    </Sezione>
+  );
+}
+
+function Tirocini({ imp }) {
+  const [aperto, setAperto] = useState(false);
+  const [x, setX] = useState({ reparto: '', dal: '', al: '', giorni: [], da: '08:00', a: '13:00' });
+  const [esito, setEsito] = useState(null);
+  const aggiungi = (e) => {
+    e.preventDefault();
+    const t = { reparto: x.reparto.trim(), dal: x.dal, al: x.al, giorni: x.giorni, daMin: minuti(x.da), aMin: minuti(x.a) };
+    const errore = validaTirocinio(t);
+    if (errore) { setEsito({ errore }); return; }
+    salva({ tirocini: [...(imp.tirocini ?? []), { ...t, id: nuovoId('t') }] });
+    setEsito({ ok: `Tirocinio in ${t.reparto} aggiunto` });
+    setX({ ...x, reparto: '', dal: '', al: '', giorni: [] });
+  };
+  return (
+    <Sezione id="sez-tirocini" titolo="Tirocini" descrizione="Le ore in reparto occupano la giornata come le lezioni.">
+      <Voci voci={(imp.tirocini ?? []).map((t) => ({ id: t.id, titolo: t.reparto, dettaglio: `Dal ${dataLunga(t.dal)} al ${dataLunga(t.al)} · ${ORDINE_GIORNI.filter((g) => t.giorni.includes(g)).map((g) => BREVI[g]).join(', ')} · ${orario(t.daMin)}–${orario(t.aMin)}` }))}
+        onTogli={(id) => { salva({ tirocini: imp.tirocini.filter((t) => t.id !== id) }); setEsito({ ok: 'Tirocinio rimosso' }); }} etichettaTogli={(v) => `Togli il tirocinio in ${v.titolo}`} />
+      <Aggiungi titolo="Aggiungi un tirocinio" aperto={aperto} setAperto={setAperto}>
+        <form onSubmit={aggiungi} noValidate className="grid gap-3">
+          <Campo etichetta="Reparto" value={x.reparto} onChange={(e) => setX({ ...x, reparto: e.target.value })} placeholder="Per esempio Cardiologia" autoComplete="off" />
+          <div className="grid grid-cols-2 gap-3">
+            <Campo etichetta="Dal" type="date" value={x.dal} onChange={(e) => setX({ ...x, dal: e.target.value })} />
+            <Campo etichetta="Al" type="date" value={x.al} onChange={(e) => setX({ ...x, al: e.target.value })} />
+          </div>
+          <Giorni etichetta="Giorni" scelti={x.giorni} onCambia={(g) => setX({ ...x, giorni: g })} giorni={ORDINE_GIORNI.slice(0, 6)} />
+          <div className="grid grid-cols-2 gap-3">
+            <Campo etichetta="Dalle" type="time" step={900} value={x.da} onChange={(e) => setX({ ...x, da: e.target.value })} />
+            <Campo etichetta="Alle" type="time" step={900} value={x.a} onChange={(e) => setX({ ...x, a: e.target.value })} />
+          </div>
+          <Esito esito={esito} />
+          <div className="flex flex-wrap gap-2"><Pulsante type="submit">Aggiungi tirocinio</Pulsante><Pulsante variante="testo" onClick={() => { setAperto(false); setEsito(null); }}>Chiudi</Pulsante></div>
+        </form>
+      </Aggiungi>
+      {!aperto && <Esito esito={esito} />}
+    </Sezione>
+  );
+}
+
+const TEMI = [['light', 'Chiaro'], ['dark', 'Scuro'], ['auto', 'Automatico']];
+function Aspetto() {
+  const [tema, setTema] = useState(() => document.documentElement.dataset.theme ?? 'auto');
+  return (
+    <Sezione id="sez-aspetto" titolo="Aspetto" descrizione="Automatico segue l’impostazione chiaro o scuro dell’iPhone o dell’iPad.">
+      <div role="radiogroup" aria-label="Tema" className="grid grid-cols-3 gap-1 rounded-full bg-superficie-2 p-1">
+        {TEMI.map(([v, n]) => (
+          <button key={v} type="button" role="radio" aria-checked={tema === v}
+            onClick={() => { document.documentElement.dataset.theme = v; scrivi(CHIAVI.tema, v); setTema(v); }}
+            className={`h-11 rounded-full text-[0.9rem] font-bold ${tema === v ? 'bg-azione text-su-azione' : 'text-testo-2'}`}>{n}</button>
+        ))}
+      </div>
+    </Sezione>
+  );
+}
+
+function Lezioni({ imp }) {
+  const { inCorso, esito } = useStatoOrari();
+  const orari = orariValidi();
+  const ultimo = orari?.ultima ? new Date(orari.ultima) : null;
+  return (
+    <Sezione id="sez-lezioni" titolo="Lezioni" descrizione="Arrivano da sole da orari.units.it per il corso e l’anno scelti, e si aggiornano ogni 6 ore.">
+      {ultimo && !inCorso && (
+        <p className="text-dettaglio text-testo-3">
+          Ultimo aggiornamento il {ultimo.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })} alle {ultimo.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}{orari.aa ? `, anno accademico ${orari.aa}/${String(orari.aa + 1).slice(2)}` : ''}.
+        </p>
+      )}
+      <PassoLezioni imp={imp} />
+      {orari?.lezioni?.length > 0 && (
+        <div className="grid gap-1">
+          <div><Pulsante variante="secondario" disabled={inCorso} onClick={() => aggiornaOrari()}>{inCorso ? 'Scarico le lezioni…' : 'Aggiorna ora'}</Pulsante></div>
+          {esito?.ok && <Esito esito={esito} />}
+        </div>
+      )}
+    </Sezione>
+  );
+}
+
+function Account({ onEsci }) {
+  const [inCorso, setInCorso] = useState(false);
+  const io = account.utente();
+  if (!io) return null;
+  return (
+    <Sezione id="sez-account" titolo="Account" descrizione={<>Sei entrato come <b className="text-testo">{io.email}</b>. I dati si salvano anche nel tuo account e passano tra iPhone e iPad.</>}>
+      <div><Pulsante variante="secondario" disabled={inCorso} onClick={async () => { setInCorso(true); await onEsci(); }}>{inCorso ? 'Esco…' : 'Esci'}</Pulsante></div>
+      <p className="text-dettaglio text-testo-3">Uscendo, i dati vengono tolti da questo dispositivo e restano nel tuo account.</p>
+    </Sezione>
+  );
+}
+
+const INDICE = [['sez-giornata', 'Giornata e ore'], ['sez-impegni', 'Impegni'], ['sez-sessione', 'Sessione'], ['sez-tirocini', 'Tirocini'],
+  ['sez-aspetto', 'Aspetto'], ['sez-corso', 'Corso'], ['sez-lezioni', 'Lezioni'], ['sez-account', 'Account']];
+
+export function Profilo({ onEsci }) {
+  useVersioneDati();
+  const imp = { ...IMPOSTAZIONI_INIZIALI, ...leggi(CHIAVI.impostazioni, {}) };
+  const vai = (id) => {
+    const el = document.getElementById(id);
+    el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    el?.focus({ preventScroll: true });
+  };
+  const etichetta = `${imp.corso === 'odontoiatria' ? 'Odontoiatria' : 'Medicina'} · ${imp.anno}° anno`;
+  return (
+    <div className="grid gap-5">
+      <header className="grid gap-1 pt-2">
+        <h1 className="text-titolo font-[650]">Profilo</h1>
+        <p className="text-[0.95rem] text-testo-2">{etichetta} · {formatoDurata(ORDINE_GIORNI.reduce((t, g) => t + (imp.oreStudio[g] === 24 ? 0 : imp.oreStudio[g] ?? 0), 0) * 60)} di studio a settimana al massimo</p>
+      </header>
+      <nav aria-label="Sezioni del profilo" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        {INDICE.map(([id, nome]) => (
+          <button key={id} type="button" onClick={() => vai(id)} className="h-11 shrink-0 rounded-full px-4 text-[0.88rem] font-semibold text-testo-2 bordo-sottile hover:text-azione">{nome}</button>
+        ))}
+      </nav>
+      <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start">
+        <Sezione id="sez-giornata" titolo="Giornata e ore di studio"><PassoOre imp={imp} inProfilo /></Sezione>
+        <div className="grid gap-4">
+          <Impegni imp={imp} />
+          <Sessione imp={imp} />
+          <Tirocini imp={imp} />
+          <Aspetto />
+          <Sezione id="sez-corso" titolo="Corso e anno" descrizione="Cambiando corso o anno cambiano gli esami; gli appelli già inseriti restano salvati per quel corso e anno.">
+            <PassoCorso imp={imp} />
+          </Sezione>
+          <Lezioni imp={imp} />
+          <Account onEsci={onEsci} />
+        </div>
+      </div>
+    </div>
+  );
+}
