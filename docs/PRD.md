@@ -1088,4 +1088,6 @@ Decisioni prese:
 3. **Dati**: un documento per utente in Supabase (come oggi), organizzato secondo le entità del §13; tabelle separate solo se servono.
 4. **Desktop**: si aggiunge (barra laterale), anche se finora l'app era pensata per iPhone e iPad.
 
-Ancora da decidere con l'utente: stack (senza build oppure React), costo del modello per AI Mate (P1), unione del ramo con skill e MCP.
+5. **Stack: React + Vite + Tailwind**, con Motion per React (`motion/react`) e componenti di 21st.dev. La logica pura di `src/core/` (piano, carico, orari, sincronia, con i suoi test) resta e viene importata dall'interfaccia React.
+6. **AI Mate come chat non si fa** (decisione dell'utente, 24/11/2026: nessun modello di AI, costo zero). Restano le sue funzioni calcolabili dai dati, con regole trasparenti e motivate: abitudini di studio (§8.2), stime personali, pianificazione e riprogrammazione (§8.3–8.4, già nel motore del piano), "Prossima attività" e suggerimenti di Oggi, con livelli di autonomia e conferma per le modifiche importanti (§8.5–8.6). Vivono dentro Oggi e Planner, non in una quarta area. La navigazione principale diventa **Oggi, Planner, Focus**; profilo, statistiche e impostazioni restano raggiungibili da elementi contestuali.
+7. **Strumenti** (audit del 24/11/2026): skill di design in `.agents/skills` e `.claude/skills`; MCP in `.mcp.json`: Motion, 21st.dev, Playwright. Motion+ è a pagamento ed è escluso.

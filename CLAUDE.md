@@ -2,6 +2,11 @@
 
 App web installabile (PWA) per studenti di Medicina e Odontoiatria di UniTS Trieste. Lo studente usa solo iPad e iPhone, quindi tutto deve funzionare da browser mobile. Interfaccia solo in italiano. Nome scritto "MedlyMate".
 
+## Fonte di verità
+- **`docs/PRD.md`** (PRD 1.0 del 24/11/2026) è la specifica ufficiale del prodotto. Le decisioni prese sui punti in conflitto sono in fondo al PRD ("Note di adozione"): palette del PRD §4.2 per l'interfaccia (logo del kit invariato), navigazione Oggi / Planner / Focus, nessuna chat AI Mate (solo funzioni calcolabili dai dati), stack React + Vite + Tailwind con `motion/react`, desktop incluso. Riferimenti visivi in `docs/riferimenti/`.
+- Strumenti di design (audit del 24/11/2026): skill in `.agents/skills` e `.claude/skills` (Impeccable, Emil Design Engineering, Vercel Web Design Guidelines, Motion, UI UX Pro Max); MCP in `.mcp.json` (Motion, 21st.dev, Playwright). Si caricano all'avvio della sessione; usare l'ambiente cloud "medlymate" (consente mcp.motion.dev e ha la chiave di 21st.dev). Motion+ è a pagamento: escluso.
+- Quanto sotto descrive l'app attuale (senza build), che verrà riscritta in React secondo il PRD; la logica di `src/core/` e i suoi test restano.
+
 ## Regole che non si discutono
 - Costo zero: solo piani gratuiti di Vercel e Supabase. Se qualcosa chiede un pagamento, fermarsi e avvisare.
 - Mai chiedere o stampare password o chiavi segrete. In `src/config.js` c'è solo la chiave pubblica (publishable) di Supabase.

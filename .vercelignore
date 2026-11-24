@@ -6,3 +6,8 @@ node_modules
 design/brand
 taratura
 docs
+.agents
+.claude
+.mcp.json
+skills-lock.json
+.playwright-mcp
