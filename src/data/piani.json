@@ -4,21 +4,21 @@
   "anno": 1,
   "nome": "BIOLOGIA",
   "cfu": 6,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "medicina",
   "anno": 1,
   "nome": "FISICA",
   "cfu": 6,
-  "tipo": "misto"
+  "tipo": "pratico"
  },
  {
   "corso": "medicina",
   "anno": 1,
   "nome": "CHIMICA E PROPEDEUTICA BIOCHIMICA",
   "cfu": 6,
-  "tipo": "misto"
+  "tipo": "pratico"
  },
  {
   "corso": "medicina",
@@ -46,77 +46,110 @@
   "anno": 1,
   "nome": "ISTOLOGIA ED EMBRIOLOGIA",
   "cfu": 8,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "medicina",
   "anno": 1,
   "nome": "SCIENZE UMANE",
   "cfu": 3,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "medicina",
   "anno": 1,
   "nome": "ANATOMIA DELL'APPARATO LOCOMOTORE",
   "cfu": 3,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "medicina",
   "anno": 1,
   "nome": "LINGUA INGLESE – LIVELLO B2",
   "cfu": 3,
-  "tipo": "misto"
+  "tipo": "pratico"
  },
  {
   "corso": "medicina",
   "anno": 1,
   "nome": "INGLESE MEDICO E COMMUNICATION SKILLS",
   "cfu": 2,
-  "tipo": "misto"
+  "tipo": "pratico"
  },
  {
   "corso": "medicina",
   "anno": 2,
   "nome": "C.I. ANATOMIA UMANA",
   "cfu": 13,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "modalita": "Orale, una prova per modulo (≥18 in ciascuna), voti validi 1 anno",
+  "oreDidattica": 156,
+  "moduli": [
+   "Neuroanatomia",
+   "Anatomia umana",
+   "Anatomia di superficie e topografica"
+  ],
+  "verificato": "scheda UniTS 2026-11-24"
  },
  {
   "corso": "medicina",
   "anno": 2,
   "nome": "IMMUNOLOGIA",
   "cfu": 5,
-  "tipo": "misto"
+  "tipo": "misto",
+  "modalita": "Quiz 33 domande in 33 min, min 18 (la scheda indica anche orale: da verificare)",
+  "oreDidattica": 60,
+  "verificato": "scheda UniTS 2026-11-24"
  },
  {
   "corso": "medicina",
   "anno": 2,
   "nome": "MICROBIOLOGIA",
   "cfu": 7,
-  "tipo": "misto"
+  "tipo": "mnemonico",
+  "modalita": "Scritto 90 min: 24 quiz + 2 domande aperte",
+  "oreDidattica": 84,
+  "verificato": "scheda UniTS 2026-11-24"
  },
  {
   "corso": "medicina",
   "anno": 2,
   "nome": "PATOLOGIA E FISIOPATOLOGIA",
   "cfu": 9,
-  "tipo": "misto"
+  "tipo": "misto",
+  "modalita": "Scritto (24 quiz, -0,2 per errore, min 14) + orale breve",
+  "oreDidattica": 108,
+  "richiede": [
+   "C.I. FISIOLOGIA",
+   "MICROBIOLOGIA",
+   "IMMUNOLOGIA"
+  ],
+  "verificato": "scheda UniTS 2026-11-24"
  },
  {
   "corso": "medicina",
   "anno": 2,
   "nome": "C.I. FISIOLOGIA",
   "cfu": 12,
-  "tipo": "misto"
+  "tipo": "misto",
+  "modalita": "Orale",
+  "oreDidattica": 144.5,
+  "moduli": [
+   "Fisiologia",
+   "Fisiologia d'organo e apparato 1",
+   "Fisiologia d'organo e apparato 2"
+  ],
+  "verificato": "scheda UniTS 2026-11-24"
  },
  {
   "corso": "medicina",
   "anno": 2,
   "nome": "MEDICINA BASATA SULLE PROVE DI EVIDENZA 2° ANNO",
   "cfu": 2,
-  "tipo": "misto"
+  "tipo": "mnemonico",
+  "modalita": "Scritto 15 quiz in 60 min, sufficienza in entrambi i moduli",
+  "oreDidattica": 24.5,
+  "verificato": "scheda UniTS 2026-11-24"
  },
  {
   "corso": "medicina",
@@ -130,7 +163,7 @@
   "anno": 3,
   "nome": "FARMACOLOGIA E FARMACOVIGILANZA",
   "cfu": 6,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "medicina",
@@ -151,7 +184,7 @@
   "anno": 3,
   "nome": "MEDICINA BASATA SULLE PROVE DI EVIDENZA 3° ANNO",
   "cfu": 3,
-  "tipo": "misto"
+  "tipo": "pratico"
  },
  {
   "corso": "medicina",
@@ -172,49 +205,49 @@
   "anno": 4,
   "nome": "C.I. DIAGNOSTICA PER IMMAGINI",
   "cfu": 8,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "medicina",
   "anno": 4,
   "nome": "IGIENE E MEDICINA PREVENTIVA",
   "cfu": 4,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "medicina",
   "anno": 4,
   "nome": "SANITA' PUBBLICA E MANAGEMENT SANITARIO",
   "cfu": 10,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "medicina",
   "anno": 4,
   "nome": "ANATOMIA PATOLOGICA",
   "cfu": 10,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "medicina",
   "anno": 4,
   "nome": "MEDICINA BASATA SULLE PROVE DI EVIDENZA 4° ANNO",
   "cfu": 4,
-  "tipo": "misto"
+  "tipo": "pratico"
  },
  {
   "corso": "medicina",
   "anno": 5,
   "nome": "OFTALMOLOGIA E OTORINOLARINGOIATRIA",
   "cfu": 7,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "medicina",
   "anno": 5,
   "nome": "ORTOPEDIA E RIABILITAZIONE",
   "cfu": 4,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "medicina",
@@ -235,7 +268,7 @@
   "anno": 5,
   "nome": "MEDICINA BASATA SULLE PROVE DI EVIDENZA 5° ANNO",
   "cfu": 3,
-  "tipo": "misto"
+  "tipo": "pratico"
  },
  {
   "corso": "medicina",
@@ -249,21 +282,21 @@
   "anno": 6,
   "nome": "GINECOLOGIA E OSTETRICIA",
   "cfu": 5,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "medicina",
   "anno": 6,
   "nome": "PEDIATRIA",
   "cfu": 5,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "medicina",
   "anno": 6,
   "nome": "UROLOGIA",
   "cfu": 3,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "medicina",
@@ -277,35 +310,35 @@
   "anno": 6,
   "nome": "MEDICINA BASATA SULLE PROVE DI EVIDENZA 6° ANNO",
   "cfu": 6,
-  "tipo": "misto"
+  "tipo": "pratico"
  },
  {
   "corso": "odontoiatria",
   "anno": 1,
   "nome": "BIOLOGIA",
   "cfu": 6,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "odontoiatria",
   "anno": 1,
   "nome": "FISICA",
   "cfu": 6,
-  "tipo": "misto"
+  "tipo": "pratico"
  },
  {
   "corso": "odontoiatria",
   "anno": 1,
   "nome": "CHIMICA E PROPEDEUTICA BIOCHIMICA",
   "cfu": 6,
-  "tipo": "misto"
+  "tipo": "pratico"
  },
  {
   "corso": "odontoiatria",
   "anno": 1,
   "nome": "BIOLOGIA MOLECOLARE E GENETICA MEDICA",
   "cfu": 7,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "odontoiatria",
@@ -319,7 +352,7 @@
   "anno": 1,
   "nome": "C.I. ISTOLOGIA",
   "cfu": 12,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "odontoiatria",
@@ -333,14 +366,14 @@
   "anno": 1,
   "nome": "LINGUA INGLESE – LIVELLO B2",
   "cfu": 3,
-  "tipo": "misto"
+  "tipo": "pratico"
  },
  {
   "corso": "odontoiatria",
   "anno": 1,
   "nome": "INGLESE MEDICO",
   "cfu": 2,
-  "tipo": "misto"
+  "tipo": "pratico"
  },
  {
   "corso": "odontoiatria",
@@ -361,14 +394,14 @@
   "anno": 2,
   "nome": "IGIENE GENERALE ED APPLICATA",
   "cfu": 6,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "odontoiatria",
   "anno": 2,
   "nome": "MICROBIOLOGIA CLINICA",
   "cfu": 7,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "odontoiatria",
@@ -382,14 +415,14 @@
   "anno": 2,
   "nome": "ANATOMIA PATOLOGICA",
   "cfu": 5,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "odontoiatria",
   "anno": 2,
   "nome": "MATERIALI DENTARI E TECNOLOGIE PROTESICHE",
   "cfu": 9,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "odontoiatria",
@@ -403,14 +436,14 @@
   "anno": 3,
   "nome": "C.I. ANESTESIOLOGIA E FARMACOLOGIA",
   "cfu": 11,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "odontoiatria",
   "anno": 3,
   "nome": "DIAGNOSTICA PER IMMAGINI E RADIOTERAPIA",
   "cfu": 7,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "odontoiatria",
@@ -431,7 +464,7 @@
   "anno": 3,
   "nome": "C.I. NEUROLOGIA E PSICHIATRIA",
   "cfu": 6,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "odontoiatria",
@@ -480,7 +513,7 @@
   "anno": 5,
   "nome": "MEDICINA LEGALE",
   "cfu": 3,
-  "tipo": "misto"
+  "tipo": "mnemonico"
  },
  {
   "corso": "odontoiatria",
@@ -501,7 +534,7 @@
   "anno": 5,
   "nome": "STATISTICA E INFORMATICA",
   "cfu": 7,
-  "tipo": "misto"
+  "tipo": "pratico"
  },
  {
   "corso": "odontoiatria",

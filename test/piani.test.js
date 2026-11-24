@@ -27,3 +27,8 @@ test('CFU esami per anno coerenti col piano (il resto sono tirocini/altro)', () 
   assert.equal(tot('medicina', 2), 48);
   assert.equal(tot('odontoiatria', 2), 59);
 });
+
+test('propedeuticità: i nomi richiesti esistono nello stesso corso e anno', () => {
+  for (const e of piani.filter((x) => x.richiede))
+    for (const r of e.richiede) assert.ok(piani.some((x) => x.corso === e.corso && x.anno === e.anno && x.nome === r), r);
+});
