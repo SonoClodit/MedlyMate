@@ -1,0 +1,45 @@
+/* MedlyMate, stile A "Carta e inchiostro". Tema: chiaro, scuro, automatico (data-theme="light|dark|auto" su <html>). */
+:root, :root[data-theme="light"] {
+  --sfondo: #F4EFE6;
+  --superficie: #FBF8F2;
+  --traccia: #E8E1D3;
+  --testo: #1F1B16;
+  --testo-2: #3A342C;
+  --testo-3: #6B6458;
+  --linea: rgba(31, 27, 22, 0.1);
+  --accento: #1F5E4B;        /* studio, azione principale */
+  --recupero: #B4472B;
+  --recupero-testo: #8E3A22;
+  --lezione: #2F3E4E;
+  --lezione-2: #4A5B6D;
+  --avviso-sfondo: #F0DDD3;
+  --avviso-testo: #5A2412;
+}
+:root[data-theme="dark"] {
+  --sfondo: #151412;
+  --superficie: #1E1C19;
+  --traccia: #2A2723;
+  --testo: #ECE7DD;
+  --testo-2: #CFC8BA;
+  --testo-3: #A39B8C;
+  --linea: rgba(236, 231, 221, 0.1);
+  --accento: #6FBF9F;
+  --recupero: #E58B6D;
+  --recupero-testo: #EFA68D;
+  --lezione: #5F7388;
+  --lezione-2: #7A8DA1;
+  --avviso-sfondo: #35241C;
+  --avviso-testo: #F1CDBE;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    --sfondo: #151412; --superficie: #1E1C19; --traccia: #2A2723;
+    --testo: #ECE7DD; --testo-2: #CFC8BA; --testo-3: #A39B8C;
+    --linea: rgba(236, 231, 221, 0.1);
+    --accento: #6FBF9F; --recupero: #E58B6D; --recupero-testo: #EFA68D;
+    --lezione: #5F7388; --lezione-2: #7A8DA1;
+    --avviso-sfondo: #35241C; --avviso-testo: #F1CDBE;
+  }
+}
+:root[data-theme="auto"] { color-scheme: light dark; }
+:root { --font-titoli: 'Newsreader', Georgia, serif; --font-testo: 'Instrument Sans', system-ui, sans-serif; }
