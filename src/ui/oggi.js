@@ -87,7 +87,7 @@ function lezione(l) {
     </li>`;
 }
 
-export function vistaOggi({ g, oraMin, corso, nota }) {
+export function vistaOggi({ g, oraMin, corso, nota, suggerimento }) {
   const ilGiornoHaLezioni = g.lezioni.some((l) => l.tipo === 'lezione');
   return html`
     <header>
@@ -99,6 +99,7 @@ export function vistaOggi({ g, oraMin, corso, nota }) {
       <h1>${g.titolo}</h1>
       <p class="frase">${g.frase}</p>
     </header>
+    ${suggerimento ? html`<a class="invito" href="#esami"><span>${suggerimento}</span><span class="invito-azione">Vai a Esami</span></a>` : ''}
     ${barra(g, oraMin)}
     <div class="colonne">
       <section aria-labelledby="titolo-da-fare">

@@ -235,6 +235,31 @@ input::placeholder { color: var(--testo-3); opacity: 1; }
 .tirocinio-nome { font-weight: 500; }
 .tirocinio-dettaglio { font-size: 13px; color: var(--testo-3); }
 
+/* Appelli: aggiungi e togli */
+.tasto-x {
+  flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px;
+  background: transparent; color: var(--testo-3); display: flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: color 160ms ease-out, background-color 160ms ease-out;
+}
+.tasto-x:active { background: var(--traccia); }
+.appello { gap: 8px; }
+.aggiungi-appello { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.aggiungi-appello label { font-size: 13px; color: var(--testo-3); }
+.riga-aggiungi { display: flex; gap: 8px; }
+.riga-aggiungi input { flex: 1; min-width: 0; }
+.riga-aggiungi .tasto-testo { flex: none; }
+.esame .esito { margin: 0; min-height: 18px; font-size: 13px; color: var(--accento); }
+.esame .esito.errore { color: var(--recupero-testo); }
+.esame.senza-data { background: transparent; }
+.esame.senza-data .esame-nome { margin-bottom: 4px; }
+
+/* Invito in Oggi quando manca il piano */
+.invito {
+  display: flex; flex-direction: column; gap: 4px; margin-top: 20px; padding: 14px 16px; min-height: 44px;
+  border: 1px solid var(--linea); border-radius: 12px; background: var(--superficie); color: var(--testo-2); text-decoration: none; font-size: 14px;
+}
+.invito-azione { color: var(--accento); font-weight: 500; }
+
 /* Navigazione in basso */
 .navigazione {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;

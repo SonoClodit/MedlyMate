@@ -59,3 +59,18 @@ test('esame già passato', () => {
   assert.equal(x.pianificatiMin, 0);
   assert.equal(x.mancantiMin, 0);
 });
+
+test('esame senza data scelta: in fondo, nessun piano, ma verdetto sugli appelli inseriti', () => {
+  const tutti = [...esami, { id: 'C', nome: 'MICROBIOLOGIA', tipo: 'mnemonico', data: null, fabbisognoMin: 600, appelli: ['2027-02-20', '2026-12-02'] }];
+  const conData = tutti.filter((e) => e.data);
+  const p = costruisciPiano({ esami: conData, oggi, liberi, fattiMin });
+  const r = riepilogoEsami({ esami: tutti, oggi, liberi, fattiMin: { ...fattiMin, C: 60 }, piano: p });
+  assert.deepEqual(r.map((e) => e.id), ['B', 'A', 'C']);
+  const c = r.at(-1);
+  assert.equal(c.stato, 'senza-data');
+  assert.equal(c.pianificatiMin, 0);
+  assert.equal(c.mancantiMin, 0);
+  assert.equal(c.fattiMin, 60);
+  assert.equal(c.giorniMancanti, null);
+  assert.deepEqual(c.appelli.map((a) => [a.data, a.scelto, a.ok]), [['2026-12-02', false, false], ['2027-02-20', false, true]]);
+});

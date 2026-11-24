@@ -3,11 +3,11 @@ import { addDays } from '../core/dates.js';
 import { giornata, idBlocco } from '../core/oggi.js';
 import { settimana } from '../core/settimana.js';
 import { riepilogoEsami } from '../core/esami.js';
-import { elencoInsegnamenti } from '../core/orari.js';
+import { elencoInsegnamenti, filtraSeguite } from '../core/orari.js';
 import { leggiElencoCorsi, annoAccademico, sceltaOrari, linkOrari } from '../core/corsiUnits.js';
-import { validaTirocinio } from '../core/occupazioni.js';
+import { validaTirocinio, minutiLiberi, espandiTirocinio } from '../core/occupazioni.js';
 import { importaOrari, nomiNoti, serveAggiornare, seguitiValidi } from '../core/importazione.js';
-import { demo, IMPOSTAZIONI_INIZIALI } from '../demo/esempio.js';
+import { costruisciStato, pianoPrecedente, daSalvare } from '../core/stato.js';
 import { vistaOggi } from './oggi.js';
 import { vistaSettimana } from './settimana.js';
 import { vistaEsami } from './esami.js';
@@ -38,10 +38,20 @@ function leggi(chiave, iniziale) {
 function scrivi(chiave, valore) {
   try { localStorage.setItem(chiave, JSON.stringify(valore)); } catch { /* resta in memoria */ }
 }
-const CHIAVE_FATTI = 'medlymate.esempio.fatti';
+const IMPOSTAZIONI_INIZIALI = {
+  corso: 'medicina',
+  anno: 2,
+  oreStudio: { 0: 5, 1: 3, 2: 3, 3: 4, 4: 3, 5: 4, 6: 5 },
+  seguiti: null, // null = tutti gli insegnamenti
+  tirocini: [],
+};
+const CHIAVE_FATTI = 'medlymate.fatti'; // { id blocco: { esameId, minuti, data } }
 const CHIAVE_IMP = 'medlymate.impostazioni';
 const CHIAVE_ORARI = 'medlymate.orari';
+const CHIAVE_APPELLI = 'medlymate.appelli'; // { 'corso|anno': { nome esame: { appelli, scelto } } }
+const CHIAVE_PIANO_GIORNO = 'medlymate.pianoGiorno'; // { data, blocchi }: per sapere domani cosa è rimasto indietro
 let fatti = leggi(CHIAVE_FATTI, {});
+let appelliTutti = leggi(CHIAVE_APPELLI, {});
 // lezioni importate: { lezioni, viste, sospensioni, ultima (ms), messaggio, link }
 let orari = leggi(CHIAVE_ORARI, null);
 let imp = { ...IMPOSTAZIONI_INIZIALI, ...leggi(CHIAVE_IMP, {}) };
@@ -51,6 +61,7 @@ let piani = [];
 let scartoSettimana = 0;
 let esitoOrari = null;
 let esitoTirocinio = null;
+let esitiAppello = {};
 let importazioneInCorso = false;
 
 const CHIAVE_CORSI = 'medlymate.corsi';
@@ -117,8 +128,28 @@ async function aggiornaOrari({ silenzioso = false } = {}) {
 }
 
 function nota() {
-  if (orariValidi()?.lezioni?.length) return 'Lezioni vere da orari.units.it. Esami, date d’esame e ore già studiate sono ancora d’esempio.';
-  return 'Stai vedendo dati d’esempio: le lezioni vere arrivano appena l’app riesce a scaricarle da orari.units.it.';
+  if (orariValidi()?.lezioni?.length) return '';
+  return importazioneInCorso ? 'Sto scaricando le lezioni da orari.units.it.' : 'Lezioni non ancora scaricate da orari.units.it: controlla in Profilo.';
+}
+
+const appelliCorso = () => appelliTutti[chiaveCorso()] ?? {};
+function salvaAppelli(nuovi) {
+  appelliTutti = { ...appelliTutti, [chiaveCorso()]: nuovi };
+  scrivi(CHIAVE_APPELLI, appelliTutti);
+}
+
+// Tutti i dati della giornata, ricalcolati a ogni ridisegno (sono pochi e il calcolo è rapido).
+function calcola(oggi) {
+  const lezioni = orariValidi()?.lezioni ?? [];
+  const tirocini = (imp.tirocini ?? []).flatMap((t) => espandiTirocinio(t));
+  const occupazioni = [...filtraSeguite(lezioni, imp.seguiti ?? null), ...tirocini];
+  const liberi = (d) => minutiLiberi(d, imp.oreStudio, occupazioni);
+  const precedente = pianoPrecedente(leggi(CHIAVE_PIANO_GIORNO, null), oggi);
+  const stato = costruisciStato({ oggi, piani, corso: imp.corso, anno: imp.anno, appelli: appelliCorso(), liberi, fatti, pianoPrecedente: precedente?.chiave === chiaveCorso() ? precedente : null });
+  const pianificati = stato.piano.blocchi.map((b) => (fatti[idBlocco(b)] ? { ...b, fatto: true } : b));
+  // il piano di oggi resta salvato (con quello di ieri): domani i blocchi non spuntati diventano recuperi
+  scrivi(CHIAVE_PIANO_GIORNO, daSalvare({ oggi, chiave: chiaveCorso(), blocchi: stato.piano.blocchi.filter((b) => b.data === oggi), precedente }));
+  return { ...stato, lezioni, occupazioni, liberi, pianificati };
 }
 
 const main = document.getElementById('contenuto');
@@ -130,8 +161,8 @@ const etichettaCorso = () => `${imp.corso === 'odontoiatria' ? 'Odontoiatria' : 
 function disegna({ focus = false } = {}) {
   const vista = vistaCorrente();
   const oggi = oggiLocale();
-  const d = demo(oggi, piani, imp, orariValidi()?.lezioni);
-  const pianificati = d.pianificati.map((b) => (fatti[idBlocco(b)] ? { ...b, fatto: true } : b));
+  const d = calcola(oggi);
+  const pianificati = d.pianificati;
   const corso = etichettaCorso();
   document.title = `${TITOLI[vista]} · MedlyMate`;
   for (const a of document.querySelectorAll('.navigazione a')) {
@@ -140,17 +171,23 @@ function disegna({ focus = false } = {}) {
 
   // dopo il ridisegno il fuoco torna sul controllo che lo aveva
   const attivo = document.activeElement;
-  const chiaveFuoco = attivo?.id || (attivo?.dataset?.appello && `[data-appello="${attivo.dataset.appello}"]`) || (attivo?.dataset?.fatto && `[data-fatto="${attivo.dataset.fatto}"]`) || (attivo?.dataset?.settimana && `[data-settimana="${attivo.dataset.settimana}"]`);
+  const perDato = (k) => attivo?.dataset?.[k] && `[data-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${CSS.escape(attivo.dataset[k])}"]`;
+  const chiaveFuoco = attivo?.id || perDato('appello') || perDato('fatto') || perDato('settimana');
 
   if (vista === 'oggi') {
-    const g = giornata({ oggi, occupazioni: d.occupazioni, pianificati, esami: d.esami, rischi: d.rischi });
-    main.innerHTML = vistaOggi({ g, oraMin: oraLocale(), corso, nota: nota() });
+    const g = giornata({ oggi, occupazioni: d.occupazioni, pianificati, esami: d.esami, rischi: d.piano.rischi });
+    const suggerimento = d.conData.some((e) => e.data > oggi) ? null : 'Aggiungi le date degli appelli in Esami e scegli quali dare: da lì nasce il piano di studio.';
+    main.innerHTML = vistaOggi({ g, oraMin: oraLocale(), corso, nota: nota(), suggerimento });
   } else if (vista === 'settimana') {
     const s = settimana({ dataRif: addDays(oggi, 7 * scartoSettimana), oggi, occupazioni: d.occupazioni, pianificati, esami: d.esami });
     main.innerHTML = vistaSettimana({ s, corso, scarto: scartoSettimana, nota: nota() });
   } else if (vista === 'esami') {
     const esami = riepilogoEsami({ esami: d.esami, oggi, liberi: d.liberi, fattiMin: d.fattiMin, piano: d.piano });
-    main.innerHTML = vistaEsami({ esami, corso, nota: nota() });
+    main.innerHTML = vistaEsami({ esami, corso });
+    for (const [i, x] of Object.entries(esitiAppello)) {
+      const el = document.getElementById(`appello-${i}-esito`);
+      if (el) { el.textContent = x.testo; el.classList.toggle('errore', Boolean(x.errore)); }
+    }
   } else {
     main.innerHTML = vistaProfilo({ tema: temaSalvato(), corso, imp, insegnamenti: elencoInsegnamenti(d.lezioni), esitoOrari, esitoTirocinio, orari: orariValidi(), inCorso: importazioneInCorso });
   }
@@ -166,7 +203,13 @@ main.addEventListener('click', (ev) => {
   const fattoBtn = ev.target.closest('[data-fatto]');
   if (fattoBtn) {
     const id = fattoBtn.dataset.fatto;
-    if (fatti[id]) delete fatti[id]; else fatti[id] = oggiLocale();
+    const oggi = oggiLocale();
+    if (fatti[id]) delete fatti[id];
+    else {
+      const b = calcola(oggi).piano.blocchi.find((x) => idBlocco(x) === id);
+      if (!b) return disegna();
+      fatti[id] = { esameId: b.esameId, minuti: b.minuti, data: oggi };
+    }
     scrivi(CHIAVE_FATTI, fatti);
     return disegna();
   }
@@ -179,9 +222,21 @@ main.addEventListener('click', (ev) => {
   const appello = ev.target.closest('[data-appello]');
   if (appello) {
     const [esameId, data] = appello.dataset.appello.split('|');
-    imp = { ...imp, appelliScelti: { ...imp.appelliScelti, [esameId]: data } };
-    salvaImp();
+    const tutti = appelliCorso();
+    const e = tutti[esameId] ?? { appelli: [], scelto: null };
+    salvaAppelli({ ...tutti, [esameId]: { ...e, scelto: e.scelto === data ? null : data } });
     return disegna();
+  }
+  const togli = ev.target.closest('[data-rimuovi-appello]');
+  if (togli) {
+    const [esameId, data] = togli.dataset.rimuoviAppello.split('|');
+    const tutti = appelliCorso();
+    const e = tutti[esameId] ?? { appelli: [], scelto: null };
+    salvaAppelli({ ...tutti, [esameId]: { appelli: e.appelli.filter((d) => d !== data), scelto: e.scelto === data ? null : e.scelto } });
+    const form = togli.closest('article')?.querySelector('form[data-modulo="appello"] input');
+    disegna();
+    if (form) document.getElementById(form.id)?.focus();
+    return;
   }
   const rimuovi = ev.target.closest('[data-rimuovi-tirocinio]');
   if (rimuovi) {
@@ -198,7 +253,8 @@ main.addEventListener('change', (ev) => {
   if (t.name === 'tema') return applicaTema(t.value);
   if (t.name === 'corso' || t.name === 'anno') {
     // cambiano gli esami: le scelte legate ai vecchi esami non valgono più
-    imp = { ...imp, [t.name]: t.name === 'anno' ? Number(t.value) : t.value, seguiti: null, appelliScelti: {} };
+    // gli appelli restano salvati per corso e anno: tornando indietro si ritrovano
+    imp = { ...imp, [t.name]: t.name === 'anno' ? Number(t.value) : t.value, seguiti: null };
     salvaImp();
     disegna();
     aggiornaOrari();
@@ -224,6 +280,27 @@ main.addEventListener('submit', (ev) => {
   const dati = new FormData(f);
   if (f.dataset.modulo === 'orari') {
     aggiornaOrari();
+  } else if (f.dataset.modulo === 'appello') {
+    const esameId = f.dataset.esame;
+    const input = f.querySelector('input[name="data"]');
+    const data = String(dati.get('data') ?? '');
+    const oggi = oggiLocale();
+    const i = input.id.replace('appello-', '');
+    esitiAppello = {};
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) esitiAppello[i] = { errore: true, testo: 'Scegli una data' };
+    else if (data <= oggi) esitiAppello[i] = { errore: true, testo: 'Scegli una data dopo oggi' };
+    else {
+      const tutti = appelliCorso();
+      const e = tutti[esameId] ?? { appelli: [], scelto: null };
+      if (e.appelli.includes(data)) esitiAppello[i] = { testo: 'Questo appello c’è già' };
+      else {
+        const primo = !e.scelto;
+        salvaAppelli({ ...tutti, [esameId]: { appelli: [...e.appelli, data].sort(), scelto: e.scelto ?? data } });
+        esitiAppello[i] = { testo: primo ? 'Appello aggiunto e scelto: l’esame entra nel piano' : 'Appello aggiunto' };
+      }
+    }
+    disegna();
+    document.getElementById(input.id)?.focus();
   } else if (f.dataset.modulo === 'tirocinio') {
     const t = {
       reparto: String(dati.get('reparto') ?? '').trim(),
@@ -253,6 +330,7 @@ main.addEventListener('submit', (ev) => {
 window.addEventListener('hashchange', () => {
   esitoOrari = null;
   esitoTirocinio = null;
+  esitiAppello = {};
   window.scrollTo(0, 0);
   disegna({ focus: true });
 });
