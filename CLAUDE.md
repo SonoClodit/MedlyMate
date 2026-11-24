@@ -15,7 +15,8 @@ App web installabile (PWA) per studenti di Medicina e Odontoiatria di UniTS Trie
 - `src/data/piani.json`: esami dei piani di studio 2025/26 (Medicina e Odontoiatria, anni 1–6). Il 2° anno di Medicina ha già modalità d'esame e propedeuticità dalle schede UniTS; gli altri anni hanno un `tipo` stimato, da verificare.
 - `api/orari.js`: funzione serverless Vercel che scarica l'iCal da orari.units.it (solo quel dominio), cache 120 s.
 - Supabase: progetto `medlymate` (ref `rrvpprlqzjbsazarjtpz`, eu-central-1). Schema in `supabase/README.sql` (riassunto; la migrazione è `schema_iniziale`).
-- Vercel: progetto `medlymate`, per ora c'è solo un segnaposto.
+- Vercel: progetto `medlymate` (piano gratuito) collegato al repository GitHub; ogni push sul branch di produzione impostato in Vercel si pubblica da solo su https://medlymate.vercel.app. Da questo ambiente api.vercel.com e orari.units.it sono bloccati: controllare le pubblicazioni con gli strumenti MCP di Vercel.
+- PWA: `manifest.webmanifest`, icone in `icone/`, `sw.js` (file dell'app prima dalla rete poi dalla copia salvata, `/api/` solo rete). Aggiungendo un file a `src/` va aggiunto anche all'elenco `APP` in `sw.js` e va alzata `VERSIONE`.
 
 ## Design (scelto dall'utente: stile A, "Carta e inchiostro", con selettore tema)
 - Schermata di riferimento: `design/oggi-stile-A.dc.html` (formato canvas Design di Claude, usarla come riferimento visivo).
@@ -28,7 +29,7 @@ App web installabile (PWA) per studenti di Medicina e Odontoiatria di UniTS Trie
 1. Schermate: fatte tutte e quattro con dati d'esempio (Oggi, Settimana, Esami con scelta dell'appello, Profilo con tema, corso e anno, ore di studio, insegnamenti seguiti, link orari salvato e validato, tirocini).
 2. Importazione lezioni: fatta nell'app (Profilo → Orari delle lezioni chiama `./api/orari?link=…`, salva in localStorage `medlymate.orari`, si aggiorna da sola ogni 6 ore, se il sito non risponde tiene le lezioni già importate). Funziona davvero solo pubblicata su Vercel: da questo ambiente orari.units.it è bloccato, collaudata con i file veri in `test/fixtures`. Restano da inserire date d'esame e appelli veri.
 3. Login Supabase (email e password) e salvataggio dei dati.
-4. PWA (manifest + service worker) e pubblicazione su Vercel.
+4. PWA e pubblicazione su Vercel: fatte.
 5. Taratura del carico di studio con 3 esami già dati (valori iniziali: 15 ore per CFU, da verificare).
 6. Fase 2: recupero con PDF degli appunti che diventano flashcard e schemi con l'AI scelta dall'utente (nessuna API a pagamento).
 
