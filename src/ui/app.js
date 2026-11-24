@@ -6,6 +6,7 @@ import { riepilogoEsami } from '../core/esami.js';
 import { elencoInsegnamenti } from '../core/orari.js';
 import { urlEsportazione } from '../core/linkOrari.js';
 import { validaTirocinio } from '../core/occupazioni.js';
+import { importaOrari, nomiNoti, serveAggiornare, seguitiValidi } from '../core/importazione.js';
 import { demo, IMPOSTAZIONI_INIZIALI } from '../demo/esempio.js';
 import { vistaOggi } from './oggi.js';
 import { vistaSettimana } from './settimana.js';
@@ -39,7 +40,10 @@ function scrivi(chiave, valore) {
 }
 const CHIAVE_FATTI = 'medlymate.esempio.fatti';
 const CHIAVE_IMP = 'medlymate.impostazioni';
+const CHIAVE_ORARI = 'medlymate.orari';
 let fatti = leggi(CHIAVE_FATTI, {});
+// lezioni importate: { lezioni, viste, sospensioni, ultima (ms), messaggio, link }
+let orari = leggi(CHIAVE_ORARI, null);
 let imp = { ...IMPOSTAZIONI_INIZIALI, ...leggi(CHIAVE_IMP, {}) };
 const salvaImp = () => scrivi(CHIAVE_IMP, imp);
 
@@ -47,6 +51,42 @@ let piani = [];
 let scartoSettimana = 0;
 let esitoLink = null;
 let esitoTirocinio = null;
+let importazioneInCorso = false;
+
+// Scarica l'iCal tramite la funzione su Vercel (il browser non può leggere orari.units.it direttamente)
+// e lo confronta con quanto già visto. Se qualcosa va storto restano le lezioni già importate.
+async function aggiornaOrari({ silenzioso = false } = {}) {
+  if (!imp.linkOrari || importazioneInCorso) return;
+  importazioneInCorso = true;
+  if (!silenzioso) { esitoLink = { inCorso: true, ok: 'Scarico le lezioni da orari.units.it…' }; disegna(); }
+  try {
+    const r = await fetch(`./api/orari?link=${encodeURIComponent(imp.linkOrari)}`);
+    const testo = await r.text();
+    if (!r.ok) {
+      let motivo = `errore ${r.status}`;
+      try { motivo = JSON.parse(testo).errore ?? motivo; } catch { /* non JSON */ }
+      throw new Error(motivo);
+    }
+    const stessoLink = orari?.link === imp.linkOrari;
+    const esito = importaOrari({ testo, nomi: nomiNoti(piani, imp.corso, imp.anno), viste: stessoLink ? orari.viste : [] });
+    if (esito.vuoto && !esito.lezioni.length) throw new Error('nel calendario non ci sono lezioni: controlla corso e anno nella pagina orari');
+    orari = { lezioni: esito.lezioni, viste: esito.nuoveViste, sospensioni: esito.sospensioni, ultima: Date.now(), messaggio: esito.messaggio, link: imp.linkOrari };
+    scrivi(CHIAVE_ORARI, orari);
+    imp = { ...imp, seguiti: seguitiValidi(imp.seguiti, esito.insegnamenti) };
+    salvaImp();
+    esitoLink = silenzioso ? null : { ok: esito.vuoto ? 'Il sito non ha restituito lezioni: tengo quelle già importate' : `Importate ${esito.messaggio}` };
+  } catch (e) {
+    esitoLink = { errore: `Non riesco a scaricare gli orari: ${e.message}. Restano le lezioni già importate` };
+  } finally {
+    importazioneInCorso = false;
+    disegna();
+  }
+}
+
+function nota() {
+  if (orari?.lezioni?.length) return 'Lezioni vere da orari.units.it. Esami, date d’esame e ore già studiate sono ancora d’esempio.';
+  return 'Stai vedendo dati d’esempio. Le lezioni vere arrivano quando incolli il link degli orari in Profilo.';
+}
 
 const main = document.getElementById('contenuto');
 const VISTE = ['oggi', 'settimana', 'esami', 'profilo'];
@@ -57,7 +97,7 @@ const etichettaCorso = () => `${imp.corso === 'odontoiatria' ? 'Odontoiatria' : 
 function disegna({ focus = false } = {}) {
   const vista = vistaCorrente();
   const oggi = oggiLocale();
-  const d = demo(oggi, piani, imp);
+  const d = demo(oggi, piani, imp, orari?.lezioni);
   const pianificati = d.pianificati.map((b) => (fatti[idBlocco(b)] ? { ...b, fatto: true } : b));
   const corso = etichettaCorso();
   document.title = `${TITOLI[vista]} · MedlyMate`;
@@ -71,15 +111,15 @@ function disegna({ focus = false } = {}) {
 
   if (vista === 'oggi') {
     const g = giornata({ oggi, occupazioni: d.occupazioni, pianificati, esami: d.esami, rischi: d.rischi });
-    main.innerHTML = vistaOggi({ g, oraMin: oraLocale(), corso, esempio: true });
+    main.innerHTML = vistaOggi({ g, oraMin: oraLocale(), corso, nota: nota() });
   } else if (vista === 'settimana') {
     const s = settimana({ dataRif: addDays(oggi, 7 * scartoSettimana), oggi, occupazioni: d.occupazioni, pianificati, esami: d.esami });
-    main.innerHTML = vistaSettimana({ s, corso, scarto: scartoSettimana, esempio: true });
+    main.innerHTML = vistaSettimana({ s, corso, scarto: scartoSettimana, nota: nota() });
   } else if (vista === 'esami') {
     const esami = riepilogoEsami({ esami: d.esami, oggi, liberi: d.liberi, fattiMin: d.fattiMin, piano: d.piano });
-    main.innerHTML = vistaEsami({ esami, corso, esempio: true });
+    main.innerHTML = vistaEsami({ esami, corso, nota: nota() });
   } else {
-    main.innerHTML = vistaProfilo({ tema: temaSalvato(), corso, imp, insegnamenti: elencoInsegnamenti(d.lezioni), esitoLink, esitoTirocinio });
+    main.innerHTML = vistaProfilo({ tema: temaSalvato(), corso, imp, insegnamenti: elencoInsegnamenti(d.lezioni), esitoLink, esitoTirocinio, orari });
   }
 
   if (focus) main.focus({ preventScroll: true });
@@ -149,14 +189,15 @@ main.addEventListener('submit', (ev) => {
     const link = String(dati.get('link') ?? '').trim();
     try {
       urlEsportazione(link);
-      imp = { ...imp, linkOrari: link };
-      salvaImp();
-      esitoLink = { ok: 'Link salvato. L’importazione delle lezioni arriva nel prossimo passo' };
     } catch (e) {
       esitoLink = { errore: `Questo link non va bene: ${e.message}` };
+      disegna();
+      document.getElementById('link-orari')?.focus();
+      return;
     }
-    disegna();
-    document.getElementById('link-orari')?.focus();
+    imp = { ...imp, linkOrari: link };
+    salvaImp();
+    aggiornaOrari();
   } else if (f.dataset.modulo === 'tirocinio') {
     const t = {
       reparto: String(dati.get('reparto') ?? '').trim(),
@@ -194,5 +235,9 @@ setInterval(() => { if (vistaCorrente() === 'oggi' && !main.contains(document.ac
 
 fetch('./src/data/piani.json')
   .then((r) => r.json())
-  .then((p) => { piani = p; disegna(); })
+  .then((p) => {
+    piani = p;
+    disegna();
+    if (serveAggiornare(orari?.ultima, Date.now())) aggiornaOrari({ silenzioso: true });
+  })
   .catch(() => { main.innerHTML = '<p class="frase">Non riesco a caricare il piano di studi. Controlla la connessione e riprova.</p>'; });

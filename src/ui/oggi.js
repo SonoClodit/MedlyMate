@@ -87,7 +87,7 @@ function lezione(l) {
     </li>`;
 }
 
-export function vistaOggi({ g, oraMin, corso, esempio }) {
+export function vistaOggi({ g, oraMin, corso, nota }) {
   const ilGiornoHaLezioni = g.lezioni.some((l) => l.tipo === 'lezione');
   return html`
     <header>
@@ -111,5 +111,5 @@ export function vistaOggi({ g, oraMin, corso, esempio }) {
         ${g.lezioni.length ? html`<ul class="lezioni">${g.lezioni.map(lezione)}</ul>` : html`<p class="vuoto">Nessuna lezione oggi</p>`}
       </section>
     </div>
-    ${esempio ? html`<p class="nota">Stai vedendo dati d’esempio. Lezioni ed esami veri arrivano quando incolli il link degli orari in Profilo.</p>` : ''}`;
+    ${nota ? html`<p class="nota">${nota}</p>` : ''}`;
 }

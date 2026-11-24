@@ -29,7 +29,7 @@ function riga(g) {
     </li>`;
 }
 
-export function vistaSettimana({ s, corso, scarto, esempio }) {
+export function vistaSettimana({ s, corso, scarto, nota }) {
   const massimo = Math.max(1, ...s.perEsame.map((e) => e.minuti));
   const tutti = s.giorni.flatMap((g) => segmentiGiorno(g.impegni, g.daFare));
   return html`
@@ -65,5 +65,5 @@ export function vistaSettimana({ s, corso, scarto, esempio }) {
           : html`<p class="vuoto">Niente studio in questa settimana</p>`}
       </section>
     </div>
-    ${esempio ? html`<p class="nota">Stai vedendo dati d’esempio.</p>` : ''}`;
+    ${nota ? html`<p class="nota">${nota}</p>` : ''}`;
 }

@@ -37,7 +37,7 @@ function scheda(e) {
     </article>`;
 }
 
-export function vistaEsami({ esami, corso, esempio }) {
+export function vistaEsami({ esami, corso, nota }) {
   const aRischio = esami.filter((e) => e.stato === 'a-rischio').length;
   const attivi = esami.filter((e) => e.stato !== 'passato').length;
   return html`
@@ -55,5 +55,5 @@ export function vistaEsami({ esami, corso, esempio }) {
       <li><i style="background:var(--recupero)"></i>Senza spazio</li>
     </ul>
     <div class="esami">${esami.map(scheda)}</div>
-    <p class="nota">Scegliendo un appello il piano si ricalcola su quella data.${esempio ? ' Stai vedendo dati d’esempio.' : ''}</p>`;
+    <p class="nota">Scegliendo un appello il piano si ricalcola su quella data.${nota ? ` ${nota}` : ''}</p>`;
 }

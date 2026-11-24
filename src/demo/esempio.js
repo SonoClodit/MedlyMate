@@ -35,7 +35,8 @@ export const IMPOSTAZIONI_INIZIALI = {
   appelliScelti: {},
 };
 
-export function demo(oggi, piani, imp = IMPOSTAZIONI_INIZIALI) {
+// lezioniVere: quelle importate da orari.units.it; se ci sono, prendono il posto di quelle inventate.
+export function demo(oggi, piani, imp = IMPOSTAZIONI_INIZIALI, lezioniVere = null) {
   const ieri = addDays(oggi, -1);
   const delAnno = piani
     .filter((e) => e.corso === imp.corso && e.anno === imp.anno)
@@ -51,7 +52,7 @@ export function demo(oggi, piani, imp = IMPOSTAZIONI_INIZIALI) {
     return { ...base, fabbisognoMin: fabbisognoMin(base) };
   });
 
-  const lezioni = eachDay(addDays(oggi, -14), addDays(oggi, 120)).flatMap((data) =>
+  const lezioni = lezioniVere?.length ? lezioniVere : eachDay(addDays(oggi, -14), addDays(oggi, 120)).flatMap((data) =>
     (SETTIMANA[weekdayOf(data)] ?? [])
       .filter(([i]) => delAnno[i])
       .map(([i, daMin, aMin]) => ({ data, daMin, aMin, tipo: 'lezione', titolo: delAnno[i].nome, insegnamento: delAnno[i].nome, docente: '', aula: AULA, stato: 'normale' })),

@@ -212,6 +212,8 @@ input::placeholder { color: var(--testo-3); opacity: 1; }
 .esito.errore { color: var(--recupero-testo); }
 .modulo { margin-top: 8px; }
 .modulo .tasto-principale { margin-top: 4px; }
+.tasto-principale:disabled { opacity: 0.6; cursor: progress; }
+.stato-import { margin: 12px 0 0; }
 .elenco-ore li { align-items: center; padding: 6px 0; }
 .elenco-ore label { font-size: 15px; }
 .elenco-ore select { width: 140px; flex: none; }
