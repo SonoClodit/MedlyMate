@@ -8,5 +8,6 @@ export function urlEsportazione(linkPagina) {
   if (u.hostname !== HOST) throw new Error('il link deve essere di orari.units.it');
   if (!u.search || u.search.length < 5) throw new Error('nel link mancano i filtri del corso');
   if (u.search.length > 4000) throw new Error('link troppo lungo');
+  if (!u.searchParams.get('corso')) throw new Error('nel link manca il corso: nella pagina orari scegli corso e anno, poi copia di nuovo l’indirizzo');
   return `https://${HOST}${PERCORSO}${u.search}`;
 }

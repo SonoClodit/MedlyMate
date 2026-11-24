@@ -18,3 +18,7 @@ test('leggi: errore se il sito risponde male o con contenuto strano', async () =
   await assert.rejects(leggi(LINK, async () => ({ ok: true, text: async () => '<html>' })), /non valida/);
   assert.match(await leggi(LINK, async () => ({ ok: true, text: async () => 'BEGIN:VCALENDAR\nEND:VCALENDAR' })), /VCALENDAR/);
 });
+test('link della pagina iniziale, senza corso scelto: messaggio chiaro', () => {
+  assert.throws(() => urlEsportazione('https://orari.units.it/agendaweb/index.php?view=easycourse'), /manca il corso/);
+  assert.throws(() => urlEsportazione('https://orari.units.it/agendaweb/index.php?view=easycourse&corso='), /manca il corso/);
+});
