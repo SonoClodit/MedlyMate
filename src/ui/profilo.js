@@ -83,25 +83,20 @@ function sezioneSeguiti(imp, insegnamenti, veri) {
     </section>`;
 }
 
-function sezioneLink(imp, esitoLink, orari) {
+function sezioneOrari(orari, esito, inCorso) {
   const ultimo = orari?.ultima ? new Date(orari.ultima) : null;
   const quando = ultimo ? `${ultimo.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })} alle ${ultimo.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : '';
   return html`
-    <section class="sezione" aria-labelledby="titolo-link">
-      <h2 id="titolo-link">Orari delle lezioni</h2>
-      <p>Apri orari.units.it, scegli corso e anno, poi copia qui l’indirizzo della pagina. Le lezioni si aggiornano da sole ogni 6 ore</p>
-      <form class="modulo" data-modulo="link" novalidate>
-        <div class="campo">
-          <label for="link-orari">Indirizzo della pagina orari</label>
-          <input id="link-orari" name="link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
-            placeholder="https://orari.units.it/…" value="${imp.linkOrari ?? ''}" aria-describedby="link-esito" ${esitoLink?.errore ? grezzo('aria-invalid="true"') : ''}>
-          <p id="link-esito" class="esito${esitoLink?.errore ? ' errore' : ''}" role="status" aria-live="polite">${esitoLink?.errore ?? esitoLink?.ok ?? ''}</p>
-        </div>
-        <div class="azioni">
-          <button type="submit" class="tasto-principale" ${esitoLink?.inCorso ? grezzo('disabled') : ''}>${esitoLink?.inCorso ? 'Scarico le lezioni…' : imp.linkOrari ? 'Salva e aggiorna' : 'Importa le lezioni'}</button>
-        </div>
+    <section class="sezione" aria-labelledby="titolo-orari">
+      <h2 id="titolo-orari">Orari delle lezioni</h2>
+      <p>Arrivano da soli da orari.units.it per il corso e l’anno scelti, e si aggiornano ogni 6 ore</p>
+      ${orari?.lezioni?.length
+        ? html`<p class="stato-import">${orari.etichetta}${orari.aa ? `, anno accademico ${orari.aa}/${String(orari.aa + 1).slice(2)}` : ''}: ${orari.messaggio}. Ultimo aggiornamento ${quando}</p>`
+        : html`<p class="stato-import">${inCorso ? '' : 'Lezioni non ancora scaricate'}</p>`}
+      <p id="orari-esito" class="esito${esito?.errore ? ' errore' : ''}" role="status" aria-live="polite">${esito?.errore ?? esito?.ok ?? ''}</p>
+      <form class="modulo" data-modulo="orari">
+        <button id="aggiorna-orari" type="submit" class="tasto-testo" ${inCorso ? grezzo('disabled') : ''}>${inCorso ? 'Scarico le lezioni…' : 'Aggiorna ora'}</button>
       </form>
-      ${orari?.lezioni?.length ? html`<p class="aiuto stato-import">${orari.messaggio}. Ultimo aggiornamento ${quando}</p>` : ''}
     </section>`;
 }
 
@@ -145,7 +140,7 @@ function sezioneTirocini(imp, esitoTirocinio) {
     </section>`;
 }
 
-export function vistaProfilo({ tema, corso, imp, insegnamenti, esitoLink, esitoTirocinio, orari }) {
+export function vistaProfilo({ tema, corso, imp, insegnamenti, esitoOrari, esitoTirocinio, orari, inCorso }) {
   return html`
     <header>
       <div class="testata">
@@ -157,7 +152,7 @@ export function vistaProfilo({ tema, corso, imp, insegnamenti, esitoLink, esitoT
     ${sezioneAspetto(tema)}
     ${sezioneCorso(imp)}
     ${sezioneOre(imp)}
-    ${sezioneLink(imp, esitoLink, orari)}
+    ${sezioneOrari(orari, esitoOrari, inCorso)}
     ${sezioneSeguiti(imp, insegnamenti, Boolean(orari?.lezioni?.length))}
     ${sezioneTirocini(imp, esitoTirocinio)}
     <p class="nota">Per ora le impostazioni restano su questo dispositivo. Con l’accesso verranno salvate nel tuo account.</p>`;

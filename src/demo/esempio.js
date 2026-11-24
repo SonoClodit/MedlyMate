@@ -30,7 +30,6 @@ export const IMPOSTAZIONI_INIZIALI = {
   anno: 2,
   oreStudio: { 0: 5, 1: 3, 2: 3, 3: 4, 4: 3, 5: 4, 6: 5 },
   seguiti: null, // null = tutti gli insegnamenti
-  linkOrari: '',
   tirocini: [],
   appelliScelti: {},
 };

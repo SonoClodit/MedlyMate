@@ -213,7 +213,10 @@ input::placeholder { color: var(--testo-3); opacity: 1; }
 .modulo { margin-top: 8px; }
 .modulo .tasto-principale { margin-top: 4px; }
 .tasto-principale:disabled { opacity: 0.6; cursor: progress; }
-.stato-import { margin: 12px 0 0; }
+.sezione .stato-import { margin: 0 0 4px; font-size: 14px; color: var(--testo-2); }
+/* .sezione p è più specifico: gli esiti devono restare colorati */
+.sezione .esito { margin: 0; font-size: 13px; color: var(--accento); }
+.sezione .esito.errore { color: var(--recupero-testo); }
 .elenco-ore li { align-items: center; padding: 6px 0; }
 .elenco-ore label { font-size: 15px; }
 .elenco-ore select { width: 140px; flex: none; }
