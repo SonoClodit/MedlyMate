@@ -263,9 +263,9 @@ function Informazioni() {
 }
 
 const INDICE = [['sez-giornata', 'Giornata e ore'], ['sez-impegni', 'Impegni'], ['sez-sessione', 'Sessione'], ['sez-tirocini', 'Tirocini'],
-  ['sez-aspetto', 'Aspetto'], ['sez-corso', 'Corso'], ['sez-lezioni', 'Lezioni'], ['sez-account', 'Account'], ['sez-informazioni', 'Informazioni']];
+  ['sez-aspetto', 'Aspetto'], ['sez-corso', 'Corso'], ['sez-lezioni', 'Lezioni'], ['sez-home', 'App sulla Home'], ['sez-account', 'Account'], ['sez-informazioni', 'Informazioni']];
 
-export function Profilo({ onEsci }) {
+export function Profilo({ onEsci, installata = false, onIstruzioniHome }) {
   useVersioneDati();
   const imp = { ...IMPOSTAZIONI_INIZIALI, ...leggi(CHIAVI.impostazioni, {}) };
   const vai = (id) => {
@@ -296,6 +296,10 @@ export function Profilo({ onEsci }) {
             <PassoCorso imp={imp} />
           </Sezione>
           <Lezioni imp={imp} />
+          <Sezione id="sez-home" titolo="App sulla schermata Home"
+            descrizione={installata ? 'Stai usando MedlyMate dalla schermata Home.' : 'Aggiunta alla Home si apre a tutto schermo come un’app e funziona anche senza rete.'}>
+            {!installata && <div><Pulsante variante="secondario" onClick={onIstruzioniHome}><Icona nome="aggiungiHome" size={18} />Come aggiungerla</Pulsante></div>}
+          </Sezione>
           <Account onEsci={onEsci} />
           <Informazioni />
         </div>

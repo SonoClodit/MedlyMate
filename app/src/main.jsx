@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'motion/react';
+import './dati/installazione.js'; // prima di tutto: il browser offre "Installa" una sola volta, subito
 import App from './App.jsx';
 import './stile.css';
 

@@ -17,6 +17,7 @@ import { Configurazione } from './schermate/Configurazione.jsx';
 import { Esami } from './schermate/Esami.jsx';
 import { Profilo } from './schermate/Profilo.jsx';
 import { Settimana } from './schermate/Settimana.jsx';
+import { FoglioInstalla, PromemoriaInstalla, usaProposta } from './componenti/Installa.jsx';
 import { account, entra, sincronizza, esci, programmaCaricamento } from './dati/sincronia.js';
 import { aggiornaOrari, orariDaAggiornare } from './dati/orari.js';
 import { tokenDaHash } from '@core/account.js';
@@ -143,6 +144,16 @@ function AppPrincipale({ onEsci }) {
   const ridotto = useReducedMotion();
   const nomeDi = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id ?? 'Studio');
 
+  // Aggiungere alla Home: la prima volta (dopo accesso e configurazione) il foglio con le istruzioni si apre
+  // da solo, poco dopo l'arrivo in Oggi; poi solo promemoria discreti in Oggi (regole in src/core/installa.js).
+  const proposta = usaProposta({ configurato: Boolean(d.imp.configurato), oggi });
+  const [foglioHome, setFoglioHome] = useState(null); // null | 'proposta' | 'profilo'
+  useEffect(() => {
+    if (proposta.proposta !== 'primo' || vista !== 'oggi' || foglioHome) return undefined;
+    const t = setTimeout(() => setFoglioHome('proposta'), 1200);
+    return () => clearTimeout(t);
+  }, [proposta.proposta, vista, foglioHome]);
+
   useEffect(() => { document.title = `${VISTE.find((v) => v.id === vista)?.nome ?? 'Profilo'} · MedlyMate`; }, [vista]);
 
   // "Avvia Focus" da Oggi: la sessione parte subito sul blocco scelto, con il suo tempo come obiettivo.
@@ -171,11 +182,17 @@ function AppPrincipale({ onEsci }) {
           <motion.main key={vista} id="contenuto" tabIndex={-1}
             initial={ridotto ? schermata.ridotto : schermata.iniziale} animate={ridotto ? schermata.ridotto : schermata.visibile} exit={{ opacity: 0, transition: { duration: 0.12 } }}
             className="gutter mx-auto w-full max-w-[1080px] pb-[calc(120px+env(safe-area-inset-bottom))] outline-none desktop:pt-8 desktop:pb-16">
-            {vista === 'oggi' ? <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} /> : vista === 'profilo' ? <Profilo onEsci={onEsci} /> : <Planner d={d} oggi={oggi} />}
+            {vista === 'oggi' ? (
+              <div className="grid gap-4">
+                {proposta.proposta === 'promemoria' && <div className="pt-2"><PromemoriaInstalla oggi={oggi} onApri={() => setFoglioHome('proposta')} /></div>}
+                <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} />
+              </div>
+            ) : vista === 'profilo' ? <Profilo onEsci={onEsci} installata={proposta.installata} onIstruzioniHome={() => setFoglioHome('profilo')} /> : <Planner d={d} oggi={oggi} />}
           </motion.main>
         </AnimatePresence>
       </div>
       {f.sessione && <PillolaFocus sessione={f.sessione} nomeDi={nomeDi} />}
+      <AnimatePresence>{foglioHome && <FoglioInstalla oggi={oggi} conScelte={foglioHome === 'proposta'} onChiudi={() => setFoglioHome(null)} />}</AnimatePresence>
     </div>
   );
 }
