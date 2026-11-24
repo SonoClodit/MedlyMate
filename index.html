@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="it" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MedlyMate</title>
+<meta name="description" content="Il piano di studio per Medicina e Odontoiatria a Trieste">
+<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151412" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+  try { document.documentElement.dataset.theme = localStorage.getItem('medlymate.tema') || 'auto'; }
+  catch (e) { document.documentElement.dataset.theme = 'auto'; }
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./design/tokens.css">
+<link rel="stylesheet" href="./src/ui/stile.css">
+</head>
+<body>
+<a class="salta" href="#contenuto">Vai al contenuto</a>
+<main id="contenuto" tabindex="-1"></main>
+<nav class="navigazione" aria-label="Navigazione">
+  <a href="#oggi" data-vista="oggi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Oggi</a>
+  <a href="#settimana" data-vista="settimana"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Settimana</a>
+  <a href="#esami" data-vista="esami"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6z"/><path d="M9 12h6M9 16h4"/></svg>Esami</a>
+  <a href="#profilo" data-vista="profilo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/></svg>Profilo</a>
+</nav>
+<script type="module" src="./src/ui/app.js"></script>
+</body>
+</html>

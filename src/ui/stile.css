@@ -1,0 +1,144 @@
+/* MedlyMate, stile A "Carta e inchiostro". Colori e font in design/tokens.css. Griglia di 4 px. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--sfondo);
+  color: var(--testo);
+  font-family: var(--font-testo);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; }
+h1, h2 { font-family: var(--font-titoli); font-weight: 400; margin: 0; }
+:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; border-radius: 4px; }
+main:focus { outline: none; }
+.numeri { font-variant-numeric: tabular-nums; }
+
+.salta { position: absolute; left: 16px; top: -64px; padding: 12px 16px; background: var(--superficie); color: var(--testo); border-radius: 8px; z-index: 10; }
+.salta:focus { top: 16px; }
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: calc(24px + env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) calc(112px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+}
+
+/* Testata */
+.testata { display: flex; justify-content: space-between; align-items: center; min-height: 24px; }
+.marchio { font-family: var(--font-titoli); font-size: 18px; font-weight: 500; color: var(--accento); }
+.corso { font-size: 13px; color: var(--testo-3); }
+.giorno { font-size: 14px; color: var(--testo-3); margin-top: 20px; }
+h1 { font-size: 44px; line-height: 1.05; letter-spacing: -0.5px; margin-top: 4px; }
+.frase { margin: 12px 0 0; font-size: 16px; color: var(--testo-2); max-width: 34em; }
+
+/* Barra del giorno 08–22: l'elemento principale */
+.barra-blocco { margin-top: 24px; }
+.barra { position: relative; height: 40px; border-radius: 8px; background: var(--traccia); }
+.barra-segmenti { position: absolute; inset: 0; border-radius: 8px; overflow: hidden; }
+.seg { position: absolute; top: 0; bottom: 0; }
+.seg + .seg { box-shadow: inset 1px 0 0 var(--traccia); }
+.seg-lezione { background: var(--lezione); }
+.seg-lezione.attaccata, .seg-tirocinio { background: var(--lezione-2); }
+.seg-recupero { background: var(--recupero); }
+.seg-studio, .seg-ripasso, .seg-prova { background: var(--accento); }
+.seg.fatto { opacity: 0.45; }
+.ora { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--testo); border-radius: 1px; }
+.ora::after { content: ''; position: absolute; top: -4px; left: -3px; width: 8px; height: 8px; border-radius: 4px; background: var(--testo); }
+.scala { position: relative; height: 16px; margin-top: 8px; font-size: 12px; color: var(--testo-3); }
+.scala span { position: absolute; transform: translateX(-50%); }
+.scala span:first-child { transform: none; }
+.scala span:last-child { transform: translateX(-100%); }
+.legenda { display: flex; gap: 16px; flex-wrap: wrap; margin: 12px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--testo-3); }
+.legenda li { display: flex; gap: 6px; align-items: center; }
+.legenda i { width: 10px; height: 10px; border-radius: 3px; }
+
+/* Sezioni */
+.colonne { display: grid; gap: 28px; margin-top: 28px; }
+h2 { font-size: 22px; font-weight: 500; margin-bottom: 8px; }
+.vuoto { color: var(--testo-3); font-size: 14px; margin: 0; padding: 12px 0; border-top: 1px solid var(--linea); }
+
+.attivita { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.scheda {
+  display: flex; align-items: center; gap: 12px;
+  min-height: 64px; padding: 12px 12px 12px 16px;
+  background: var(--superficie); border: 1px solid var(--linea); border-radius: 12px;
+  transition: background-color 160ms ease-out;
+}
+.scheda-testo { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.scheda-meta { font-size: 12px; color: var(--accento); }
+.scheda-recupero .scheda-meta { color: var(--recupero-testo); }
+.scheda-titolo { font-size: 16px; font-weight: 500; }
+.scheda-dettaglio { font-size: 13px; color: var(--testo-3); }
+.scheda.fatta { background: transparent; }
+.scheda.fatta .scheda-titolo { color: var(--testo-3); text-decoration: line-through; text-decoration-thickness: 1px; }
+.scheda.fatta .scheda-meta { color: var(--testo-3); }
+
+.spunta {
+  flex: none; width: 44px; height: 44px; padding: 0; border-radius: 22px;
+  border: 1.5px solid var(--accento); background: transparent; color: var(--accento);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: background-color 160ms ease-out, color 160ms ease-out, transform 120ms ease-out;
+}
+.spunta svg { width: 20px; height: 20px; }
+.spunta:active { transform: scale(0.94); }
+.spunta[aria-pressed="true"] { background: var(--accento); color: var(--su-accento); }
+
+.lezioni { list-style: none; margin: 0; padding: 0; }
+.lezione { display: flex; gap: 16px; padding: 12px 0; border-top: 1px solid var(--linea); }
+.lezione-ora { width: 48px; flex: none; font-size: 14px; color: var(--testo-3); }
+.lezione-titolo { font-weight: 500; }
+.lezione-luogo { font-size: 13px; color: var(--testo-3); }
+.lezione.annullata .lezione-titolo { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--testo-3); }
+.stato { font-size: 13px; color: var(--recupero-testo); }
+
+.avviso { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: var(--avviso-sfondo); color: var(--avviso-testo); display: flex; flex-direction: column; gap: 2px; }
+.avviso strong { font-size: 14px; font-weight: 500; }
+.avviso span { font-size: 13px; }
+
+.nota { margin-top: 32px; font-size: 13px; color: var(--testo-3); }
+
+/* Profilo */
+.sezione { margin-top: 32px; }
+.sezione p { margin: 0 0 12px; font-size: 14px; color: var(--testo-3); }
+.selettore { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--traccia); border: 0; margin: 0; }
+.selettore legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.selettore label { position: relative; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 4px; border-radius: 8px; font-size: 14px; color: var(--testo-2); cursor: pointer; transition: background-color 160ms ease-out, color 160ms ease-out; }
+.selettore input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.selettore svg { width: 18px; height: 18px; }
+.selettore label:has(input:checked) { background: var(--superficie); color: var(--testo); box-shadow: 0 0 0 1px var(--linea); }
+.selettore label:has(input:focus-visible) { outline: 2px solid var(--accento); outline-offset: 2px; }
+.elenco { list-style: none; margin: 0; padding: 0; }
+.elenco li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; border-top: 1px solid var(--linea); font-size: 15px; }
+.elenco li span:last-child { color: var(--testo-3); font-size: 13px; }
+
+/* Navigazione in basso */
+.navigazione {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  display: flex; justify-content: center;
+  padding: 8px max(8px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  background: var(--sfondo); border-top: 1px solid var(--linea);
+}
+.navigazione a {
+  flex: 1; max-width: 160px; min-height: 48px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 12px; color: var(--testo-3); text-decoration: none; border-radius: 8px;
+  transition: color 160ms ease-out;
+}
+.navigazione a[aria-current="page"] { color: var(--accento); font-weight: 500; }
+.navigazione svg, .icona { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* iPad: due colonne sotto la barra */
+@media (min-width: 768px) {
+  main { max-width: 960px; padding-left: max(40px, env(safe-area-inset-left)); padding-right: max(40px, env(safe-area-inset-right)); }
+  .colonne { grid-template-columns: 1fr 1fr; gap: 40px; }
+  h1 { font-size: 52px; }
+  .barra { height: 48px; }
+  .selettore label { flex-direction: row; gap: 8px; min-height: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
