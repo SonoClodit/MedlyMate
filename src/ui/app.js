@@ -15,6 +15,8 @@ import { vistaSettimana } from './settimana.js';
 import { vistaEsami } from './esami.js';
 import { vistaProfilo } from './profilo.js';
 import { temaSalvato, applicaTema } from './tema.js';
+import { dopoDisegno, togliSplash } from './movimento.js';
+import { MARCHIO } from './html.js';
 import { CHIAVI_SINCRONIZZATE, scegliStato, serveConfigurazione, passoConfigurazione, PASSI } from '../core/sincronia.js';
 import { validaCredenziali, tokenDaHash } from '../core/account.js';
 import * as account from './account.js';
@@ -285,7 +287,7 @@ const etichettaCorso = () => `${imp.corso === 'odontoiatria' ? 'Odontoiatria' : 
 
 function disegnaFuoriApp() {
   if (fase === 'caricamento') {
-    main.innerHTML = '<div class="accesso"><span class="marchio">MedlyMate</span><p class="frase" role="status">Un momento…</p></div>';
+    main.innerHTML = `<div class="accesso">${MARCHIO}<p class="frase" role="status">Un momento…</p></div>`;
   } else if (fase === 'accesso') {
     document.title = 'Accedi · MedlyMate';
     main.innerHTML = vistaAccesso({ modo: modoAccesso, esito: esitoAccesso, email: emailAccesso });
@@ -306,6 +308,7 @@ function disegna({ focus = false } = {}) {
     disegnaFuoriApp();
     if (focus) main.focus({ preventScroll: true });
     else if (id && !main.contains(attivo)) document.getElementById(id)?.focus({ preventScroll: true });
+    if (fase !== 'caricamento') togliSplash();
     return;
   }
   const vista = vistaCorrente();
@@ -356,9 +359,21 @@ function disegna({ focus = false } = {}) {
     const el = chiaveFuoco.startsWith('[') ? main.querySelector(chiaveFuoco) : document.getElementById(chiaveFuoco);
     el?.focus({ preventScroll: true });
   }
+  document.querySelector('.navigazione')?.style.setProperty('--i', VISTE.indexOf(vista));
+  dopoDisegno(main, { entrata: focus });
+  togliSplash();
 }
 
 main.addEventListener('click', async (ev) => {
+  const vai = ev.target.closest('[data-vai]');
+  if (vai) {
+    // indice del Profilo: porta alla sezione e sposta lì il fuoco (anche per i lettori di schermo)
+    const t = document.getElementById(vai.dataset.vai);
+    t?.setAttribute('tabindex', '-1');
+    t?.closest('section')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    t?.focus({ preventScroll: true });
+    return;
+  }
   const modo = ev.target.closest('[data-modo-accesso]');
   if (modo) {
     emailAccesso = main.querySelector('#acc-email')?.value ?? emailAccesso;
@@ -531,6 +546,9 @@ main.addEventListener('change', (ev) => {
     imp = { ...imp, semestri: { ...(imp.semestri ?? {}), [t.dataset.esame]: Number(t.value) } };
   } else if (t.name === 'ricorrente' || t.closest('form[data-modulo="impegno"]')) {
     return; // campi del modulo impegno: si salvano con "Aggiungi impegno"
+  } else if (t.name === 'ore-tutti') {
+    if (t.value === '') return;
+    imp = { ...imp, oreStudio: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((g) => [g, Number(t.value)])) };
   } else if (t.name === 'ore') {
     imp = { ...imp, oreStudio: { ...imp.oreStudio, [t.dataset.giorno]: Number(t.value) } };
   } else if (t.name === 'seguito') {
@@ -754,6 +772,7 @@ async function avvia() {
     piani = await (await fetch('./src/data/piani.json')).json();
   } catch {
     main.innerHTML = '<p class="frase">Non riesco a caricare il piano di studi. Controlla la connessione e riprova.</p>';
+    togliSplash();
     return;
   }
   if (await gestisciLink()) return;

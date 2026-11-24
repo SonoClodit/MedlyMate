@@ -1,7 +1,7 @@
 // Schermata Oggi. Solo presentazione: i calcoli arrivano da src/core/oggi.js.
 import { INIZIO_MIN, FINE_MIN } from '../core/oggi.js';
-import { orario } from '../core/testi.js';
-import { html, grezzo, SPUNTA, segmentato } from './html.js';
+import { orario, formatoDurata } from '../core/testi.js';
+import { MARCHIO, html, grezzo, SPUNTA, segmentato } from './html.js';
 
 // La barra va dall'inizio alla fine della giornata scelta dallo studente (08–22 di base).
 let DA = INIZIO_MIN;
@@ -139,6 +139,27 @@ function lezione(l) {
     </li>`;
 }
 
+// Anello dello studio di oggi: minuti spuntati su minuti in programma, e il prossimo blocco da fare.
+function anello(daFare, oraMin) {
+  const totale = daFare.reduce((t, a) => t + a.minuti, 0);
+  if (!totale) return '';
+  const fatto = daFare.filter((a) => a.fatto).reduce((t, a) => t + a.minuti, 0);
+  const v = Math.min(1, fatto / totale);
+  const prossimo = daFare.find((a) => !a.fatto && a.aMin > oraMin) ?? daFare.find((a) => !a.fatto);
+  return html`
+    <section class="focus" aria-label="Studio di oggi">
+      <svg class="anello" viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="anello-traccia" cx="60" cy="60" r="52" pathLength="1"/>
+        <circle class="anello-valore" cx="60" cy="60" r="52" pathLength="1" data-valore="${v.toFixed(4)}" style="stroke-dashoffset:${(1 - v).toFixed(4)}"/>
+      </svg>
+      <div class="focus-testo">
+        <span class="focus-numero numeri">${Math.round(v * 100)}%</span>
+        <span class="focus-sotto numeri">${formatoDurata(fatto)} di ${formatoDurata(totale)} di studio</span>
+        <span class="focus-prossimo">${v >= 1 ? 'Tutto fatto per oggi' : prossimo ? `Prossimo: ${prossimo.esame} alle ${orario(prossimo.daMin)}` : ''}</span>
+      </div>
+    </section>`;
+}
+
 const TIPI_EVENTO = [['pausa', 'Pausa'], ['pasto', 'Pasto'], ['uscita', 'Esco']];
 const hhmm = (min) => orario(Math.min(min, 23 * 60 + 59));
 
@@ -186,7 +207,7 @@ export function vistaOggi({ g, oraMin, corso, nota, suggerimento, sessione = fal
   return html`
     <header>
       <div class="testata">
-        <span class="marchio">MedlyMate</span>
+        ${MARCHIO}
         <span class="corso">${corso}</span>
       </div>
       <div class="giorno">${g.giorno}${sessione ? ' · giorno di sessione' : ''}</div>
@@ -194,6 +215,7 @@ export function vistaOggi({ g, oraMin, corso, nota, suggerimento, sessione = fal
       <p class="frase">${g.frase}</p>
     </header>
     ${suggerimento ? html`<a class="invito" href="#esami"><span>${suggerimento}</span><span class="invito-azione">Vai a Esami</span></a>` : ''}
+    ${anello(g.daFare, oraMin)}
     ${barra(g, oraMin)}
     ${ritocchi({ oggiDati, oraMin, inizioBase, fineMin, aperto: ritocchiAperto })}
     <div class="colonne">

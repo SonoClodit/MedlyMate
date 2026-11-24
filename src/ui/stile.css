@@ -1,4 +1,4 @@
-/* MedlyMate, stile A "Carta e inchiostro". Colori e font in design/tokens.css. Griglia di 4 px. */
+/* MedlyMate, identità 2026 (design/brand/kit). Colori e font in design/tokens.css. Griglia di 4 px. */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -12,7 +12,7 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 button { font: inherit; color: inherit; }
-h1, h2 { font-family: var(--font-titoli); font-weight: 400; margin: 0; }
+h1, h2 { font-family: var(--font-titoli); font-weight: 700; margin: 0; letter-spacing: -0.02em; }
 :focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; border-radius: 4px; }
 main:focus { outline: none; }
 .numeri { font-variant-numeric: tabular-nums; }
@@ -28,25 +28,28 @@ main {
 
 /* Testata */
 .testata { display: flex; justify-content: space-between; align-items: center; min-height: 24px; }
-.marchio { font-family: var(--font-titoli); font-size: 18px; font-weight: 500; color: var(--accento); }
+.marchio { display: inline-flex; align-items: center; gap: 8px; color: var(--testo); }
+.marchio .monogramma { width: 22px; height: 21px; color: var(--accento-vivo); }
+.marchio .parola { font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.marchio b { font-weight: 600; color: var(--accento); }
 .corso { font-size: 13px; color: var(--testo-3); }
 .giorno { font-size: 14px; color: var(--testo-3); margin-top: 20px; }
-h1 { font-size: 44px; line-height: 1.05; letter-spacing: -0.5px; margin-top: 4px; }
+h1 { font-size: 40px; line-height: 1.05; margin-top: 4px; }
 .frase { margin: 12px 0 0; font-size: 16px; color: var(--testo-2); max-width: 34em; }
 
 /* Barra del giorno 08–22: l'elemento principale */
 .barra-blocco { margin-top: 24px; }
-.barra { position: relative; height: 40px; border-radius: 8px; background: var(--traccia); }
-.barra-segmenti { position: absolute; inset: 0; border-radius: 8px; overflow: hidden; }
-.seg { position: absolute; top: 0; bottom: 0; }
+.barra { position: relative; height: 44px; border-radius: 14px; background: var(--traccia); }
+.barra-segmenti { position: absolute; inset: 0; border-radius: 14px; overflow: hidden; }
+.seg { position: absolute; top: 0; bottom: 0; transform-origin: left center; }
 .seg + .seg { box-shadow: inset 1px 0 0 var(--traccia); }
 .seg-lezione { background: var(--lezione); }
 .seg-lezione.attaccata, .seg-tirocinio { background: var(--lezione-2); }
 .seg-recupero { background: var(--recupero); }
 .seg-impegno { background: var(--impegno); }
-.seg-studio, .seg-ripasso, .seg-prova { background: var(--accento); }
+.seg-studio, .seg-ripasso, .seg-prova { background: var(--accento-vivo); }
 .seg.fatto { opacity: 0.45; }
-.ora { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--testo); border-radius: 1px; }
+.ora { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--testo); border-radius: 1px; box-shadow: 0 0 0 2px var(--sfondo); }
 .ora::after { content: ''; position: absolute; top: -4px; left: -3px; width: 8px; height: 8px; border-radius: 4px; background: var(--testo); }
 .scala { position: relative; height: 16px; margin-top: 8px; font-size: 12px; color: var(--testo-3); }
 .scala span { position: absolute; transform: translateX(-50%); }
@@ -58,28 +61,28 @@ h1 { font-size: 44px; line-height: 1.05; letter-spacing: -0.5px; margin-top: 4px
 
 /* Sezioni */
 .colonne { display: grid; gap: 28px; margin-top: 28px; }
-h2 { font-size: 22px; font-weight: 500; margin-bottom: 8px; }
+h2 { font-size: 20px; font-weight: 700; margin-bottom: 10px; }
 .vuoto { color: var(--testo-3); font-size: 14px; margin: 0; padding: 12px 0; border-top: 1px solid var(--linea); }
 
 .attivita { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .scheda {
   display: flex; align-items: center; gap: 12px;
-  min-height: 64px; padding: 12px 12px 12px 16px;
-  background: var(--superficie); border: 1px solid var(--linea); border-radius: 12px;
-  transition: background-color 160ms ease-out;
+  min-height: 64px; padding: 14px 14px 14px 18px;
+  background: var(--superficie); border: 1px solid var(--linea); border-radius: 20px; box-shadow: var(--ombra);
+  transition: background-color 160ms ease-out, box-shadow 160ms ease-out;
 }
 .scheda-testo { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.scheda-meta { font-size: 12px; color: var(--accento); }
+.scheda-meta { font-size: 13px; font-weight: 600; color: var(--accento); }
 .scheda-recupero .scheda-meta { color: var(--recupero-testo); }
-.scheda-titolo { font-size: 16px; font-weight: 500; }
+.scheda-titolo { font-size: 17px; font-weight: 700; }
 .scheda-dettaglio { font-size: 13px; color: var(--testo-3); }
-.scheda.fatta { background: transparent; }
+.scheda.fatta { background: transparent; box-shadow: none; }
 .scheda.fatta .scheda-titolo { color: var(--testo-3); text-decoration: line-through; text-decoration-thickness: 1px; }
 .scheda.fatta .scheda-meta { color: var(--testo-3); }
 
 .spunta {
-  flex: none; width: 44px; height: 44px; padding: 0; border-radius: 22px;
-  border: 1.5px solid var(--accento); background: transparent; color: var(--accento);
+  flex: none; width: 48px; height: 48px; padding: 0; border-radius: 24px;
+  border: 2px solid var(--accento); background: var(--accento-tenue); color: var(--accento);
   display: flex; align-items: center; justify-content: center; cursor: pointer;
   transition: background-color 160ms ease-out, color 160ms ease-out, transform 120ms ease-out;
 }
@@ -95,8 +98,8 @@ h2 { font-size: 22px; font-weight: 500; margin-bottom: 8px; }
 .lezione.annullata .lezione-titolo { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--testo-3); }
 .stato { font-size: 13px; color: var(--recupero-testo); }
 
-.avviso { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: var(--avviso-sfondo); color: var(--avviso-testo); display: flex; flex-direction: column; gap: 2px; }
-.avviso strong { font-size: 14px; font-weight: 500; }
+.avviso { margin-top: 16px; padding: 14px 16px; border-radius: 16px; background: var(--avviso-sfondo); color: var(--avviso-testo); display: flex; flex-direction: column; gap: 2px; }
+.avviso strong { font-size: 14px; font-weight: 700; }
 .avviso span { font-size: 13px; }
 
 .nota { margin-top: 32px; font-size: 13px; color: var(--testo-3); }
@@ -107,16 +110,16 @@ h2 { font-size: 22px; font-weight: 500; margin-bottom: 8px; }
 .campo-segmentato { margin-bottom: 16px; }
 .etichetta { font-size: 14px; color: var(--testo-2); }
 .solo-lettori { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.selettore { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--traccia); }
+.selettore { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 4px; padding: 4px; border-radius: 16px; background: var(--traccia); }
 .selettore label {
   position: relative; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 8px 6px; border-radius: 9px; font-size: 14px; line-height: 1.2; text-align: center; color: var(--testo-2); cursor: pointer;
+  padding: 8px 6px; border-radius: 12px; font-size: 14px; line-height: 1.2; text-align: center; color: var(--testo-2); cursor: pointer;
   transition: background-color 160ms ease-out, color 160ms ease-out;
 }
 .selettore.verticale label { flex-direction: column; gap: 4px; min-height: 56px; }
 .selettore input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .selettore svg { width: 18px; height: 18px; }
-.selettore label:has(input:checked) { background: var(--superficie); color: var(--testo); font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 1px var(--linea); }
+.selettore label:has(input:checked) { background: var(--superficie); color: var(--accento); font-weight: 700; box-shadow: var(--ombra); }
 .selettore label:has(input:focus-visible) { outline: 2px solid var(--accento); outline-offset: 2px; }
 .elenco { list-style: none; margin: 0; padding: 0; }
 .elenco li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; border-top: 1px solid var(--linea); font-size: 15px; }
@@ -124,19 +127,19 @@ h2 { font-size: 22px; font-weight: 500; margin-bottom: 8px; }
 
 /* Pulsanti comuni */
 .tasto-principale {
-  min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px;
-  background: var(--accento); color: var(--su-accento); font-size: 15px; font-weight: 500; cursor: pointer;
+  min-height: 48px; padding: 0 22px; border: 0; border-radius: 24px;
+  background: var(--accento); color: var(--su-accento); font-size: 15px; font-weight: 700; cursor: pointer;
   transition: opacity 160ms ease-out, transform 120ms ease-out;
 }
 .tasto-principale:active { transform: scale(0.98); }
 .tasto-testo {
-  min-height: 44px; padding: 0 12px; border: 1px solid var(--linea); border-radius: 10px;
-  background: var(--superficie); color: var(--testo-2); font-size: 14px; cursor: pointer;
+  min-height: 44px; padding: 0 14px; border: 1px solid var(--linea); border-radius: 22px;
+  background: var(--superficie); color: var(--testo-2); font-size: 14px; font-weight: 600; cursor: pointer;
   transition: background-color 160ms ease-out;
 }
 .tasto-testo:disabled { color: var(--testo-3); background: transparent; cursor: default; }
 .tasto-icona {
-  width: 44px; height: 44px; padding: 0; border: 1px solid var(--linea); border-radius: 10px;
+  width: 44px; height: 44px; padding: 0; border: 1px solid var(--linea); border-radius: 22px;
   background: var(--superficie); color: var(--testo-2); display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
 
@@ -149,32 +152,32 @@ h2 { font-size: 22px; font-weight: 500; margin-bottom: 8px; }
 .giorno-riga { display: flex; gap: 16px; padding: 12px 0; border-top: 1px solid var(--linea); align-items: center; }
 .giorno-data { width: 48px; flex: none; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
 .giorno-breve { font-size: 13px; color: var(--testo-3); }
-.giorno-numero { font-family: var(--font-titoli); font-size: 24px; }
+.giorno-numero { font-family: var(--font-titoli); font-size: 22px; font-weight: 700; }
 .giorno-riga.oggi .giorno-breve, .giorno-riga.oggi .giorno-numero { color: var(--accento); }
 .giorno-riga.passato .giorno-numero { color: var(--testo-3); }
 .giorno-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.barra-mini { height: 16px; border-radius: 4px; }
-.barra-mini .barra-segmenti { border-radius: 4px; }
+.barra-mini { height: 16px; border-radius: 8px; }
+.barra-mini .barra-segmenti { border-radius: 8px; }
 .giorno-riga.passato .barra-mini { opacity: 0.55; }
 .giorno-testo { font-size: 13px; color: var(--testo-3); }
-.giorno-testo strong { font-weight: 500; color: var(--accento); }
+.giorno-testo strong { font-weight: 700; color: var(--accento); }
 .classifica { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
 .classifica-testo { display: flex; justify-content: space-between; gap: 16px; font-size: 15px; }
 .classifica-testo span:last-child { color: var(--testo-3); font-size: 14px; }
-.classifica-barra { height: 6px; margin-top: 6px; border-radius: 3px; background: var(--traccia); overflow: hidden; }
-.classifica-barra i { display: block; height: 100%; background: var(--accento); border-radius: 3px; }
+.classifica-barra { height: 8px; margin-top: 8px; border-radius: 4px; background: var(--traccia); overflow: hidden; }
+.classifica-barra i { display: block; height: 100%; background: var(--accento-vivo); border-radius: 4px; }
 
 /* Esami */
 .legenda-esami { margin-top: 20px; }
-.legenda i.piano { background: var(--accento); opacity: 0.35; }
+.legenda i.piano { background: var(--accento-vivo); opacity: 0.35; }
 .esami { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
-.esame { background: var(--superficie); border: 1px solid var(--linea); border-radius: 14px; padding: 20px; }
+.esame { background: var(--superficie); border: 1px solid var(--linea); border-radius: 20px; padding: 20px; box-shadow: var(--ombra); }
 .esame-meta { font-size: 13px; color: var(--testo-3); }
-.esame-nome { font-size: 24px; font-weight: 400; margin: 4px 0 16px; }
+.esame-nome { font-size: 22px; font-weight: 700; margin: 4px 0 16px; }
 .avanzamento { display: flex; height: 10px; border-radius: 5px; background: var(--traccia); overflow: hidden; }
 .avanzamento i { display: block; height: 100%; }
-.av-fatto { background: var(--accento); }
-.av-piano { background: color-mix(in srgb, var(--accento) 35%, var(--traccia)); }
+.av-fatto { background: var(--accento-vivo); }
+.av-piano { background: color-mix(in srgb, var(--accento-vivo) 35%, var(--traccia)); }
 .av-manca { background: var(--recupero); }
 .esame-ore { margin-top: 8px; font-size: 14px; color: var(--testo-2); }
 .esame-stato { margin: 4px 0 0; font-size: 14px; color: var(--testo-3); }
@@ -203,7 +206,7 @@ h2 { font-size: 22px; font-weight: 500; margin-bottom: 8px; }
 .campi-corso { display: grid; grid-template-columns: 1fr; column-gap: 12px; }
 @media (min-width: 560px) { .campi-corso { grid-template-columns: 2fr 1fr; } }
 select, input[type="text"], input[type="url"], input[type="email"], input[type="password"], input[type="date"], input[type="time"] {
-  width: 100%; min-height: 44px; padding: 0 12px; border-radius: 10px;
+  width: 100%; min-height: 44px; padding: 0 14px; border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--testo) 22%, transparent); background: var(--superficie); color: var(--testo);
   font: inherit; font-size: 16px; /* 16 px: iOS non ingrandisce la pagina */
   -webkit-appearance: none; appearance: none;
@@ -258,7 +261,7 @@ input::placeholder { color: var(--testo-3); opacity: 1; }
 .riga-aggiungi .tasto-testo { flex: none; }
 .esame .esito { margin: 0; min-height: 18px; font-size: 13px; color: var(--accento); }
 .esame .esito.errore { color: var(--recupero-testo); }
-.esame.senza-data { background: transparent; }
+.esame.senza-data { background: transparent; box-shadow: none; }
 .esame.senza-data .esame-nome { margin-bottom: 4px; }
 
 /* Moduli */
@@ -278,7 +281,7 @@ input::placeholder { color: var(--testo-3); opacity: 1; }
 /* Invito in Oggi quando manca il piano */
 .invito {
   display: flex; flex-direction: column; gap: 4px; margin-top: 20px; padding: 14px 16px; min-height: 44px;
-  border: 1px solid var(--linea); border-radius: 12px; background: var(--superficie); color: var(--testo-2); text-decoration: none; font-size: 14px;
+  border: 1px solid var(--linea); border-radius: 20px; background: var(--accento-tenue); color: var(--testo-2); text-decoration: none; font-size: 14px;
 }
 .invito-azione { color: var(--accento); font-weight: 500; }
 
@@ -310,21 +313,21 @@ input::placeholder { color: var(--testo-3); opacity: 1; }
 
 /* Esami: semestri e insegnamenti con i moduli raggruppati */
 .semestre { margin-top: 28px; }
-.semestre-titolo { font-size: 18px; font-weight: 500; color: var(--testo-2); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--linea); }
+.semestre-titolo { font-size: 18px; font-weight: 700; color: var(--testo-2); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--linea); }
 .esame.insegnamento { padding-bottom: 12px; }
 .moduli-elenco { display: flex; flex-direction: column; margin-top: 8px; }
-.esame.modulo-scheda { background: transparent; border: 0; border-top: 1px solid var(--linea); border-radius: 0; padding: 16px 0 8px; }
-.modulo-nome { font-family: var(--font-titoli); font-size: 20px; font-weight: 400; margin: 2px 0 12px; }
+.esame.modulo-scheda { background: transparent; border: 0; border-top: 1px solid var(--linea); border-radius: 0; padding: 16px 0 8px; box-shadow: none; }
+.modulo-nome { font-family: var(--font-titoli); font-size: 18px; font-weight: 700; margin: 2px 0 12px; }
 .riga-semestre { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 16px; }
 .personalizza-titolo { font-family: var(--font-testo); font-size: 14px; font-weight: 500; color: var(--testo-2); margin: 0 0 4px; padding-top: 12px; border-top: 1px solid var(--linea); }
 .riga-semestre label { font-size: 13px; color: var(--testo-3); }
 .riga-semestre select { width: auto; min-width: 200px; }
 
 /* Oggi cambia qualcosa? */
-.ritocchi { margin-top: 20px; border: 1px solid var(--linea); border-radius: 12px; background: var(--superficie); }
+.ritocchi { margin-top: 20px; border: 1px solid var(--linea); border-radius: 20px; background: var(--superficie); box-shadow: var(--ombra); }
 .ritocchi summary {
   min-height: 56px; padding: 10px 44px 10px 16px; display: flex; flex-direction: column; justify-content: center;
-  cursor: pointer; list-style: none; font-weight: 500; position: relative;
+  cursor: pointer; list-style: none; font-weight: 700; position: relative;
 }
 .ritocchi summary::-webkit-details-marker { display: none; }
 .ritocchi summary::after { content: ''; position: absolute; right: 20px; top: 50%; width: 8px; height: 8px; margin-top: -6px; border-right: 1.5px solid var(--testo-3); border-bottom: 1.5px solid var(--testo-3); transform: rotate(45deg); transition: transform 160ms ease-out; }
@@ -344,7 +347,7 @@ input::placeholder { color: var(--testo-3); opacity: 1; }
 .aggiungi > summary {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px;
   border: 1px solid var(--linea); border-radius: 22px; background: var(--superficie);
-  color: var(--accento); font-size: 15px; font-weight: 500; cursor: pointer; list-style: none;
+  color: var(--accento); font-size: 15px; font-weight: 700; cursor: pointer; list-style: none;
   transition: background-color 160ms ease-out;
 }
 .aggiungi > summary::-webkit-details-marker { display: none; }
@@ -367,27 +370,34 @@ input::placeholder { color: var(--testo-3); opacity: 1; }
 .candidati { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .candidato {
   width: 100%; min-height: 48px; padding: 8px 12px; text-align: left; cursor: pointer;
-  display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--linea); border-radius: 10px; background: var(--sfondo);
+  display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--linea); border-radius: 14px; background: var(--sfondo);
   transition: background-color 160ms ease-out;
 }
 .candidato:active { background: var(--traccia); }
-.candidato-nome { font-size: 15px; font-weight: 500; color: var(--testo); }
+.candidato-nome { font-size: 15px; font-weight: 700; color: var(--testo); }
 .candidato-effetto { font-size: 13px; color: var(--testo-3); }
 
 /* Navigazione in basso */
 .navigazione {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
-  display: flex; justify-content: center;
-  padding: 8px max(8px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
-  background: var(--sfondo); border-top: 1px solid var(--linea);
+  /* barra flottante in vetro; la pillola .indicatore scorre sotto la scheda attiva (--i impostato da app.js) */
+  position: fixed; z-index: 5; left: 50%; transform: translateX(-50%);
+  bottom: calc(12px + env(safe-area-inset-bottom)); width: min(calc(100% - 24px), 480px);
+  display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px;
+  background: var(--vetro); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid var(--linea); border-radius: 28px; box-shadow: var(--ombra);
+}
+.navigazione .indicatore {
+  position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 4);
+  border-radius: 22px; background: var(--accento-tenue);
+  transform: translateX(calc(var(--i, 0) * 100%)); transition: transform 380ms cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 .navigazione a {
-  flex: 1; max-width: 160px; min-height: 48px;
+  position: relative; min-height: 52px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  font-size: 12px; color: var(--testo-3); text-decoration: none; border-radius: 8px;
+  font-size: 12px; font-weight: 600; color: var(--testo-3); text-decoration: none; border-radius: 22px;
   transition: color 160ms ease-out;
 }
-.navigazione a[aria-current="page"] { color: var(--accento); font-weight: 500; }
+.navigazione a[aria-current="page"] { color: var(--accento); font-weight: 700; }
 .navigazione svg, .icona { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
 /* iPad: due colonne sotto la barra */
@@ -396,11 +406,51 @@ input::placeholder { color: var(--testo-3); opacity: 1; }
   .colonne { grid-template-columns: 1fr 1fr; gap: 40px; }
   .colonne-settimana { grid-template-columns: 3fr 2fr; }
   .esami { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
-  h1 { font-size: 52px; }
+  h1 { font-size: 48px; }
   .barra { height: 48px; }
   .selettore label { flex-direction: row; gap: 8px; min-height: 48px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .splash { display: none; }
 }
+
+/* Oggi: anello dello studio fatto */
+.focus {
+  display: flex; align-items: center; gap: 18px; margin-top: 20px; padding: 18px;
+  border-radius: 24px; background: var(--superficie); border: 1px solid var(--linea); box-shadow: var(--ombra);
+}
+.anello { width: 88px; height: 88px; flex: none; transform: rotate(-90deg); }
+.anello circle { fill: none; stroke-width: 12; }
+.anello-traccia { stroke: var(--traccia); }
+.anello-valore { stroke: var(--accento-vivo); stroke-linecap: round; stroke-dasharray: 1; }
+.focus-testo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.focus-numero { font-size: 32px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+.focus-sotto { font-size: 14px; color: var(--testo-2); }
+.focus-prossimo { font-size: 13px; font-weight: 600; color: var(--accento); }
+
+/* Profilo: indice delle sezioni */
+.salta-a { display: flex; gap: 8px; overflow-x: auto; margin: 16px -24px 0; padding: 4px 24px; scrollbar-width: none; }
+.salta-a::-webkit-scrollbar { display: none; }
+.pillola {
+  flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--linea);
+  background: var(--superficie); color: var(--testo-2); font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: var(--ombra);
+}
+.pillola:active { background: var(--accento-tenue); color: var(--accento); }
+.sezione { scroll-margin-top: 16px; }
+.riga-tutti { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; margin: 4px 0 8px; border-radius: 16px; background: var(--accento-tenue); }
+.riga-tutti label { font-weight: 600; color: var(--testo); }
+.riga-tutti select { width: auto; min-width: 9.5em; flex: none; }
+
+/* Avvio: monogramma su Deep Green con luce Emerald/Mint (gradienti solo qui, come da brief).
+   Se lo script non parte, sparisce da solo dopo 4 s. */
+.splash {
+  position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; color: #34E29C;
+  background: radial-gradient(60% 45% at 50% 42%, rgba(14, 143, 91, 0.45), transparent 70%), #0B1F18;
+  animation: splash-via 0.4s ease-out 4s forwards;
+}
+.splash .monogramma { width: 96px; height: 91px; animation: splash-entra 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes splash-entra { from { opacity: 0; transform: scale(0.86); } }
+@keyframes splash-via { to { opacity: 0; visibility: hidden; } }
+.anello-valore[data-valore="0.0000"] { stroke: transparent; } /* a zero il tappo tondo lascerebbe un punto */

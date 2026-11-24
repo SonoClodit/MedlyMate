@@ -1,5 +1,5 @@
 // Schermate prima dell'app: accesso, nuova password, configurazione iniziale in tre passi.
-import { html, grezzo } from './html.js';
+import { MARCHIO, html, grezzo } from './html.js';
 import { sezioneCorso, sezioneOre, sezioneSeguiti, sezioneGiornata } from './profilo.js';
 import { PASSI } from '../core/sincronia.js';
 
@@ -23,7 +23,7 @@ export function vistaAccesso({ modo = 'accedi', esito, email = '' }) {
   return html`
     <div class="accesso">
       <header>
-        <span class="marchio">MedlyMate</span>
+        ${MARCHIO}
         <h1 class="accesso-titolo">Dal calendario delle lezioni alla data dell’esame</h1>
         <p class="frase">Il piano di studio per Medicina e Odontoiatria a Trieste: quanto studiare ogni giorno, e cosa recuperare.</p>
         ${BARRA}
@@ -57,7 +57,7 @@ export function vistaAccesso({ modo = 'accedi', esito, email = '' }) {
 export function vistaNuovaPassword({ esito }) {
   return html`
     <div class="accesso">
-      <header><span class="marchio">MedlyMate</span></header>
+      <header>${MARCHIO}</header>
       <section class="sezione" aria-labelledby="titolo-nuova">
         <h1 id="titolo-nuova" class="accesso-titolo">Scegli una nuova password</h1>
         <form class="modulo" data-modulo="nuova-password" novalidate>
@@ -96,7 +96,7 @@ export function vistaConfigurazione({ passo, imp, insegnamenti, orari, esitoOrar
   return html`
     <div class="configurazione">
       <header>
-        <div class="testata"><span class="marchio">MedlyMate</span><span class="corso numeri">Passo ${n} di ${PASSI.length}</span></div>
+        <div class="testata">${MARCHIO}<span class="corso numeri">Passo ${n} di ${PASSI.length}</span></div>
         <h1 style="margin-top:20px">${TITOLI_PASSI[passo]}</h1>
         <div class="passi" aria-hidden="true">${PASSI.map((p, i) => html`<i class="${i < n ? 'fatto' : ''}"></i>`)}</div>
       </header>

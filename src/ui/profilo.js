@@ -1,6 +1,6 @@
 // Schermata Profilo: aspetto, corso, ore di studio, insegnamenti seguiti, link orari, tirocini.
 import { formatoDurata, nomeLeggibile, orario, dataLunga, GIORNI } from '../core/testi.js';
-import { html, grezzo, segmentato } from './html.js';
+import { MARCHIO, html, grezzo, segmentato } from './html.js';
 
 const ICONE = {
   light: grezzo('<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>'),
@@ -59,6 +59,13 @@ export function sezioneOre(imp) {
     <section class="sezione" aria-labelledby="titolo-ore">
       <h2 id="titolo-ore">Ore di studio</h2>
       <p>Il massimo che vuoi studiare ogni giorno. ${riepilogo}</p>
+      <div class="campo riga-tutti">
+        <label for="ore-tutti">Stesse ore tutti i giorni</label>
+        <select id="ore-tutti" name="ore-tutti">
+          <option value="" selected>Scegli…</option>
+          ${SCELTE_ORE.map((h) => html`<option value="${h}">${etichettaOre(h)}</option>`)}
+        </select>
+      </div>
       <ul class="elenco elenco-ore">
         ${ORDINE_GIORNI.map((g) => html`
           <li>
@@ -276,23 +283,30 @@ function sezioneAccount(email) {
     </section>`;
 }
 
+// Prima le cose che si cambiano spesso, poi quelle impostate una volta sola.
+const SEZIONI = [['titolo-giornata', 'Giornata'], ['titolo-ore', 'Ore di studio'], ['titolo-impegni', 'Impegni'], ['titolo-sessione', 'Sessione'],
+  ['titolo-tirocini', 'Tirocini'], ['titolo-aspetto', 'Aspetto'], ['titolo-corso', 'Corso'], ['titolo-orari', 'Lezioni']];
+
 export function vistaProfilo({ tema, corso, imp, insegnamenti, esitoOrari, esitoTirocinio, esitoImpegno, esitoSessione, orari, inCorso, email }) {
   return html`
     <header>
       <div class="testata">
-        <span class="marchio">MedlyMate</span>
+        ${MARCHIO}
         <span class="corso">${corso}</span>
       </div>
       <h1 style="margin-top:20px">Profilo</h1>
     </header>
+    <nav class="salta-a" aria-label="Sezioni del profilo">
+      ${SEZIONI.map(([id, nome]) => html`<button type="button" class="pillola" data-vai="${id}">${nome}</button>`)}
+    </nav>
+    ${sezioneGiornata(imp)}
+    ${sezioneOre(imp)}
+    ${sezioneImpegni(imp, esitoImpegno)}
+    ${sezioneSessione(imp, esitoSessione)}
+    ${sezioneTirocini(imp, esitoTirocinio)}
+    ${sezioneAspetto(tema)}
     ${sezioneCorso(imp)}
     ${sezioneOrari(orari, esitoOrari, inCorso)}
     ${sezioneSeguiti(imp, insegnamenti, Boolean(orari?.lezioni?.length))}
-    ${sezioneGiornata(imp)}
-    ${sezioneOre(imp)}
-    ${sezioneSessione(imp, esitoSessione)}
-    ${sezioneImpegni(imp, esitoImpegno)}
-    ${sezioneTirocini(imp, esitoTirocinio)}
-    ${sezioneAspetto(tema)}
     ${email ? sezioneAccount(email) : ''}`;
 }

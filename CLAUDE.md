@@ -24,16 +24,18 @@ App web installabile (PWA) per studenti di Medicina e Odontoiatria di UniTS Trie
 - Brief completo in `design/brand/README.md`, con le decisioni **approvate** separate da quelle **da finalizzare**. Riferimenti visivi (raster, non asset) in `design/brand/riferimenti/`.
 - Kit del logo **approvato** (direzione B "Doppio nastro", 24/11/2026) in `design/brand/kit/`: monogramma, loghi, icone, favicon, regole d'uso in `kit/README.md`, generatore in `kit/sorgenti/`. Scritta in Manrope SemiBold.
 - Approvato: MedlyMate come AI companion per studenti di Medicina; direzione "Continuous Learning / Intelligent Companion" (niente estetica ospedaliera); monogramma MM a nastro continuo come elemento centrale; palette Deep Green `#0B1F18`, Emerald `#0E8F5B`, Green Mint `#34E29C`, Soft Mint `#E6FAF1`, White; logo e uso quotidiano piatti, gradienti solo in animazioni e splash; wordmark MEDLYMATE geometrico (tipo Sora/Manrope), MEDLY in Deep Green o bianco, MATE in Emerald.
-- Da finalizzare: payoff ("copilot" è un marchio Microsoft), animazione e splash, icone del kit nell'app al posto di quelle provvisorie in `icone/` (M in Newsreader con barra del giorno), passaggio dell'interfaccia alla nuova palette.
+- Da finalizzare: payoff ("copilot" è un marchio Microsoft), animazione completa del logo (1,5–2 s). Icone del kit già in `icone/`, interfaccia già nella nuova palette.
 - `design/brand/lavoro/` = bozze delle tre costruzioni, non asset.
 - Contrasti: Green Mint su fondi chiari 1,7:1 (non usarlo lì); Emerald 4,1–4,2:1 (solo logo e testo grande).
 
-## Design dell'interfaccia (attuale: stile A, "Carta e inchiostro", con selettore tema; da allineare alla nuova identità)
-- Schermata di riferimento: `design/oggi-stile-A.dc.html` (formato canvas Design di Claude, usarla come riferimento visivo).
-- Token colore e font in `design/tokens.css`. Il tema ha tre modi: chiaro, scuro, automatico (`data-theme="light|dark|auto"` su `<html>`, scelta salvata in localStorage con try/catch, default automatico).
-- Titoli Newsreader, testo Instrument Sans. Un solo accento verde (studio), terracotta per il recupero, blu ardesia per le lezioni.
-- Barra del giorno 08–22 come elemento principale della schermata Oggi. Niente emoji, icone lineari 1.5, bersagli tocco almeno 44 px, contrasto almeno 4.5:1 in chiaro e scuro.
-- L'utente aggiungerà altre skill di design: usarle nel passaggio schermate/rifinitura.
+## Design dell'interfaccia (identità 2026, dal 24/11/2026)
+- Token colore e font in `design/tokens.css`: chiaro su Soft Mint/bianco, scuro su Deep Green. `--accento` (testo e pulsanti: #0A7A4C in chiaro, Mint in scuro), `--accento-vivo` (Emerald/Mint per barre e anello), `--accento-tenue`. Contrasti verificati: testo ≥ 4,5:1, grafica ≥ 3:1.
+- Tema: chiaro, scuro, automatico (`data-theme="light|dark|auto"` su `<html>`, scelta in localStorage con try/catch, default automatico).
+- Carattere unico Manrope (Google Fonts). Marchio in testata = `MARCHIO` in `src/ui/html.js` (monogramma + MEDLYMATE come testo vero).
+- Oggi: anello dello studio fatto (minuti spuntati/minuti di oggi, prossimo blocco), barra del giorno, schede arrotondate con ombra. Navigazione in basso flottante in vetro con pillola che scorre (`--i` da app.js).
+- Profilo: indice a pillole (`data-vai`, porta alla sezione e sposta il fuoco), prima le cose che si cambiano spesso; "Stesse ore tutti i giorni".
+- Animazioni: `src/ui/movimento.js` con Motion 14.11.1 (motion.dev, MIT) ridotto in `src/vendor/motion.js` (animate di motion/mini, stagger, spring; 14 KB). Entrata della schermata solo al cambio di scheda, segmenti della barra che crescono, anello, rimbalzo della spunta, splash d'avvio in `index.html` (sparisce da solo dopo 4 s se lo script non parte). Con "riduci movimento" niente animazioni. I componenti di 21st.dev sono React: qui ne sono ripresi solo i modelli in CSS.
+- Recupero terracotta, lezioni blu ardesia, impegni grigio-verde. Niente emoji, icone lineari 1.5, bersagli tocco almeno 44 px.
 
 ## Cosa resta da fare
 1. Schermate: fatte tutte e quattro con dati d'esempio (Oggi, Settimana, Esami con scelta dell'appello, Profilo con tema, corso e anno, ore di studio, insegnamenti seguiti, link orari salvato e validato, tirocini).

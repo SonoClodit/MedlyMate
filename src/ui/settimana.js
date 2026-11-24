@@ -1,6 +1,6 @@
 // Schermata Settimana. Calcoli in src/core/settimana.js.
 import { formatoDurata } from '../core/testi.js';
-import { html, grezzo } from './html.js';
+import { MARCHIO, html, grezzo } from './html.js';
 import { segmentiGiorno, descriviSegmenti, disegnaSegmenti, legenda, scalaOre } from './oggi.js';
 
 const FRECCIA_SX = grezzo('<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>');
@@ -35,7 +35,7 @@ export function vistaSettimana({ s, corso, scarto, nota }) {
   return html`
     <header>
       <div class="testata">
-        <span class="marchio">MedlyMate</span>
+        ${MARCHIO}
         <span class="corso">${corso}</span>
       </div>
       <div class="giorno">Settimana</div>

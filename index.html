@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MedlyMate</title>
 <meta name="description" content="Il piano di studio per Medicina e Odontoiatria a Trieste">
-<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#151412" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F1F8F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B1F18" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MedlyMate">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icone/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/icone/favicon-32.png">
 <link rel="apple-touch-icon" href="/icone/apple-touch-icon.png">
 <script>
@@ -20,14 +21,16 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./design/tokens.css">
 <link rel="stylesheet" href="./src/ui/stile.css">
 </head>
 <body>
+<div class="splash" aria-hidden="true"><svg class="monogramma" viewBox="46 48 164 156"><path fill="currentColor" d="M128 87.57L88.43 48L46 48L128 130L210 48L167.57 48ZM76 90.73L46 60.73L46 189A15 15 0 0 0 76 189ZM210 60.73L180 90.73L180 189A15 15 0 0 0 210 189ZM85 103.15L85 142.15L128 185.15L171 142.15L171 103.15L167.57 103.15L128 142.73L88.43 103.15Z"/></svg></div>
 <a class="salta" href="#contenuto">Vai al contenuto</a>
 <main id="contenuto" tabindex="-1"></main>
 <nav class="navigazione" aria-label="Navigazione">
+  <span class="indicatore" aria-hidden="true"></span>
   <a href="#oggi" data-vista="oggi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Oggi</a>
   <a href="#settimana" data-vista="settimana"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Settimana</a>
   <a href="#esami" data-vista="esami"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6z"/><path d="M9 12h6M9 16h4"/></svg>Esami</a>

@@ -28,3 +28,7 @@ export function segmentato({ id, etichetta, nome, opzioni, scelto, nascondiEtich
       </div>
     </div>`;
 }
+
+// Marchio (design/brand/kit): monogramma a nastro + MEDLYMATE in Manrope. Il testo resta vero testo per i lettori di schermo.
+export const MONOGRAMMA = grezzo('<svg class="monogramma" viewBox="46 48 164 156" aria-hidden="true"><path fill="currentColor" d="M128 87.57L88.43 48L46 48L128 130L210 48L167.57 48ZM76 90.73L46 60.73L46 189A15 15 0 0 0 76 189ZM210 60.73L180 90.73L180 189A15 15 0 0 0 210 189ZM85 103.15L85 142.15L128 185.15L171 142.15L171 103.15L167.57 103.15L128 142.73L88.43 103.15Z"/></svg>');
+export const MARCHIO = html`<span class="marchio">${MONOGRAMMA}<span class="parola">Medly<b>Mate</b></span></span>`;

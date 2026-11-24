@@ -1,6 +1,6 @@
 // Schermata Esami: gli esami del proprio anno, le date degli appelli e quale dare. Calcoli in src/core/esami.js.
 import { formatoDurata, dataLunga, nomeLeggibile } from '../core/testi.js';
-import { html, grezzo, SPUNTA } from './html.js';
+import { MARCHIO, html, grezzo, SPUNTA } from './html.js';
 
 const quando = (n) => (n === 0 ? 'oggi' : n === 1 ? 'domani' : n > 0 ? `tra ${n} giorni` : 'passato');
 const ore = (min) => (min < 8 ? '0 h' : formatoDurata(Math.round(min / 15) * 15));
@@ -155,7 +155,7 @@ export function vistaEsami({ esami, corso, moduliInfo = {}, semestri = {} }) {
   return html`
     <header>
       <div class="testata">
-        <span class="marchio">MedlyMate</span>
+        ${MARCHIO}
         <span class="corso">${corso}</span>
       </div>
       <h1 style="margin-top:20px">Esami</h1>
