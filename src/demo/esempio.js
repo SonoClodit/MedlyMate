@@ -32,10 +32,14 @@ export function demo(oggi) {
   // studio già fatto prima di ieri (minuti)
   const fattiMin = { fis: 150 * 60, imm: 20 * 60, ana: 60 * 60 };
   const liberi = (d) => minutiLiberi(d, ORE_STUDIO, occupazioni);
-  // Piano salvato ieri: di ieri è stato fatto tutto tranne un blocco, che oggi diventa recupero.
-  const piano = costruisciPiano({ esami, oggi: ieri, liberi, fattiMin });
-  const diIeri = piano.blocchi.filter((b) => b.data === ieri);
+  // Ieri: fatto tutto il piano tranne il blocco più corto, che oggi diventa recupero.
+  const pianoIeri = costruisciPiano({ esami, oggi: ieri, liberi, fattiMin });
+  const diIeri = pianoIeri.blocchi.filter((b) => b.data === ieri);
   const saltato = diIeri.reduce((min, b) => (!min || b.minuti < min.minuti ? b : min), null);
-  const pianificati = piano.blocchi.map((b) => (b.data !== ieri ? b : { ...b, fatto: b !== saltato }));
-  return { esami, occupazioni, pianificati, rischi: piano.rischi, corso: 'Medicina', anno: 2 };
+  const fattiFinoAIeri = { ...fattiMin };
+  for (const b of diIeri) if (b !== saltato) fattiFinoAIeri[b.esameId] = (fattiFinoAIeri[b.esameId] ?? 0) + b.minuti;
+  const recuperi = saltato ? [{ esameId: saltato.esameId, minuti: saltato.minuti, daData: ieri }] : [];
+  // Il piano si ricalcola ogni giorno da quanto è stato davvero fatto.
+  const piano = costruisciPiano({ esami, oggi, liberi, fattiMin: fattiFinoAIeri, recuperi });
+  return { esami, occupazioni, pianificati: piano.blocchi, rischi: piano.rischi, corso: 'Medicina', anno: 2 };
 }

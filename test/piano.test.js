@@ -53,3 +53,41 @@ test('daRecuperare: blocchi passati non fatti', () => {
   ];
   assert.deepEqual(daRecuperare({ pianificati, oggi: '2026-12-03' }).map((b) => b.data), ['2026-12-01']);
 });
+
+// Recuperi: blocchi saltati nei giorni scorsi. Vanno oggi, prima del resto, e fanno parte del fabbisogno residuo:
+// non si aggiungono sopra (altrimenti quei minuti verrebbero contati due volte).
+test('recupero: messo oggi, senza contare due volte i minuti', () => {
+  const esami = [{ id: 'B', tipo: 'pratico', data: '2026-12-21', fabbisognoMin: 3600 }];
+  const senza = costruisciPiano({ esami, oggi: '2026-12-01', liberi, fattiMin: {} });
+  const con = costruisciPiano({ esami, oggi: '2026-12-01', liberi, fattiMin: {}, recuperi: [{ esameId: 'B', minuti: 45, daData: '2026-11-30' }] });
+  const rec = con.blocchi.filter((b) => b.tipo === 'recupero');
+  assert.deepEqual(rec, [{ esameId: 'B', data: '2026-12-01', minuti: 45, tipo: 'recupero', daData: '2026-11-30', fatto: false }]);
+  assert.equal(somma(con.blocchi, 'B'), 3600);
+  assert.equal(somma(senza.blocchi, 'B'), 3600);
+  const oggi = con.blocchi.filter((b) => b.data === '2026-12-01').reduce((s, b) => s + b.minuti, 0);
+  assert.ok(oggi <= 240);
+});
+test('recupero: mai oltre la capacità di oggi; il resto va nei giorni dopo', () => {
+  const esami = [{ id: 'B', tipo: 'pratico', data: '2026-12-21', fabbisognoMin: 3600 }];
+  const p = costruisciPiano({ esami, oggi: '2026-12-01', liberi, fattiMin: {}, recuperi: [{ esameId: 'B', minuti: 300, daData: '2026-11-30' }] });
+  assert.equal(p.blocchi.find((b) => b.tipo === 'recupero').minuti, 240);
+  assert.equal(p.blocchi.filter((b) => b.data === '2026-12-01').reduce((s, b) => s + b.minuti, 0), 240);
+  assert.equal(somma(p.blocchi, 'B'), 3600);
+  assert.deepEqual(p.rischi, []);
+});
+test('recupero: mai oltre quello che resta da studiare, ignorato per esami già passati', () => {
+  const esami = [
+    { id: 'A', tipo: 'misto', data: '2026-12-10', fabbisognoMin: 600 },
+    { id: 'X', tipo: 'misto', data: '2026-12-01', fabbisognoMin: 600 },
+  ];
+  const p = costruisciPiano({ esami, oggi: '2026-12-01', liberi, fattiMin: { A: 570 }, recuperi: [{ esameId: 'A', minuti: 60, daData: '2026-11-30' }, { esameId: 'X', minuti: 60, daData: '2026-11-30' }] });
+  assert.deepEqual(p.blocchi.filter((b) => b.tipo === 'recupero').map((b) => [b.esameId, b.minuti]), [['A', 30]]);
+  assert.equal(somma(p.blocchi, 'A'), 30);
+  assert.equal(somma(p.blocchi, 'X'), 0);
+});
+test('recupero: due giorni saltati dello stesso esame restano due blocchi', () => {
+  const esami = [{ id: 'A', tipo: 'misto', data: '2026-12-20', fabbisognoMin: 3000 }];
+  const p = costruisciPiano({ esami, oggi: '2026-12-01', liberi, fattiMin: {}, recuperi: [{ esameId: 'A', minuti: 60, daData: '2026-11-27' }, { esameId: 'A', minuti: 45, daData: '2026-11-30' }] });
+  assert.deepEqual(p.blocchi.filter((b) => b.tipo === 'recupero').map((b) => [b.daData, b.minuti]), [['2026-11-27', 60], ['2026-11-30', 45]]);
+  assert.equal(somma(p.blocchi, 'A'), 3000);
+});

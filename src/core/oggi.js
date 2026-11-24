@@ -1,37 +1,19 @@
 // La giornata di oggi: dove cade lo studio tra le lezioni e cosa dire allo studente.
 // Regola d'oro: i minuti richiesti sono sempre = minuti collocati + minuti dichiarati come senza spazio.
 import { addDays, daysBetween } from './dates.js';
+import { INIZIO_MIN, FINE_MIN, MARGINE_MIN, MINIMO_MIN, finestreStudio } from './occupazioni.js';
 import { singolare, formatoDurata, nomeLeggibile, dataLunga, giornoSettimana } from './testi.js';
 
-export const INIZIO_MIN = 8 * 60;
-export const FINE_MIN = 22 * 60;
+export { INIZIO_MIN, FINE_MIN };
 
-// Buchi liberi tra INIZIO e FINE, lasciando `margineMin` prima e dopo ogni impegno.
-function buchi({ occupazioni, dalMin, alMin, margineMin }) {
-  const occupati = occupazioni
-    .filter((o) => o.stato !== 'annullata')
-    .map((o) => [Math.max(dalMin, o.daMin - margineMin), Math.min(alMin, o.aMin + margineMin)])
-    .filter(([a, b]) => b > a)
-    .sort((x, y) => x[0] - y[0]);
-  const liberi = [];
-  let t = dalMin;
-  for (const [a, b] of occupati) {
-    if (a > t) liberi.push([t, a]);
-    t = Math.max(t, b);
-  }
-  if (alMin > t) liberi.push([t, alMin]);
-  return liberi;
-}
-
-// Mette le attività (già in ordine di priorità) nei buchi: prima la sera dopo l'ultimo impegno,
-// poi i buchi tra un impegno e l'altro dal più tardi. Mai la mattina prima del primo impegno
-// (lo studente si prepara e raggiunge la sede). Un'attività può essere divisa in più pezzi.
-export function collocaStudio({ occupazioni, attivita, dalMin = INIZIO_MIN, alMin = FINE_MIN, margineMin = 30, minimoMin = 30 }) {
+// Mette le attività (già in ordine di priorità) nelle finestre di studio: prima la sera dopo l'ultimo impegno,
+// poi le finestre tra un impegno e l'altro dal più tardi. Un'attività può essere divisa in più pezzi.
+// Primo giro: pezzi di almeno MINIMO_MIN; secondo giro: anche ritagli, così se lo spazio totale basta
+// nessun minuto resta fuori.
+export function collocaStudio({ occupazioni, attivita, margineMin = MARGINE_MIN, minimoMin = MINIMO_MIN }) {
   const validi = occupazioni.filter((o) => o.stato !== 'annullata');
-  const ultimaFine = validi.reduce((m, o) => Math.max(m, o.aMin), -Infinity);
-  // giorno senza impegni: si può studiare da subito
-  const primoInizio = validi.length ? Math.min(...validi.map((o) => o.daMin)) : -Infinity;
-  const tutti = buchi({ occupazioni, dalMin, alMin, margineMin }).filter(([, b]) => b > primoInizio);
+  const ultimaFine = validi.length ? Math.max(...validi.map((o) => o.aMin)) : -Infinity;
+  const tutti = finestreStudio(occupazioni, { margineMin, minimoMin });
   const sera = tutti.filter(([a]) => a >= ultimaFine);
   const prima = tutti.filter(([a]) => a < ultimaFine).reverse();
   const ordine = [...sera, ...prima].map(([a, b]) => ({ inizio: a, fine: b }));
@@ -40,14 +22,17 @@ export function collocaStudio({ occupazioni, attivita, dalMin = INIZIO_MIN, alMi
   const nonCollocati = [];
   for (const att of attivita) {
     let residuo = att.minuti;
-    for (const b of ordine) {
-      if (residuo <= 0) break;
-      const spazio = b.fine - b.inizio;
-      if (spazio < Math.min(minimoMin, residuo)) continue;
-      const m = Math.min(spazio, residuo);
-      pezzi.push({ ...att, daMin: b.inizio, aMin: b.inizio + m });
-      b.inizio += m;
-      residuo -= m;
+    for (const soglia of [minimoMin, 1]) {
+      for (const b of ordine) {
+        if (residuo <= 0) break;
+        const spazio = b.fine - b.inizio;
+        if (spazio <= 0 || spazio < Math.min(soglia, residuo)) continue;
+        const m = Math.min(spazio, residuo);
+        const vicino = pezzi.find((p) => p.id === att.id && p.aMin === b.inizio);
+        if (vicino) vicino.aMin += m; else pezzi.push({ ...att, daMin: b.inizio, aMin: b.inizio + m });
+        b.inizio += m;
+        residuo -= m;
+      }
     }
     if (residuo > 0) nonCollocati.push({ id: att.id, minuti: residuo });
   }
@@ -57,7 +42,7 @@ export function collocaStudio({ occupazioni, attivita, dalMin = INIZIO_MIN, alMi
 
 const PRIORITA = { recupero: 0, ripasso: 1, prova: 2, studio: 3 };
 const NOME_TIPO = { studio: 'Studio', ripasso: 'Ripasso', prova: 'Simulazione d’esame' };
-export const idBlocco = (b) => `${b.esameId}|${b.data}|${b.tipo}`;
+export const idBlocco = (b) => `${b.esameId}|${b.data}|${b.tipo}${b.daData ? `|${b.daData}` : ''}`;
 
 function etichettaRecupero(dataOrigine, oggi) {
   const giorni = daysBetween(dataOrigine, oggi);
@@ -78,7 +63,7 @@ function frase({ lezioni, tirocini, studioMin, recuperi, oggi }) {
   let s = `${prima} e ${studio}.`;
   const recMin = recuperi.reduce((t, r) => t + r.minuti, 0);
   if (recMin > 0) {
-    const tuttiIeri = recuperi.every((r) => r.data === addDays(oggi, -1));
+    const tuttiIeri = recuperi.every((r) => r.daData === addDays(oggi, -1));
     const v = verboResta(recMin);
     s += tuttiIeri ? ` Da ieri ${v.toLowerCase()} ${formatoDurata(recMin)} da recuperare.` : ` ${v} ${formatoDurata(recMin)} da recuperare.`;
   }
@@ -88,17 +73,18 @@ function frase({ lezioni, tirocini, studioMin, recuperi, oggi }) {
 const luogo = (o) => [o.docente ? nomeLeggibileParole(o.docente) : '', (o.aula ?? '').replace(/\s*\[([^\]]*)\]/, ', $1')].filter(Boolean).join(' · ');
 const nomeLeggibileParole = (s) => s.toLowerCase().replace(/(^|\s)(\S)/g, (_, sp, c) => sp + c.toUpperCase());
 
-export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], margineMin = 30 }) {
+export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], margineMin = MARGINE_MIN }) {
   const esame = new Map(esami.map((e) => [e.id, e]));
   const nomeEsame = (id) => nomeLeggibile(esame.get(id)?.nome ?? id);
   const delGiorno = occupazioni.filter((o) => o.data === oggi).sort((a, b) => a.daMin - b.daMin);
   const valide = delGiorno.filter((o) => o.stato !== 'annullata');
 
-  const recuperi = pianificati.filter((b) => b.data < oggi && (!b.fatto || b.fattoIl === oggi)).sort((a, b) => a.data.localeCompare(b.data));
-  const diOggi = pianificati.filter((b) => b.data === oggi).sort((a, b) => PRIORITA[a.tipo] - PRIORITA[b.tipo]);
+  // il piano di oggi: i recuperi sono blocchi di oggi con `daData`, il giorno in cui erano previsti
+  const recuperi = pianificati.filter((b) => b.data === oggi && b.tipo === 'recupero').sort((a, b) => a.daData.localeCompare(b.daData));
+  const diOggi = pianificati.filter((b) => b.data === oggi && b.tipo !== 'recupero').sort((a, b) => PRIORITA[a.tipo] - PRIORITA[b.tipo]);
 
   const attivita = [
-    ...recuperi.map((b) => ({ id: idBlocco(b), esameId: b.esameId, tipo: 'recupero', tipoOriginale: b.tipo, minuti: b.minuti, fatto: b.fatto, etichetta: etichettaRecupero(b.data, oggi) })),
+    ...recuperi.map((b) => ({ id: idBlocco(b), esameId: b.esameId, tipo: 'recupero', minuti: b.minuti, fatto: b.fatto, etichetta: etichettaRecupero(b.daData, oggi) })),
     ...diOggi.map((b) => ({ id: idBlocco(b), esameId: b.esameId, tipo: b.tipo, minuti: b.minuti, fatto: b.fatto, etichetta: NOME_TIPO[b.tipo] })),
   ];
   const { pezzi, nonCollocati } = collocaStudio({ occupazioni: valide, attivita, margineMin });

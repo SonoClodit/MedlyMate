@@ -10,7 +10,7 @@ App web installabile (PWA) per studenti di Medicina e Odontoiatria di UniTS Trie
 
 ## Com'è fatto
 - Niente build. HTML, CSS, moduli ES. Logica pura in `src/core/`, testata con `npm test` (node --test, Node 22).
-- `src/core/`: `dates.js`, `occupazioni.js` (tirocini, minuti liberi), `carico.js` (ore per esame), `piano.js` (piano all'indietro dalla data d'esame, recupero), `appelli.js` (fattibilità di un appello), `orari.js` (lettura iCal UniTS e riconciliazione), `linkOrari.js`, `oggi.js` (colloca studio e recuperi nei buchi tra le lezioni con 30 min di margine, mai la mattina prima del primo impegno del giorno (scelta dell'utente: si prepara e raggiunge la sede), frase e avvisi della giornata; minuti richiesti = collocati + dichiarati "senza spazio"), `testi.js` (durate, date, nomi in italiano).
+- `src/core/`: `dates.js`, `occupazioni.js` (tirocini, `finestreStudio`: regole uniche per piano e Oggi, cioè 30 min di margine attorno agli impegni, niente studio prima del primo impegno, buchi sotto 30 min scartati; `minutiLiberi` = finestre con tetto ore di studio), `carico.js` (ore per esame), `piano.js` (piano all'indietro dalla data d'esame; si ricalcola ogni giorno da `fattiMin`; `recuperi` = blocchi saltati, messi oggi per primi e sottratti dal residuo, mai in aggiunta), `appelli.js` (fattibilità di un appello), `orari.js` (lettura iCal UniTS e riconciliazione), `linkOrari.js`, `oggi.js` (colloca i blocchi di oggi del piano nelle `finestreStudio`, prima la sera; frase e avvisi; minuti richiesti = collocati + dichiarati "senza spazio", che con piano e orari coerenti resta vuoto), `testi.js` (durate, date, nomi in italiano).
 - `index.html` + `src/ui/` (app.js navigazione a hash, oggi.js, profilo.js con selettore tema, tema.js, stile.css). `src/demo/esempio.js`: dati d'esempio relativi a oggi, da togliere quando arrivano login e orari veri. Prova su un giorno preciso: `?oggi=2026-11-24&ora=10:43`.
 - `src/data/piani.json`: esami dei piani di studio 2025/26 (Medicina e Odontoiatria, anni 1–6). Il 2° anno di Medicina ha già modalità d'esame e propedeuticità dalle schede UniTS; gli altri anni hanno un `tipo` stimato, da verificare.
 - `api/orari.js`: funzione serverless Vercel che scarica l'iCal da orari.units.it (solo quel dominio), cache 120 s.
@@ -26,7 +26,6 @@ App web installabile (PWA) per studenti di Medicina e Odontoiatria di UniTS Trie
 
 ## Cosa resta da fare
 1. Schermate: Oggi (fatta, con dati d'esempio) e tema in Profilo (fatto). Restano Settimana, Esami (con fattibilità appelli), resto del Profilo (corso, insegnamenti seguiti, ore di studio, link orari, tirocini).
-   Da sistemare: `piano.js` calcola la capacità del giorno senza i 30 min di margine attorno alle lezioni e contando anche la mattina prima delle lezioni, regole che invece `oggi.js` applica, e i recuperi si sommano al piano del giorno; quando non entra, Oggi lo dichiara, ma il piano andrebbe riallineato (con TDD).
 2. Prima importazione: incolla il link orari, scegli gli insegnamenti seguiti (modificabile dopo).
 3. Login Supabase (email e password) e salvataggio dei dati.
 4. PWA (manifest + service worker) e pubblicazione su Vercel.

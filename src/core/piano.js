@@ -3,17 +3,29 @@ import { FORMA } from './carico.js';
 
 const ordina = (a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-export function costruisciPiano({ esami, oggi, liberi, fattiMin = {} }) {
+// recuperi: [{ esameId, minuti, daData }] blocchi saltati nei giorni scorsi. Vanno oggi, prima di tutto il resto,
+// e fanno parte del fabbisogno residuo dell'esame (mai in aggiunta), limitati alla capacità di oggi.
+export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, recuperi = [] }) {
   const scaduti = esami.filter((e) => e.data <= oggi).map((e) => e.id);
   const attivi = esami.filter((e) => e.data > oggi).sort(ordina);
   const cap = new Map();
   const capDi = (d) => { if (!cap.has(d)) cap.set(d, liberi(d)); return cap.get(d); };
   const blocchi = [];
   const rischi = [];
+  const residui = new Map(attivi.map((e) => [e.id, Math.max(0, e.fabbisognoMin - (fattiMin[e.id] ?? 0))]));
+
+  for (const r of [...recuperi].sort((a, b) => a.daData.localeCompare(b.daData))) {
+    if (!residui.has(r.esameId)) continue;
+    const m = Math.min(r.minuti, residui.get(r.esameId), capDi(oggi));
+    if (m <= 0) continue;
+    cap.set(oggi, capDi(oggi) - m);
+    residui.set(r.esameId, residui.get(r.esameId) - m);
+    blocchi.push({ esameId: r.esameId, data: oggi, minuti: m, tipo: 'recupero', daData: r.daData, fatto: false });
+  }
 
   for (const e of attivi) {
     const forma = FORMA[e.tipo];
-    let residuo = Math.max(0, e.fabbisognoMin - (fattiMin[e.id] ?? 0));
+    let residuo = residui.get(e.id);
     const giorni = eachDay(oggi, addDays(e.data, -1));
     const finestra = new Set(giorni);
     const metti = (data, tipo, voluti) => {
@@ -49,7 +61,7 @@ export function costruisciPiano({ esami, oggi, liberi, fattiMin = {} }) {
     if (residuo > 0) rischi.push({ esameId: e.id, mancantiMin: residuo });
   }
 
-  blocchi.sort((a, b) => a.data.localeCompare(b.data) || a.esameId.localeCompare(b.esameId) || a.tipo.localeCompare(b.tipo));
+  blocchi.sort((a, b) => a.data.localeCompare(b.data) || a.esameId.localeCompare(b.esameId) || a.tipo.localeCompare(b.tipo) || (a.daData ?? '').localeCompare(b.daData ?? ''));
   return { blocchi, rischi, scaduti };
 }
 

@@ -48,8 +48,7 @@ function disegna({ focus = false } = {}) {
 
   if (vista === 'oggi') {
     const pianificati = d.pianificati.map((b) => {
-      const quando = fatti[idBlocco(b)];
-      return quando ? { ...b, fatto: true, fattoIl: quando } : b;
+      return fatti[idBlocco(b)] ? { ...b, fatto: true } : b;
     });
     const g = giornata({ oggi, occupazioni: d.occupazioni, pianificati, esami: d.esami, rischi: d.rischi });
     main.innerHTML = vistaOggi({ g, oraMin: oraLocale(), corso, esempio: true });
