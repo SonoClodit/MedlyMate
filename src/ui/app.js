@@ -241,3 +241,8 @@ fetch('./src/data/piani.json')
     if (serveAggiornare(orari?.ultima, Date.now())) aggiornaOrari({ silenzioso: true });
   })
   .catch(() => { main.innerHTML = '<p class="frase">Non riesco a caricare il piano di studi. Controlla la connessione e riprova.</p>'; });
+
+// App installabile e apribile senza rete
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('/sw.js').catch(() => { /* senza service worker l'app funziona lo stesso, solo online */ });
+}
