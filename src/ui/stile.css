@@ -315,6 +315,25 @@ input::placeholder { color: var(--testo-3); opacity: 1; }
 .riga-semestre label { font-size: 13px; color: var(--testo-3); }
 .riga-semestre select { width: auto; min-width: 200px; }
 
+/* Oggi cambia qualcosa? */
+.ritocchi { margin-top: 20px; border: 1px solid var(--linea); border-radius: 12px; background: var(--superficie); }
+.ritocchi summary {
+  min-height: 56px; padding: 10px 44px 10px 16px; display: flex; flex-direction: column; justify-content: center;
+  cursor: pointer; list-style: none; font-weight: 500; position: relative;
+}
+.ritocchi summary::-webkit-details-marker { display: none; }
+.ritocchi summary::after { content: ''; position: absolute; right: 20px; top: 50%; width: 8px; height: 8px; margin-top: -6px; border-right: 1.5px solid var(--testo-3); border-bottom: 1.5px solid var(--testo-3); transform: rotate(45deg); transition: transform 160ms ease-out; }
+.ritocchi[open] summary::after { transform: rotate(-135deg); margin-top: -2px; }
+.ritocchi-sotto { font-size: 13px; font-weight: 400; color: var(--testo-3); }
+.ritocchi-corpo { padding: 4px 16px 16px; border-top: 1px solid var(--linea); }
+.riga-inizio { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 8px; }
+.riga-inizio > label { font-size: 14px; color: var(--testo-2); }
+.elenco-eventi li { align-items: center; font-size: 15px; }
+.modulo-evento { margin-top: 12px; }
+.selettore-tre { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
+.selettore-tre label, .selettore-titolato label { flex-direction: row; min-height: 48px; }
+.selettore-titolato legend, .selettore-tre legend { position: static; width: auto; height: auto; clip-path: none; overflow: visible; grid-column: 1 / -1; font-size: 14px; color: var(--testo-2); padding: 4px 4px 0; }
+
 /* Navigazione in basso */
 .navigazione {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;

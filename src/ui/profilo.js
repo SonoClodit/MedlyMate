@@ -118,12 +118,13 @@ export function sezioneGiornata(imp) {
   return html`
     <section class="sezione" aria-labelledby="titolo-giornata">
       <h2 id="titolo-giornata">La tua giornata</h2>
-      <p>Lo studio viene messo solo in questi orari, attorno a lezioni e impegni</p>
-      <fieldset class="selettore selettore-due">
-        <legend>Preferisci studiare</legend>
-        <label>Di mattina<input id="pref-mattina" type="radio" name="preferenza" value="mattina" ${chk(g.preferenza === 'mattina')}></label>
-        <label>Di sera<input id="pref-sera" type="radio" name="preferenza" value="sera" ${chk(g.preferenza !== 'mattina')}></label>
+      <p>Lo studio viene messo solo in questi orari, attorno a lezioni e impegni. Per cambiare solo la giornata di oggi usa “Oggi cambia qualcosa?” nella schermata Oggi</p>
+      <fieldset class="selettore selettore-due selettore-titolato">
+        <legend>Nei giorni di lezione studi</legend>
+        <label>Prima delle lezioni<input id="pref-mattina" type="radio" name="preferenza" value="mattina" ${chk(g.preferenza === 'mattina')}></label>
+        <label>Dopo le lezioni<input id="pref-sera" type="radio" name="preferenza" value="sera" ${chk(g.preferenza !== 'mattina')}></label>
       </fieldset>
+      <p class="aiuto">Vale solo quando hai lezioni o impegni. Nei giorni liberi e in sessione lo studio parte dall’inizio della giornata</p>
       <ul class="elenco elenco-ore">
         <li>
           <label for="giornata-inizio">La giornata inizia alle</label>

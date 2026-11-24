@@ -16,11 +16,14 @@ export const giornataDi = (opzioni = {}) => ({ ...GIORNATA_BASE, ...Object.fromE
 export function finestreStudio(occupazioni, opzioni = {}) {
   const { inizioMin, fineMin, preparazioneMin, margineMin = MARGINE_MIN, minimoMin = MINIMO_MIN } = giornataDi(opzioni);
   const valide = occupazioni.filter((o) => o.stato !== 'annullata');
-  const primoInizio = valide.length ? Math.min(...valide.map((o) => o.daMin)) : null;
+  // il tempo per prepararsi vale prima del primo impegno da raggiungere (lezione, tirocinio, impegno), non prima di una pausa
+  const conViaggio = valide.filter((o) => o.viaggio !== false);
+  const primoInizio = conViaggio.length ? Math.min(...conViaggio.map((o) => o.daMin)) : null;
   const occupati = valide
     .map((o) => {
-      const prima = o.daMin === primoInizio ? Math.max(margineMin, preparazioneMin) : margineMin;
-      return [Math.max(inizioMin, o.daMin - prima), Math.min(fineMin, o.aMin + margineMin)];
+      const m = o.margine ?? margineMin;
+      const prima = o.viaggio !== false && o.daMin === primoInizio ? Math.max(m, preparazioneMin) : m;
+      return [Math.max(inizioMin, o.daMin - prima), Math.min(fineMin, o.aMin + m)];
     })
     .filter(([a, b]) => b > a)
     .sort((x, y) => x[0] - y[0]);
@@ -52,8 +55,29 @@ export function validaSessione({ dal, al }) {
   return null;
 }
 
+// Modifiche rapide di un giorno (schermata Oggi): perGiorno = { 'AAAA-MM-GG': { inizioMin, eventi: [{ id, tipo, daMin, aMin }] } }
+const TITOLI_EVENTI = { pausa: 'Pausa', pasto: 'Pasto', uscita: 'Uscita' };
+
+export function opzioniDel(data, opzioni = {}) {
+  const inizio = opzioni.perGiorno?.[data]?.inizioMin;
+  return giornataDi({ ...opzioni, ...(Number.isFinite(inizio) ? { inizioMin: inizio } : {}) });
+}
+
+// Pause, pasti e uscite: niente margine attorno e niente tempo per prepararsi (non c'è un'aula da raggiungere).
+export function occupazioniDaGiorni(perGiorno = {}) {
+  return Object.entries(perGiorno).flatMap(([data, g]) => (g?.eventi ?? []).map((e) => ({
+    data, daMin: e.daMin, aMin: e.aMin, tipo: e.tipo, titolo: TITOLI_EVENTI[e.tipo] ?? 'Pausa', margine: 0, viaggio: false,
+  })));
+}
+
+export function validaEvento({ tipo, daMin, aMin }) {
+  if (!TITOLI_EVENTI[tipo]) return 'Scegli pausa, pasto o uscita';
+  if (!(aMin > daMin)) return 'L’orario di fine deve venire dopo quello di inizio';
+  return null;
+}
+
 export function minutiLiberi(data, oreStudio, occupazioni, opzioni = {}) {
-  const studiabili = finestreStudio(occupazioni.filter((o) => o.data === data), opzioni).reduce((s, [a, b]) => s + (b - a), 0);
+  const studiabili = finestreStudio(occupazioni.filter((o) => o.data === data), opzioniDel(data, opzioni)).reduce((s, [a, b]) => s + (b - a), 0);
   const sessione = inSessione(data, opzioni.sessioni);
   const ore = sessione ? (opzioni.oreSessione ?? TUTTO_IL_GIORNO) : (oreStudio[weekdayOf(data)] ?? 0);
   return Math.max(0, Math.min(ore * 60, studiabili));

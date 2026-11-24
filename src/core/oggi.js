@@ -1,7 +1,7 @@
 // La giornata di oggi: dove cade lo studio tra le lezioni e cosa dire allo studente.
 // Regola d'oro: i minuti richiesti sono sempre = minuti collocati + minuti dichiarati come senza spazio.
 import { addDays, daysBetween } from './dates.js';
-import { INIZIO_MIN, FINE_MIN, MINIMO_MIN, finestreStudio, giornataDi } from './occupazioni.js';
+import { INIZIO_MIN, FINE_MIN, MINIMO_MIN, finestreStudio, giornataDi, opzioniDel } from './occupazioni.js';
 import { singolare, formatoDurata, nomeLeggibile, dataLunga, giornoSettimana } from './testi.js';
 
 export { INIZIO_MIN, FINE_MIN };
@@ -99,7 +99,7 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
     ...recuperi.map((b) => ({ id: idBlocco(b), esameId: b.esameId, tipo: 'recupero', minuti: b.minuti, fatto: b.fatto, etichetta: etichettaRecupero(b.daData, oggi) })),
     ...diOggi.map((b) => ({ id: idBlocco(b), esameId: b.esameId, tipo: b.tipo, minuti: b.minuti, fatto: b.fatto, etichetta: NOME_TIPO[b.tipo] })),
   ];
-  const { pezzi, nonCollocati } = collocaStudio({ occupazioni: valide, attivita, opzioni });
+  const { pezzi, nonCollocati } = collocaStudio({ occupazioni: valide, attivita, opzioni: opzioniDel(oggi, opzioni) });
 
   const daFare = pezzi.map((p) => {
     const e = esame.get(p.esameId);

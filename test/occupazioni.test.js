@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { espandiTirocinio, minutiLiberi, finestreStudio, validaTirocinio, espandiImpegno, validaImpegno, inSessione, validaSessione, TUTTO_IL_GIORNO } from '../src/core/occupazioni.js';
+import { espandiTirocinio, minutiLiberi, finestreStudio, validaTirocinio, espandiImpegno, validaImpegno, inSessione, validaSessione, TUTTO_IL_GIORNO, occupazioniDaGiorni, opzioniDel, validaEvento } from '../src/core/occupazioni.js';
 
 test('tirocinio: tutti i giorni tranne martedì e weekend, con esclusi', () => {
   const r = espandiTirocinio({
@@ -120,4 +120,35 @@ test('validaSessione: date in ordine', () => {
   assert.equal(validaSessione({ dal: '2027-01-07', al: '2027-02-28' }), null);
   assert.equal(validaSessione({ dal: '', al: '2027-02-28' }), 'Indica inizio e fine della sessione');
   assert.equal(validaSessione({ dal: '2027-03-01', al: '2027-02-28' }), 'La fine viene prima dell’inizio');
+});
+
+// Modifiche rapide della giornata (schermata Oggi): pause, pasti, uscite, ora d'inizio.
+test('eventi del giorno: niente margine e niente tempo per prepararsi', () => {
+  const lezione = giorno([[h(9), h(11)]]);
+  const pausa = occupazioniDaGiorni({ '2026-12-07': { eventi: [{ id: 'a', tipo: 'pausa', daMin: h(16), aMin: h(16, 30) }] } });
+  assert.deepEqual(pausa, [{ data: '2026-12-07', daMin: h(16), aMin: h(16, 30), tipo: 'pausa', titolo: 'Pausa', margine: 0, viaggio: false }]);
+  assert.deepEqual(finestreStudio([...lezione, ...pausa]), [[h(11, 30), h(16)], [h(16, 30), h(22)]]);
+  // un pasto di mattina presto non conta come "primo impegno" per cui prepararsi
+  const pasto = occupazioniDaGiorni({ '2026-12-07': { eventi: [{ id: 'b', tipo: 'pasto', daMin: h(8, 30), aMin: h(9) }] } });
+  assert.deepEqual(finestreStudio([...giorno([[h(14), h(16)]]), ...pasto]), [[h(8), h(8, 30)], [h(9), h(13)], [h(16, 30), h(22)]]);
+});
+
+test('uscita improvvisata: da lì a fine giornata niente studio', () => {
+  const esco = occupazioniDaGiorni({ '2026-12-07': { eventi: [{ id: 'c', tipo: 'uscita', daMin: h(19), aMin: h(22) }] } });
+  assert.equal(esco[0].titolo, 'Uscita');
+  assert.deepEqual(finestreStudio(esco), [[h(8), h(19)]]);
+});
+
+test('ora d’inizio di oggi: vale solo per quel giorno', () => {
+  const ore = { 1: 14, 2: 14 };
+  const perGiorno = { '2026-12-07': { inizioMin: h(15) } };
+  assert.equal(minutiLiberi('2026-12-07', ore, [], { perGiorno }), h(22) - h(15));
+  assert.equal(minutiLiberi('2026-12-08', ore, [], { perGiorno }), h(22) - h(8));
+  assert.deepEqual(opzioniDel('2026-12-07', { inizioMin: h(6), perGiorno }).inizioMin, h(15));
+});
+
+test('validaEvento: orari in ordine', () => {
+  assert.equal(validaEvento({ tipo: 'pausa', daMin: h(16), aMin: h(16, 30) }), null);
+  assert.equal(validaEvento({ tipo: 'pausa', daMin: h(16), aMin: h(16) }), 'L’orario di fine deve venire dopo quello di inizio');
+  assert.equal(validaEvento({ tipo: 'boh', daMin: h(16), aMin: h(17) }), 'Scegli pausa, pasto o uscita');
 });

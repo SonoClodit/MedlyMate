@@ -212,3 +212,9 @@ test('giornata: ignora blocchi di altri giorni, idBlocco distingue i recuperi', 
   assert.equal(new Set(rec.map((a) => a.id)).size, 2);
   assert.equal(g.frase, '3 lezioni e 1 h 30 di studio. Resta 1 h 15 da recuperare.');
 });
+
+test('giornata: l’ora d’inizio di oggi sposta lo studio', () => {
+  const p = [{ esameId: 'ana', data: '2026-11-26', minuti: 120, tipo: 'studio', fatto: false }];
+  const g = giornata({ oggi: '2026-11-26', occupazioni: [], pianificati: p, esami, opzioni: { perGiorno: { '2026-11-26': { inizioMin: h(15) } } } });
+  assert.deepEqual(g.daFare.map((a) => [a.daMin, a.aMin]), [[h(15), h(17)]]);
+});

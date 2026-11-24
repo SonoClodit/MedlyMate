@@ -1,7 +1,7 @@
 // Schermata Oggi. Solo presentazione: i calcoli arrivano da src/core/oggi.js.
 import { INIZIO_MIN, FINE_MIN } from '../core/oggi.js';
 import { orario } from '../core/testi.js';
-import { html, SPUNTA } from './html.js';
+import { html, grezzo, SPUNTA } from './html.js';
 
 // La barra va dall'inizio alla fine della giornata scelta dallo studente (08–22 di base).
 let DA = INIZIO_MIN;
@@ -26,7 +26,7 @@ function oreScala() {
 const VOCI = [
   ['lezione', 'Lezioni', 'var(--lezione)'],
   ['tirocinio', 'Tirocinio', 'var(--lezione-2)'],
-  ['impegno', 'Impegni', 'var(--impegno)'],
+  ['impegno', 'Impegni e pause', 'var(--impegno)'],
   ['recupero', 'Recupero', 'var(--recupero)'],
   ['studio', 'Studio', 'var(--accento)'],
 ];
@@ -34,7 +34,9 @@ const VOCI = [
 export function segmentiGiorno(impegniGiorno, daFare) {
   // due lezioni attaccate: la seconda in tono più chiaro, così si distinguono
   const impegni = [];
-  for (const o of impegniGiorno) {
+  for (const o0 of impegniGiorno) {
+    // pause, pasti e uscite hanno lo stesso colore degli impegni
+    const o = ['pausa', 'pasto', 'uscita'].includes(o0.tipo) ? { ...o0, tipo: 'impegno' } : o0;
     const prec = impegni.at(-1);
     impegni.push({ ...o, attaccata: o.tipo === 'lezione' && prec?.tipo === 'lezione' && prec.aMin === o.daMin && !prec.attaccata });
   }
@@ -103,7 +105,51 @@ function lezione(l) {
     </li>`;
 }
 
-export function vistaOggi({ g, oraMin, corso, nota, suggerimento, sessione = false }) {
+const TIPI_EVENTO = [['pausa', 'Pausa'], ['pasto', 'Pasto'], ['uscita', 'Esco']];
+const hhmm = (min) => orario(Math.min(min, 23 * 60 + 59));
+
+// Modifiche rapide della giornata di oggi: ora d'inizio, pause, pasti, uscite. Ogni modifica ricalcola lo studio.
+function ritocchi({ oggiDati, oraMin, inizioBase, fineMin, aperto }) {
+  const eventi = oggiDati?.eventi ?? [];
+  const inizio = oggiDati?.inizioMin;
+  const da = Math.ceil(Math.max(oraMin, inizioBase) / 15) * 15;
+  return html`
+    <details class="ritocchi" ${aperto ? grezzo('open') : ''}>
+      <summary>Oggi cambia qualcosa?<span class="ritocchi-sotto">Ora d’inizio, pause, pasti, uscite</span></summary>
+      <div class="ritocchi-corpo">
+        <div class="riga-inizio">
+          <label for="inizio-oggi">Oggi inizio a studiare alle</label>
+          <div class="riga-aggiungi">
+            <input id="inizio-oggi" name="inizio-oggi" type="time" step="300" value="${hhmm(inizio ?? inizioBase)}">
+            <button type="button" class="tasto-testo" data-inizio-adesso>Adesso</button>
+          </div>
+          ${Number.isFinite(inizio) ? html`<button type="button" class="link" data-inizio-reset>Come al solito (${hhmm(inizioBase)})</button>` : ''}
+        </div>
+        ${eventi.length ? html`
+          <ul class="elenco elenco-eventi">
+            ${eventi.map((e) => html`
+              <li>
+                <span class="numeri">${TIPI_EVENTO.find(([t]) => t === e.tipo)?.[1] ?? 'Pausa'} · ${orario(e.daMin)}–${e.aMin >= 1440 ? '24:00' : orario(e.aMin)}</span>
+                <button type="button" class="tasto-testo" data-togli-evento="${e.id}" aria-label="Togli ${e.tipo} delle ${orario(e.daMin)}">Togli</button>
+              </li>`)}
+          </ul>` : ''}
+        <form class="modulo modulo-evento" data-modulo="evento" novalidate>
+          <fieldset class="selettore selettore-tre">
+            <legend>Aggiungi</legend>
+            ${TIPI_EVENTO.map(([t, nome], i) => html`<label>${nome}<input id="evento-${t}" type="radio" name="tipo-evento" value="${t}" ${i === 0 ? grezzo('checked') : ''}></label>`)}
+          </fieldset>
+          <div class="campi-due">
+            <div class="campo"><label for="evento-da">Dalle</label><input id="evento-da" name="da" type="time" step="300" value="${hhmm(da)}"></div>
+            <div class="campo"><label for="evento-a">Alle</label><input id="evento-a" name="a" type="time" step="300" value="${hhmm(Math.min(da + 30, fineMin))}"></div>
+          </div>
+          <p id="evento-esito" class="esito" role="status"></p>
+          <button type="submit" class="tasto-principale">Aggiungi a oggi</button>
+        </form>
+      </div>
+    </details>`;
+}
+
+export function vistaOggi({ g, oraMin, corso, nota, suggerimento, sessione = false, oggiDati = null, inizioBase = INIZIO_MIN, fineMin = FINE_MIN, ritocchiAperto = false }) {
   const ilGiornoHaLezioni = g.lezioni.some((l) => l.tipo === 'lezione');
   return html`
     <header>
@@ -117,6 +163,7 @@ export function vistaOggi({ g, oraMin, corso, nota, suggerimento, sessione = fal
     </header>
     ${suggerimento ? html`<a class="invito" href="#esami"><span>${suggerimento}</span><span class="invito-azione">Vai a Esami</span></a>` : ''}
     ${barra(g, oraMin)}
+    ${ritocchi({ oggiDati, oraMin, inizioBase, fineMin, aperto: ritocchiAperto })}
     <div class="colonne">
       <section aria-labelledby="titolo-da-fare">
         <h2 id="titolo-da-fare">${g.titoloDaFare}</h2>

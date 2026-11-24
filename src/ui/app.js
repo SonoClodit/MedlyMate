@@ -5,7 +5,7 @@ import { settimana } from '../core/settimana.js';
 import { riepilogoEsami } from '../core/esami.js';
 import { elencoInsegnamenti, filtraSeguite } from '../core/orari.js';
 import { leggiElencoCorsi, annoAccademico, sceltaOrari, linkOrari } from '../core/corsiUnits.js';
-import { validaTirocinio, minutiLiberi, espandiTirocinio, espandiImpegno, validaImpegno, giornataDi, validaSessione, inSessione } from '../core/occupazioni.js';
+import { validaTirocinio, minutiLiberi, espandiTirocinio, espandiImpegno, validaImpegno, giornataDi, validaSessione, inSessione, occupazioniDaGiorni, opzioniDel, validaEvento } from '../core/occupazioni.js';
 import { semestreDi, periodiDaCorsi } from '../core/semestri.js';
 import { importaOrari, nomiNoti, serveAggiornare, seguitiValidi } from '../core/importazione.js';
 import { costruisciStato, pianoPrecedente, daSalvare, validaModuli } from '../core/stato.js';
@@ -68,6 +68,7 @@ const IMPOSTAZIONI_INIZIALI = {
   semestri: {}, // scelte dello studente: { nome esame: 1 | 2 }
   sessioni: [], // periodi di sessione: { id, dal, al }
   oreSessione: null, // massimo in sessione; null = tutto il tempo libero
+  perGiorno: {}, // modifiche rapide di un giorno: { data: { inizioMin, eventi: [{ id, tipo, daMin, aMin }] } }
 };
 const CHIAVE_FATTI = 'medlymate.fatti'; // { id blocco: { esameId, minuti, data } }
 const CHIAVE_IMP = 'medlymate.impostazioni';
@@ -137,6 +138,20 @@ let esitoTirocinio = null;
 let esitiAppello = {};
 let esitoImpegno = null;
 let esitoSessione = null;
+let ritocchiAperto = false; // il riquadro "Oggi cambia qualcosa?" resta aperto mentre lo si usa
+
+// Modifica la giornata di oggi; tiene solo le modifiche delle ultime due settimane.
+function cambiaOggi(fn) {
+  const oggi = oggiLocale();
+  const limite = addDays(oggi, -14);
+  const tenuti = Object.fromEntries(Object.entries(imp.perGiorno ?? {}).filter(([d]) => d >= limite));
+  const g = { eventi: [], ...(tenuti[oggi] ?? {}) };
+  fn(g);
+  imp = { ...imp, perGiorno: { ...tenuti, [oggi]: g } };
+  salvaImp();
+  ritocchiAperto = true;
+  disegna();
+}
 let importazioneInCorso = false;
 let fase = 'caricamento'; // accesso | nuova-password | configurazione | app
 let modoAccesso = 'accedi';
@@ -228,8 +243,9 @@ function calcola(oggi) {
   const lezioni = orariValidi()?.lezioni ?? [];
   const tirocini = (imp.tirocini ?? []).flatMap((t) => espandiTirocinio(t));
   const impegni = (imp.impegni ?? []).flatMap((x) => espandiImpegno(x, addDays(oggi, -14), addDays(oggi, 400)));
-  const occupazioni = [...filtraSeguite(lezioni, imp.seguiti ?? null), ...tirocini, ...impegni];
-  const opzioni = giornataDi({ ...(imp.giornata ?? {}), sessioni: imp.sessioni ?? [], oreSessione: imp.oreSessione ?? null });
+  const eventi = occupazioniDaGiorni(imp.perGiorno ?? {});
+  const occupazioni = [...filtraSeguite(lezioni, imp.seguiti ?? null), ...tirocini, ...impegni, ...eventi];
+  const opzioni = giornataDi({ ...(imp.giornata ?? {}), sessioni: imp.sessioni ?? [], oreSessione: imp.oreSessione ?? null, perGiorno: imp.perGiorno ?? {} });
   const liberi = (d) => minutiLiberi(d, imp.oreStudio, occupazioni, opzioni);
   const precedente = pianoPrecedente(leggi(CHIAVE_PIANO_GIORNO, null), oggi);
   const stato = costruisciStato({ oggi, piani, corso: imp.corso, anno: imp.anno, appelli: appelliCorso(), moduli: moduliCorso(), liberi, fatti, pianoPrecedente: precedente?.chiave === chiaveCorso() ? precedente : null });
@@ -274,7 +290,7 @@ function disegna({ focus = false } = {}) {
   const oggi = oggiLocale();
   const d = calcola(oggi);
   const pianificati = d.pianificati;
-  impostaGiornata(d.opzioni);
+  impostaGiornata(vista === 'oggi' ? opzioniDel(oggi, d.opzioni) : d.opzioni);
   const corso = etichettaCorso();
   document.title = `${TITOLI[vista]} · MedlyMate`;
   for (const a of document.querySelectorAll('.navigazione a')) {
@@ -289,7 +305,8 @@ function disegna({ focus = false } = {}) {
   if (vista === 'oggi') {
     const g = giornata({ oggi, occupazioni: d.occupazioni, pianificati, esami: d.esami, rischi: d.piano.rischi, opzioni: d.opzioni });
     const suggerimento = d.conData.some((e) => e.data > oggi) ? null : 'Aggiungi le date degli appelli in Esami e scegli quali dare: da lì nasce il piano di studio.';
-    main.innerHTML = vistaOggi({ g, oraMin: oraLocale(), corso, nota: nota(), suggerimento, sessione: inSessione(oggi, imp.sessioni ?? []) });
+    main.innerHTML = vistaOggi({ g, oraMin: oraLocale(), corso, nota: nota(), suggerimento, sessione: inSessione(oggi, imp.sessioni ?? []),
+      oggiDati: imp.perGiorno?.[oggi] ?? null, inizioBase: d.opzioni.inizioMin, fineMin: d.opzioni.fineMin, ritocchiAperto });
   } else if (vista === 'settimana') {
     const s = settimana({ dataRif: addDays(oggi, 7 * scartoSettimana), oggi, occupazioni: d.occupazioni, pianificati, esami: d.esami, opzioni: d.opzioni });
     main.innerHTML = vistaSettimana({ s, corso, scarto: scartoSettimana, nota: nota() });
@@ -403,6 +420,15 @@ main.addEventListener('click', async (ev) => {
     if (form) document.getElementById(form.id)?.focus();
     return;
   }
+  if (ev.target.closest('[data-inizio-adesso]')) {
+    const adesso = Math.ceil(oraLocale() / 5) * 5;
+    return cambiaOggi((g) => { g.inizioMin = adesso; });
+  }
+  if (ev.target.closest('[data-inizio-reset]')) return cambiaOggi((g) => { delete g.inizioMin; });
+  const togliEvento = ev.target.closest('[data-togli-evento]');
+  if (togliEvento) return cambiaOggi((g) => { g.eventi = g.eventi.filter((e) => e.id !== togliEvento.dataset.togliEvento); });
+  const riquadro = ev.target.closest('.ritocchi > summary');
+  if (riquadro) { ritocchiAperto = !riquadro.parentElement.open; return; }
   const togliSessione = ev.target.closest('[data-rimuovi-sessione]');
   if (togliSessione) {
     imp = { ...imp, sessioni: (imp.sessioni ?? []).filter((x) => x.id !== togliSessione.dataset.rimuoviSessione) };
@@ -445,6 +471,18 @@ main.addEventListener('change', (ev) => {
   } else if (['preferenza', 'giornata-inizio', 'giornata-fine', 'preparazione'].includes(t.name)) {
     const campo = { preferenza: 'preferenza', 'giornata-inizio': 'inizioMin', 'giornata-fine': 'fineMin', preparazione: 'preparazioneMin' }[t.name];
     imp = { ...imp, giornata: { ...(imp.giornata ?? {}), [campo]: t.name === 'preferenza' ? t.value : Number(t.value) } };
+  } else if (t.name === 'inizio-oggi') {
+    const m = minuti(t.value);
+    if (Number.isFinite(m)) cambiaOggi((g) => { g.inizioMin = m; });
+    return;
+  } else if (t.name === 'tipo-evento') {
+    // orario di fine proposto: pausa 30 min, pasto 1 h, uscita fino a fine giornata
+    const da = minuti(main.querySelector('#evento-da')?.value);
+    const fine = giornataDi(imp.giornata).fineMin;
+    const a = t.value === 'uscita' ? fine : Math.min(fine, da + (t.value === 'pasto' ? 60 : 30));
+    const campo = main.querySelector('#evento-a');
+    if (campo && Number.isFinite(da)) campo.value = a >= 1440 ? '23:59' : `${String(Math.floor(a / 60)).padStart(2, '0')}:${String(a % 60).padStart(2, '0')}`;
+    return;
   } else if (t.name === 'ore-sessione') {
     imp = { ...imp, oreSessione: t.value === '' ? null : Number(t.value) };
   } else if (t.name === 'semestre') {
@@ -552,6 +590,17 @@ main.addEventListener('submit', async (ev) => {
     }
     disegna();
     document.getElementById(input.id)?.focus();
+  } else if (f.dataset.modulo === 'evento') {
+    const a = String(dati.get('a') ?? '');
+    const x = { tipo: String(dati.get('tipo-evento') ?? ''), daMin: minuti(dati.get('da')), aMin: a === '00:00' || a === '23:59' ? 1440 : minuti(a) };
+    const errore = validaEvento(x);
+    if (errore) {
+      const esito = document.getElementById('evento-esito');
+      esito.textContent = errore;
+      esito.classList.add('errore');
+      return;
+    }
+    cambiaOggi((g) => { g.eventi = [...g.eventi, { ...x, id: `e${Date.now()}` }].sort((p, q) => p.daMin - q.daMin); });
   } else if (f.dataset.modulo === 'sessione') {
     const x = { dal: String(dati.get('dal') ?? ''), al: String(dati.get('al') ?? '') };
     const errore = validaSessione(x);
@@ -623,6 +672,7 @@ window.addEventListener('hashchange', async () => {
   esitiAppello = {};
   esitoImpegno = null;
   esitoSessione = null;
+  ritocchiAperto = false;
   window.scrollTo(0, 0);
   disegna({ focus: true });
 });
