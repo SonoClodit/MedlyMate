@@ -7,7 +7,7 @@ import { elencoInsegnamenti, filtraSeguite } from '../core/orari.js';
 import { leggiElencoCorsi, annoAccademico, sceltaOrari, linkOrari } from '../core/corsiUnits.js';
 import { validaTirocinio, minutiLiberi, espandiTirocinio } from '../core/occupazioni.js';
 import { importaOrari, nomiNoti, serveAggiornare, seguitiValidi } from '../core/importazione.js';
-import { costruisciStato, pianoPrecedente, daSalvare } from '../core/stato.js';
+import { costruisciStato, pianoPrecedente, daSalvare, validaModuli } from '../core/stato.js';
 import { vistaOggi } from './oggi.js';
 import { vistaSettimana } from './settimana.js';
 import { vistaEsami } from './esami.js';
@@ -49,9 +49,11 @@ const CHIAVE_FATTI = 'medlymate.fatti'; // { id blocco: { esameId, minuti, data 
 const CHIAVE_IMP = 'medlymate.impostazioni';
 const CHIAVE_ORARI = 'medlymate.orari';
 const CHIAVE_APPELLI = 'medlymate.appelli'; // { 'corso|anno': { nome esame: { appelli, scelto } } }
+const CHIAVE_MODULI = 'medlymate.moduli'; // { 'corso|anno': { nome esame: [{ nome, cfu }] } }
 const CHIAVE_PIANO_GIORNO = 'medlymate.pianoGiorno'; // { data, blocchi }: per sapere domani cosa è rimasto indietro
 let fatti = leggi(CHIAVE_FATTI, {});
 let appelliTutti = leggi(CHIAVE_APPELLI, {});
+let moduliTutti = leggi(CHIAVE_MODULI, {});
 // lezioni importate: { lezioni, viste, sospensioni, ultima (ms), messaggio, link }
 let orari = leggi(CHIAVE_ORARI, null);
 let imp = { ...IMPOSTAZIONI_INIZIALI, ...leggi(CHIAVE_IMP, {}) };
@@ -133,6 +135,12 @@ function nota() {
 }
 
 const appelliCorso = () => appelliTutti[chiaveCorso()] ?? {};
+const moduliCorso = () => moduliTutti[chiaveCorso()] ?? {};
+function salvaModuli(nuovi) {
+  moduliTutti = { ...moduliTutti, [chiaveCorso()]: nuovi };
+  scrivi(CHIAVE_MODULI, moduliTutti);
+}
+let moduliAperto = null; // esame il cui editor dei moduli resta aperto dopo il salvataggio
 function salvaAppelli(nuovi) {
   appelliTutti = { ...appelliTutti, [chiaveCorso()]: nuovi };
   scrivi(CHIAVE_APPELLI, appelliTutti);
@@ -145,7 +153,7 @@ function calcola(oggi) {
   const occupazioni = [...filtraSeguite(lezioni, imp.seguiti ?? null), ...tirocini];
   const liberi = (d) => minutiLiberi(d, imp.oreStudio, occupazioni);
   const precedente = pianoPrecedente(leggi(CHIAVE_PIANO_GIORNO, null), oggi);
-  const stato = costruisciStato({ oggi, piani, corso: imp.corso, anno: imp.anno, appelli: appelliCorso(), liberi, fatti, pianoPrecedente: precedente?.chiave === chiaveCorso() ? precedente : null });
+  const stato = costruisciStato({ oggi, piani, corso: imp.corso, anno: imp.anno, appelli: appelliCorso(), moduli: moduliCorso(), liberi, fatti, pianoPrecedente: precedente?.chiave === chiaveCorso() ? precedente : null });
   const pianificati = stato.piano.blocchi.map((b) => (fatti[idBlocco(b)] ? { ...b, fatto: true } : b));
   // il piano di oggi resta salvato (con quello di ieri): domani i blocchi non spuntati diventano recuperi
   scrivi(CHIAVE_PIANO_GIORNO, daSalvare({ oggi, chiave: chiaveCorso(), blocchi: stato.piano.blocchi.filter((b) => b.data === oggi), precedente }));
@@ -183,7 +191,12 @@ function disegna({ focus = false } = {}) {
     main.innerHTML = vistaSettimana({ s, corso, scarto: scartoSettimana, nota: nota() });
   } else if (vista === 'esami') {
     const esami = riepilogoEsami({ esami: d.esami, oggi, liberi: d.liberi, fattiMin: d.fattiMin, piano: d.piano });
-    main.innerHTML = vistaEsami({ esami, corso });
+    const mod = moduliCorso();
+    const moduliInfo = Object.fromEntries(piani.filter((e) => e.corso === imp.corso && e.anno === imp.anno).map((e) => {
+      const attuali = mod[e.nome] && validaModuli(e, mod[e.nome]) === null ? mod[e.nome] : null;
+      return [e.nome, { cfu: e.cfu, suggeriti: e.moduli ?? [], attuali, aperto: moduliAperto === e.nome }];
+    }));
+    main.innerHTML = vistaEsami({ esami, corso, moduliInfo });
     for (const [i, x] of Object.entries(esitiAppello)) {
       const el = document.getElementById(`appello-${i}-esito`);
       if (el) { el.textContent = x.testo; el.classList.toggle('errore', Boolean(x.errore)); }
@@ -225,6 +238,13 @@ main.addEventListener('click', (ev) => {
     const tutti = appelliCorso();
     const e = tutti[esameId] ?? { appelli: [], scelto: null };
     salvaAppelli({ ...tutti, [esameId]: { ...e, scelto: e.scelto === data ? null : data } });
+    return disegna();
+  }
+  const riunisci = ev.target.closest('[data-riunisci]');
+  if (riunisci) {
+    const { [riunisci.dataset.riunisci]: _tolto, ...resto } = moduliCorso();
+    salvaModuli(resto);
+    moduliAperto = null;
     return disegna();
   }
   const togli = ev.target.closest('[data-rimuovi-appello]');
@@ -280,6 +300,22 @@ main.addEventListener('submit', (ev) => {
   const dati = new FormData(f);
   if (f.dataset.modulo === 'orari') {
     aggiornaOrari();
+  } else if (f.dataset.modulo === 'moduli') {
+    const esame = piani.find((e) => e.corso === imp.corso && e.anno === imp.anno && e.nome === f.dataset.esame);
+    const nomi = dati.getAll('nome').map((x) => String(x).trim());
+    const cfu = dati.getAll('cfu').map((x) => String(x).trim().replace(',', '.'));
+    const moduli = nomi.map((nome, j) => ({ nome, cfu: cfu[j] === '' ? NaN : Number(cfu[j]) })).filter((m, j) => m.nome || cfu[j] !== '');
+    const errore = esame ? validaModuli(esame, moduli) : 'Esame non trovato';
+    const esito = f.querySelector('.esito');
+    if (errore) {
+      // tiene quanto scritto: aggiorna solo il messaggio
+      esito.textContent = errore;
+      esito.classList.add('errore');
+      return;
+    }
+    salvaModuli({ ...moduliCorso(), [esame.nome]: moduli });
+    moduliAperto = null;
+    disegna();
   } else if (f.dataset.modulo === 'appello') {
     const esameId = f.dataset.esame;
     const input = f.querySelector('input[name="data"]');

@@ -253,6 +253,20 @@ input::placeholder { color: var(--testo-3); opacity: 1; }
 .esame.senza-data { background: transparent; }
 .esame.senza-data .esame-nome { margin-bottom: 4px; }
 
+/* Moduli */
+.moduli { margin-top: 16px; border-top: 1px solid var(--linea); padding-top: 4px; }
+.moduli summary {
+  min-height: 44px; display: flex; align-items: center; cursor: pointer; list-style: none;
+  font-size: 14px; color: var(--accento); font-weight: 500;
+}
+.moduli summary::-webkit-details-marker { display: none; }
+.moduli summary::after { content: ''; width: 8px; height: 8px; margin-left: 10px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform 160ms ease-out; }
+.moduli[open] summary::after { transform: rotate(-135deg) translateY(-2px); }
+.modulo-moduli .aiuto { margin: 0 0 12px; }
+.righe-moduli { display: grid; grid-template-columns: 1fr 72px; gap: 8px; }
+.righe-moduli .intestazione { font-size: 13px; color: var(--testo-3); }
+.azioni-moduli { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+
 /* Invito in Oggi quando manca il piano */
 .invito {
   display: flex; flex-direction: column; gap: 4px; margin-top: 20px; padding: 14px 16px; min-height: 44px;
