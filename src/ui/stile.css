@@ -104,12 +104,19 @@ h2 { font-size: 22px; font-weight: 500; margin-bottom: 8px; }
 /* Profilo */
 .sezione { margin-top: 32px; }
 .sezione p { margin: 0 0 12px; font-size: 14px; color: var(--testo-3); }
-.selettore { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--traccia); border: 0; margin: 0; }
-.selettore legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.selettore label { position: relative; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 4px; border-radius: 8px; font-size: 14px; color: var(--testo-2); cursor: pointer; transition: background-color 160ms ease-out, color 160ms ease-out; }
+.campo-segmentato { margin-bottom: 16px; }
+.etichetta { font-size: 14px; color: var(--testo-2); }
+.solo-lettori { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.selettore { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--traccia); }
+.selettore label {
+  position: relative; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 8px 6px; border-radius: 9px; font-size: 14px; line-height: 1.2; text-align: center; color: var(--testo-2); cursor: pointer;
+  transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+.selettore.verticale label { flex-direction: column; gap: 4px; min-height: 56px; }
 .selettore input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .selettore svg { width: 18px; height: 18px; }
-.selettore label:has(input:checked) { background: var(--superficie); color: var(--testo); box-shadow: 0 0 0 1px var(--linea); }
+.selettore label:has(input:checked) { background: var(--superficie); color: var(--testo); font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 1px var(--linea); }
 .selettore label:has(input:focus-visible) { outline: 2px solid var(--accento); outline-offset: 2px; }
 .elenco { list-style: none; margin: 0; padding: 0; }
 .elenco li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; border-top: 1px solid var(--linea); font-size: 15px; }
@@ -297,8 +304,6 @@ input::placeholder { color: var(--testo-3); opacity: 1; }
 .account-email { font-size: 15px; overflow-wrap: anywhere; }
 
 /* Selettore a due voci (mattina/sera, ogni settimana/una volta) */
-.selettore-due { grid-template-columns: repeat(2, 1fr); margin-bottom: 12px; }
-.selettore-due label { min-height: 48px; flex-direction: row; }
 /* Impegno: mostra i giorni o la data secondo la scelta */
 .modulo-impegno:has(#imp-una:checked) .solo-settimana { display: none; }
 .modulo-impegno:not(:has(#imp-una:checked)) .solo-una-volta { display: none; }
@@ -330,9 +335,25 @@ input::placeholder { color: var(--testo-3); opacity: 1; }
 .riga-inizio > label { font-size: 14px; color: var(--testo-2); }
 .elenco-eventi li { align-items: center; font-size: 15px; }
 .modulo-evento { margin-top: 12px; }
-.selettore-tre { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
-.selettore-tre label, .selettore-titolato label { flex-direction: row; min-height: 48px; }
-.selettore-titolato legend, .selettore-tre legend { position: static; width: auto; height: auto; clip-path: none; overflow: visible; grid-column: 1 / -1; font-size: 14px; color: var(--testo-2); padding: 4px 4px 0; }
+
+/* Rifinitura */
+.esito:empty, .sezione .esito:empty, .esame .esito:empty { min-height: 0; margin: 0; }
+.aiuto-sotto { margin: -8px 0 16px; }
+.elenco-ore select, .riga-semestre select { width: auto; min-width: 9.5em; flex: none; }
+.aggiungi { margin-top: 8px; }
+.aggiungi > summary {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px;
+  border: 1px solid var(--linea); border-radius: 22px; background: var(--superficie);
+  color: var(--accento); font-size: 15px; font-weight: 500; cursor: pointer; list-style: none;
+  transition: background-color 160ms ease-out;
+}
+.aggiungi > summary::-webkit-details-marker { display: none; }
+.aggiungi > summary .icona { width: 18px; height: 18px; }
+.aggiungi[open] > summary { margin-bottom: 12px; }
+.aggiungi-appello { margin-top: 12px; }
+.riga-aggiungi .tasto-testo { white-space: nowrap; }
+.sezione { margin-top: 40px; }
+.sezione h2 { margin-bottom: 4px; }
 
 /* Navigazione in basso */
 .navigazione {

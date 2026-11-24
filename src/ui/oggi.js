@@ -1,7 +1,7 @@
 // Schermata Oggi. Solo presentazione: i calcoli arrivano da src/core/oggi.js.
 import { INIZIO_MIN, FINE_MIN } from '../core/oggi.js';
 import { orario } from '../core/testi.js';
-import { html, grezzo, SPUNTA } from './html.js';
+import { html, grezzo, SPUNTA, segmentato } from './html.js';
 
 // La barra va dall'inizio alla fine della giornata scelta dallo studente (08–22 di base).
 let DA = INIZIO_MIN;
@@ -134,16 +134,14 @@ function ritocchi({ oggiDati, oraMin, inizioBase, fineMin, aperto }) {
               </li>`)}
           </ul>` : ''}
         <form class="modulo modulo-evento" data-modulo="evento" novalidate>
-          <fieldset class="selettore selettore-tre">
-            <legend>Aggiungi</legend>
-            ${TIPI_EVENTO.map(([t, nome], i) => html`<label>${nome}<input id="evento-${t}" type="radio" name="tipo-evento" value="${t}" ${i === 0 ? grezzo('checked') : ''}></label>`)}
-          </fieldset>
+          ${segmentato({ id: 'etichetta-evento', etichetta: 'Aggiungi a oggi', nome: 'tipo-evento', scelto: 'pausa',
+            opzioni: TIPI_EVENTO.map(([t, nome]) => ({ valore: t, testo: nome, id: `evento-${t}` })) })}
           <div class="campi-due">
             <div class="campo"><label for="evento-da">Dalle</label><input id="evento-da" name="da" type="time" step="300" value="${hhmm(da)}"></div>
             <div class="campo"><label for="evento-a">Alle</label><input id="evento-a" name="a" type="time" step="300" value="${hhmm(Math.min(da + 30, fineMin))}"></div>
           </div>
           <p id="evento-esito" class="esito" role="status"></p>
-          <button type="submit" class="tasto-principale">Aggiungi a oggi</button>
+          <button type="submit" class="tasto-principale">Aggiungi</button>
         </form>
       </div>
     </details>`;

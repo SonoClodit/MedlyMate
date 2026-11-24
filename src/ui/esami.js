@@ -26,10 +26,9 @@ function appelli(e) {
           </li>`)}
       </ul>` : ''}
     <form class="aggiungi-appello" data-modulo="appello" data-esame="${e.id}" novalidate>
-      <label for="appello-${k}">Aggiungi un appello</label>
       <div class="riga-aggiungi">
-        <input id="appello-${k}" name="data" type="date" aria-describedby="appello-${k}-esito">
-        <button type="submit" class="tasto-testo">Aggiungi</button>
+        <input id="appello-${k}" name="data" type="date" aria-label="Data del nuovo appello di ${e.nome}" aria-describedby="appello-${k}-esito">
+        <button type="submit" class="tasto-testo">Aggiungi appello</button>
       </div>
       <p id="appello-${k}-esito" class="esito" role="status"></p>
     </form>`;
@@ -70,14 +69,14 @@ function schedaBase(e, i, sotto, extra) {
       <article class="${classe}" aria-labelledby="esame-${i}">
         <div class="esame-meta numeri">${cfu(e.cfu)} CFU · ${ore(e.fabbisognoMin)} di studio stimate</div>
         ${titolo}
-        <p class="esame-stato">${e.appelli.length ? 'Scegli l’appello che vuoi dare: solo allora entra nel piano' : 'Nessun appello: aggiungi le date per metterlo nel piano'}</p>
+        <p class="esame-stato">${e.appelli.length ? 'Scegli l’appello che vuoi dare' : 'Aggiungi la data di un appello per metterlo nel piano'}</p>
         ${appelli(e)}
         ${extra}
       </article>`;
   }
   const stato = e.stato === 'passato' ? 'La data scelta è passata'
     : e.stato === 'a-rischio' ? `A rischio: mancano ${ore(e.mancantiMin)} anche usando tutto il tempo libero`
-    : 'In linea: il piano copre tutto lo studio che serve';
+    : 'In linea con il piano';
   return html`
     <article class="${classe}" aria-labelledby="esame-${i}">
       <div class="esame-meta numeri">${dataLunga(e.data)} · ${quando(e.giorniMancanti)} · ${cfu(e.cfu)} CFU</div>

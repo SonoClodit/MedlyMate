@@ -1,12 +1,13 @@
 // Schermata Profilo: aspetto, corso, ore di studio, insegnamenti seguiti, link orari, tirocini.
 import { formatoDurata, nomeLeggibile, orario, dataLunga, GIORNI } from '../core/testi.js';
-import { html, grezzo } from './html.js';
+import { html, grezzo, segmentato } from './html.js';
 
 const ICONE = {
   light: grezzo('<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>'),
   dark: grezzo('<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg>'),
   auto: grezzo('<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>'),
 };
+const PIU = grezzo('<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>');
 const NOMI_TEMA = { light: 'Chiaro', dark: 'Scuro', auto: 'Automatico' };
 export const CORSI = { medicina: 'Medicina e Chirurgia', odontoiatria: 'Odontoiatria e Protesi Dentaria' };
 const ORDINE_GIORNI = [1, 2, 3, 4, 5, 6, 0];
@@ -23,11 +24,8 @@ function sezioneAspetto(tema) {
     <section class="sezione" aria-labelledby="titolo-aspetto">
       <h2 id="titolo-aspetto">Aspetto</h2>
       <p>Automatico segue l’impostazione chiaro o scuro dell’iPhone o dell’iPad</p>
-      <fieldset class="selettore">
-        <legend>Tema</legend>
-        ${['light', 'dark', 'auto'].map((t) => html`
-          <label>${ICONE[t]}${NOMI_TEMA[t]}<input id="tema-${t}" type="radio" name="tema" value="${t}" ${chk(tema === t)}></label>`)}
-      </fieldset>
+      ${segmentato({ id: 'etichetta-tema', etichetta: 'Tema', nome: 'tema', scelto: tema, nascondiEtichetta: true, verticale: true,
+        opzioni: ['light', 'dark', 'auto'].map((t) => ({ valore: t, testo: NOMI_TEMA[t], id: `tema-${t}`, icona: ICONE[t] })) })}
     </section>`;
 }
 
@@ -80,7 +78,7 @@ export function sezioneSessione(imp, esito) {
   return html`
     <section class="sezione" aria-labelledby="titolo-sessione">
       <h2 id="titolo-sessione">Sessione d’esami</h2>
-      <p>Nei giorni di sessione puoi studiare più del solito: anche tutto il tempo libero, attorno a lezioni e impegni</p>
+      <p>In sessione puoi studiare più del solito, anche tutto il tempo libero</p>
       <ul class="elenco elenco-ore">
         <li>
           <label for="ore-sessione">In sessione studio al massimo</label>
@@ -98,6 +96,8 @@ export function sezioneSessione(imp, esito) {
               <button type="button" class="tasto-testo" data-rimuovi-sessione="${x.id}" aria-label="Togli la sessione dal ${dataLunga(x.dal)} al ${dataLunga(x.al)}">Togli</button>
             </li>`)}
         </ul>` : ''}
+      <details class="aggiungi" ${esito ? grezzo('open') : ''}>
+        <summary>${PIU}Aggiungi un periodo di sessione</summary>
       <form class="modulo" data-modulo="sessione" novalidate>
         <div class="campi-due">
           <div class="campo"><label for="ses-dal">Dal</label><input id="ses-dal" name="dal" type="date"></div>
@@ -106,6 +106,7 @@ export function sezioneSessione(imp, esito) {
         <p id="sessione-esito" class="esito${esito?.errore ? ' errore' : ''}" role="status">${esito?.errore ?? esito?.ok ?? ''}</p>
         <button type="submit" class="tasto-principale">Aggiungi periodo di sessione</button>
       </form>
+      </details>
     </section>`;
 }
 
@@ -118,13 +119,10 @@ export function sezioneGiornata(imp) {
   return html`
     <section class="sezione" aria-labelledby="titolo-giornata">
       <h2 id="titolo-giornata">La tua giornata</h2>
-      <p>Lo studio viene messo solo in questi orari, attorno a lezioni e impegni. Per cambiare solo la giornata di oggi usa “Oggi cambia qualcosa?” nella schermata Oggi</p>
-      <fieldset class="selettore selettore-due selettore-titolato">
-        <legend>Nei giorni di lezione studi</legend>
-        <label>Prima delle lezioni<input id="pref-mattina" type="radio" name="preferenza" value="mattina" ${chk(g.preferenza === 'mattina')}></label>
-        <label>Dopo le lezioni<input id="pref-sera" type="radio" name="preferenza" value="sera" ${chk(g.preferenza !== 'mattina')}></label>
-      </fieldset>
-      <p class="aiuto">Vale solo quando hai lezioni o impegni. Nei giorni liberi e in sessione lo studio parte dall’inizio della giornata</p>
+      <p>Lo studio va solo in questi orari, attorno a lezioni e impegni</p>
+      ${segmentato({ id: 'etichetta-preferenza', etichetta: 'Nei giorni di lezione studi', nome: 'preferenza', scelto: g.preferenza === 'mattina' ? 'mattina' : 'sera',
+        opzioni: [{ valore: 'mattina', testo: 'Prima delle lezioni', id: 'pref-mattina' }, { valore: 'sera', testo: 'Dopo le lezioni', id: 'pref-sera' }] })}
+      <p class="aiuto aiuto-sotto">Nei giorni liberi e in sessione si parte dall’inizio della giornata</p>
       <ul class="elenco elenco-ore">
         <li>
           <label for="giornata-inizio">La giornata inizia alle</label>
@@ -165,16 +163,15 @@ export function sezioneImpegni(imp, esito) {
               <button type="button" class="tasto-testo" data-rimuovi-impegno="${x.id}" aria-label="Togli ${x.nome}">Togli</button>
             </li>`)}
         </ul>` : ''}
+      <details class="aggiungi" ${esito ? grezzo('open') : ''}>
+        <summary>${PIU}Aggiungi un impegno</summary>
       <form class="modulo modulo-impegno" data-modulo="impegno" novalidate>
         <div class="campo">
           <label for="imp-nome">Che impegno è</label>
           <input id="imp-nome" name="nome" type="text" autocomplete="off" placeholder="Per esempio Palestra">
         </div>
-        <fieldset class="selettore selettore-due">
-          <legend>Quando</legend>
-          <label>Ogni settimana<input id="imp-ricorrente" type="radio" name="ricorrente" value="si" checked></label>
-          <label>Una volta sola<input id="imp-una" type="radio" name="ricorrente" value="no"></label>
-        </fieldset>
+        ${segmentato({ id: 'etichetta-quando', etichetta: 'Quando', nome: 'ricorrente', scelto: 'si',
+          opzioni: [{ valore: 'si', testo: 'Ogni settimana', id: 'imp-ricorrente' }, { valore: 'no', testo: 'Una volta sola', id: 'imp-una' }] })}
         <fieldset class="campo giorni-scelta solo-settimana">
           <legend>Giorni</legend>
           ${ORDINE_GIORNI.map((g) => html`<label class="chip"><input type="checkbox" name="giorni" value="${g}"><span>${GIORNI_BREVI[g]}</span></label>`)}
@@ -190,6 +187,7 @@ export function sezioneImpegni(imp, esito) {
         <p id="impegno-esito" class="esito${esito?.errore ? ' errore' : ''}" role="status">${esito?.errore ?? esito?.ok ?? ''}</p>
         <button type="submit" class="tasto-principale">Aggiungi impegno</button>
       </form>
+      </details>
     </section>`;
 }
 
@@ -240,6 +238,8 @@ function sezioneTirocini(imp, esitoTirocinio) {
               <button type="button" class="tasto-testo" data-rimuovi-tirocinio="${t.id}" aria-label="Rimuovi il tirocinio in ${t.reparto}">Rimuovi</button>
             </li>`)}
         </ul>` : ''}
+      <details class="aggiungi" ${esitoTirocinio ? grezzo('open') : ''}>
+        <summary>${PIU}Aggiungi un tirocinio</summary>
       <form class="modulo" data-modulo="tirocinio" novalidate>
         <div class="campo">
           <label for="tir-reparto">Reparto</label>
@@ -260,6 +260,7 @@ function sezioneTirocini(imp, esitoTirocinio) {
         <p id="tirocinio-esito" class="esito${esitoTirocinio?.errore ? ' errore' : ''}" role="status">${esitoTirocinio?.errore ?? esitoTirocinio?.ok ?? ''}</p>
         <button type="submit" class="tasto-principale">Aggiungi tirocinio</button>
       </form>
+      </details>
     </section>`;
 }
 
@@ -284,14 +285,14 @@ export function vistaProfilo({ tema, corso, imp, insegnamenti, esitoOrari, esito
       </div>
       <h1 style="margin-top:20px">Profilo</h1>
     </header>
-    ${sezioneAspetto(tema)}
     ${sezioneCorso(imp)}
+    ${sezioneOrari(orari, esitoOrari, inCorso)}
+    ${sezioneSeguiti(imp, insegnamenti, Boolean(orari?.lezioni?.length))}
     ${sezioneGiornata(imp)}
     ${sezioneOre(imp)}
     ${sezioneSessione(imp, esitoSessione)}
     ${sezioneImpegni(imp, esitoImpegno)}
-    ${sezioneOrari(orari, esitoOrari, inCorso)}
-    ${sezioneSeguiti(imp, insegnamenti, Boolean(orari?.lezioni?.length))}
     ${sezioneTirocini(imp, esitoTirocinio)}
+    ${sezioneAspetto(tema)}
     ${email ? sezioneAccount(email) : ''}`;
 }
