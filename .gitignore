@@ -1,3 +1,4 @@
 node_modules
 .vercel
 .playwright-mcp/
+app/dist

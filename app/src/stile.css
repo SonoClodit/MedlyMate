@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@import "../../design/sistema/tokens.css";
+@import "../../design/sistema/tailwind.css";
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; background: var(--fondo); }
+  body {
+    margin: 0; min-height: 100dvh; background: var(--fondo); color: var(--testo);
+    font-family: var(--carattere-testo); font-size: var(--t-testo); line-height: 1.5;
+    -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+    caret-color: var(--grafica);
+  }
+  ::selection { background: var(--da-fare); color: var(--charcoal); }
+  :focus-visible { outline: 2px solid var(--grafica); outline-offset: 3px; border-radius: 8px; }
+  * { scrollbar-width: thin; scrollbar-color: var(--traccia) transparent; }
+  h1, h2, h3 { font-family: var(--carattere-titoli); letter-spacing: -0.02em; text-wrap: balance; margin: 0; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
+  a { color: var(--azione); text-underline-offset: 3px; }
+}
+
+@layer utilities {
+  .numeri { font-variant-numeric: tabular-nums; }
+  .vetro { background: var(--vetro); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
+  .bordo-sottile { box-shadow: inset 0 0 0 1px var(--linea); }
+  .tratteggio { background: repeating-linear-gradient(135deg, var(--grafica) 0 2px, transparent 2px 5px); opacity: 0.55; }
+  .gutter {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  @media (min-width: 744px) { .gutter { padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); } }
+  @media (min-width: 1180px) { .gutter { padding-left: 32px; padding-right: 32px; } }
+  .sala-lettura {
+    background:
+      radial-gradient(120% 70% at 50% 12%, var(--focus-luce), rgba(16, 39, 31, 0.55) 45%, transparent 80%),
+      var(--focus-fondo);
+    color: var(--focus-testo);
+  }
+}

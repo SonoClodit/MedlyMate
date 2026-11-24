@@ -1,0 +1,26 @@
+// Tutti i dati di una giornata a partire dai dati dello studente: un solo calcolo per tutte le schermate,
+// usato sia dall'app attuale sia dalla nuova interfaccia React. Funzione pura: chi la chiama salva `pianoDaSalvare`.
+import { addDays } from './dates.js';
+import { idBlocco } from './oggi.js';
+import { filtraSeguite } from './orari.js';
+import { minutiLiberi, espandiTirocinio, espandiImpegno, giornataDi, occupazioniDaGiorni } from './occupazioni.js';
+import { costruisciStato, pianoPrecedente, daSalvare } from './stato.js';
+
+export function calcolaGiornata({ oggi, imp, lezioni = [], piani, appelli = {}, moduli = {}, fatti = {}, pianoSalvato = null, chiave }) {
+  const tirocini = (imp.tirocini ?? []).flatMap((t) => espandiTirocinio(t));
+  const impegni = (imp.impegni ?? []).flatMap((x) => espandiImpegno(x, addDays(oggi, -14), addDays(oggi, 400)));
+  const eventi = occupazioniDaGiorni(imp.perGiorno ?? {});
+  const occupazioni = [...filtraSeguite(lezioni, imp.seguiti ?? null), ...tirocini, ...impegni, ...eventi];
+  const opzioni = giornataDi({ ...(imp.giornata ?? {}), sessioni: imp.sessioni ?? [], oreSessione: imp.oreSessione ?? null, perGiorno: imp.perGiorno ?? {} });
+  const liberi = (d) => minutiLiberi(d, imp.oreStudio, occupazioni, opzioni);
+  const precedente = pianoPrecedente(pianoSalvato, oggi);
+  const scelti = imp.perGiorno?.[oggi]?.scelti ?? [];
+  const argomenti = { oggi, piani, corso: imp.corso, anno: imp.anno, appelli, moduli, liberi, fatti, pianoPrecedente: precedente?.chiave === chiave ? precedente : null };
+  const stato = costruisciStato({ ...argomenti, scelti });
+  // "oggi preferisco studiare…": il piano che si avrebbe aggiungendo una scelta (per mostrarne l'effetto)
+  const simula = (altra) => costruisciStato({ ...argomenti, scelti: [...scelti, altra] }).piano;
+  const pianificati = stato.piano.blocchi.map((b) => (fatti[idBlocco(b)] ? { ...b, fatto: true } : b));
+  // il piano di oggi resta salvato (con quello di ieri): domani i blocchi non spuntati diventano recuperi
+  const pianoDaSalvare = daSalvare({ oggi, chiave, blocchi: stato.piano.blocchi.filter((b) => b.data === oggi), precedente });
+  return { ...stato, lezioni, occupazioni, liberi, pianificati, opzioni, simula, pianoDaSalvare };
+}

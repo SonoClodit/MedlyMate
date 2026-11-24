@@ -8,7 +8,9 @@ import { leggiElencoCorsi, annoAccademico, sceltaOrari, linkOrari } from '../cor
 import { validaTirocinio, minutiLiberi, espandiTirocinio, espandiImpegno, validaImpegno, giornataDi, validaSessione, inSessione, occupazioniDaGiorni, opzioniDel, validaEvento } from '../core/occupazioni.js';
 import { semestreDi, periodiDaCorsi } from '../core/semestri.js';
 import { importaOrari, nomiNoti, serveAggiornare, seguitiValidi } from '../core/importazione.js';
-import { costruisciStato, pianoPrecedente, daSalvare, validaModuli, nuoviRischi } from '../core/stato.js';
+import { validaModuli, nuoviRischi } from '../core/stato.js';
+import { calcolaGiornata } from '../core/calcolo.js';
+import { IMPOSTAZIONI_INIZIALI } from '../core/impostazioni.js';
 import { formatoDurata, nomeLeggibile } from '../core/testi.js';
 import { vistaOggi, impostaGiornata } from './oggi.js';
 import { vistaSettimana } from './settimana.js';
@@ -60,19 +62,6 @@ function scrivi(chiave, valore) {
     programmaCaricamento();
   }
 }
-const IMPOSTAZIONI_INIZIALI = {
-  corso: 'medicina',
-  anno: 2,
-  oreStudio: { 0: 5, 1: 3, 2: 3, 3: 4, 4: 3, 5: 4, 6: 5 },
-  seguiti: null, // null = tutti gli insegnamenti
-  tirocini: [],
-  impegni: [], // impegni personali: { id, nome, ricorrente, giorni, data, daMin, aMin }
-  giornata: {}, // { inizioMin, fineMin, preparazioneMin, preferenza: 'mattina' | 'sera' }
-  semestri: {}, // scelte dello studente: { nome esame: 1 | 2 }
-  sessioni: [], // periodi di sessione: { id, dal, al }
-  oreSessione: null, // massimo in sessione; null = tutto il tempo libero
-  perGiorno: {}, // modifiche rapide di un giorno: { data: { inizioMin, eventi: [{ id, tipo, daMin, aMin }] } }
-};
 const CHIAVE_FATTI = 'medlymate.fatti'; // { id blocco: { esameId, minuti, data } }
 const CHIAVE_IMP = 'medlymate.impostazioni';
 const CHIAVE_ORARI = 'medlymate.orari';
@@ -260,23 +249,9 @@ function salvaAppelli(nuovi) {
 
 // Tutti i dati della giornata, ricalcolati a ogni ridisegno (sono pochi e il calcolo è rapido).
 function calcola(oggi) {
-  const lezioni = orariValidi()?.lezioni ?? [];
-  const tirocini = (imp.tirocini ?? []).flatMap((t) => espandiTirocinio(t));
-  const impegni = (imp.impegni ?? []).flatMap((x) => espandiImpegno(x, addDays(oggi, -14), addDays(oggi, 400)));
-  const eventi = occupazioniDaGiorni(imp.perGiorno ?? {});
-  const occupazioni = [...filtraSeguite(lezioni, imp.seguiti ?? null), ...tirocini, ...impegni, ...eventi];
-  const opzioni = giornataDi({ ...(imp.giornata ?? {}), sessioni: imp.sessioni ?? [], oreSessione: imp.oreSessione ?? null, perGiorno: imp.perGiorno ?? {} });
-  const liberi = (d) => minutiLiberi(d, imp.oreStudio, occupazioni, opzioni);
-  const precedente = pianoPrecedente(leggi(CHIAVE_PIANO_GIORNO, null), oggi);
-  const scelti = imp.perGiorno?.[oggi]?.scelti ?? [];
-  const argomenti = { oggi, piani, corso: imp.corso, anno: imp.anno, appelli: appelliCorso(), moduli: moduliCorso(), liberi, fatti, pianoPrecedente: precedente?.chiave === chiaveCorso() ? precedente : null };
-  const stato = costruisciStato({ ...argomenti, scelti });
-  // "oggi preferisco studiare…": il piano che si avrebbe aggiungendo una scelta (per mostrarne l'effetto)
-  const simula = (altra) => costruisciStato({ ...argomenti, scelti: [...scelti, altra] }).piano;
-  const pianificati = stato.piano.blocchi.map((b) => (fatti[idBlocco(b)] ? { ...b, fatto: true } : b));
-  // il piano di oggi resta salvato (con quello di ieri): domani i blocchi non spuntati diventano recuperi
-  scrivi(CHIAVE_PIANO_GIORNO, daSalvare({ oggi, chiave: chiaveCorso(), blocchi: stato.piano.blocchi.filter((b) => b.data === oggi), precedente }));
-  return { ...stato, lezioni, occupazioni, liberi, pianificati, opzioni, simula };
+  const d = calcolaGiornata({ oggi, imp, lezioni: orariValidi()?.lezioni ?? [], piani, appelli: appelliCorso(), moduli: moduliCorso(), fatti, pianoSalvato: leggi(CHIAVE_PIANO_GIORNO, null), chiave: chiaveCorso() });
+  scrivi(CHIAVE_PIANO_GIORNO, d.pianoDaSalvare);
+  return d;
 }
 
 const main = document.getElementById('contenuto');

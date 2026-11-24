@@ -1,0 +1,14 @@
+// Impostazioni iniziali dello studente (salvate in medlymate.impostazioni), condivise dalle due interfacce.
+export const IMPOSTAZIONI_INIZIALI = {
+  corso: 'medicina',
+  anno: 2,
+  oreStudio: { 0: 5, 1: 3, 2: 3, 3: 4, 4: 3, 5: 4, 6: 5 },
+  seguiti: null, // null = tutti gli insegnamenti
+  tirocini: [],
+  impegni: [], // impegni personali: { id, nome, ricorrente, giorni, data, daMin, aMin }
+  giornata: {}, // { inizioMin, fineMin, preparazioneMin, preferenza: 'mattina' | 'sera' }
+  semestri: {}, // scelte dello studente: { nome esame: 1 | 2 }
+  sessioni: [], // periodi di sessione: { id, dal, al }
+  oreSessione: null, // massimo in sessione; null = tutto il tempo libero
+  perGiorno: {}, // modifiche rapide di un giorno: { data: { inizioMin, eventi: [{ id, tipo, daMin, aMin }] } }
+};

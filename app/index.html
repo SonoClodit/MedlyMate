@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="it" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oggi · MedlyMate</title>
+<meta name="description" content="Organizza lo studio per gli esami di Medicina e Odontoiatria a UniTS.">
+<meta name="theme-color" content="#F7F8F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10271F" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MedlyMate">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Manrope:wght@400..800&display=swap">
+<script>
+  // Tema scelto (stessa chiave dell'app attuale), prima del primo disegno per evitare lampi.
+  try { const t = localStorage.getItem('medlymate.tema'); if (['light', 'dark', 'auto'].includes(t)) document.documentElement.dataset.theme = t; } catch {}
+</script>
+</head>
+<body>
+<div id="radice"></div>
+<script type="module" src="/src/main.jsx"></script>
+</body>
+</html>

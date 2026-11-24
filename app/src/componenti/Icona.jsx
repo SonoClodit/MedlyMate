@@ -1,0 +1,38 @@
+// Icone lineari, tratto 1,5, angoli arrotondati (design/sistema/README.md).
+const TRATTI = {
+  oggi: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" /></>,
+  planner: <><rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
+  focus: <><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M10 2.5h4" /></>,
+  avvia: <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none" />,
+  pausa: <><rect x="7" y="5" width="3.5" height="14" rx="1.2" fill="currentColor" stroke="none" /><rect x="13.5" y="5" width="3.5" height="14" rx="1.2" fill="currentColor" stroke="none" /></>,
+  ferma: <rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none" />,
+  cambia: <path d="M4 7h13l-3-3M20 17H7l3 3" />,
+  spunta: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>,
+  avviso: <><path d="M12 4 2.8 19.5h18.4z" /><path d="M12 10v4M12 17h.01" /></>,
+  freccia: <path d="M9 5l7 7-7 7" />,
+  indietro: <path d="M15 5l-7 7 7 7" />,
+  chiudi: <path d="M6 6l12 12M18 6 6 18" />,
+  tema: <><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" stroke="none" /></>,
+};
+
+export function Icona({ nome, size = 20, className = '', titolo }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"
+      strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden={titolo ? undefined : true} role={titolo ? 'img' : undefined}>
+      {titolo && <title>{titolo}</title>}
+      {TRATTI[nome]}
+    </svg>
+  );
+}
+
+// Monogramma MM del kit approvato (design/brand/kit/simbolo).
+export const PERCORSO_MM = 'M128 87.57L88.43 48L46 48L128 130L210 48L167.57 48ZM76 92.14L46 62.14L46 189A15 15 0 0 0 76 189ZM210 62.14L180 92.14L180 189A15 15 0 0 0 210 189ZM86 104.57L86 144.57L128 186.57L170 144.57L170 104.57L167.57 104.57L128 144.14L88.43 104.57Z';
+
+export function Monogramma({ size = 28, className = '' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 256 256" className={className} aria-hidden="true">
+      <path fill="currentColor" d={PERCORSO_MM} />
+    </svg>
+  );
+}

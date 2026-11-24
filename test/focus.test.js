@@ -1,0 +1,192 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { avvia, pausa, riprendi, cambiaAttivita, termina, tempi, segno, ripristina, rispondiAssenza, riepilogo, SOGLIA_ASSENZA_MS } from '../src/core/focus.js';
+
+const MIN = 60_000;
+const T0 = Date.parse('2026-11-24T10:00:00Z');
+const att = { esameId: 'IMMUNOLOGIA', argomento: 'Risposta adattativa', bloccoId: 'IMMUNOLOGIA|2026-11-24|studio' };
+const nuova = (extra = {}) => avvia({ id: 's1', ora: T0, attivita: att, modo: 'programmato', obiettivoMin: 90, ...extra });
+
+test('avvia: sessione attiva con un segmento di studio aperto', () => {
+  const s = nuova();
+  assert.equal(s.stato, 'attiva');
+  assert.equal(s.inizio, T0);
+  assert.equal(s.obiettivoMin, 90);
+  assert.deepEqual(s.segmenti, [{ tipo: 'studio', da: T0, a: null, ...att }]);
+});
+
+test('avvia: senza modo è Free Flow, senza obiettivo', () => {
+  const s = avvia({ id: 's2', ora: T0, attivita: att });
+  assert.equal(s.modo, 'libero');
+  assert.equal(s.obiettivoMin, null);
+});
+
+test('tempi: lo studio si calcola dai timestamp, non da un contatore', () => {
+  const s = nuova();
+  assert.deepEqual(tempi(s, T0 + 25 * MIN), { studioMs: 25 * MIN, pausaMs: 0, interruzioniMs: 0 });
+});
+
+test('pausa: il tempo di studio si ferma, la pausa si conta a parte', () => {
+  let s = nuova();
+  s = pausa(s, T0 + 30 * MIN);
+  assert.equal(s.stato, 'pausa');
+  assert.deepEqual(tempi(s, T0 + 40 * MIN), { studioMs: 30 * MIN, pausaMs: 10 * MIN, interruzioniMs: 0 });
+});
+
+test('riprendi: riparte con la stessa attività', () => {
+  let s = pausa(nuova(), T0 + 30 * MIN);
+  s = riprendi(s, T0 + 40 * MIN);
+  assert.equal(s.stato, 'attiva');
+  assert.deepEqual(s.segmenti.at(-1), { tipo: 'studio', da: T0 + 40 * MIN, a: null, ...att });
+  assert.deepEqual(tempi(s, T0 + 60 * MIN), { studioMs: 50 * MIN, pausaMs: 10 * MIN, interruzioniMs: 0 });
+});
+
+test('pausa e riprendi fuori stato non cambiano nulla', () => {
+  const s = nuova();
+  assert.equal(riprendi(s, T0 + MIN), s);
+  const p = pausa(s, T0 + MIN);
+  assert.equal(pausa(p, T0 + 2 * MIN), p);
+});
+
+test('l\'obiettivo raggiunto non ferma la sessione', () => {
+  const s = nuova({ obiettivoMin: 1 });
+  assert.equal(tempi(s, T0 + 120 * MIN).studioMs, 120 * MIN);
+  assert.equal(s.stato, 'attiva');
+});
+
+test('cambiaAttivita: chiude il segmento e ne apre uno nuovo, la cronologia resta', () => {
+  const altra = { esameId: 'MICROBIOLOGIA', argomento: 'Gram-negativi', bloccoId: null };
+  let s = cambiaAttivita(nuova(), T0 + 20 * MIN, altra);
+  assert.equal(s.segmenti.length, 2);
+  assert.equal(s.segmenti[0].a, T0 + 20 * MIN);
+  assert.deepEqual(s.segmenti[1], { tipo: 'studio', da: T0 + 20 * MIN, a: null, ...altra });
+  assert.equal(s.cambi, 1);
+  s = termina(s, T0 + 50 * MIN);
+  assert.deepEqual(riepilogo(s).perAttivita, [
+    { esameId: 'IMMUNOLOGIA', argomento: 'Risposta adattativa', bloccoId: att.bloccoId, minuti: 20 },
+    { esameId: 'MICROBIOLOGIA', argomento: 'Gram-negativi', bloccoId: null, minuti: 30 },
+  ]);
+});
+
+test('cambiaAttivita in pausa: chiude la pausa e riparte con la nuova attività', () => {
+  const altra = { esameId: 'MICROBIOLOGIA', argomento: '', bloccoId: null };
+  let s = pausa(nuova(), T0 + 10 * MIN);
+  s = cambiaAttivita(s, T0 + 15 * MIN, altra);
+  assert.equal(s.stato, 'attiva');
+  assert.deepEqual(tempi(s, T0 + 25 * MIN), { studioMs: 20 * MIN, pausaMs: 5 * MIN, interruzioniMs: 0 });
+});
+
+test('termina: chiude tutto, il tempo non cresce più', () => {
+  let s = termina(nuova(), T0 + 45 * MIN);
+  assert.equal(s.stato, 'finita');
+  assert.equal(s.fine, T0 + 45 * MIN);
+  assert.ok(s.segmenti.every((x) => x.a !== null));
+  assert.equal(tempi(s, T0 + 300 * MIN).studioMs, 45 * MIN);
+  assert.equal(termina(s, T0 + 400 * MIN), s);
+});
+
+test('termina in pausa: lo studio resta quello fatto, la pausa si chiude', () => {
+  let s = pausa(nuova(), T0 + 30 * MIN);
+  s = termina(s, T0 + 50 * MIN);
+  assert.deepEqual(tempi(s, T0 + 90 * MIN), { studioMs: 30 * MIN, pausaMs: 20 * MIN, interruzioniMs: 0 });
+});
+
+test('ripristina: dopo un\'assenza breve la sessione continua senza domande', () => {
+  let s = segno(nuova(), T0 + 10 * MIN);
+  const r = ripristina(s, T0 + 10 * MIN + SOGLIA_ASSENZA_MS - 1);
+  assert.equal(r.chiedere, false);
+  assert.equal(r.sessione, s);
+});
+
+test('ripristina: dopo un\'assenza lunga chiede, senza contare ancora nulla in più', () => {
+  let s = segno(nuova(), T0 + 10 * MIN);
+  const r = ripristina(s, T0 + 70 * MIN);
+  assert.equal(r.chiedere, true);
+  assert.equal(r.dalle, T0 + 10 * MIN);
+  assert.equal(r.assenzaMs, 60 * MIN);
+});
+
+test('ripristina: una sessione in pausa o finita non chiede mai', () => {
+  const p = segno(pausa(nuova(), T0 + 5 * MIN), T0 + 5 * MIN);
+  assert.equal(ripristina(p, T0 + 500 * MIN).chiedere, false);
+  const f = termina(nuova(), T0 + 5 * MIN);
+  assert.equal(ripristina(f, T0 + 500 * MIN).chiedere, false);
+});
+
+test('rispondiAssenza "no": l\'assenza diventa interruzione e la sessione va in pausa', () => {
+  let s = segno(nuova(), T0 + 10 * MIN);
+  s = rispondiAssenza(s, T0 + 70 * MIN, false);
+  assert.equal(s.stato, 'pausa');
+  assert.deepEqual(tempi(s, T0 + 70 * MIN), { studioMs: 10 * MIN, pausaMs: 0, interruzioniMs: 60 * MIN });
+  assert.equal(s.segmenti.at(-1).tipo, 'pausa');
+  assert.equal(s.segmenti.at(-1).da, T0 + 70 * MIN);
+});
+
+test('rispondiAssenza "sì": il tempo resta studio e la sessione continua', () => {
+  let s = segno(nuova(), T0 + 10 * MIN);
+  s = rispondiAssenza(s, T0 + 70 * MIN, true);
+  assert.equal(s.stato, 'attiva');
+  assert.equal(s.ultimoSegno, T0 + 70 * MIN);
+  assert.equal(tempi(s, T0 + 80 * MIN).studioMs, 80 * MIN);
+});
+
+test('riepilogo: minuti arrotondati per difetto, pause e interruzioni a parte', () => {
+  let s = pausa(nuova(), T0 + 30 * MIN + 59_000);
+  s = termina(s, T0 + 45 * MIN);
+  const r = riepilogo(s);
+  assert.equal(r.studioMin, 30);
+  assert.equal(r.pausaMin, 14);
+  assert.equal(r.interruzioniMin, 0);
+  assert.equal(r.perAttivita[0].minuti, 30);
+});
+
+test('un orologio che torna indietro non dà tempi negativi', () => {
+  const s = nuova();
+  assert.deepEqual(tempi(s, T0 - 5 * MIN), { studioMs: 0, pausaMs: 0, interruzioniMs: 0 });
+});
+
+import { fattiDaSessione } from '../src/core/focus.js';
+import { fattiPrimaDi } from '../src/core/stato.js';
+
+test('fattiDaSessione: blocco confermato completato = registrato sul blocco con i minuti reali', () => {
+  const s = termina(nuova(), T0 + 50 * MIN);
+  const f = fattiDaSessione({ sessione: s, oggi: '2026-11-24', completati: [att.bloccoId] });
+  assert.deepEqual(f, { [att.bloccoId]: { esameId: 'IMMUNOLOGIA', minuti: 50, data: '2026-11-24' } });
+});
+
+test('fattiDaSessione: blocco non confermato = i minuti contano, il blocco resta aperto', () => {
+  const s = termina(nuova(), T0 + 50 * MIN);
+  const f = fattiDaSessione({ sessione: s, oggi: '2026-11-24' });
+  assert.deepEqual(f, { 'IMMUNOLOGIA|focus|s1|0': { esameId: 'IMMUNOLOGIA', minuti: 50, data: '2026-11-24' } });
+  assert.equal(f[att.bloccoId], undefined);
+});
+
+test('fattiDaSessione: blocco già spuntato a mano = nessuna sovrascrittura, i minuti in più a parte', () => {
+  const s = termina(nuova(), T0 + 30 * MIN);
+  const esistenti = { [att.bloccoId]: { esameId: 'IMMUNOLOGIA', minuti: 90, data: '2026-11-24' } };
+  const f = fattiDaSessione({ sessione: s, oggi: '2026-11-24', completati: [att.bloccoId], esistenti });
+  assert.deepEqual(Object.keys(f), ['IMMUNOLOGIA|focus|s1|0']);
+});
+
+test('fattiDaSessione: più attività, segmenti sotto il minuto e sessioni libere senza esame esclusi', () => {
+  const altra = { esameId: 'MICROBIOLOGIA', argomento: '', bloccoId: null };
+  let s = cambiaAttivita(nuova(), T0 + 20 * MIN, altra);
+  s = cambiaAttivita(s, T0 + 50 * MIN, { esameId: null, argomento: 'Libera', bloccoId: null });
+  s = termina(s, T0 + 50 * MIN + 30_000);
+  const f = fattiDaSessione({ sessione: s, oggi: '2026-11-24' });
+  assert.deepEqual(f, {
+    'IMMUNOLOGIA|focus|s1|0': { esameId: 'IMMUNOLOGIA', minuti: 20, data: '2026-11-24' },
+    'MICROBIOLOGIA|focus|s1|1': { esameId: 'MICROBIOLOGIA', minuti: 30, data: '2026-11-24' },
+  });
+});
+
+test('fattiDaSessione: il piano di domani conta esattamente lo studio reale', () => {
+  const s = termina(nuova(), T0 + 50 * MIN);
+  const f = fattiDaSessione({ sessione: s, oggi: '2026-11-24', completati: [att.bloccoId] });
+  assert.deepEqual(fattiPrimaDi(f, '2026-11-25'), { IMMUNOLOGIA: 50 });
+  assert.deepEqual(fattiPrimaDi(f, '2026-11-24'), {});
+});
+
+test('fattiDaSessione: una sessione non finita non registra nulla', () => {
+  assert.deepEqual(fattiDaSessione({ sessione: nuova(), oggi: '2026-11-24' }), {});
+});
