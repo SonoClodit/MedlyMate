@@ -1,0 +1,53 @@
+{
+  "brand": "MedlyMate",
+  "tagline": "",
+  "brief": "AI companion per studenti di Medicina e Odontoiatria: organizza lo studio, pianifica gli esami, accompagna il percorso. Amichevole e rassicurante, intelligente e affidabile, moderna, elegante e minimal. Niente estetica ospedaliera.",
+  "adjectives": [
+    "amichevole",
+    "affidabile",
+    "moderna",
+    "minimal"
+  ],
+  "criteria": "Monogramma MM a nastro, simmetrico, con connessione centrale; leggibile a 16 px; funziona a un colore e in negativo; piatto nell'uso quotidiano.",
+  "mockups": [
+    "app-icon",
+    "favicon-tab",
+    "website",
+    "social",
+    "sticker",
+    "tshirt"
+  ],
+  "brand_color": "#0E8F5B",
+  "tile_color": "#0B1F18",
+  "greyscale": false,
+  "designer": "MedlyMate",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Doppio nastro",
+      "symbol": "../simbolo/monogramma-emerald.svg",
+      "lockup": "../logo/orizzontale-chiaro.svg",
+      "symbol_on_tile": "../simbolo/monogramma-mint.svg",
+      "symbol_on_dark": "../simbolo/monogramma-mint.svg",
+      "lockup_on_dark": "../logo/orizzontale-scuro.svg",
+      "stacked_on_tile": "../logo/verticale-scuro.svg",
+      "stacked_on_dark": "../logo/verticale-scuro.svg",
+      "idea": "Due M intrecciate come un nastro: le gambe passano sotto la prima V e sopra la seconda.",
+      "rationale": [
+        "Intreccio vero, simmetrico, con la connessione al centro",
+        "La V interna ricorda la spunta dello studio fatto",
+        "Diagonali a 45° esatti, un solo spessore, terminali arrotondati",
+        "Versione semplificata per favicon e 16–48 px"
+      ]
+    }
+  ],
+  "recommendation": "Direzione approvata il 24/11/2026.",
+  "next_steps": [
+    "Approvazione del kit",
+    "Nuove icone nell'app (manifest, apple-touch-icon, favicon)",
+    "Passaggio dell'interfaccia alla nuova palette",
+    "Animazione dello splash"
+  ],
+  "final": true,
+  "deck_title": "identità visiva"
+}

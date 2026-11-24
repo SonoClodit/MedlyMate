@@ -15,7 +15,8 @@ Non usarle nell'app, come icona o nel manifest.
 - Due M intrecciate in un unico simbolo, come un nastro continuo.
 - Terminali arrotondati, connessione centrale, simmetria ed equilibrio.
 - Deve funzionare anche senza la scritta.
-- Il concept è approvato; la ricostruzione vettoriale definitiva no (vedi sotto).
+- Ricostruzione vettoriale **approvata il 24/11/2026**: direzione B "Doppio nastro" (due V annidate, le gambe passano
+  sotto la prima e sopra la seconda, diagonali a 45°). File definitivi e regole d'uso in `kit/` (vedi `kit/README.md`).
 
 **Palette**
 
@@ -29,16 +30,16 @@ Non usarle nell'app, come icona o nel manifest.
 
 **Finitura ibrida**: logo ufficiale e uso quotidiano **piatti** (flat); gradienti e luce controllata solo in animazioni e splash screen.
 
-**Wordmark**: geometrico, elegante, minimal, Medium/Semibold, carattere simile a Sora o Manrope. MEDLY in Deep Green (su chiaro) o bianco (su scuro), MATE in Emerald.
+**Wordmark**: Manrope SemiBold (licenza SIL OFL), spaziatura +6 %, lettere in tracciati. MEDLY in Deep Green (su chiaro) o bianco (su scuro), MATE in Emerald.
+
+**Asset**: logo verticale (principale), orizzontale, scritta sola, monogramma (anche versione per 16–48 px), versioni chiara/scura/a un colore, icona dell'app 1024, icone PWA/iOS, favicon: tutti in `kit/`.
 
 ## Da finalizzare
 
-1. **Ricostruzione vettoriale del monogramma**: geometria definitiva, spessori, raggi, versione per le piccole dimensioni. I precedenti SVG semplificati non sono il logo.
-2. **Payoff**: proposto "IL TUO COPILOT PER MEDICINA". Da confermare (vedi note).
-3. **Carattere del wordmark**: Sora o Manrope (entrambi con licenza libera SIL OFL), lettere da convertire in tracciati.
-4. **Asset finali**: primary logo, horizontal logo, monogramma isolato, versioni chiara/scura/monocromatica; app icon 1024×1024, icone iOS/Android/PWA, favicon; animazione.
-5. **Animazione** (1,5–2 s): compare MEDLYMATE → le lettere si avvicinano → le due M si fondono → compare il monogramma → riflesso Emerald/Mint → il logo si stabilizza.
-6. **Rapporto con l'interfaccia dell'app**: l'app usa ancora lo stile "Carta e inchiostro" (sfondo carta, accento `#1F5E4B`, Newsreader e Instrument Sans). Va deciso come portarla alla nuova palette.
+1. **Payoff**: proposto "IL TUO COPILOT PER MEDICINA". Da confermare (vedi note).
+2. **Animazione** (1,5–2 s): compare MEDLYMATE → le lettere si avvicinano → le due M si fondono → compare il monogramma → riflesso Emerald/Mint → il logo si stabilizza.
+3. **Icone nell'app**: sostituire quelle provvisorie in `icone/` con quelle di `kit/icone/` (manifest, `index.html`, `sw.js`).
+4. **Rapporto con l'interfaccia dell'app**: l'app usa ancora lo stile "Carta e inchiostro" (sfondo carta, accento `#1F5E4B`, Newsreader e Instrument Sans). Va deciso come portarla alla nuova palette.
 
 ## Note tecniche (verificate)
 
@@ -56,7 +57,7 @@ Contrasto dei colori (WCAG; testo normale ≥ 4,5:1, testo grande e grafica ≥ 
 - "Copilot" è un marchio usato da Microsoft (Microsoft Copilot, GitHub Copilot): nel payoff è un rischio da valutare.
 - Prima dell'uso pubblico serve una ricerca sui marchi (banche dati e ricerca per immagini): monogrammi a nastro con la M sono diffusi.
 
-## Controlli sugli asset finali (quando arrivano)
+## Controlli sugli asset finali (fatti sul kit il 24/11/2026, da ripetere su ogni nuovo file)
 
 - SVG davvero vettoriale: niente immagini incorporate, niente `<text>` (lettere in tracciati), niente filtri nella versione flat.
 - PNG con trasparenza reale (canale alfa), alle misure richieste.
