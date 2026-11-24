@@ -15,7 +15,7 @@ function serviceWorker() {
     apply: 'build',
     generateBundle(_opzioni, bundle) {
       const file = Object.keys(bundle).filter((f) => !f.endsWith('.map')).map((f) => `/${f}`);
-      const app = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icone/icona-192.png', '/icone/icona-512.png', '/icone/icona-maskable-512.png', ...file.filter((f) => f !== '/index.html')];
+      const app = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icone/icona-192.png', '/icone/icona-512.png', '/icone/icona-maskable-512.png', '/icone/icona-monochrome-192.png', '/icone/icona-monochrome-512.png', ...file.filter((f) => f !== '/index.html')];
       const codice = readFileSync(radice('./sw.js'), 'utf8');
       const versione = createHash('sha256').update(`${app.join('|')}|${codice}`).digest('hex').slice(0, 10);
       const sorgente = codice.replace('__VERSIONE__', versione).replace('__APP__', JSON.stringify([...new Set(app)]));
@@ -34,8 +34,6 @@ export default defineConfig({
       '@dati-piani': radice('../src/data/piani.json'),
       '@sistema': radice('../design/sistema'),
       '@kit': radice('../design/brand/kit'),
-      // accesso e dati su Supabase: lo stesso modulo dell'app attuale (nessuna libreria, solo chiave pubblica)
-      '@account': radice('../src/ui/account.js'),
     },
   },
   // In sviluppo /api va alle funzioni pubblicate (orari.units.it si legge solo da lì).

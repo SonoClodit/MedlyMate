@@ -1,4 +1,4 @@
-// Tutti i dati di Oggi e del libretto, dallo stesso motore dell'app attuale (src/core/calcolo.js).
+// Tutti i dati di Oggi e del libretto, dal motore in src/core/calcolo.js.
 import { useEffect, useMemo } from 'react';
 import piani from '@dati-piani';
 import { calcolaGiornata } from '@core/calcolo.js';
@@ -36,12 +36,12 @@ export function useGiornata(oggi) {
     // versione: ricalcola quando cambiano i dati salvati
   }, [oggi, versione]);
 
-  // Il piano di oggi resta salvato: domani i blocchi non spuntati diventano recuperi (come nell'app attuale).
+  // Il piano di oggi resta salvato: domani i blocchi non spuntati diventano recuperi.
   useEffect(() => { scrivi(CHIAVI.pianoGiorno, d.calcolo.pianoDaSalvare); }, [d]);
   return d;
 }
 
-// Spunta o toglie la spunta a un blocco del piano di oggi, con i minuti del blocco (come nell'app attuale).
+// Spunta o toglie la spunta a un blocco del piano di oggi, con i minuti del blocco.
 export function cambiaFatto(id, d, oggi) {
   const fatti = { ...leggi(CHIAVI.fatti, {}) };
   if (fatti[id]) delete fatti[id];

@@ -180,7 +180,7 @@ function AppPrincipale({ onEsci }) {
   );
 }
 
-// Fasi dell'app, come nell'app attuale: caricamento → accesso | nuova password | configurazione | app.
+// Fasi dell'app: caricamento → accesso | nuova password | configurazione | app.
 export default function App() {
   const [fase, setFase] = useState('caricamento');
   const [esitoAccesso, setEsitoAccesso] = useState(null);

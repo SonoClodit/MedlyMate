@@ -1,7 +1,7 @@
 // Collegamento a Supabase senza librerie: accesso (GoTrue) e dati (PostgREST), con la sola chiave pubblica.
 // I dati sono protetti dalla regola RLS "solo i miei dati" sulla tabella stato_utente.
 import { SUPABASE_URL, SUPABASE_CHIAVE } from '../config.js';
-import { messaggioErrore, scadeTra } from '../core/account.js';
+import { messaggioErrore, scadeTra } from '@core/account.js';
 
 const CHIAVE_SESSIONE = 'medlymate.sessione';
 const URL_APP = `${location.origin}/`;

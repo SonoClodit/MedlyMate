@@ -1,4 +1,4 @@
-// Configurazione iniziale in tre passi (come l'app attuale): corso e anno, lezioni e insegnamenti seguiti, quando e quanto studiare.
+// Configurazione iniziale in tre passi: corso e anno, lezioni e insegnamenti seguiti, quando e quanto studiare.
 import { useEffect } from 'react';
 import { PASSI, passoConfigurazione } from '@core/sincronia.js';
 import { elencoInsegnamenti } from '@core/orari.js';

@@ -31,7 +31,7 @@ Tela di 256 unità. Tutte le misure derivano da tre numeri:
 | `simbolo/` | monogramma in Emerald, Deep Green, nero (su chiaro), Green Mint e bianco (su scuro, versione in negativo); `monogramma-piccolo-*` per 16–48 px |
 | `logo/` | `verticale-*` (logo principale), `orizzontale-*`, `wordmark-*`; varianti `chiaro`, `scuro`, `deep-green`, `nero`, `bianco` |
 | `png/` | gli stessi loghi in PNG trasparente, larghi 1200 px; monogrammi 1024 × 1024 |
-| `icone/` | `app-icon-1024.png`, `apple-touch-icon.png` (180), `icona-192.png`, `icona-512.png`, `icona-maskable-512.png`, `favicon.svg`, `favicon.ico` (16, 32, 48), `favicon-16/32/48.png`; sorgenti SVG in `icone/sorgenti/` |
+| `icone/` | `app-icon-1024.png`, `apple-touch-icon.png` (180), `icona-192.png`, `icona-512.png`, `icona-maskable-512.png`, `favicon.svg`, `favicon.ico` (16, 32, 48), `favicon-16/32/48.png`, `icona-monochrome-192/512.png` (simbolo bianco su trasparente, per le icone a tema di Android); sorgenti SVG in `icone/sorgenti/` |
 | `presentazione/` | tavola con le prove d'uso (`tavola.html`, slide in `slide/`) |
 | `sorgenti/` | geometria (`monogramma.py`), scritta (`wordmark.py`), generatore (`costruisci_kit.py`), carattere Manrope SemiBold con licenza OFL |
 
@@ -104,3 +104,8 @@ su fondo pieno Deep Green.
 - Animazione del logo (1,5–2 s) e splash screen.
 - Icone nell'app (`icone/` alla radice, manifest, `sw.js`) e passaggio dell'interfaccia alla nuova palette.
 - Ricerca sui marchi prima dell'uso pubblico.
+
+## Correzioni
+
+- 24/11/2026: `apple-touch-icon.png` era un quadrato Deep Green senza il simbolo (l'icona della schermata Home di iPhone e iPad). Rigenerato a 180 × 180, senza trasparenza, da `icone/sorgenti/app-icon.svg`. Aggiunte le icone monocromatiche da `icone/sorgenti/app-icon-monochrome.svg`.
+- Icone sulla schermata Home: iOS usa una sola icona per le app web (niente varianti scure o colorate); in modalità colorata la tinge da sé. Fondo Deep Green e simbolo Green Mint (10,2:1) restano leggibili in chiaro, scuro e colorato. Controllare sempre che il simbolo si veda davvero nel PNG, non solo nell'SVG.

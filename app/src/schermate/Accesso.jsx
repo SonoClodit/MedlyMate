@@ -41,6 +41,7 @@ function Guscio({ children, conEsempio = false }) {
         {conEsempio && <div className="hidden max-w-[380px] tablet:block"><LibrettoEsempio /></div>}
       </header>
       {children}
+      <p className="text-center text-dettaglio text-testo-3 tablet:col-span-2">MedlyMate · ideato e sviluppato da Alfonso De Rosa</p>
     </main>
   );
 }

@@ -1,4 +1,4 @@
-// Oggi e ora locali. ?oggi=AAAA-MM-GG e ?ora=HH:MM servono solo per provare un giorno preciso (come nell'app attuale).
+// Oggi e ora locali. ?oggi=AAAA-MM-GG e ?ora=HH:MM servono solo per provare un giorno preciso.
 import { useEffect, useState } from 'react';
 
 const due = (n) => String(n).padStart(2, '0');

@@ -1,12 +1,12 @@
 // Profilo: prima le cose che si cambiano spesso (giornata, ore, impegni, sessione), poi quelle impostate una volta.
-// Stesse regole e stessi controlli dell'app attuale (validaImpegno, validaSessione, validaTirocinio).
+// Controlli in src/core/occupazioni.js (validaImpegno, validaSessione, validaTirocinio).
 import { useState } from 'react';
 import { validaImpegno, validaSessione, validaTirocinio } from '@core/occupazioni.js';
 import { orario, dataLunga, formatoDurata, GIORNI } from '@core/testi.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
 import { Pulsante } from '../componenti/base.jsx';
 import { Campo, Scelta, Segmenti, Esito } from '../componenti/moduli.jsx';
-import { Icona } from '../componenti/Icona.jsx';
+import { Icona, Monogramma } from '../componenti/Icona.jsx';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from '../dati/archivio.js';
 import { aggiornaOrari, orariValidi, useStatoOrari } from '../dati/orari.js';
 import { account } from '../dati/sincronia.js';
@@ -237,8 +237,33 @@ function Account({ onEsci }) {
   );
 }
 
+// Crediti: chi ha ideato e sviluppato MedlyMate, da dove vengono i dati, cosa si usa con quale licenza.
+export const AUTORE = 'Alfonso De Rosa';
+function Informazioni() {
+  return (
+    <section aria-labelledby="sez-informazioni" className="grid scroll-mt-20 gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+      <div className="flex items-center gap-3">
+        <Monogramma size={40} className="shrink-0 text-grafica" />
+        <div className="grid">
+          <h2 id="sez-informazioni" tabIndex={-1} className="text-sezione font-[650] outline-none">MedlyMate</h2>
+          <p className="text-[0.95rem] text-testo-2">Ideato e sviluppato da <b className="text-testo">{AUTORE}</b></p>
+        </div>
+      </div>
+      <p className="text-[0.92rem] text-testo-2">
+        Un compagno di studio per chi studia Medicina e Odontoiatria all’Università di Trieste: dal calendario delle lezioni alla data dell’esame.
+      </p>
+      <dl className="m-0 grid gap-2 text-dettaglio text-testo-3">
+        <div><dt className="inline font-semibold text-testo-2">Dati</dt> <dd className="m-0 inline">orari delle lezioni da orari.units.it; esami e CFU dai piani di studio 2025/26 di UniTS. MedlyMate non è un servizio ufficiale dell’Università di Trieste.</dd></div>
+        <div><dt className="inline font-semibold text-testo-2">Caratteri</dt> <dd className="m-0 inline">Manrope e Bricolage Grotesque (SIL Open Font License).</dd></div>
+        <div><dt className="inline font-semibold text-testo-2">Software</dt> <dd className="m-0 inline">React, Vite, Tailwind CSS e Motion (licenza MIT).</dd></div>
+      </dl>
+      <p className="text-dettaglio font-semibold text-testo-3">© 2026 {AUTORE}</p>
+    </section>
+  );
+}
+
 const INDICE = [['sez-giornata', 'Giornata e ore'], ['sez-impegni', 'Impegni'], ['sez-sessione', 'Sessione'], ['sez-tirocini', 'Tirocini'],
-  ['sez-aspetto', 'Aspetto'], ['sez-corso', 'Corso'], ['sez-lezioni', 'Lezioni'], ['sez-account', 'Account']];
+  ['sez-aspetto', 'Aspetto'], ['sez-corso', 'Corso'], ['sez-lezioni', 'Lezioni'], ['sez-account', 'Account'], ['sez-informazioni', 'Informazioni']];
 
 export function Profilo({ onEsci }) {
   useVersioneDati();
@@ -272,6 +297,7 @@ export function Profilo({ onEsci }) {
           </Sezione>
           <Lezioni imp={imp} />
           <Account onEsci={onEsci} />
+          <Informazioni />
         </div>
       </div>
     </div>

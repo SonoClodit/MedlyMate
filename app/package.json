@@ -1,6 +1,8 @@
 {
   "name": "medlymate-app",
   "private": true,
+  "description": "MedlyMate: il piano di studio per Medicina e Odontoiatria a Trieste",
+  "author": "Alfonso De Rosa",
   "type": "module",
   "scripts": {
     "dev": "vite",

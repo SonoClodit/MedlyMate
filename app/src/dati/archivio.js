@@ -1,7 +1,6 @@
-// Dati dello studente nel browser: stesse chiavi dell'app attuale (src/ui/app.js), così le due
-// interfacce leggono e scrivono gli stessi dati. Ogni accesso è protetto: in navigazione privata
-// i dati restano solo in memoria. Le chiavi sincronizzate segnano "da caricare" come fa l'app attuale,
-// che le invia all'account alla prossima apertura.
+// Dati dello studente nel browser (chiavi medlymate.*, le stesse della prima versione dell'app, così i dati
+// salvati restano validi). Ogni accesso è protetto: in navigazione privata i dati restano solo in memoria.
+// Le chiavi sincronizzate segnano "da caricare": sincronia.js le invia all'account poco dopo.
 import { useSyncExternalStore } from 'react';
 
 export const CHIAVI = {
@@ -66,7 +65,7 @@ function avvisa() {
   for (const f of ascoltatori) f();
 }
 
-// Un'altra scheda (o l'app attuale) ha cambiato i dati: si rilegge tutto.
+// Un'altra scheda ha cambiato i dati: si rilegge tutto.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
     if (e.key === null || e.key.startsWith('medlymate.')) { memoria.clear(); avvisa(); }

@@ -38,8 +38,8 @@ Non usarle nell'app, come icona o nel manifest.
 
 1. **Payoff**: proposto "IL TUO COPILOT PER MEDICINA". Da confermare (vedi note).
 2. **Animazione** (1,5–2 s): compare MEDLYMATE → le lettere si avvicinano → le due M si fondono → compare il monogramma → riflesso Emerald/Mint → il logo si stabilizza.
-3. **Icone nell'app**: sostituire quelle provvisorie in `icone/` con quelle di `kit/icone/` (manifest, `index.html`, `sw.js`).
-4. **Rapporto con l'interfaccia dell'app**: l'app usa ancora lo stile "Carta e inchiostro" (sfondo carta, accento `#1F5E4B`, Newsreader e Instrument Sans). Va deciso come portarla alla nuova palette.
+3. ~~Icone nell'app~~: fatte, in `app/public/` (24/11/2026).
+4. ~~Rapporto con l'interfaccia dell'app~~: deciso il 24/11/2026, design system "Libretto" in `design/sistema/` con la palette del PRD.
 
 ## Note tecniche (verificate)
 

@@ -1,6 +1,6 @@
-// Sincronizzazione tra dispositivo e account (stessa regola dell'app attuale, src/core/sincronia.js):
+// Sincronizzazione tra dispositivo e account (regole in src/core/sincronia.js):
 // vince la copia aggiornata più di recente; i dati di un altro utente sul dispositivo non si usano mai.
-import * as account from '@account';
+import * as account from './supabase.js';
 import { CHIAVI_SINCRONIZZATE, scegliStato } from '@core/sincronia.js';
 import { CHIAVI, SINCRONIZZATE, grezzo, leggiGrezzo, ricarica, quandoCambiaSincronizzato } from './archivio.js';
 
