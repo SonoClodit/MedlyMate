@@ -5,7 +5,9 @@ const ordina = (a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : a.id < b.
 
 // recuperi: [{ esameId, minuti, daData }] blocchi saltati nei giorni scorsi. Vanno oggi, prima di tutto il resto,
 // e fanno parte del fabbisogno residuo dell'esame (mai in aggiunta), limitati alla capacità di oggi.
-export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, recuperi = [] }) {
+// scelti: [{ esameId, minuti }] "oggi preferisco studiare…": oggi, subito dopo i recuperi, con le stesse regole
+// (parte del residuo, mai oltre la capacità di oggi). L'esame lasciato riprende le sue ore nei giorni dopo.
+export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, recuperi = [], scelti = [] }) {
   const scaduti = esami.filter((e) => e.data <= oggi).map((e) => e.id);
   const attivi = esami.filter((e) => e.data > oggi).sort(ordina);
   const cap = new Map();
@@ -21,6 +23,16 @@ export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, recuperi =
     cap.set(oggi, capDi(oggi) - m);
     residui.set(r.esameId, residui.get(r.esameId) - m);
     blocchi.push({ esameId: r.esameId, data: oggi, minuti: m, tipo: 'recupero', daData: r.daData, fatto: false });
+  }
+
+  for (const x of scelti) {
+    if (!residui.has(x.esameId)) continue;
+    const m = Math.min(x.minuti, residui.get(x.esameId), capDi(oggi));
+    if (m <= 0) continue;
+    cap.set(oggi, capDi(oggi) - m);
+    residui.set(x.esameId, residui.get(x.esameId) - m);
+    const ex = blocchi.find((b) => b.esameId === x.esameId && b.tipo === 'scelto');
+    if (ex) ex.minuti += m; else blocchi.push({ esameId: x.esameId, data: oggi, minuti: m, tipo: 'scelto', fatto: false });
   }
 
   for (const e of attivi) {

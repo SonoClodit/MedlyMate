@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { esamiDelPiano, fattiPrimaDi, recuperiDa, costruisciStato, pianoPrecedente, daSalvare } from '../src/core/stato.js';
+import { esamiDelPiano, fattiPrimaDi, recuperiDa, costruisciStato, pianoPrecedente, daSalvare, nuoviRischi } from '../src/core/stato.js';
 import { fabbisognoMin } from '../src/core/carico.js';
 import { idBlocco } from '../src/core/oggi.js';
 
@@ -97,4 +97,30 @@ test('pianoPrecedente: il piano di ieri resta disponibile per tutto il giorno do
   // il giorno dopo: il precedente è oggi
   assert.deepEqual(pianoPrecedente(daSalvare({ oggi, chiave: 'medicina|2', blocchi: blocchiOggi, precedente: prec1 }), '2026-11-25').blocchi, blocchiOggi);
   assert.equal(pianoPrecedente(null, oggi), null);
+});
+
+test('scelte del giorno: passano al piano; nuoviRischi dice chi va a rischio per colpa della scelta', () => {
+  const appelli = { 'C.I. FISIOLOGIA': { appelli: ['2026-12-10'], scelto: '2026-12-10' }, IMMUNOLOGIA: { appelli: ['2027-01-15'], scelto: '2027-01-15' } };
+  const stretto = () => 240;
+  const base = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi: stretto, fatti: { x: { esameId: 'C.I. FISIOLOGIA', minuti: 10800 - 3700, data: '2026-11-01' } } });
+  const scelta = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi: stretto, fatti: { x: { esameId: 'C.I. FISIOLOGIA', minuti: 10800 - 3700, data: '2026-11-01' } }, scelti: [{ esameId: 'IMMUNOLOGIA', minuti: 240 }] });
+  assert.ok(scelta.piano.blocchi.some((b) => b.tipo === 'scelto' && b.esameId === 'IMMUNOLOGIA' && b.data === oggi));
+  assert.deepEqual(base.piano.rischi, []);
+  assert.deepEqual(nuoviRischi(base.piano, scelta.piano), [{ esameId: 'C.I. FISIOLOGIA', mancantiMin: 100 }]);
+  assert.deepEqual(nuoviRischi(base.piano, base.piano), []);
+});
+
+test('ho studiato altro: le ore vanno all’esame studiato, l’altro non perde nulla e non diventa recupero', () => {
+  const appelli = { 'C.I. FISIOLOGIA': { appelli: ['2027-01-20'], scelto: '2027-01-20' }, IMMUNOLOGIA: { appelli: ['2027-01-15'], scelto: '2027-01-15' } };
+  const ieri = [{ esameId: 'C.I. FISIOLOGIA', data: '2026-11-23', minuti: 90, tipo: 'studio' }];
+  // spuntato, ma registrato come Immunologia
+  const fatti = { [idBlocco(ieri[0])]: { esameId: 'IMMUNOLOGIA', minuti: 90, data: '2026-11-23' } };
+  const s = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi, fatti, pianoPrecedente: { data: '2026-11-23', blocchi: ieri } });
+  assert.deepEqual(s.fattiMin, { IMMUNOLOGIA: 90 });
+  assert.deepEqual(s.recuperi, []);
+  // pianificato + mancante (se non c'è tempo) = quanto resta da fare
+  const somma = (id) => s.piano.blocchi.filter((b) => b.esameId === id).reduce((t, b) => t + b.minuti, 0)
+    + s.piano.rischi.filter((r) => r.esameId === id).reduce((t, r) => t + r.mancantiMin, 0);
+  assert.equal(somma('C.I. FISIOLOGIA'), fabbisognoMin({ cfu: 12, tipo: 'misto' }));
+  assert.equal(somma('IMMUNOLOGIA') + 90, fabbisognoMin({ cfu: 5, tipo: 'misto' }));
 });

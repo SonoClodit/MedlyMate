@@ -218,3 +218,13 @@ test('giornata: l’ora d’inizio di oggi sposta lo studio', () => {
   const g = giornata({ oggi: '2026-11-26', occupazioni: [], pianificati: p, esami, opzioni: { perGiorno: { '2026-11-26': { inizioMin: h(15) } } } });
   assert.deepEqual(g.daFare.map((a) => [a.daMin, a.aMin]), [[h(15), h(17)]]);
 });
+
+test('giornata: il blocco scelto da te va dopo i recuperi e prima dello studio previsto', () => {
+  const p = [
+    { esameId: 'ana', data: '2026-11-24', minuti: 30, tipo: 'studio', fatto: false },
+    { esameId: 'imm', data: '2026-11-24', minuti: 60, tipo: 'scelto', fatto: false },
+    { esameId: 'fis', data: '2026-11-24', minuti: 30, tipo: 'recupero', daData: '2026-11-23', fatto: false },
+  ];
+  const g = giornata({ oggi: '2026-11-24', occupazioni: lezioni, pianificati: p, esami });
+  assert.deepEqual(g.daFare.map((a) => [a.tipo, a.etichetta]), [['recupero', 'Recupero da ieri'], ['scelto', 'Scelto da te'], ['studio', 'Studio']]);
+});

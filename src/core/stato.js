@@ -86,12 +86,12 @@ export function recuperiDa({ pianoPrecedente, fatti, oggi }) {
     .map((b) => ({ esameId: b.esameId, minuti: b.minuti, daData: b.daData ?? b.data }));
 }
 
-export function costruisciStato({ oggi, piani, corso, anno, appelli, moduli = {}, liberi, fatti = {}, pianoPrecedente = null }) {
+export function costruisciStato({ oggi, piani, corso, anno, appelli, moduli = {}, liberi, fatti = {}, pianoPrecedente = null, scelti = [] }) {
   const esami = esamiDelPiano({ piani, corso, anno, appelli, moduli });
   const conData = esami.filter((e) => e.data);
   const fattiMin = ripartisciFatti(fattiPrimaDi(fatti, oggi), esami);
   const recuperi = recuperiDa({ pianoPrecedente, fatti, oggi });
-  const piano = costruisciPiano({ esami: conData, oggi, liberi, fattiMin, recuperi });
+  const piano = costruisciPiano({ esami: conData, oggi, liberi, fattiMin, recuperi, scelti });
   return { esami, conData, fattiMin, recuperi, piano };
 }
 
@@ -104,3 +104,11 @@ export function pianoPrecedente(salvato, oggi) {
 }
 
 export const daSalvare = ({ oggi, chiave, blocchi, precedente }) => ({ data: oggi, chiave, blocchi, ieri: precedente });
+
+// Esami che una scelta del giorno mette a rischio (o di più): confronta il piano senza e con la scelta.
+export function nuoviRischi(pianoPrima, pianoDopo) {
+  const prima = new Map(pianoPrima.rischi.map((r) => [r.esameId, r.mancantiMin]));
+  return pianoDopo.rischi
+    .map((r) => ({ esameId: r.esameId, mancantiMin: r.mancantiMin - (prima.get(r.esameId) ?? 0) }))
+    .filter((r) => r.mancantiMin > 0);
+}

@@ -77,17 +77,51 @@ function barra(g, oraMin) {
     </section>`;
 }
 
-function scheda(a) {
+// cambio: { candidati: [{ esameId, nome }], effetto(esameId, minuti) → testo, contatoPer: { id blocco: nome } }
+function altraMateria(a, cambio) {
+  const altri = (cambio?.candidati ?? []).filter((c) => c.esameId !== a.esameId);
+  if (a.tipo === 'scelto' && !a.fatto) {
+    return html`<div class="altra-materia"><button type="button" class="link" data-annulla-scelta="${a.esameId}">Annulla la scelta</button></div>`;
+  }
+  if (!altri.length) return '';
+  const contato = cambio?.contatoPer?.[a.id];
+  return html`
+    <details class="altra-materia">
+      <summary>${a.fatto ? (contato ? `Contato per ${contato}: cambia` : 'Ho studiato altro') : 'Cambia materia'}</summary>
+      ${a.fatto ? '' : html`
+        <p class="altra-titolo">Oggi preferisco studiare</p>
+        <ul class="candidati">
+          ${altri.map((c) => html`
+            <li><button type="button" class="candidato" data-scegli="${c.esameId}|${a.id}">
+              <span class="candidato-nome">${c.nome}</span>
+              <span class="candidato-effetto">${cambio.effetto(c.esameId, cambio.minutiDi(a.id))}</span>
+            </button></li>`)}
+        </ul>`}
+      <p class="altra-titolo">${a.fatto ? 'In realtà ho studiato' : 'Ho già studiato altro'}</p>
+      <ul class="candidati">
+        ${(a.fatto ? [{ esameId: a.esameId, nome: a.esame }, ...altri] : altri).map((c) => html`
+          <li><button type="button" class="candidato" data-studiato="${a.id}|${c.esameId}">
+            <span class="candidato-nome">${c.nome}</span>
+            <span class="candidato-effetto">${a.fatto ? 'Conta queste ore per questo esame' : 'Segna come fatto e conta le ore per questo esame'}</span>
+          </button></li>`)}
+      </ul>
+    </details>`;
+}
+
+function scheda(a, cambio) {
   const meta = `${orario(a.daMin)} – ${orario(a.aMin)} · ${a.etichetta}`;
   return html`
     <li class="scheda${a.tipo === 'recupero' ? ' scheda-recupero' : ''}${a.fatto ? ' fatta' : ''}">
-      <div class="scheda-testo">
-        <span class="scheda-meta numeri">${meta}</span>
-        <span class="scheda-titolo">${a.esame}</span>
-        <span class="scheda-dettaglio">${a.dettaglio}</span>
+      <div class="scheda-riga">
+        <div class="scheda-testo">
+          <span class="scheda-meta numeri">${meta}</span>
+          <span class="scheda-titolo">${a.esame}</span>
+          <span class="scheda-dettaglio">${a.dettaglio}</span>
+        </div>
+        <button class="spunta" type="button" data-fatto="${a.id}" aria-pressed="${a.fatto ? 'true' : 'false'}"
+          aria-label="${a.fatto ? 'Fatto' : 'Segna come fatto'}: ${a.esame}, ${meta}">${SPUNTA}</button>
       </div>
-      <button class="spunta" type="button" data-fatto="${a.id}" aria-pressed="${a.fatto ? 'true' : 'false'}"
-        aria-label="${a.fatto ? 'Fatto' : 'Segna come fatto'}: ${a.esame}, ${meta}">${SPUNTA}</button>
+      ${altraMateria(a, cambio)}
     </li>`;
 }
 
@@ -147,7 +181,7 @@ function ritocchi({ oggiDati, oraMin, inizioBase, fineMin, aperto }) {
     </details>`;
 }
 
-export function vistaOggi({ g, oraMin, corso, nota, suggerimento, sessione = false, oggiDati = null, inizioBase = INIZIO_MIN, fineMin = FINE_MIN, ritocchiAperto = false }) {
+export function vistaOggi({ g, oraMin, corso, nota, suggerimento, sessione = false, oggiDati = null, inizioBase = INIZIO_MIN, fineMin = FINE_MIN, ritocchiAperto = false, cambio = null }) {
   const ilGiornoHaLezioni = g.lezioni.some((l) => l.tipo === 'lezione');
   return html`
     <header>
@@ -165,7 +199,7 @@ export function vistaOggi({ g, oraMin, corso, nota, suggerimento, sessione = fal
     <div class="colonne">
       <section aria-labelledby="titolo-da-fare">
         <h2 id="titolo-da-fare">${g.titoloDaFare}</h2>
-        ${g.daFare.length ? html`<ul class="attivita">${g.daFare.map(scheda)}</ul>` : html`<p class="vuoto">Niente studio in programma oggi</p>`}
+        ${g.daFare.length ? html`<ul class="attivita">${g.daFare.map((x) => scheda(x, cambio))}</ul>` : html`<p class="vuoto">Niente studio in programma oggi</p>`}
         ${g.avvisi.map((a) => html`<div class="avviso" role="note"><strong>${a.titolo}</strong><span>${a.testo}</span></div>`)}
       </section>
       <section aria-labelledby="titolo-lezioni">

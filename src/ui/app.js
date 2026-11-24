@@ -8,7 +8,8 @@ import { leggiElencoCorsi, annoAccademico, sceltaOrari, linkOrari } from '../cor
 import { validaTirocinio, minutiLiberi, espandiTirocinio, espandiImpegno, validaImpegno, giornataDi, validaSessione, inSessione, occupazioniDaGiorni, opzioniDel, validaEvento } from '../core/occupazioni.js';
 import { semestreDi, periodiDaCorsi } from '../core/semestri.js';
 import { importaOrari, nomiNoti, serveAggiornare, seguitiValidi } from '../core/importazione.js';
-import { costruisciStato, pianoPrecedente, daSalvare, validaModuli } from '../core/stato.js';
+import { costruisciStato, pianoPrecedente, daSalvare, validaModuli, nuoviRischi } from '../core/stato.js';
+import { formatoDurata, nomeLeggibile } from '../core/testi.js';
 import { vistaOggi, impostaGiornata } from './oggi.js';
 import { vistaSettimana } from './settimana.js';
 import { vistaEsami } from './esami.js';
@@ -140,8 +141,25 @@ let esitoImpegno = null;
 let esitoSessione = null;
 let ritocchiAperto = false; // il riquadro "Oggi cambia qualcosa?" resta aperto mentre lo si usa
 
+// "Cambia materia" in Oggi: esami tra cui scegliere, effetto di ogni scelta, blocchi contati per un altro esame.
+function cambioMateria(d, oggi) {
+  const nome = new Map(d.esami.map((e) => [e.id, nomeLeggibile(e.nome)]));
+  const candidati = d.conData.filter((e) => e.data > oggi).map((e) => ({ esameId: e.id, nome: nome.get(e.id) }));
+  const minutiDi = (id) => d.piano.blocchi.filter((b) => idBlocco(b) === id).reduce((t, b) => t + b.minuti, 0);
+  const effetto = (esameId, minuti) => {
+    const rischi = nuoviRischi(d.piano, d.simula({ esameId, minuti }));
+    if (!rischi.length) return 'Nessun esame va a rischio';
+    return `Attenzione: così ${rischi.map((r) => `${nome.get(r.esameId)} va a rischio di ${formatoDurata(Math.round(r.mancantiMin / 15) * 15 || r.mancantiMin)}`).join(', ')}`;
+  };
+  const contatoPer = {};
+  for (const [id, f] of Object.entries(fatti)) {
+    if (f.esameId && f.esameId !== id.split('|')[0]) contatoPer[id] = nome.get(f.esameId) ?? nomeLeggibile(f.esameId);
+  }
+  return { candidati, effetto, minutiDi, contatoPer };
+}
+
 // Modifica la giornata di oggi; tiene solo le modifiche delle ultime due settimane.
-function cambiaOggi(fn) {
+function cambiaOggi(fn, { apri = true } = {}) {
   const oggi = oggiLocale();
   const limite = addDays(oggi, -14);
   const tenuti = Object.fromEntries(Object.entries(imp.perGiorno ?? {}).filter(([d]) => d >= limite));
@@ -149,7 +167,7 @@ function cambiaOggi(fn) {
   fn(g);
   imp = { ...imp, perGiorno: { ...tenuti, [oggi]: g } };
   salvaImp();
-  ritocchiAperto = true;
+  if (apri) ritocchiAperto = true;
   disegna();
 }
 let importazioneInCorso = false;
@@ -248,11 +266,15 @@ function calcola(oggi) {
   const opzioni = giornataDi({ ...(imp.giornata ?? {}), sessioni: imp.sessioni ?? [], oreSessione: imp.oreSessione ?? null, perGiorno: imp.perGiorno ?? {} });
   const liberi = (d) => minutiLiberi(d, imp.oreStudio, occupazioni, opzioni);
   const precedente = pianoPrecedente(leggi(CHIAVE_PIANO_GIORNO, null), oggi);
-  const stato = costruisciStato({ oggi, piani, corso: imp.corso, anno: imp.anno, appelli: appelliCorso(), moduli: moduliCorso(), liberi, fatti, pianoPrecedente: precedente?.chiave === chiaveCorso() ? precedente : null });
+  const scelti = imp.perGiorno?.[oggi]?.scelti ?? [];
+  const argomenti = { oggi, piani, corso: imp.corso, anno: imp.anno, appelli: appelliCorso(), moduli: moduliCorso(), liberi, fatti, pianoPrecedente: precedente?.chiave === chiaveCorso() ? precedente : null };
+  const stato = costruisciStato({ ...argomenti, scelti });
+  // "oggi preferisco studiare…": il piano che si avrebbe aggiungendo una scelta (per mostrarne l'effetto)
+  const simula = (altra) => costruisciStato({ ...argomenti, scelti: [...scelti, altra] }).piano;
   const pianificati = stato.piano.blocchi.map((b) => (fatti[idBlocco(b)] ? { ...b, fatto: true } : b));
   // il piano di oggi resta salvato (con quello di ieri): domani i blocchi non spuntati diventano recuperi
   scrivi(CHIAVE_PIANO_GIORNO, daSalvare({ oggi, chiave: chiaveCorso(), blocchi: stato.piano.blocchi.filter((b) => b.data === oggi), precedente }));
-  return { ...stato, lezioni, occupazioni, liberi, pianificati, opzioni };
+  return { ...stato, lezioni, occupazioni, liberi, pianificati, opzioni, simula };
 }
 
 const main = document.getElementById('contenuto');
@@ -306,7 +328,7 @@ function disegna({ focus = false } = {}) {
     const g = giornata({ oggi, occupazioni: d.occupazioni, pianificati, esami: d.esami, rischi: d.piano.rischi, opzioni: d.opzioni });
     const suggerimento = d.conData.some((e) => e.data > oggi) ? null : 'Aggiungi le date degli appelli in Esami e scegli quali dare: da lì nasce il piano di studio.';
     main.innerHTML = vistaOggi({ g, oraMin: oraLocale(), corso, nota: nota(), suggerimento, sessione: inSessione(oggi, imp.sessioni ?? []),
-      oggiDati: imp.perGiorno?.[oggi] ?? null, inizioBase: d.opzioni.inizioMin, fineMin: d.opzioni.fineMin, ritocchiAperto });
+      oggiDati: imp.perGiorno?.[oggi] ?? null, inizioBase: d.opzioni.inizioMin, fineMin: d.opzioni.fineMin, ritocchiAperto, cambio: cambioMateria(d, oggi) });
   } else if (vista === 'settimana') {
     const s = settimana({ dataRif: addDays(oggi, 7 * scartoSettimana), oggi, occupazioni: d.occupazioni, pianificati, esami: d.esami, opzioni: d.opzioni });
     main.innerHTML = vistaSettimana({ s, corso, scarto: scartoSettimana, nota: nota() });
@@ -419,6 +441,26 @@ main.addEventListener('click', async (ev) => {
     disegna();
     if (form) document.getElementById(form.id)?.focus();
     return;
+  }
+  const scegli = ev.target.closest('[data-scegli]');
+  if (scegli) {
+    const [esameId, idOrigine] = scegli.dataset.scegli.split(/\|(.*)/s);
+    const minuti = calcola(oggiLocale()).piano.blocchi.filter((b) => idBlocco(b) === idOrigine).reduce((t, b) => t + b.minuti, 0);
+    if (minuti > 0) cambiaOggi((g) => { g.scelti = [...(g.scelti ?? []), { esameId, minuti }]; }, { apri: false });
+    return;
+  }
+  const annulla = ev.target.closest('[data-annulla-scelta]');
+  if (annulla) return cambiaOggi((g) => { g.scelti = (g.scelti ?? []).filter((x) => x.esameId !== annulla.dataset.annullaScelta); }, { apri: false });
+  const studiato = ev.target.closest('[data-studiato]');
+  if (studiato) {
+    // "ho studiato altro": il blocco è fatto, ma le ore contano per l'esame studiato davvero
+    const valore = studiato.dataset.studiato;
+    const esameId = valore.slice(valore.lastIndexOf('|') + 1);
+    const id = valore.slice(0, valore.lastIndexOf('|'));
+    const oggi = oggiLocale();
+    const minuti = calcola(oggi).piano.blocchi.filter((b) => idBlocco(b) === id).reduce((t, b) => t + b.minuti, 0) || fatti[id]?.minuti;
+    if (minuti) { fatti[id] = { esameId, minuti, data: fatti[id]?.data ?? oggi }; scrivi(CHIAVE_FATTI, fatti); }
+    return disegna();
   }
   if (ev.target.closest('[data-inizio-adesso]')) {
     const adesso = Math.ceil(oraLocale() / 5) * 5;

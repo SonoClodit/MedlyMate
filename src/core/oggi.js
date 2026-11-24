@@ -52,8 +52,8 @@ export function collocaStudio({ occupazioni, attivita, opzioni = {}, minimoMin =
   return { pezzi, nonCollocati };
 }
 
-const PRIORITA = { recupero: 0, ripasso: 1, prova: 2, studio: 3 };
-const NOME_TIPO = { studio: 'Studio', ripasso: 'Ripasso', prova: 'Simulazione d’esame' };
+const PRIORITA = { recupero: 0, scelto: 0.5, ripasso: 1, prova: 2, studio: 3 };
+const NOME_TIPO = { studio: 'Studio', ripasso: 'Ripasso', prova: 'Simulazione d’esame', scelto: 'Scelto da te' };
 export const idBlocco = (b) => `${b.esameId}|${b.data}|${b.tipo}${b.daData ? `|${b.daData}` : ''}`;
 
 function etichettaRecupero(dataOrigine, oggi) {
@@ -104,7 +104,7 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
   const daFare = pezzi.map((p) => {
     const e = esame.get(p.esameId);
     return {
-      id: p.id, tipo: p.tipo, etichetta: p.etichetta, fatto: p.fatto,
+      id: p.id, esameId: p.esameId, tipo: p.tipo, etichetta: p.etichetta, fatto: p.fatto,
       esame: nomeEsame(p.esameId), dataEsame: e?.data ?? null,
       daMin: p.daMin, aMin: p.aMin, minuti: p.aMin - p.daMin,
       dettaglio: [e?.data ? `Esame il ${dataLunga(e.data)}` : '', formatoDurata(p.aMin - p.daMin)].filter(Boolean).join(' · '),
