@@ -30,7 +30,7 @@ function sezioneAspetto(tema) {
     </section>`;
 }
 
-function sezioneCorso(imp) {
+export function sezioneCorso(imp) {
   return html`
     <section class="sezione" aria-labelledby="titolo-corso">
       <h2 id="titolo-corso">Corso e anno</h2>
@@ -52,7 +52,7 @@ function sezioneCorso(imp) {
     </section>`;
 }
 
-function sezioneOre(imp) {
+export function sezioneOre(imp) {
   const totale = ORDINE_GIORNI.reduce((t, g) => t + (imp.oreStudio[g] ?? 0), 0);
   return html`
     <section class="sezione" aria-labelledby="titolo-ore">
@@ -70,7 +70,7 @@ function sezioneOre(imp) {
     </section>`;
 }
 
-function sezioneSeguiti(imp, insegnamenti, veri) {
+export function sezioneSeguiti(imp, insegnamenti, veri) {
   const seguiti = imp.seguiti ?? insegnamenti;
   return html`
     <section class="sezione" aria-labelledby="titolo-seguiti">
@@ -140,7 +140,19 @@ function sezioneTirocini(imp, esitoTirocinio) {
     </section>`;
 }
 
-export function vistaProfilo({ tema, corso, imp, insegnamenti, esitoOrari, esitoTirocinio, orari, inCorso }) {
+function sezioneAccount(email) {
+  return html`
+    <section class="sezione" aria-labelledby="titolo-account">
+      <h2 id="titolo-account">Account</h2>
+      <p>I tuoi dati sono salvati nel tuo account e li ritrovi su iPhone e iPad</p>
+      <div class="riga-account">
+        <span class="account-email">${email}</span>
+        <button type="button" class="tasto-testo" data-esci>Esci</button>
+      </div>
+    </section>`;
+}
+
+export function vistaProfilo({ tema, corso, imp, insegnamenti, esitoOrari, esitoTirocinio, orari, inCorso, email }) {
   return html`
     <header>
       <div class="testata">
@@ -155,5 +167,5 @@ export function vistaProfilo({ tema, corso, imp, insegnamenti, esitoOrari, esito
     ${sezioneOrari(orari, esitoOrari, inCorso)}
     ${sezioneSeguiti(imp, insegnamenti, Boolean(orari?.lezioni?.length))}
     ${sezioneTirocini(imp, esitoTirocinio)}
-    <p class="nota">Per ora le impostazioni restano su questo dispositivo. Con l’accesso verranno salvate nel tuo account.</p>`;
+    ${email ? sezioneAccount(email) : ''}`;
 }

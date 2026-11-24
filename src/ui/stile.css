@@ -194,7 +194,7 @@ h2 { font-size: 22px; font-weight: 500; margin-bottom: 8px; }
 .campi-due { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .campi-corso { display: grid; grid-template-columns: 1fr; column-gap: 12px; }
 @media (min-width: 560px) { .campi-corso { grid-template-columns: 2fr 1fr; } }
-select, input[type="text"], input[type="url"], input[type="date"], input[type="time"] {
+select, input[type="text"], input[type="url"], input[type="email"], input[type="password"], input[type="date"], input[type="time"] {
   width: 100%; min-height: 44px; padding: 0 12px; border-radius: 10px;
   border: 1px solid color-mix(in srgb, var(--testo) 22%, transparent); background: var(--superficie); color: var(--testo);
   font: inherit; font-size: 16px; /* 16 px: iOS non ingrandisce la pagina */
@@ -273,6 +273,27 @@ input::placeholder { color: var(--testo-3); opacity: 1; }
   border: 1px solid var(--linea); border-radius: 12px; background: var(--superficie); color: var(--testo-2); text-decoration: none; font-size: 14px;
 }
 .invito-azione { color: var(--accento); font-weight: 500; }
+
+/* Prima dell'app: accesso e configurazione */
+.fuori-app .navigazione { display: none; }
+.fuori-app main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); max-width: 560px; }
+.accesso-titolo { font-size: 36px; line-height: 1.1; margin-top: 24px; }
+.barra-marchio { margin-top: 24px; height: 16px; border-radius: 4px; }
+.barra-marchio .barra-segmenti { border-radius: 4px; }
+.tasto-largo { width: 100%; }
+.altri-modi { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 16px; }
+.link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--accento); font-size: 15px; cursor: pointer; text-align: left; }
+.passi { display: flex; gap: 6px; margin-top: 16px; }
+.passi i { flex: 1; height: 4px; border-radius: 2px; background: var(--traccia); }
+.passi i.fatto { background: var(--accento); }
+.azioni-configurazione {
+  position: sticky; bottom: 0; display: flex; justify-content: space-between; gap: 12px;
+  margin-top: 32px; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--sfondo); border-top: 1px solid var(--linea);
+}
+.azioni-configurazione .tasto-principale { flex: 1; max-width: 280px; margin-left: auto; }
+.sezione .stato-import.errore { color: var(--recupero-testo); }
+.riga-account { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.account-email { font-size: 15px; overflow-wrap: anywhere; }
 
 /* Navigazione in basso */
 .navigazione {

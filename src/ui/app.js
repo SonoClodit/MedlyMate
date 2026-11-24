@@ -13,6 +13,10 @@ import { vistaSettimana } from './settimana.js';
 import { vistaEsami } from './esami.js';
 import { vistaProfilo } from './profilo.js';
 import { temaSalvato, applicaTema } from './tema.js';
+import { CHIAVI_SINCRONIZZATE, scegliStato, serveConfigurazione, passoConfigurazione, PASSI } from '../core/sincronia.js';
+import { validaCredenziali, tokenDaHash } from '../core/account.js';
+import * as account from './account.js';
+import { vistaAccesso, vistaNuovaPassword, vistaConfigurazione } from './accesso.js';
 
 const due = (n) => String(n).padStart(2, '0');
 const parametri = new URLSearchParams(location.search);
@@ -35,8 +39,22 @@ function oraLocale() {
 function leggi(chiave, iniziale) {
   try { return JSON.parse(localStorage.getItem(chiave)) ?? iniziale; } catch { return iniziale; }
 }
+function scriviGrezzo(chiave, valore) {
+  try {
+    if (valore === undefined || valore === null) localStorage.removeItem(chiave);
+    else localStorage.setItem(chiave, JSON.stringify(valore));
+  } catch { /* resta in memoria */ }
+}
+// I dati dello studente si salvano sul dispositivo e, se è cambiato qualcosa, anche nel suo account.
 function scrivi(chiave, valore) {
-  try { localStorage.setItem(chiave, JSON.stringify(valore)); } catch { /* resta in memoria */ }
+  const nuovo = JSON.stringify(valore);
+  try { if (localStorage.getItem(chiave) === nuovo) return; } catch { /* niente */ }
+  scriviGrezzo(chiave, valore);
+  if (Object.values(SINCRONIZZATE).includes(chiave)) {
+    scriviGrezzo(CHIAVE_AGGIORNATO, new Date().toISOString());
+    scriviGrezzo(CHIAVE_DA_CARICARE, true);
+    programmaCaricamento();
+  }
 }
 const IMPOSTAZIONI_INIZIALI = {
   corso: 'medicina',
@@ -51,6 +69,10 @@ const CHIAVE_ORARI = 'medlymate.orari';
 const CHIAVE_APPELLI = 'medlymate.appelli'; // { 'corso|anno': { nome esame: { appelli, scelto } } }
 const CHIAVE_MODULI = 'medlymate.moduli'; // { 'corso|anno': { nome esame: [{ nome, cfu }] } }
 const CHIAVE_PIANO_GIORNO = 'medlymate.pianoGiorno'; // { data, blocchi }: per sapere domani cosa è rimasto indietro
+const SINCRONIZZATE = { impostazioni: CHIAVE_IMP, appelli: CHIAVE_APPELLI, moduli: CHIAVE_MODULI, fatti: CHIAVE_FATTI, pianoGiorno: CHIAVE_PIANO_GIORNO };
+const CHIAVE_AGGIORNATO = 'medlymate.aggiornato'; // quando sono cambiati per l'ultima volta i dati sincronizzati
+const CHIAVE_DA_CARICARE = 'medlymate.daCaricare';
+const CHIAVE_UTENTE = 'medlymate.utente'; // di chi sono i dati su questo dispositivo
 let fatti = leggi(CHIAVE_FATTI, {});
 let appelliTutti = leggi(CHIAVE_APPELLI, {});
 let moduliTutti = leggi(CHIAVE_MODULI, {});
@@ -59,12 +81,59 @@ let orari = leggi(CHIAVE_ORARI, null);
 let imp = { ...IMPOSTAZIONI_INIZIALI, ...leggi(CHIAVE_IMP, {}) };
 const salvaImp = () => scrivi(CHIAVE_IMP, imp);
 
+// ---- Sincronizzazione con l'account ----
+const raccogli = () => Object.fromEntries(CHIAVI_SINCRONIZZATE.map((k) => [k, leggi(SINCRONIZZATE[k], undefined)]).filter(([, v]) => v !== undefined));
+function ricarica() {
+  fatti = leggi(CHIAVE_FATTI, {});
+  appelliTutti = leggi(CHIAVE_APPELLI, {});
+  moduliTutti = leggi(CHIAVE_MODULI, {});
+  imp = { ...IMPOSTAZIONI_INIZIALI, ...leggi(CHIAVE_IMP, {}) };
+}
+function applica(dati, aggiornato) {
+  for (const k of CHIAVI_SINCRONIZZATE) scriviGrezzo(SINCRONIZZATE[k], dati?.[k]);
+  scriviGrezzo(CHIAVE_AGGIORNATO, aggiornato);
+  scriviGrezzo(CHIAVE_DA_CARICARE, null);
+  ricarica();
+}
+function svuotaDatiLocali() {
+  applica({}, null);
+  scriviGrezzo(CHIAVE_UTENTE, null);
+}
+let timerCaricamento = null;
+function programmaCaricamento(attesa = 1500) {
+  clearTimeout(timerCaricamento);
+  timerCaricamento = setTimeout(async () => {
+    if (!account.utente() || !leggi(CHIAVE_DA_CARICARE, false)) return;
+    try {
+      await account.salvaStatoRemoto(raccogli(), leggi(CHIAVE_AGGIORNATO, new Date().toISOString()));
+      scriviGrezzo(CHIAVE_DA_CARICARE, null);
+    } catch { /* senza rete: riprova quando torna o alla prossima modifica */ }
+  }, attesa);
+}
+// All'avvio e quando l'app torna in primo piano: prende la copia più recente tra dispositivo e account.
+async function sincronizza() {
+  const io = account.utente();
+  if (!io) return false;
+  const remoto = await account.leggiStatoRemoto();
+  const scelta = scegliStato({ locale: { dati: raccogli(), aggiornato: leggi(CHIAVE_AGGIORNATO, null), utente: leggi(CHIAVE_UTENTE, null) }, remoto, utente: io.id });
+  const cambia = scelta.usa === 'remoto' && remoto.aggiornato !== leggi(CHIAVE_AGGIORNATO, null);
+  if (scelta.usa === 'remoto') applica(scelta.dati, remoto.aggiornato);
+  else if (scelta.usa === 'nessuno') applica({}, null); // dati di un altro utente su questo dispositivo: via
+  scriviGrezzo(CHIAVE_UTENTE, io.id);
+  if (scelta.carica) { scriviGrezzo(CHIAVE_DA_CARICARE, true); programmaCaricamento(0); }
+  return cambia;
+}
+
 let piani = [];
 let scartoSettimana = 0;
 let esitoOrari = null;
 let esitoTirocinio = null;
 let esitiAppello = {};
 let importazioneInCorso = false;
+let fase = 'caricamento'; // accesso | nuova-password | configurazione | app
+let modoAccesso = 'accedi';
+let esitoAccesso = null;
+let emailAccesso = '';
 
 const CHIAVE_CORSI = 'medlymate.corsi';
 const UN_GIORNO = 24 * 3600e3;
@@ -166,7 +235,31 @@ const TITOLI = { oggi: 'Oggi', settimana: 'Settimana', esami: 'Esami', profilo: 
 const vistaCorrente = () => (VISTE.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'oggi');
 const etichettaCorso = () => `${imp.corso === 'odontoiatria' ? 'Odontoiatria' : 'Medicina'} · ${imp.anno}° anno`;
 
+function disegnaFuoriApp() {
+  if (fase === 'caricamento') {
+    main.innerHTML = '<div class="accesso"><span class="marchio">MedlyMate</span><p class="frase" role="status">Un momento…</p></div>';
+  } else if (fase === 'accesso') {
+    document.title = 'Accedi · MedlyMate';
+    main.innerHTML = vistaAccesso({ modo: modoAccesso, esito: esitoAccesso, email: emailAccesso });
+  } else if (fase === 'nuova-password') {
+    document.title = 'Nuova password · MedlyMate';
+    main.innerHTML = vistaNuovaPassword({ esito: esitoAccesso });
+  } else {
+    document.title = 'Configurazione · MedlyMate';
+    main.innerHTML = vistaConfigurazione({ passo: passoConfigurazione(imp), imp, insegnamenti: elencoInsegnamenti(orariValidi()?.lezioni ?? []), orari: orariValidi(), esitoOrari, inCorso: importazioneInCorso });
+  }
+}
+
 function disegna({ focus = false } = {}) {
+  document.body.classList.toggle('fuori-app', fase !== 'app');
+  if (fase !== 'app') {
+    const attivo = document.activeElement;
+    const id = attivo?.id;
+    disegnaFuoriApp();
+    if (focus) main.focus({ preventScroll: true });
+    else if (id && !main.contains(attivo)) document.getElementById(id)?.focus({ preventScroll: true });
+    return;
+  }
   const vista = vistaCorrente();
   const oggi = oggiLocale();
   const d = calcola(oggi);
@@ -202,7 +295,7 @@ function disegna({ focus = false } = {}) {
       if (el) { el.textContent = x.testo; el.classList.toggle('errore', Boolean(x.errore)); }
     }
   } else {
-    main.innerHTML = vistaProfilo({ tema: temaSalvato(), corso, imp, insegnamenti: elencoInsegnamenti(d.lezioni), esitoOrari, esitoTirocinio, orari: orariValidi(), inCorso: importazioneInCorso });
+    main.innerHTML = vistaProfilo({ tema: temaSalvato(), corso, imp, insegnamenti: elencoInsegnamenti(d.lezioni), esitoOrari, esitoTirocinio, orari: orariValidi(), inCorso: importazioneInCorso, email: account.utente()?.email });
   }
 
   if (focus) main.focus({ preventScroll: true });
@@ -212,7 +305,45 @@ function disegna({ focus = false } = {}) {
   }
 }
 
-main.addEventListener('click', (ev) => {
+main.addEventListener('click', async (ev) => {
+  const modo = ev.target.closest('[data-modo-accesso]');
+  if (modo) {
+    emailAccesso = main.querySelector('#acc-email')?.value ?? emailAccesso;
+    modoAccesso = modo.dataset.modoAccesso;
+    esitoAccesso = null;
+    disegna();
+    document.getElementById('acc-email')?.focus();
+    return;
+  }
+  const passo = ev.target.closest('[data-passo]');
+  if (passo) {
+    const i = PASSI.indexOf(passoConfigurazione(imp));
+    if (passo.dataset.passo === 'indietro') imp = { ...imp, passo: PASSI[Math.max(0, i - 1)] };
+    else if (i < PASSI.length - 1) imp = { ...imp, passo: PASSI[i + 1] };
+    else {
+      const { passo: _p, ...resto } = imp;
+      imp = { ...resto, configurato: true };
+      fase = 'app';
+      const conAppelli = Object.values(appelliCorso()).some((e) => e.scelto);
+      history.replaceState(null, '', `${location.pathname}${location.search}${conAppelli ? '#oggi' : '#esami'}`);
+    }
+    salvaImp();
+    if (imp.passo === 'lezioni' && !orariValidi() && !importazioneInCorso) aggiornaOrari();
+    window.scrollTo(0, 0);
+    disegna({ focus: true });
+    return;
+  }
+  if (ev.target.closest('[data-esci]')) {
+    clearTimeout(timerCaricamento);
+    if (leggi(CHIAVE_DA_CARICARE, false)) { try { await account.salvaStatoRemoto(raccogli(), leggi(CHIAVE_AGGIORNATO, new Date().toISOString())); } catch { /* pazienza */ } }
+    await account.esci();
+    svuotaDatiLocali();
+    fase = 'accesso';
+    modoAccesso = 'accedi';
+    esitoAccesso = { ok: 'Sei uscito. I tuoi dati restano nel tuo account' };
+    disegna({ focus: true });
+    return;
+  }
   const fattoBtn = ev.target.closest('[data-fatto]');
   if (fattoBtn) {
     const id = fattoBtn.dataset.fatto;
@@ -294,10 +425,53 @@ const minuti = (hhmm) => {
   return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
 };
 
-main.addEventListener('submit', (ev) => {
+main.addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const f = ev.target;
   const dati = new FormData(f);
+  if (f.dataset.modulo === 'accesso') {
+    const modoF = f.dataset.modo;
+    const email = String(dati.get('email') ?? '').trim();
+    const password = String(dati.get('password') ?? '');
+    emailAccesso = email;
+    const errore = validaCredenziali({ email, password, modo: modoF });
+    if (errore) { esitoAccesso = { errore }; return disegna(); }
+    esitoAccesso = { inCorso: true };
+    disegna();
+    try {
+      if (modoF === 'accedi') {
+        await account.accedi(email, password);
+        esitoAccesso = null;
+        return entra();
+      }
+      if (modoF === 'registrati') {
+        if (await account.registrati(email, password)) { esitoAccesso = null; return entra(); }
+        modoAccesso = 'accedi';
+        esitoAccesso = { ok: `Ti abbiamo mandato un’email a ${email}: apri il link per confermare l’indirizzo, poi accedi` };
+      } else {
+        await account.recuperaPassword(email);
+        modoAccesso = 'accedi';
+        esitoAccesso = { ok: 'Se esiste un account con questa email, ti arriva un link per scegliere una nuova password' };
+      }
+    } catch (e) {
+      esitoAccesso = { errore: e.message };
+    }
+    disegna();
+    document.getElementById('accesso-esito')?.focus?.();
+    return;
+  }
+  if (f.dataset.modulo === 'nuova-password') {
+    const password = String(dati.get('password') ?? '');
+    if (password.length < 8) { esitoAccesso = { errore: 'La password deve avere almeno 8 caratteri' }; return disegna(); }
+    try {
+      await account.nuovaPassword(password);
+      esitoAccesso = null;
+      return entra();
+    } catch (e) {
+      esitoAccesso = { errore: e.message };
+      return disegna();
+    }
+  }
   if (f.dataset.modulo === 'orari') {
     aggiornaOrari();
   } else if (f.dataset.modulo === 'moduli') {
@@ -363,7 +537,9 @@ main.addEventListener('submit', (ev) => {
   }
 });
 
-window.addEventListener('hashchange', () => {
+window.addEventListener('hashchange', async () => {
+  if (await gestisciLink()) return;
+  if (fase !== 'app') return;
   esitoOrari = null;
   esitoTirocinio = null;
   esitiAppello = {};
@@ -371,16 +547,75 @@ window.addEventListener('hashchange', () => {
   disegna({ focus: true });
 });
 // la riga "adesso" sulla barra si sposta ogni minuto
-setInterval(() => { if (vistaCorrente() === 'oggi' && !main.contains(document.activeElement)) disegna(); }, 60000);
+setInterval(() => { if (fase === 'app' && vistaCorrente() === 'oggi' && !main.contains(document.activeElement)) disegna(); }, 60000);
 
-fetch('./src/data/piani.json')
-  .then((r) => r.json())
-  .then((p) => {
-    piani = p;
+// Tornando all'app (per esempio dall'iPad all'iPhone) prende le modifiche più recenti; con la rete carica quelle in sospeso.
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || fase !== 'app' || !account.utente()) return;
+  try { if (await sincronizza()) disegna(); } catch { /* senza rete si continua con i dati del dispositivo */ }
+  programmaCaricamento(0);
+});
+window.addEventListener('online', () => programmaCaricamento(0));
+
+// Dopo l'accesso: dati dall'account, poi configurazione iniziale o app.
+async function entra() {
+  fase = 'caricamento';
+  disegna();
+  try {
+    await sincronizza();
+  } catch (e) {
+    // senza rete si entra lo stesso, ma solo se i dati sul dispositivo sono di questo utente
+    if (leggi(CHIAVE_UTENTE, null) !== account.utente()?.id) {
+      fase = 'accesso';
+      esitoAccesso = { errore: `Non riesco a leggere i tuoi dati: ${e.message}` };
+      return disegna();
+    }
+  }
+  fase = serveConfigurazione(imp) ? 'configurazione' : 'app';
+  if (fase === 'configurazione' && passoConfigurazione(imp) === 'lezioni' && !orariValidi()) aggiornaOrari();
+  disegna({ focus: true });
+  if (fase === 'app' && serveAggiornare(orariValidi()?.ultima, Date.now())) aggiornaOrari({ silenzioso: true });
+}
+
+async function avvia() {
+  try {
+    piani = await (await fetch('./src/data/piani.json')).json();
+  } catch {
+    main.innerHTML = '<p class="frase">Non riesco a caricare il piano di studi. Controlla la connessione e riprova.</p>';
+    return;
+  }
+  if (await gestisciLink()) return;
+  if (!account.utente()) { fase = 'accesso'; return disegna(); }
+  return entra();
+}
+
+// Link dalle email di Supabase (#access_token=…): conferma dell'indirizzo o nuova password.
+// Può arrivare aprendo l'app o, se l'app è già aperta nella stessa scheda, come cambio di hash.
+async function gestisciLink() {
+  const daLink = tokenDaHash(location.hash);
+  if (!daLink) return false;
+  history.replaceState(null, '', `${location.pathname}${location.search}`);
+  if (daLink.errore) {
+    fase = 'accesso';
+    esitoAccesso = { errore: daLink.errore };
     disegna();
-    if (serveAggiornare(orariValidi()?.ultima, Date.now())) aggiornaOrari({ silenzioso: true });
-  })
-  .catch(() => { main.innerHTML = '<p class="frase">Non riesco a caricare il piano di studi. Controlla la connessione e riprova.</p>'; });
+    return true;
+  }
+  try {
+    await account.sessioneDaLink(daLink);
+  } catch (e) {
+    fase = 'accesso';
+    esitoAccesso = { errore: e.message };
+    disegna();
+    return true;
+  }
+  esitoAccesso = null;
+  if (daLink.type === 'recovery') { fase = 'nuova-password'; disegna({ focus: true }); return true; }
+  await entra();
+  return true;
+}
+
+avvia();
 
 // App installabile e apribile senza rete
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
