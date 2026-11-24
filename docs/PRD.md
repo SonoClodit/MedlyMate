@@ -1076,4 +1076,16 @@ MedlyMate deve diventare il compagno che accompagna lo studente dall'organizzazi
 
 ## Note di adozione
 
-Da completare con le decisioni dell'utente sui punti in conflitto con regole o scelte già approvate (palette, lingua, costo dell'AI, ordine di sviluppo).
+Riferimenti visivi dati dall'utente il 24/11/2026 in `docs/riferimenti/` (immagini, non asset):
+- `01-app-focus-riferimento.jpg`: app di focus di terzi, usata come livello di qualità (superfici scure stratificate, timer ad arco protagonista, grafici a barre arrotondate, anelli di avanzamento, suggerimenti con percentuale). Non va copiata: niente arancio (non è nella palette), niente nomi o layout identici.
+- `02-palette-prd.jpg`: conferma la palette del PRD (§4.2) come palette dell'interfaccia.
+- `03-architettura.jpg`: mappa delle quattro aree (Oggi, Planner, Focus, AI Mate) sopra la piattaforma comune (accesso, database, sincronizzazione, motore AI, notifiche, design system).
+
+Decisioni prese:
+1. **Palette dell'interfaccia = PRD §4.2** (Deep Forest, Emerald, Mint, Soft Sage, Warm White, Charcoal). Il logo resta quello del kit approvato (`design/brand/kit/`).
+   Vincolo tecnico: Emerald `#18A66B` su Warm White è 2,9:1, quindi nel tema chiaro testo e pulsanti con testo usano una tonalità più scura di Emerald (≥ 4,5:1); Emerald pieno resta per grafica, anelli e barre (≥ 3:1). Nel tema scuro Emerald e Mint vanno bene anche per il testo (5,0:1 e 11,2:1 su Deep Forest).
+2. **Navigazione: Oggi, Planner, Focus, AI Mate** (nomi del PRD e della mappa). Il resto dell'interfaccia resta in italiano.
+3. **Dati**: un documento per utente in Supabase (come oggi), organizzato secondo le entità del §13; tabelle separate solo se servono.
+4. **Desktop**: si aggiunge (barra laterale), anche se finora l'app era pensata per iPhone e iPad.
+
+Ancora da decidere con l'utente: stack (senza build oppure React), costo del modello per AI Mate (P1), unione del ramo con skill e MCP.
