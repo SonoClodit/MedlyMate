@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { espandiTirocinio, minutiLiberi, finestreStudio, validaTirocinio, espandiImpegno, validaImpegno } from '../src/core/occupazioni.js';
+import { espandiTirocinio, minutiLiberi, finestreStudio, validaTirocinio, espandiImpegno, validaImpegno, inSessione, validaSessione, TUTTO_IL_GIORNO } from '../src/core/occupazioni.js';
 
 test('tirocinio: tutti i giorni tranne martedì e weekend, con esclusi', () => {
   const r = espandiTirocinio({
@@ -97,4 +97,27 @@ test('validaImpegno: messaggi chiari', () => {
   assert.equal(validaImpegno({ ...ok, ricorrente: false, data: '' }), 'Scegli il giorno');
   assert.equal(validaImpegno({ ...ok, aMin: h(17) }), 'L’orario di fine deve venire dopo quello di inizio');
   assert.equal(validaImpegno({ ...ok, ricorrente: false, data: '2026-12-12' }), null);
+});
+
+test('sessione: nei giorni di sessione si studia tutto il tempo libero (o fino al massimo scelto)', () => {
+  const ore = { 1: 3 };
+  const lezione = giorno([[h(9), h(11)]]); // 07/12/2026, lunedì: libero 11:30–22:00 = 630
+  assert.equal(minutiLiberi('2026-12-07', ore, lezione), 180);
+  const sessioni = [{ dal: '2026-12-01', al: '2026-12-20' }];
+  assert.equal(minutiLiberi('2026-12-07', ore, lezione, { sessioni }), 630);
+  assert.equal(minutiLiberi('2026-12-07', ore, lezione, { sessioni, oreSessione: 8 }), 480);
+  assert.equal(minutiLiberi('2026-12-07', ore, lezione, { sessioni: [{ dal: '2026-12-08', al: '2026-12-20' }] }), 180, 'fuori dalla sessione vale il limite normale');
+  assert.equal(inSessione('2026-12-20', sessioni), true);
+  assert.equal(inSessione('2026-12-21', sessioni), false);
+});
+
+test('ore di studio: "tutto il giorno" toglie il limite in quel giorno della settimana', () => {
+  const lezione = giorno([[h(9), h(11)]]);
+  assert.equal(minutiLiberi('2026-12-07', { 1: TUTTO_IL_GIORNO }, lezione), 630);
+});
+
+test('validaSessione: date in ordine', () => {
+  assert.equal(validaSessione({ dal: '2027-01-07', al: '2027-02-28' }), null);
+  assert.equal(validaSessione({ dal: '', al: '2027-02-28' }), 'Indica inizio e fine della sessione');
+  assert.equal(validaSessione({ dal: '2027-03-01', al: '2027-02-28' }), 'La fine viene prima dell’inizio');
 });

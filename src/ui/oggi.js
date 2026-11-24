@@ -103,7 +103,7 @@ function lezione(l) {
     </li>`;
 }
 
-export function vistaOggi({ g, oraMin, corso, nota, suggerimento }) {
+export function vistaOggi({ g, oraMin, corso, nota, suggerimento, sessione = false }) {
   const ilGiornoHaLezioni = g.lezioni.some((l) => l.tipo === 'lezione');
   return html`
     <header>
@@ -111,7 +111,7 @@ export function vistaOggi({ g, oraMin, corso, nota, suggerimento }) {
         <span class="marchio">MedlyMate</span>
         <span class="corso">${corso}</span>
       </div>
-      <div class="giorno">${g.giorno}</div>
+      <div class="giorno">${g.giorno}${sessione ? ' · giorno di sessione' : ''}</div>
       <h1>${g.titolo}</h1>
       <p class="frase">${g.frase}</p>
     </header>

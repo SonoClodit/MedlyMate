@@ -11,11 +11,12 @@ const NOMI_TEMA = { light: 'Chiaro', dark: 'Scuro', auto: 'Automatico' };
 export const CORSI = { medicina: 'Medicina e Chirurgia', odontoiatria: 'Odontoiatria e Protesi Dentaria' };
 const ORDINE_GIORNI = [1, 2, 3, 4, 5, 6, 0];
 const BREVI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
-const SCELTE_ORE = Array.from({ length: 21 }, (_, i) => i / 2); // 0 … 10 h, ogni mezz'ora
+const TUTTO = 24; // come TUTTO_IL_GIORNO in core/occupazioni.js
+const SCELTE_ORE = [...Array.from({ length: 25 }, (_, i) => i / 2), TUTTO]; // 0 … 12 h ogni mezz'ora, poi tutto il giorno
 
 const sel = (cond) => (cond ? grezzo('selected') : '');
 const chk = (cond) => (cond ? grezzo('checked') : '');
-const etichettaOre = (h) => (h === 0 ? 'Niente' : formatoDurata(h * 60));
+const etichettaOre = (h) => (h === 0 ? 'Niente' : h === TUTTO ? 'Tutto il giorno' : formatoDurata(h * 60));
 
 function sezioneAspetto(tema) {
   return html`
@@ -53,11 +54,13 @@ export function sezioneCorso(imp) {
 }
 
 export function sezioneOre(imp) {
-  const totale = ORDINE_GIORNI.reduce((t, g) => t + (imp.oreStudio[g] ?? 0), 0);
+  const liberi = ORDINE_GIORNI.filter((g) => imp.oreStudio[g] === TUTTO).length;
+  const totale = ORDINE_GIORNI.reduce((t, g) => t + (imp.oreStudio[g] === TUTTO ? 0 : imp.oreStudio[g] ?? 0), 0);
+  const riepilogo = liberi === 7 ? 'Tutti i giorni senza limite' : `In tutto ${formatoDurata(totale * 60)} a settimana${liberi ? `, più ${liberi} ${liberi === 1 ? 'giorno' : 'giorni'} senza limite` : ''}`;
   return html`
     <section class="sezione" aria-labelledby="titolo-ore">
       <h2 id="titolo-ore">Ore di studio</h2>
-      <p>Il massimo che vuoi studiare ogni giorno. In tutto ${formatoDurata(totale * 60)} a settimana</p>
+      <p>Il massimo che vuoi studiare ogni giorno. ${riepilogo}</p>
       <ul class="elenco elenco-ore">
         ${ORDINE_GIORNI.map((g) => html`
           <li>
@@ -67,6 +70,42 @@ export function sezioneOre(imp) {
             </select>
           </li>`)}
       </ul>
+    </section>`;
+}
+
+// Sessione d'esami: in questi periodi il limite giornaliero sparisce (o diventa quello scelto).
+export function sezioneSessione(imp, esito) {
+  const sessioni = imp.sessioni ?? [];
+  const massimo = imp.oreSessione ?? null;
+  return html`
+    <section class="sezione" aria-labelledby="titolo-sessione">
+      <h2 id="titolo-sessione">Sessione d’esami</h2>
+      <p>Nei giorni di sessione puoi studiare più del solito: anche tutto il tempo libero, attorno a lezioni e impegni</p>
+      <ul class="elenco elenco-ore">
+        <li>
+          <label for="ore-sessione">In sessione studio al massimo</label>
+          <select id="ore-sessione" name="ore-sessione">
+            <option value="" ${sel(massimo === null)}>Tutto il giorno</option>
+            ${[6, 7, 8, 9, 10, 11, 12].map((h) => html`<option value="${h}" ${sel(massimo === h)}>${h} h</option>`)}
+          </select>
+        </li>
+      </ul>
+      ${sessioni.length ? html`
+        <ul class="elenco elenco-tirocini">
+          ${sessioni.map((x) => html`
+            <li>
+              <div class="tirocinio-nome numeri">Dal ${dataLunga(x.dal)} al ${dataLunga(x.al)}</div>
+              <button type="button" class="tasto-testo" data-rimuovi-sessione="${x.id}" aria-label="Togli la sessione dal ${dataLunga(x.dal)} al ${dataLunga(x.al)}">Togli</button>
+            </li>`)}
+        </ul>` : ''}
+      <form class="modulo" data-modulo="sessione" novalidate>
+        <div class="campi-due">
+          <div class="campo"><label for="ses-dal">Dal</label><input id="ses-dal" name="dal" type="date"></div>
+          <div class="campo"><label for="ses-al">Al</label><input id="ses-al" name="al" type="date"></div>
+        </div>
+        <p id="sessione-esito" class="esito${esito?.errore ? ' errore' : ''}" role="status">${esito?.errore ?? esito?.ok ?? ''}</p>
+        <button type="submit" class="tasto-principale">Aggiungi periodo di sessione</button>
+      </form>
     </section>`;
 }
 
@@ -235,7 +274,7 @@ function sezioneAccount(email) {
     </section>`;
 }
 
-export function vistaProfilo({ tema, corso, imp, insegnamenti, esitoOrari, esitoTirocinio, esitoImpegno, orari, inCorso, email }) {
+export function vistaProfilo({ tema, corso, imp, insegnamenti, esitoOrari, esitoTirocinio, esitoImpegno, esitoSessione, orari, inCorso, email }) {
   return html`
     <header>
       <div class="testata">
@@ -248,6 +287,7 @@ export function vistaProfilo({ tema, corso, imp, insegnamenti, esitoOrari, esito
     ${sezioneCorso(imp)}
     ${sezioneGiornata(imp)}
     ${sezioneOre(imp)}
+    ${sezioneSessione(imp, esitoSessione)}
     ${sezioneImpegni(imp, esitoImpegno)}
     ${sezioneOrari(orari, esitoOrari, inCorso)}
     ${sezioneSeguiti(imp, insegnamenti, Boolean(orari?.lezioni?.length))}

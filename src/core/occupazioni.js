@@ -40,10 +40,23 @@ export function espandiTirocinio({ reparto, dal, al, giorni, esclusi = [], daMin
     .map((data) => ({ data, daMin, aMin, tipo: 'tirocinio', titolo: reparto }));
 }
 
+// Ore di studio di un giorno della settimana: TUTTO_IL_GIORNO = nessun limite oltre al tempo libero.
+export const TUTTO_IL_GIORNO = 24;
+
+// Sessione d'esami: periodi [{ dal, al }] in cui il limite giornaliero è oreSessione (null = tutto il tempo libero).
+export const inSessione = (data, sessioni = []) => sessioni.some((x) => x.dal <= data && data <= x.al);
+
+export function validaSessione({ dal, al }) {
+  if (!dal || !al) return 'Indica inizio e fine della sessione';
+  if (al < dal) return 'La fine viene prima dell’inizio';
+  return null;
+}
+
 export function minutiLiberi(data, oreStudio, occupazioni, opzioni = {}) {
   const studiabili = finestreStudio(occupazioni.filter((o) => o.data === data), opzioni).reduce((s, [a, b]) => s + (b - a), 0);
-  const tetto = (oreStudio[weekdayOf(data)] ?? 0) * 60;
-  return Math.max(0, Math.min(tetto, studiabili));
+  const sessione = inSessione(data, opzioni.sessioni);
+  const ore = sessione ? (opzioni.oreSessione ?? TUTTO_IL_GIORNO) : (oreStudio[weekdayOf(data)] ?? 0);
+  return Math.max(0, Math.min(ore * 60, studiabili));
 }
 
 // Controllo del tirocinio inserito a mano: un messaggio per lo studente, oppure null se va bene.
