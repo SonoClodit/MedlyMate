@@ -8,41 +8,54 @@ const pct = (min) => `${(((Math.min(FINE_MIN, Math.max(INIZIO_MIN, min)) - INIZI
 const larg = (da, a) => `${(((Math.min(FINE_MIN, a) - Math.max(INIZIO_MIN, da)) / SPAN) * 100).toFixed(3)}%`;
 const ORE_SCALA = [8, 12, 16, 20, 22];
 
-function barra(g, oraMin) {
+const VOCI = [
+  ['lezione', 'Lezioni', 'var(--lezione)'],
+  ['tirocinio', 'Tirocinio', 'var(--lezione-2)'],
+  ['recupero', 'Recupero', 'var(--recupero)'],
+  ['studio', 'Studio', 'var(--accento)'],
+];
+
+export function segmentiGiorno(impegniGiorno, daFare) {
   // due lezioni attaccate: la seconda in tono più chiaro, così si distinguono
   const impegni = [];
-  for (const o of g.impegni) {
+  for (const o of impegniGiorno) {
     const prec = impegni.at(-1);
     impegni.push({ ...o, attaccata: o.tipo === 'lezione' && prec?.tipo === 'lezione' && prec.aMin === o.daMin && !prec.attaccata });
   }
-  const segmenti = [
+  return [
     ...impegni,
-    ...g.daFare.map((a) => ({ daMin: a.daMin, aMin: a.aMin, tipo: a.tipo === 'recupero' ? 'recupero' : 'studio', fatto: a.fatto })),
+    ...daFare.map((a) => ({ daMin: a.daMin, aMin: a.aMin, tipo: a.tipo === 'recupero' ? 'recupero' : 'studio', fatto: a.fatto })),
   ].filter((s) => s.aMin > INIZIO_MIN && s.daMin < FINE_MIN).sort((a, b) => a.daMin - b.daMin);
+}
 
+export const descriviSegmenti = (segmenti) =>
+  segmenti.map((s) => `${orario(s.daMin)}–${orario(s.aMin)} ${VOCI.find(([t]) => t === s.tipo)?.[1].toLowerCase() ?? s.tipo}`).join(', ') || 'Giornata libera';
+
+export const disegnaSegmenti = (segmenti) =>
+  segmenti.map((s) => html`<div class="seg seg-${s.tipo}${s.attaccata ? ' attaccata' : ''}${s.fatto ? ' fatto' : ''}" style="left:${pct(s.daMin)};width:${larg(s.daMin, s.aMin)}"></div>`);
+
+export const legenda = (segmenti) => {
   const tipi = new Set(segmenti.map((s) => s.tipo));
-  const voci = [
-    ['lezione', 'Lezioni', 'var(--lezione)'],
-    ['tirocinio', 'Tirocinio', 'var(--lezione-2)'],
-    ['recupero', 'Recupero', 'var(--recupero)'],
-    ['studio', 'Studio', 'var(--accento)'],
-  ].filter(([t]) => tipi.has(t));
+  const voci = VOCI.filter(([t]) => tipi.has(t));
+  return voci.length ? html`<ul class="legenda" aria-hidden="true">${voci.map(([, nome, colore]) => html`<li><i style="background:${colore}"></i>${nome}</li>`)}</ul>` : '';
+};
 
-  const descr = segmenti.map((s) => `${orario(s.daMin)}–${orario(s.aMin)} ${voci.find(([t]) => t === s.tipo)?.[1].toLowerCase() ?? s.tipo}`).join(', ');
+export const scalaOre = () => html`
+  <div class="scala numeri" aria-hidden="true">
+    ${ORE_SCALA.map((o) => html`<span style="left:${pct(o * 60)}">${String(o).padStart(2, '0')}</span>`)}
+  </div>`;
+
+function barra(g, oraMin) {
+  const segmenti = segmentiGiorno(g.impegni, g.daFare);
   const mostraOra = oraMin >= INIZIO_MIN && oraMin <= FINE_MIN;
-
   return html`
     <section class="barra-blocco" aria-label="La giornata dalle 8 alle 22">
-      <div class="barra" role="img" aria-label="${descr || 'Giornata libera'}">
-        <div class="barra-segmenti">
-          ${segmenti.map((s) => html`<div class="seg seg-${s.tipo}${s.attaccata ? ' attaccata' : ''}${s.fatto ? ' fatto' : ''}" style="left:${pct(s.daMin)};width:${larg(s.daMin, s.aMin)}"></div>`)}
-        </div>
+      <div class="barra" role="img" aria-label="${descriviSegmenti(segmenti)}">
+        <div class="barra-segmenti">${disegnaSegmenti(segmenti)}</div>
         ${mostraOra ? html`<div class="ora" style="left:${pct(oraMin)}" title="Adesso, ${orario(oraMin)}"></div>` : ''}
       </div>
-      <div class="scala numeri" aria-hidden="true">
-        ${ORE_SCALA.map((o) => html`<span style="left:${pct(o * 60)}">${String(o).padStart(2, '0')}</span>`)}
-      </div>
-      ${voci.length ? html`<ul class="legenda" aria-hidden="true">${voci.map(([, nome, colore]) => html`<li><i style="background:${colore}"></i>${nome}</li>`)}</ul>` : ''}
+      ${scalaOre()}
+      ${legenda(segmenti)}
     </section>`;
 }
 

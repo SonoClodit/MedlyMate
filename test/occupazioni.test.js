@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { espandiTirocinio, minutiLiberi, finestreStudio } from '../src/core/occupazioni.js';
+import { espandiTirocinio, minutiLiberi, finestreStudio, validaTirocinio } from '../src/core/occupazioni.js';
 
 test('tirocinio: tutti i giorni tranne martedì e weekend, con esclusi', () => {
   const r = espandiTirocinio({
@@ -46,4 +46,14 @@ test('minutiLiberi usa le stesse finestre (tetto delle ore di studio a parte)', 
   // 9–11, 14–16: 11:30–13:30 + 16:30–22:00 = 120 + 330; la mattina 08:00–08:30 non conta
   assert.equal(minutiLiberi('2026-12-07', ore, giorno([[h(9), h(11)], [h(14), h(16)]])), 450);
   assert.equal(minutiLiberi('2026-12-07', { 1: 2 }, giorno([[h(9), h(11)], [h(14), h(16)]])), 120);
+});
+
+test('validaTirocinio: messaggi chiari, null se va bene', () => {
+  const ok = { reparto: 'Cardiologia', dal: '2026-12-07', al: '2026-12-18', giorni: [1, 3], daMin: h(8), aMin: h(13) };
+  assert.equal(validaTirocinio(ok), null);
+  assert.equal(validaTirocinio({ ...ok, reparto: '  ' }), 'Scrivi il reparto');
+  assert.equal(validaTirocinio({ ...ok, al: '2026-12-01' }), 'La data di fine viene prima di quella di inizio');
+  assert.equal(validaTirocinio({ ...ok, dal: '' }), 'Indica le date di inizio e fine');
+  assert.equal(validaTirocinio({ ...ok, giorni: [] }), 'Scegli almeno un giorno della settimana');
+  assert.equal(validaTirocinio({ ...ok, aMin: h(8) }), 'L’orario di fine deve venire dopo quello di inizio');
 });

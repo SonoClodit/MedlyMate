@@ -36,3 +36,13 @@ export function minutiLiberi(data, oreStudio, occupazioni) {
   const tetto = (oreStudio[weekdayOf(data)] ?? 0) * 60;
   return Math.max(0, Math.min(tetto, studiabili));
 }
+
+// Controllo del tirocinio inserito a mano: un messaggio per lo studente, oppure null se va bene.
+export function validaTirocinio({ reparto, dal, al, giorni, daMin, aMin }) {
+  if (!reparto?.trim()) return 'Scrivi il reparto';
+  if (!dal || !al) return 'Indica le date di inizio e fine';
+  if (al < dal) return 'La data di fine viene prima di quella di inizio';
+  if (!giorni?.length) return 'Scegli almeno un giorno della settimana';
+  if (!(aMin > daMin)) return 'L’orario di fine deve venire dopo quello di inizio';
+  return null;
+}

@@ -112,7 +112,123 @@ h2 { font-size: 22px; font-weight: 500; margin-bottom: 8px; }
 .selettore label:has(input:focus-visible) { outline: 2px solid var(--accento); outline-offset: 2px; }
 .elenco { list-style: none; margin: 0; padding: 0; }
 .elenco li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; border-top: 1px solid var(--linea); font-size: 15px; }
-.elenco li span:last-child { color: var(--testo-3); font-size: 13px; }
+
+
+/* Pulsanti comuni */
+.tasto-principale {
+  min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px;
+  background: var(--accento); color: var(--su-accento); font-size: 15px; font-weight: 500; cursor: pointer;
+  transition: opacity 160ms ease-out, transform 120ms ease-out;
+}
+.tasto-principale:active { transform: scale(0.98); }
+.tasto-testo {
+  min-height: 44px; padding: 0 12px; border: 1px solid var(--linea); border-radius: 10px;
+  background: var(--superficie); color: var(--testo-2); font-size: 14px; cursor: pointer;
+  transition: background-color 160ms ease-out;
+}
+.tasto-testo:disabled { color: var(--testo-3); background: transparent; cursor: default; }
+.tasto-icona {
+  width: 44px; height: 44px; padding: 0; border: 1px solid var(--linea); border-radius: 10px;
+  background: var(--superficie); color: var(--testo-2); display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+
+/* Settimana */
+.sfoglia { display: flex; gap: 8px; align-items: center; margin-top: 20px; }
+.sfoglia .tasto-testo { flex: 1; max-width: 200px; }
+.giorni-scala { margin-left: 64px; }
+.giorni-scala .scala { margin-top: 0; margin-bottom: 4px; }
+.giorni { list-style: none; margin: 0; padding: 0; }
+.giorno-riga { display: flex; gap: 16px; padding: 12px 0; border-top: 1px solid var(--linea); align-items: center; }
+.giorno-data { width: 48px; flex: none; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+.giorno-breve { font-size: 13px; color: var(--testo-3); }
+.giorno-numero { font-family: var(--font-titoli); font-size: 24px; }
+.giorno-riga.oggi .giorno-breve, .giorno-riga.oggi .giorno-numero { color: var(--accento); }
+.giorno-riga.passato .giorno-numero { color: var(--testo-3); }
+.giorno-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.barra-mini { height: 16px; border-radius: 4px; }
+.barra-mini .barra-segmenti { border-radius: 4px; }
+.giorno-riga.passato .barra-mini { opacity: 0.55; }
+.giorno-testo { font-size: 13px; color: var(--testo-3); }
+.giorno-testo strong { font-weight: 500; color: var(--accento); }
+.classifica { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.classifica-testo { display: flex; justify-content: space-between; gap: 16px; font-size: 15px; }
+.classifica-testo span:last-child { color: var(--testo-3); font-size: 14px; }
+.classifica-barra { height: 6px; margin-top: 6px; border-radius: 3px; background: var(--traccia); overflow: hidden; }
+.classifica-barra i { display: block; height: 100%; background: var(--accento); border-radius: 3px; }
+
+/* Esami */
+.legenda-esami { margin-top: 20px; }
+.legenda i.piano { background: var(--accento); opacity: 0.35; }
+.esami { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+.esame { background: var(--superficie); border: 1px solid var(--linea); border-radius: 14px; padding: 20px; }
+.esame-meta { font-size: 13px; color: var(--testo-3); }
+.esame-nome { font-size: 24px; font-weight: 400; margin: 4px 0 16px; }
+.avanzamento { display: flex; height: 10px; border-radius: 5px; background: var(--traccia); overflow: hidden; }
+.avanzamento i { display: block; height: 100%; }
+.av-fatto { background: var(--accento); }
+.av-piano { background: color-mix(in srgb, var(--accento) 35%, var(--traccia)); }
+.av-manca { background: var(--recupero); }
+.esame-ore { margin-top: 8px; font-size: 14px; color: var(--testo-2); }
+.esame-stato { margin: 4px 0 0; font-size: 14px; color: var(--testo-3); }
+.esame-stato.rischio { color: var(--recupero-testo); }
+.appelli-titolo { font-family: var(--font-testo); font-size: 14px; font-weight: 500; margin: 20px 0 4px; color: var(--testo-2); }
+.appelli { list-style: none; margin: 0; padding: 0; }
+.appello { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linea); }
+.appello-testo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.appello-data { font-size: 15px; font-weight: 500; }
+.appello-verdetto { font-size: 13px; color: var(--testo-3); }
+.appello-verdetto.attenzione { color: var(--testo-2); }
+.appello-verdetto.no { color: var(--recupero-testo); }
+.tasto-scegli {
+  flex: none; min-width: 88px; min-height: 44px; padding: 0 12px; border-radius: 22px;
+  border: 1.5px solid var(--accento); background: transparent; color: var(--accento);
+  font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+  transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+.tasto-scegli .icona { width: 16px; height: 16px; }
+.tasto-scegli[aria-pressed="true"] { background: var(--accento); color: var(--su-accento); }
+
+/* Moduli del Profilo */
+.campo { display: flex; flex-direction: column; gap: 6px; margin: 0 0 16px; min-width: 0; }
+.campo > label, .campo > legend { font-size: 14px; color: var(--testo-2); }
+.campi-due { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.campi-corso { display: grid; grid-template-columns: 1fr; column-gap: 12px; }
+@media (min-width: 560px) { .campi-corso { grid-template-columns: 2fr 1fr; } }
+select, input[type="text"], input[type="url"], input[type="date"], input[type="time"] {
+  width: 100%; min-height: 44px; padding: 0 12px; border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--testo) 22%, transparent); background: var(--superficie); color: var(--testo);
+  font: inherit; font-size: 16px; /* 16 px: iOS non ingrandisce la pagina */
+  -webkit-appearance: none; appearance: none;
+}
+select {
+  padding-right: 36px; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--testo-3) 50%), linear-gradient(135deg, var(--testo-3) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat;
+}
+input[aria-invalid="true"] { border-color: var(--recupero); }
+input::placeholder { color: var(--testo-3); opacity: 1; }
+.aiuto { margin: -4px 0 0; font-size: 13px; color: var(--testo-3); }
+.esito { margin: 0; min-height: 20px; font-size: 13px; color: var(--accento); }
+.esito.errore { color: var(--recupero-testo); }
+.modulo { margin-top: 8px; }
+.modulo .tasto-principale { margin-top: 4px; }
+.elenco-ore li { align-items: center; padding: 6px 0; }
+.elenco-ore label { font-size: 15px; }
+.elenco-ore select { width: 140px; flex: none; }
+.elenco-spunte li { padding: 0; }
+.elenco-spunte label { display: flex; align-items: center; gap: 12px; min-height: 48px; width: 100%; cursor: pointer; font-size: 15px; }
+.elenco-spunte input, .chip input { width: 20px; height: 20px; margin: 0; accent-color: var(--accento); flex: none; }
+.giorni-scelta { border: 0; padding: 0; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.giorni-scelta legend { margin-bottom: 6px; }
+.chip { position: relative; display: inline-flex; }
+.chip input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.chip span { min-width: 52px; min-height: 44px; padding: 0 12px; display: flex; align-items: center; justify-content: center; border-radius: 22px; border: 1px solid color-mix(in srgb, var(--testo) 22%, transparent); font-size: 14px; color: var(--testo-2); transition: background-color 160ms ease-out, color 160ms ease-out; }
+.chip input:checked + span { background: var(--accento); border-color: var(--accento); color: var(--su-accento); }
+.chip input:focus-visible + span { outline: 2px solid var(--accento); outline-offset: 2px; }
+.elenco-tirocini li { align-items: center; font-size: 15px; }
+.elenco-tirocini li > div { min-width: 0; }
+.tirocinio-nome { font-weight: 500; }
+.tirocinio-dettaglio { font-size: 13px; color: var(--testo-3); }
 
 /* Navigazione in basso */
 .navigazione {
@@ -134,6 +250,8 @@ h2 { font-size: 22px; font-weight: 500; margin-bottom: 8px; }
 @media (min-width: 768px) {
   main { max-width: 960px; padding-left: max(40px, env(safe-area-inset-left)); padding-right: max(40px, env(safe-area-inset-right)); }
   .colonne { grid-template-columns: 1fr 1fr; gap: 40px; }
+  .colonne-settimana { grid-template-columns: 3fr 2fr; }
+  .esami { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
   h1 { font-size: 52px; }
   .barra { height: 48px; }
   .selettore label { flex-direction: row; gap: 8px; min-height: 48px; }
