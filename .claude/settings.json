@@ -1,0 +1,7 @@
+{
+  "enabledMcpjsonServers": [
+    "motion",
+    "motion-plus",
+    "21st"
+  ]
+}
