@@ -34,6 +34,7 @@ App web installabile (PWA) per studenti di Medicina e Odontoiatria di UniTS Trie
 - Contrasti: Green Mint su fondi chiari 1,7:1 (non usarlo lì); Emerald 4,1–4,2:1 (solo logo e testo grande).
 
 ## Design dell'interfaccia (identità 2026, dal 24/11/2026)
+- **Nuovo design system "Libretto" (approvato 24/11/2026) in `design/sistema/`** (`tokens.css`, `tailwind.css`, `movimento.js`, regole e componenti in `README.md`; contrasti controllati da `test/sistema.test.js`). Vale per la riscrittura in React; le righe sotto descrivono l'app attuale. Prodotto in `PRODUCT.md`, contratto della direzione in `.impeccable/surfaces/index-html.md`, tavola: https://claude.ai/artifact/6D3WdmKZUCPzyoeBqyMk5J.
 - Token colore e font in `design/tokens.css`: chiaro su Soft Mint/bianco, scuro su Deep Green. `--accento` (testo e pulsanti: #0A7A4C in chiaro, Mint in scuro), `--accento-vivo` (Emerald/Mint per barre e anello), `--accento-tenue`. Contrasti verificati: testo ≥ 4,5:1, grafica ≥ 3:1.
 - Tema: chiaro, scuro, automatico (`data-theme="light|dark|auto"` su `<html>`, scelta in localStorage con try/catch, default automatico).
 - Carattere unico Manrope (Google Fonts). Marchio in testata = `MARCHIO` in `src/ui/html.js` (monogramma + MEDLYMATE come testo vero).

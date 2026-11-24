@@ -1,0 +1,49 @@
+/* Tema di Tailwind v4 per il progetto React: le utility leggono i token di tokens.css,
+   così chiaro, scuro e automatico cambiano senza classi dark:.
+   Uso: @import "tailwindcss"; @import "./tokens.css"; @import "./tailwind.css"; */
+
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-traccia: var(--traccia);
+  --color-testo: var(--testo);
+  --color-testo-2: var(--testo-2);
+  --color-testo-3: var(--testo-3);
+  --color-linea: var(--linea);
+  --color-azione: var(--azione);
+  --color-su-azione: var(--su-azione);
+  --color-grafica: var(--grafica);
+  --color-da-fare: var(--da-fare);
+  --color-tenue: var(--tenue);
+  --color-recupero: var(--recupero);
+  --color-lezione: var(--lezione);
+  --color-impegno: var(--impegno);
+  --color-sigillo: var(--sigillo);
+  --color-vetro: var(--vetro);
+  --color-focus-fondo: var(--focus-fondo);
+  --color-focus-testo: var(--focus-testo);
+  --color-focus-testo-2: var(--focus-testo-2);
+  --color-focus-accento: var(--focus-accento);
+
+  --font-display: var(--carattere-titoli);
+  --font-sans: var(--carattere-testo);
+
+  --text-timer: var(--t-timer);
+  --text-titolo: var(--t-titolo);
+  --text-sezione: var(--t-sezione);
+  --text-testo: var(--t-testo);
+  --text-dettaglio: var(--t-dettaglio);
+  --text-etichetta: var(--t-etichetta);
+
+  --radius-campo: var(--r-campo);
+  --radius-riga: var(--r-riga);
+  --radius-scheda: var(--r-scheda);
+  --radius-focus: var(--r-focus);
+
+  --shadow-scheda: var(--ombra);
+  --ease-uscita: var(--curva-uscita);
+
+  --breakpoint-tablet: 744px;
+  --breakpoint-desktop: 1180px;
+}

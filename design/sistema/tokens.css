@@ -1,0 +1,121 @@
+/* MedlyMate, design system "Libretto" (approvato il 24/11/2026). Palette del PRD §4.2.
+   Tema: chiaro, scuro, automatico (data-theme="light|dark|auto" su <html>, default auto).
+   Contrasti verificati da test/sistema.test.js: testo ≥ 4,5:1, grafica ≥ 3:1.
+   Emerald #18A66B sul Warm White è 2,94:1: nel chiaro la grafica usa --grafica #139760. */
+
+:root {
+  /* Palette PRD §4.2 (nomi fissi, non usarli direttamente nei componenti) */
+  --deep-forest: #10271F;
+  --emerald: #18A66B;
+  --mint: #A4E8C4;
+  --soft-sage: #DDEBE2;
+  --warm-white: #F7F8F5;
+  --charcoal: #171C19;
+
+  /* Tema chiaro */
+  --fondo: #F7F8F5;           /* Warm White */
+  --superficie: #FFFFFF;      /* schede */
+  --superficie-2: #DDEBE2;    /* Soft Sage: fasce, pillola attiva, avatar */
+  --traccia: #E6EEE9;         /* fondo di anelli e barre */
+  --testo: #171C19;           /* Charcoal */
+  --testo-2: #3E4A44;
+  --testo-3: #5C6962;
+  --linea: rgba(23, 28, 25, 0.10);
+  --azione: #0A7045;          /* testo e pulsanti */
+  --su-azione: #FFFFFF;
+  --grafica: #139760;         /* anello, barre, studio fatto */
+  --da-fare: #A4E8C4;         /* Mint: studio pianificato nella barra del giorno */
+  --tenue: #DDEBE2;           /* fondo di chip e badge in verde */
+  --recupero: #A8432A;
+  --lezione: #3A5670;
+  --impegno: #687C74;
+  --sigillo: #10271F;
+  --ombra: 0 1px 2px rgba(23, 28, 25, 0.05), 0 10px 28px -14px rgba(16, 39, 31, 0.22);
+  --vetro: rgba(255, 255, 255, 0.72);
+  color-scheme: light;
+
+  /* Focus: uguale nei due temi */
+  --focus-fondo: #171C19;
+  --focus-luce: rgba(24, 166, 107, 0.28);
+  --focus-testo: #EEF3EF;
+  --focus-testo-2: #B9C4BD;
+  --focus-accento: #A4E8C4;
+  --focus-traccia: rgba(238, 243, 239, 0.08);
+  --focus-tasto: rgba(238, 243, 239, 0.06);
+
+  /* Caratteri (Google Fonts, SIL OFL) */
+  --carattere-titoli: 'Bricolage Grotesque', 'Manrope', system-ui, sans-serif;  /* titoli e numeri */
+  --carattere-testo: 'Manrope', system-ui, -apple-system, sans-serif;
+
+  /* Scala tipografica (px a 16 di base) */
+  --t-timer: 4rem;        /* 64, peso 300 */
+  --t-titolo: 1.75rem;    /* 28, peso 650 */
+  --t-sezione: 1.25rem;   /* 20, peso 650 */
+  --t-testo: 1rem;        /* 16 */
+  --t-dettaglio: 0.8125rem; /* 13 */
+  --t-etichetta: 0.6875rem; /* 11, maiuscolo, spaziatura 0,08em */
+
+  /* Spaziatura su base 4 */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 72px;
+
+  /* Raggi */
+  --r-campo: 10px;
+  --r-riga: 16px;
+  --r-scheda: 22px;
+  --r-pillola: 999px;
+  --r-focus: 40px;
+
+  /* Tocco */
+  --tocco-min: 44px;
+  --tocco-azione: 48px;
+  --tocco-focus: 76px;
+
+  /* Movimento */
+  --curva-uscita: cubic-bezier(0.23, 1, 0.32, 1);
+  --d-pressione: 120ms;
+  --d-comparsa: 220ms;
+  --d-schermata: 280ms;
+  --d-progresso: 600ms;
+  --d-sigillo: 700ms;
+  --d-focus: 450ms;
+}
+
+:root[data-theme="dark"] {
+  --fondo: #10271F;           /* Deep Forest */
+  --superficie: #173328;
+  --superficie-2: #1E3D31;
+  --traccia: #22453A;
+  --testo: #EEF3EF;
+  --testo-2: #B9CABF;
+  --testo-3: #96AC9F;
+  --linea: rgba(238, 243, 239, 0.10);
+  --azione: #A4E8C4;          /* Mint */
+  --su-azione: #10271F;
+  --grafica: #18A66B;         /* Emerald */
+  --da-fare: rgba(164, 232, 196, 0.35);
+  --tenue: rgba(164, 232, 196, 0.12);
+  --recupero: #EE9677;
+  --lezione: #8FB0CC;
+  --impegno: #7C978B;
+  --sigillo: #A4E8C4;
+  --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 32px -18px rgba(0, 0, 0, 0.7);
+  --vetro: rgba(23, 51, 40, 0.72);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    --fondo: #10271F; --superficie: #173328; --superficie-2: #1E3D31; --traccia: #22453A;
+    --testo: #EEF3EF; --testo-2: #B9CABF; --testo-3: #96AC9F; --linea: rgba(238, 243, 239, 0.10);
+    --azione: #A4E8C4; --su-azione: #10271F; --grafica: #18A66B;
+    --da-fare: rgba(164, 232, 196, 0.35); --tenue: rgba(164, 232, 196, 0.12);
+    --recupero: #EE9677; --lezione: #8FB0CC; --impegno: #7C978B; --sigillo: #A4E8C4;
+    --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 32px -18px rgba(0, 0, 0, 0.7);
+    --vetro: rgba(23, 51, 40, 0.72);
+    color-scheme: dark;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --d-comparsa: 120ms; --d-schermata: 120ms; --d-progresso: 0ms; --d-sigillo: 0ms; --d-focus: 150ms; }
+}
