@@ -190,3 +190,60 @@ test('fattiDaSessione: il piano di domani conta esattamente lo studio reale', ()
 test('fattiDaSessione: una sessione non finita non registra nulla', () => {
   assert.deepEqual(fattiDaSessione({ sessione: nuova(), oggi: '2026-11-24' }), {});
 });
+
+import { statoCiclo } from '../src/core/focus.js';
+
+const ciclica = () => avvia({ id: 'c1', ora: T0, attivita: att, modo: 'cicli', ciclo: { studioMin: 50, pausaMin: 10 } });
+
+test('cicli: avvia salva il ciclo e nessun obiettivo', () => {
+  const s = ciclica();
+  assert.equal(s.modo, 'cicli');
+  assert.deepEqual(s.ciclo, { studioMin: 50, pausaMin: 10 });
+  assert.equal(s.obiettivoMin, null);
+  assert.equal(avvia({ id: 'x', ora: T0, attivita: att, modo: 'libero', ciclo: { studioMin: 50, pausaMin: 10 } }).ciclo, null);
+});
+
+test('cicli: durante lo studio conta il tratto in corso', () => {
+  assert.deepEqual(statoCiclo(ciclica(), T0 + 30 * MIN), { fase: 'studio', numero: 1, trascorsoMs: 30 * MIN, durataMs: 50 * MIN, raggiunto: false });
+});
+
+test('cicli: raggiunto il tempo di studio la sessione NON va in pausa da sola', () => {
+  const s = ciclica();
+  const c = statoCiclo(s, T0 + 55 * MIN);
+  assert.equal(c.raggiunto, true);
+  assert.equal(c.fase, 'studio');
+  assert.equal(s.stato, 'attiva');
+  assert.equal(tempi(s, T0 + 55 * MIN).studioMs, 55 * MIN);
+});
+
+test('cicli: in pausa conta la pausa; finita la pausa prevista non riprende da sola', () => {
+  const s = pausa(ciclica(), T0 + 52 * MIN);
+  assert.deepEqual(statoCiclo(s, T0 + 56 * MIN), { fase: 'pausa', numero: 1, trascorsoMs: 4 * MIN, durataMs: 10 * MIN, raggiunto: false });
+  const tardi = statoCiclo(s, T0 + 70 * MIN);
+  assert.equal(tardi.raggiunto, true);
+  assert.equal(s.stato, 'pausa');
+});
+
+test('cicli: dopo la ripresa parte il ciclo 2', () => {
+  let s = pausa(ciclica(), T0 + 50 * MIN);
+  s = riprendi(s, T0 + 60 * MIN);
+  assert.deepEqual(statoCiclo(s, T0 + 75 * MIN), { fase: 'studio', numero: 2, trascorsoMs: 15 * MIN, durataMs: 50 * MIN, raggiunto: false });
+});
+
+test('cicli: cambiare attività non azzera il tratto di studio', () => {
+  const s = cambiaAttivita(ciclica(), T0 + 20 * MIN, { esameId: 'MICROBIOLOGIA', argomento: '', bloccoId: null });
+  assert.equal(statoCiclo(s, T0 + 45 * MIN).trascorsoMs, 45 * MIN);
+});
+
+test('cicli: un\'interruzione dopo un\'assenza conta come pausa del ciclo', () => {
+  let s = segno(ciclica(), T0 + 30 * MIN);
+  s = rispondiAssenza(s, T0 + 90 * MIN, false);
+  s = riprendi(s, T0 + 95 * MIN);
+  assert.equal(statoCiclo(s, T0 + 100 * MIN).numero, 2);
+  assert.equal(statoCiclo(s, T0 + 100 * MIN).trascorsoMs, 5 * MIN);
+});
+
+test('statoCiclo: null fuori dalla modalità cicli o a sessione finita', () => {
+  assert.equal(statoCiclo(nuova(), T0 + MIN), null);
+  assert.equal(statoCiclo(termina(ciclica(), T0 + MIN), T0 + 2 * MIN), null);
+});

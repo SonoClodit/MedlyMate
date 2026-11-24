@@ -12,3 +12,8 @@ createRoot(document.getElementById('radice')).render(
     </MotionConfig>
   </StrictMode>,
 );
+
+// App installabile e apribile senza rete (solo nella versione pubblicata, su https o in prova su localhost).
+if (import.meta.env.PROD && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => { /* senza service worker funziona lo stesso, solo online */ }); });
+}

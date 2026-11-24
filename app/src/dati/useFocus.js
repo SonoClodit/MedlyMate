@@ -44,11 +44,11 @@ export function useFocus() {
     sessione: aperta,
     finita: sessione?.stato === 'finita' ? sessione : null,
     assenza,
-    avvia: ({ attivita, modo, obiettivoMin }) => {
+    avvia: ({ attivita, modo, obiettivoMin, ciclo }) => {
       const s = leggi(CHIAVI.focus, null);
       if (s && s.stato !== 'finita') return; // niente sessioni doppie
       const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-      salva(focus.avvia({ id, ora: Date.now(), attivita, modo, obiettivoMin }));
+      salva(focus.avvia({ id, ora: Date.now(), attivita, modo, obiettivoMin, ciclo }));
     },
     pausa: () => azione(focus.pausa),
     riprendi: () => azione(focus.riprendi),

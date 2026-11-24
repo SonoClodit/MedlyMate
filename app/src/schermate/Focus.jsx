@@ -2,7 +2,7 @@
 // nessuna navigazione. Il tempo viene dai timestamp (src/core/focus.js), mai da un contatore.
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { tempi, riepilogo } from '@core/focus.js';
+import { tempi, riepilogo, statoCiclo } from '@core/focus.js';
 import { formatoDurata, orario } from '@core/testi.js';
 import { luceFocus, molle } from '@sistema/movimento.js';
 import { Icona } from '../componenti/Icona.jsx';
@@ -18,6 +18,17 @@ export function cronometro(ms) {
 }
 const oraDi = (ms) => { const d = new Date(ms); return orario(d.getHours() * 60 + d.getMinutes()); };
 const OBIETTIVI = [25, 50, 90];
+const STUDIO_CICLO = [25, 45, 50, 90];
+const PAUSA_CICLO = [5, 10, 15, 20];
+
+function Chip({ attivo, onClick, children, etichetta }) {
+  return (
+    <button type="button" aria-pressed={attivo} aria-label={etichetta} onClick={onClick}
+      className={`h-11 min-w-16 rounded-full px-4 font-display font-semibold numeri ${attivo ? 'bg-focus-accento text-[#10271F]' : 'text-focus-testo shadow-[inset_0_0_0_1px_rgba(238,243,239,0.16)]'}`}>
+      {children}
+    </button>
+  );
+}
 
 // Lo schermo resta acceso durante la sessione, dove il browser lo permette.
 function useSchermoAcceso(attivo) {
@@ -46,7 +57,10 @@ function Timer({ sessione }) {
   const ora = useOrologio(1000);
   const t = tempi(sessione, ora);
   const obiettivoMs = sessione.obiettivoMin ? sessione.obiettivoMin * 60_000 : null;
-  const quota = obiettivoMs ? Math.min(1, t.studioMs / obiettivoMs) : null;
+  const ciclo = statoCiclo(sessione, ora);
+  // Cicli: l'anello segue il tratto in corso (studio o pausa); altrimenti lo studio rispetto all'obiettivo.
+  const quota = ciclo ? Math.min(1, ciclo.trascorsoMs / ciclo.durataMs) : obiettivoMs ? Math.min(1, t.studioMs / obiettivoMs) : null;
+  const coloreAnello = ciclo?.fase === 'pausa' ? 'var(--focus-testo-2)' : 'var(--focus-accento)';
   const r = 116;
   const c = 2 * Math.PI * r;
   return (
@@ -54,7 +68,7 @@ function Timer({ sessione }) {
       <svg viewBox="0 0 260 260" className="absolute inset-0 h-full w-full" aria-hidden="true">
         <circle cx="130" cy="130" r={r} fill="none" stroke="var(--focus-traccia)" strokeWidth="4" />
         {quota !== null && (
-          <circle cx="130" cy="130" r={r} fill="none" stroke="var(--focus-accento)" strokeWidth="4" strokeLinecap="round"
+          <circle cx="130" cy="130" r={r} fill="none" stroke={coloreAnello} strokeWidth="4" strokeLinecap="round"
             strokeDasharray={c} strokeDashoffset={c * (1 - quota)} transform="rotate(-90 130 130)" style={{ transition: 'stroke-dashoffset 1s linear' }} />
         )}
       </svg>
@@ -63,9 +77,16 @@ function Timer({ sessione }) {
           {cronometro(t.studioMs)}
         </span>
         <span className="text-dettaglio font-semibold text-focus-testo-2 numeri">
-          {obiettivoMs ? `di ${cronometro(obiettivoMs)}` : 'Studio libero'} · pausa {cronometro(t.pausaMs)}
+          {ciclo
+            ? `Ciclo ${ciclo.numero} · ${ciclo.fase === 'studio' ? 'studio' : 'pausa'} ${cronometro(ciclo.trascorsoMs)} di ${cronometro(ciclo.durataMs)}`
+            : `${obiettivoMs ? `di ${cronometro(obiettivoMs)}` : 'Studio libero'} · pausa ${cronometro(t.pausaMs)}`}
         </span>
         {sessione.stato === 'pausa' && <span className="text-dettaglio font-bold text-focus-accento">In pausa</span>}
+        {ciclo?.raggiunto && (
+          <span role="status" className="mx-auto max-w-[24ch] text-dettaglio font-semibold text-focus-accento">
+            {ciclo.fase === 'studio' ? 'Pausa prevista: la fai quando vuoi' : 'Pausa finita: riprendi quando vuoi'}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -122,6 +143,7 @@ function Casa({ d, onAvvia }) {
   const [scelta, setScelta] = useState(iniziale ?? null);
   const [modo, setModo] = useState(iniziale?.minuti ? 'programmato' : 'libero');
   const [obiettivo, setObiettivo] = useState(iniziale?.minuti ?? 50);
+  const [ciclo, setCiclo] = useState({ studioMin: 50, pausaMin: 10 });
   const [foglio, setFoglio] = useState(false);
   const valori = [...new Set([...(scelta?.minuti ? [scelta.minuti] : []), ...OBIETTIVI])].sort((x, y) => x - y);
 
@@ -148,29 +170,38 @@ function Casa({ d, onAvvia }) {
 
       <fieldset className="m-0 grid gap-3 border-0 p-0">
         <legend className="mb-3 text-center text-[0.9rem] font-semibold text-focus-testo-2">Come vuoi studiare?</legend>
-        <div className="mx-auto grid w-full max-w-[360px] grid-cols-2 gap-1 rounded-full bg-[var(--focus-tasto)] p-1">
-          {[['libero', 'Libero'], ['programmato', 'Con obiettivo']].map(([v, n]) => (
+        <div className="mx-auto grid w-full max-w-[400px] grid-cols-3 gap-1 rounded-full bg-[var(--focus-tasto)] p-1">
+          {[['libero', 'Libero'], ['programmato', 'Obiettivo'], ['cicli', 'Cicli']].map(([v, n]) => (
             <button key={v} type="button" aria-pressed={modo === v} onClick={() => setModo(v)}
               className={`h-11 rounded-full text-[0.9rem] font-bold transition-colors ${modo === v ? 'bg-focus-testo text-[#171C19]' : 'text-focus-testo-2'}`}>{n}</button>
           ))}
         </div>
         <p className="text-center text-dettaglio text-focus-testo-2">
-          {modo === 'libero' ? 'Nessuna durata e nessun ciclo: ti fermi quando vuoi.' : 'Raggiunto l’obiettivo il timer continua: decidi tu quando finire.'}
+          {modo === 'libero' ? 'Nessuna durata e nessun ciclo: ti fermi quando vuoi.'
+            : modo === 'cicli' ? 'Scegli tu studio e pausa. L’app ti avvisa, ma pausa e ripresa le decidi sempre tu.'
+            : 'Raggiunto l’obiettivo il timer continua: decidi tu quando finire.'}
         </p>
         {modo === 'programmato' && (
           <div className="flex flex-wrap justify-center gap-2">
-            {valori.map((m) => (
-              <button key={m} type="button" aria-pressed={obiettivo === m} onClick={() => setObiettivo(m)}
-                className={`h-11 min-w-16 rounded-full px-4 font-display font-semibold numeri ${obiettivo === m ? 'bg-focus-accento text-[#10271F]' : 'text-focus-testo shadow-[inset_0_0_0_1px_rgba(238,243,239,0.16)]'}`}>
-                {formatoDurata(m)}
-              </button>
+            {valori.map((m) => <Chip key={m} attivo={obiettivo === m} onClick={() => setObiettivo(m)}>{formatoDurata(m)}</Chip>)}
+          </div>
+        )}
+        {modo === 'cicli' && (
+          <div className="grid gap-3">
+            {[['studioMin', 'Studio', STUDIO_CICLO], ['pausaMin', 'Pausa', PAUSA_CICLO]].map(([k, nome, valoriCiclo]) => (
+              <div key={k} role="group" aria-label={`${nome} per ciclo`} className="grid justify-items-center gap-1.5">
+                <span className="text-dettaglio font-semibold text-focus-testo-2">{nome}</span>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {valoriCiclo.map((m) => <Chip key={m} attivo={ciclo[k] === m} etichetta={`${nome} ${formatoDurata(m)}`} onClick={() => setCiclo({ ...ciclo, [k]: m })}>{formatoDurata(m)}</Chip>)}
+                </div>
+              </div>
             ))}
           </div>
         )}
       </fieldset>
 
       <div className="grid justify-items-center gap-3 pb-2">
-        <TastoTondo grande etichetta="Avvia Focus" onClick={() => onAvvia({ attivita: { esameId: scelta.esameId, argomento: scelta.argomento, bloccoId: scelta.bloccoId }, modo, obiettivoMin: modo === 'programmato' ? obiettivo : null })}>
+        <TastoTondo grande etichetta="Avvia Focus" onClick={() => onAvvia({ attivita: { esameId: scelta.esameId, argomento: scelta.argomento, bloccoId: scelta.bloccoId }, modo, obiettivoMin: modo === 'programmato' ? obiettivo : null, ciclo: modo === 'cicli' ? ciclo : null })}>
           <Icona nome="avvia" size={26} />
         </TastoTondo>
         <p className="text-dettaglio font-semibold text-focus-testo-2 numeri">Oggi hai già studiato {formatoDurata(d.registratoOggi)}</p>
@@ -198,7 +229,7 @@ function Attiva({ f, d, nomeDi }) {
         <h1 className="text-sezione font-[650] leading-snug">{nomeDi(corrente.esameId)}</h1>
         <p className="text-[0.9rem] text-focus-testo-2">
           <span className="font-semibold text-focus-accento">{corrente.argomento || 'Studio'}</span>
-          {' · '}{s.obiettivoMin ? `obiettivo ${formatoDurata(s.obiettivoMin)}` : 'studio libero'} · dalle {oraDi(s.inizio)}
+          {' · '}{s.ciclo ? `cicli ${formatoDurata(s.ciclo.studioMin)} + ${formatoDurata(s.ciclo.pausaMin)}` : s.obiettivoMin ? `obiettivo ${formatoDurata(s.obiettivoMin)}` : 'studio libero'} · dalle {oraDi(s.inizio)}
         </p>
       </div>
       <Timer sessione={s} />

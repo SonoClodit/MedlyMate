@@ -13,9 +13,13 @@ const attivitaDi = (seg) => ({ esameId: seg.esameId, argomento: seg.argomento, b
 const chiudiUltimo = (segmenti, ora) => segmenti.map((x, i) => (i === segmenti.length - 1 && x.a === null ? { ...x, a: Math.max(ora, x.da) } : x));
 const ultimoStudio = (s) => [...s.segmenti].reverse().find((x) => x.tipo === 'studio');
 
-export function avvia({ id, ora, attivita, modo = 'libero', obiettivoMin = null }) {
+// ciclo (solo per modo 'cicli'): { studioMin, pausaMin } scelti dallo studente; servono solo a mostrare
+// a che punto è il tratto in corso: la sessione non passa mai da sola alla pausa o allo studio.
+export function avvia({ id, ora, attivita, modo = 'libero', obiettivoMin = null, ciclo = null }) {
+  const m = MODI.includes(modo) ? modo : 'libero';
   return {
-    id, modo: MODI.includes(modo) ? modo : 'libero', obiettivoMin: modo === 'libero' ? null : obiettivoMin,
+    id, modo: m, obiettivoMin: m === 'programmato' ? obiettivoMin : null,
+    ciclo: m === 'cicli' && ciclo?.studioMin > 0 && ciclo?.pausaMin > 0 ? { studioMin: ciclo.studioMin, pausaMin: ciclo.pausaMin } : null,
     stato: 'attiva', inizio: ora, fine: null, ultimoSegno: ora, cambi: 0,
     segmenti: [{ tipo: 'studio', da: ora, a: null, ...attivita }],
   };
@@ -109,4 +113,22 @@ export function fattiDaSessione({ sessione, oggi, completati = [], esistenti = {
     out[id] = { esameId: a.esameId, minuti: a.minuti, data: oggi };
   });
   return out;
+}
+
+// Cicli personalizzati: fase in corso (studio o pausa), numero del ciclo, tempo del tratto in corso.
+// I tratti sono i segmenti consecutivi dello stesso tipo: un cambio di attività non interrompe lo studio,
+// un'interruzione dopo un'assenza vale come pausa. `raggiunto` è solo un'informazione per lo studente.
+export function statoCiclo(s, ora) {
+  if (s.modo !== 'cicli' || !s.ciclo || s.stato === 'finita') return null;
+  const tratti = [];
+  for (const x of s.segmenti) {
+    const studio = x.tipo === 'studio';
+    const ms = Math.max(0, (x.a ?? ora) - x.da);
+    if (tratti.length && tratti.at(-1).studio === studio) tratti.at(-1).ms += ms;
+    else tratti.push({ studio, ms });
+  }
+  const ultimo = tratti.at(-1);
+  const numero = tratti.filter((t) => t.studio).length || 1;
+  const durataMs = (ultimo.studio ? s.ciclo.studioMin : s.ciclo.pausaMin) * 60_000;
+  return { fase: ultimo.studio ? 'studio' : 'pausa', numero, trascorsoMs: ultimo.ms, durataMs, raggiunto: ultimo.ms >= durataMs };
 }
