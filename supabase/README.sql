@@ -1,0 +1,1 @@
+-- Schema applicato al progetto Supabase 'medlymate' (rrvpprlqzjbsazarjtpz) il 2026-11-24 come migrazione 'schema_iniziale': 8 tabelle (profili, esami, tirocini, lezioni_viste, lezioni_utente, esclusioni, blocchi_fatti, registri_studio), tutte con RLS 'solo i miei dati'.
