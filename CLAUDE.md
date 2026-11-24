@@ -20,7 +20,14 @@ App web installabile (PWA) per studenti di Medicina e Odontoiatria di UniTS Trie
 - Vercel: progetto `medlymate` (piano gratuito) collegato al repository GitHub; ogni push sul branch di produzione impostato in Vercel si pubblica da solo su https://medlymate.vercel.app. Da questo ambiente api.vercel.com e orari.units.it sono bloccati: controllare le pubblicazioni con gli strumenti MCP di Vercel.
 - PWA: `manifest.webmanifest`, icone in `icone/`, `sw.js` (file dell'app prima dalla rete poi dalla copia salvata, `/api/` solo rete). Aggiungendo un file a `src/` va aggiunto anche all'elenco `APP` in `sw.js` e va alzata `VERSIONE`.
 
-## Design (scelto dall'utente: stile A, "Carta e inchiostro", con selettore tema)
+## Identità visiva (riferimento ufficiale dal 24/11/2026)
+- Brief completo in `design/brand/README.md`, con le decisioni **approvate** separate da quelle **da finalizzare**. Riferimenti visivi (raster, non asset) in `design/brand/riferimenti/`.
+- Approvato: MedlyMate come AI companion per studenti di Medicina; direzione "Continuous Learning / Intelligent Companion" (niente estetica ospedaliera); monogramma MM a nastro continuo come elemento centrale; palette Deep Green `#0B1F18`, Emerald `#0E8F5B`, Green Mint `#34E29C`, Soft Mint `#E6FAF1`, White; logo e uso quotidiano piatti, gradienti solo in animazioni e splash; wordmark MEDLYMATE geometrico (tipo Sora/Manrope), MEDLY in Deep Green o bianco, MATE in Emerald.
+- Da finalizzare: vettoriale definitivo del monogramma, payoff ("copilot" è un marchio Microsoft), asset finali (loghi, icone, favicon, animazione), passaggio dell'interfaccia alla nuova palette.
+- Non usare versioni provvisorie come asset definitivi: le icone attuali in `icone/` (M in Newsreader con barra del giorno) restano finché non arrivano quelle finali.
+- Contrasti: Green Mint su fondi chiari 1,7:1 (non usarlo lì); Emerald 4,1–4,2:1 (solo logo e testo grande).
+
+## Design dell'interfaccia (attuale: stile A, "Carta e inchiostro", con selettore tema; da allineare alla nuova identità)
 - Schermata di riferimento: `design/oggi-stile-A.dc.html` (formato canvas Design di Claude, usarla come riferimento visivo).
 - Token colore e font in `design/tokens.css`. Il tema ha tre modi: chiaro, scuro, automatico (`data-theme="light|dark|auto"` su `<html>`, scelta salvata in localStorage con try/catch, default automatico).
 - Titoli Newsreader, testo Instrument Sans. Un solo accento verde (studio), terracotta per il recupero, blu ardesia per le lezioni.
