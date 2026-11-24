@@ -15,6 +15,7 @@
   --avviso-sfondo: #F0DDD3;
   --avviso-testo: #5A2412;
   --su-accento: #FBF8F2;     /* testo e icone sopra l'accento */
+  --impegno: #8A8174;        /* impegni personali nella barra */
 }
 :root[data-theme="dark"] {
   --sfondo: #151412;
@@ -32,6 +33,7 @@
   --avviso-sfondo: #35241C;
   --avviso-testo: #F1CDBE;
   --su-accento: #151412;
+  --impegno: #8C8578;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="auto"] {
@@ -40,7 +42,7 @@
     --linea: rgba(236, 231, 221, 0.1);
     --accento: #6FBF9F; --recupero: #E58B6D; --recupero-testo: #EFA68D;
     --lezione: #5F7388; --lezione-2: #7A8DA1;
-    --avviso-sfondo: #35241C; --avviso-testo: #F1CDBE; --su-accento: #151412;
+    --avviso-sfondo: #35241C; --avviso-testo: #F1CDBE; --su-accento: #151412; --impegno: #8C8578;
   }
 }
 :root, :root[data-theme="light"] { color-scheme: light; }

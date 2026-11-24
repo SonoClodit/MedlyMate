@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { espandiTirocinio, minutiLiberi, finestreStudio, validaTirocinio } from '../src/core/occupazioni.js';
+import { espandiTirocinio, minutiLiberi, finestreStudio, validaTirocinio, espandiImpegno, validaImpegno } from '../src/core/occupazioni.js';
 
 test('tirocinio: tutti i giorni tranne martedì e weekend, con esclusi', () => {
   const r = espandiTirocinio({
@@ -29,11 +29,11 @@ test('minutiLiberi ignora le lezioni annullate e altri giorni', () => {
 });
 
 // Le stesse regole valgono per il piano (minutiLiberi) e per la schermata Oggi (finestreStudio):
-// 30 min di margine attorno a ogni impegno, niente studio prima del primo impegno, buchi sotto i 30 min non contano.
+// 30 min di margine attorno a ogni impegno, prima del primo impegno il tempo per prepararsi (60 min di base), buchi sotto i 30 min non contano.
 const h = (hh, mm = 0) => hh * 60 + mm;
 const giorno = (fasce) => fasce.map(([a, b]) => ({ data: '2026-12-07', daMin: a, aMin: b, tipo: 'lezione', titolo: 'L' }));
 
-test('finestreStudio: margini, niente mattina prima delle lezioni, buchi corti scartati', () => {
+test('finestreStudio: margini, tempo per prepararsi prima del primo impegno, buchi corti scartati', () => {
   assert.deepEqual(finestreStudio(giorno([[h(9), h(11)], [h(14), h(16)]])), [[h(11, 30), h(13, 30)], [h(16, 30), h(22)]]);
   assert.deepEqual(finestreStudio(giorno([[h(9), h(10)], [h(11, 20), h(20)]])), [[h(20, 30), h(22)]]);
   assert.deepEqual(finestreStudio([]), [[h(8), h(22)]]);
@@ -56,4 +56,45 @@ test('validaTirocinio: messaggi chiari, null se va bene', () => {
   assert.equal(validaTirocinio({ ...ok, dal: '' }), 'Indica le date di inizio e fine');
   assert.equal(validaTirocinio({ ...ok, giorni: [] }), 'Scegli almeno un giorno della settimana');
   assert.equal(validaTirocinio({ ...ok, aMin: h(8) }), 'L’orario di fine deve venire dopo quello di inizio');
+});
+
+test('finestreStudio: con lezioni il pomeriggio la mattina si usa', () => {
+  // lezione alle 17: dalle 8 alle 16 (un'ora per prepararsi e arrivare), poi dalle 19:30
+  assert.deepEqual(finestreStudio(giorno([[h(17), h(19)]])), [[h(8), h(16)], [h(19, 30), h(22)]]);
+});
+
+test('finestreStudio: giornata personale (inizio, fine, tempo per prepararsi)', () => {
+  // chi si sveglia alle 5 studia prima delle lezioni delle 9
+  assert.deepEqual(finestreStudio(giorno([[h(9), h(13)]]), { inizioMin: h(5) }), [[h(5), h(8)], [h(13, 30), h(22)]]);
+  assert.deepEqual(finestreStudio([], { inizioMin: h(6), fineMin: h(23, 30) }), [[h(6), h(23, 30)]]);
+  // senza tempo per prepararsi resta il margine normale di 30 minuti
+  assert.deepEqual(finestreStudio(giorno([[h(9), h(13)]]), { preparazioneMin: 0 }), [[h(8), h(8, 30)], [h(13, 30), h(22)]]);
+  // impegni personali contano come le lezioni
+  const sport = [{ data: '2026-12-07', daMin: h(18), aMin: h(20), tipo: 'impegno', titolo: 'Palestra' }];
+  assert.deepEqual(finestreStudio(sport), [[h(8), h(17)], [h(20, 30), h(22)]]);
+});
+
+test('minutiLiberi: tiene conto della giornata personale', () => {
+  const ore = { 1: 14 };
+  assert.equal(minutiLiberi('2026-12-07', ore, giorno([[h(9), h(13)]]), { inizioMin: h(5) }), 180 + 510);
+  assert.equal(minutiLiberi('2026-12-07', ore, giorno([[h(9), h(13)]])), 510);
+});
+
+test('impegni personali: ogni settimana o una volta sola', () => {
+  const palestra = { nome: 'Palestra', ricorrente: true, giorni: [1, 3], daMin: h(18), aMin: h(20) };
+  assert.deepEqual(espandiImpegno(palestra, '2026-12-07', '2026-12-13').map((o) => o.data), ['2026-12-07', '2026-12-09']);
+  assert.deepEqual(espandiImpegno(palestra, '2026-12-07', '2026-12-07')[0], { data: '2026-12-07', daMin: h(18), aMin: h(20), tipo: 'impegno', titolo: 'Palestra' });
+  const festa = { nome: 'Festa di Giulia', ricorrente: false, data: '2026-12-12', daMin: h(20), aMin: h(24) };
+  assert.deepEqual(espandiImpegno(festa, '2026-12-07', '2026-12-13').map((o) => [o.data, o.aMin]), [['2026-12-12', h(24)]]);
+  assert.deepEqual(espandiImpegno(festa, '2026-12-14', '2026-12-20'), []);
+});
+
+test('validaImpegno: messaggi chiari', () => {
+  const ok = { nome: 'Palestra', ricorrente: true, giorni: [1], daMin: h(18), aMin: h(20) };
+  assert.equal(validaImpegno(ok), null);
+  assert.equal(validaImpegno({ ...ok, nome: ' ' }), 'Scrivi che impegno è');
+  assert.equal(validaImpegno({ ...ok, giorni: [] }), 'Scegli almeno un giorno della settimana');
+  assert.equal(validaImpegno({ ...ok, ricorrente: false, data: '' }), 'Scegli il giorno');
+  assert.equal(validaImpegno({ ...ok, aMin: h(17) }), 'L’orario di fine deve venire dopo quello di inizio');
+  assert.equal(validaImpegno({ ...ok, ricorrente: false, data: '2026-12-12' }), null);
 });

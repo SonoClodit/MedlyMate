@@ -1,6 +1,6 @@
 // Schermate prima dell'app: accesso, nuova password, configurazione iniziale in tre passi.
 import { html, grezzo } from './html.js';
-import { sezioneCorso, sezioneOre, sezioneSeguiti } from './profilo.js';
+import { sezioneCorso, sezioneOre, sezioneSeguiti, sezioneGiornata } from './profilo.js';
 import { PASSI } from '../core/sincronia.js';
 
 // La barra del giorno come segno dell'app: lezioni, recupero, studio.
@@ -72,7 +72,7 @@ export function vistaNuovaPassword({ esito }) {
     </div>`;
 }
 
-const TITOLI_PASSI = { corso: 'Il tuo corso', lezioni: 'Le tue lezioni', ore: 'Quanto vuoi studiare' };
+const TITOLI_PASSI = { corso: 'Il tuo corso', lezioni: 'Le tue lezioni', ore: 'Quando e quanto studiare' };
 
 export function vistaConfigurazione({ passo, imp, insegnamenti, orari, esitoOrari, inCorso }) {
   const n = PASSI.indexOf(passo) + 1;
@@ -91,7 +91,7 @@ export function vistaConfigurazione({ passo, imp, insegnamenti, orari, esitoOrar
       </section>
       ${orari?.lezioni?.length ? sezioneSeguiti(imp, insegnamenti, true) : html`<p class="aiuto">Puoi andare avanti lo stesso: le lezioni arrivano appena il sito risponde</p>`}`;
   } else {
-    corpo = html`${sezioneOre(imp)}`;
+    corpo = html`${sezioneGiornata(imp)}${sezioneOre(imp)}<p class="aiuto">Impegni personali (sport, uscite…) e tirocini li aggiungi poi in Profilo</p>`;
   }
   return html`
     <div class="configurazione">

@@ -12,14 +12,14 @@ function titoloSettimana(dal, al) {
   return dal.slice(5, 7) === al.slice(5, 7) ? `${g1} – ${dataLunga(al)}` : `${dataLunga(dal)} – ${dataLunga(al)}`;
 }
 
-export function settimana({ dataRif, oggi, occupazioni, pianificati, esami }) {
+export function settimana({ dataRif, oggi, occupazioni, pianificati, esami, opzioni = {} }) {
   const dal = lunediDi(dataRif);
   const al = addDays(dal, 6);
   const nomi = new Map(esami.map((e) => [e.id, nomeLeggibile(e.nome)]));
 
   const giorni = eachDay(dal, al).map((data) => {
     const blocchi = pianificati.filter((b) => b.data === data);
-    const g = giornata({ oggi: data, occupazioni, pianificati: blocchi, esami });
+    const g = giornata({ oggi: data, occupazioni, pianificati: blocchi, esami, opzioni });
     return {
       data,
       giorno: g.giorno,

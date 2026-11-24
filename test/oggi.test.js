@@ -39,10 +39,10 @@ test('collocaStudio: dopo l’ultima lezione, con pausa, in ordine di priorità'
 test('collocaStudio: se la sera non basta usa i buchi prima, senza perdere minuti', () => {
   const occupazioni = [{ daMin: h(9), aMin: h(12) }, { daMin: h(14), aMin: h(20) }];
   const { pezzi, nonCollocati } = collocaStudio({ occupazioni, attivita: [{ id: 's', minuti: 120 }] });
-  // sera: 20:30–22:00 = 90; il resto (30) nel buco 12:30–13:30
+  // sera: 20:30–22:00 = 90; il resto (30) nel buco 12:30–13:30, il più tardi possibile
   assert.equal(totale(pezzi, 's'), 120);
   assert.deepEqual(nonCollocati, []);
-  assert.deepEqual(pezzi.map((p) => [p.daMin, p.aMin]), [[h(12, 30), h(13)], [h(20, 30), h(22)]]);
+  assert.deepEqual(pezzi.map((p) => [p.daMin, p.aMin]), [[h(13), h(13, 30)], [h(20, 30), h(22)]]);
 });
 
 test('collocaStudio: mai sovrapposto a lezioni, e quello che non entra viene dichiarato', () => {
@@ -56,19 +56,40 @@ test('collocaStudio: mai sovrapposto a lezioni, e quello che non entra viene dic
   for (const p of pezzi) assert.ok(p.daMin >= h(20, 30) && p.aMin <= h(22));
 });
 
-test('collocaStudio: mai la mattina prima del primo impegno, anche se la sera non basta', () => {
+test('collocaStudio: la mattina prima del primo impegno si usa se resta il tempo per prepararsi', () => {
   const occupazioni = [{ daMin: h(10), aMin: h(13) }, { daMin: h(14, 30), aMin: h(20) }];
   const { pezzi, nonCollocati } = collocaStudio({ occupazioni, attivita: [{ id: 's', minuti: 240 }] });
-  // 08:00–09:30 è libero ma è prima delle lezioni: non si usa. Restano 20:30–22:00 (90) e 13:30–14:00 (30).
-  assert.deepEqual(pezzi.map((p) => [p.daMin, p.aMin]), [[h(13, 30), h(14)], [h(20, 30), h(22)]]);
-  assert.deepEqual(nonCollocati, [{ id: 's', minuti: 120 }]);
+  // sera 20:30–22:00 (90), poi 13:30–14:00 (30), poi 08:00–09:00 (60): un'ora per prepararsi prima delle 10
+  assert.deepEqual(pezzi.map((p) => [p.daMin, p.aMin]), [[h(8), h(9)], [h(13, 30), h(14)], [h(20, 30), h(22)]]);
+  assert.deepEqual(nonCollocati, [{ id: 's', minuti: 60 }]);
 });
 
-test('collocaStudio: vale anche per il tirocinio; giorno senza impegni parte dalle 8', () => {
+test('collocaStudio: tirocinio come le lezioni; giorno senza impegni parte dall’inizio della giornata', () => {
   const t = collocaStudio({ occupazioni: [{ daMin: h(11), aMin: h(14), tipo: 'tirocinio' }], attivita: [{ id: 's', minuti: 600 }] });
-  assert.equal(t.pezzi.every((p) => p.daMin >= h(14, 30)), true);
+  assert.deepEqual(t.pezzi.map((p) => [p.daMin, p.aMin]), [[h(8), h(10)], [h(14, 30), h(22)]]);
   const libero = collocaStudio({ occupazioni: [], attivita: [{ id: 's', minuti: 60 }] });
   assert.deepEqual(libero.pezzi.map((p) => [p.daMin, p.aMin]), [[h(8), h(9)]]);
+  const presto = collocaStudio({ occupazioni: [], attivita: [{ id: 's', minuti: 60 }], opzioni: { inizioMin: h(5) } });
+  assert.deepEqual(presto.pezzi.map((p) => [p.daMin, p.aMin]), [[h(5), h(6)]]);
+});
+
+test('collocaStudio: con preferenza sera i buchi prima si riempiono dalla fine', () => {
+  // lezione 17–19: sera 19:30–22:00 (150), il resto nel buco 08:00–16:00 ma attaccato alla fine
+  const { pezzi } = collocaStudio({ occupazioni: [{ daMin: h(17), aMin: h(19) }], attivita: [{ id: 'a', minuti: 180 }, { id: 'b', minuti: 60 }] });
+  assert.deepEqual(pezzi.map((p) => [p.id, p.daMin, p.aMin]), [['b', h(14, 30), h(15, 30)], ['a', h(15, 30), h(16)], ['a', h(19, 30), h(22)]]);
+});
+
+test('collocaStudio: preferenza mattina o sera', () => {
+  const occupazioni = [{ daMin: h(13), aMin: h(15) }];
+  const sera = collocaStudio({ occupazioni, attivita: [{ id: 's', minuti: 60 }] });
+  assert.deepEqual(sera.pezzi.map((p) => [p.daMin, p.aMin]), [[h(15, 30), h(16, 30)]]);
+  const mattina = collocaStudio({ occupazioni, attivita: [{ id: 's', minuti: 60 }], opzioni: { preferenza: 'mattina' } });
+  assert.deepEqual(mattina.pezzi.map((p) => [p.daMin, p.aMin]), [[h(8), h(9)]]);
+  // la preferenza cambia solo l'ordine: le quantità restano le stesse
+  const tanto = (o) => collocaStudio({ occupazioni, attivita: [{ id: 's', minuti: 500 }], opzioni: o });
+  const somma = (r) => r.pezzi.reduce((t, p) => t + p.aMin - p.daMin, 0) + r.nonCollocati.reduce((t, n) => t + n.minuti, 0);
+  assert.equal(somma(tanto({ preferenza: 'mattina' })), 500);
+  assert.equal(somma(tanto({ preferenza: 'sera' })), 500);
 });
 
 test('collocaStudio: se lo spazio totale basta, tutto viene collocato anche se un buco resta a metà', () => {

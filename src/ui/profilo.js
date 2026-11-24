@@ -70,6 +70,89 @@ export function sezioneOre(imp) {
     </section>`;
 }
 
+const orarioOpz = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+const tra = (da, a, passo) => Array.from({ length: Math.floor((a - da) / passo) + 1 }, (_, i) => da + i * passo);
+
+// La giornata di ognuno: quando studiare, da che ora a che ora, quanto serve per prepararsi prima delle lezioni.
+export function sezioneGiornata(imp) {
+  const g = { inizioMin: 480, fineMin: 1320, preparazioneMin: 60, preferenza: 'sera', ...(imp.giornata ?? {}) };
+  return html`
+    <section class="sezione" aria-labelledby="titolo-giornata">
+      <h2 id="titolo-giornata">La tua giornata</h2>
+      <p>Lo studio viene messo solo in questi orari, attorno a lezioni e impegni</p>
+      <fieldset class="selettore selettore-due">
+        <legend>Preferisci studiare</legend>
+        <label>Di mattina<input id="pref-mattina" type="radio" name="preferenza" value="mattina" ${chk(g.preferenza === 'mattina')}></label>
+        <label>Di sera<input id="pref-sera" type="radio" name="preferenza" value="sera" ${chk(g.preferenza !== 'mattina')}></label>
+      </fieldset>
+      <ul class="elenco elenco-ore">
+        <li>
+          <label for="giornata-inizio">La giornata inizia alle</label>
+          <select id="giornata-inizio" name="giornata-inizio">${tra(240, 660, 30).map((m) => html`<option value="${m}" ${sel(g.inizioMin === m)}>${orarioOpz(m)}</option>`)}</select>
+        </li>
+        <li>
+          <label for="giornata-fine">e finisce alle</label>
+          <select id="giornata-fine" name="giornata-fine">${tra(1080, 1440, 30).map((m) => html`<option value="${m}" ${sel(g.fineMin === m)}>${m === 1440 ? '24:00' : orarioOpz(m)}</option>`)}</select>
+        </li>
+        <li>
+          <label for="preparazione">Tempo per prepararti prima della prima lezione</label>
+          <select id="preparazione" name="preparazione">${[0, 30, 45, 60, 90, 120].map((m) => html`<option value="${m}" ${sel(g.preparazioneMin === m)}>${m ? formatoDurata(m) : 'Niente'}</option>`)}</select>
+        </li>
+      </ul>
+    </section>`;
+}
+
+const GIORNI_BREVI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+
+// Impegni personali: sport, uscite, feste… Occupano la giornata come le lezioni.
+export function sezioneImpegni(imp, esito) {
+  const impegni = imp.impegni ?? [];
+  const quando = (x) => (x.ricorrente
+    ? ORDINE_GIORNI.filter((d) => x.giorni.includes(d)).map((d) => GIORNI_BREVI[d]).join(', ')
+    : `${GIORNI[new Date(`${x.data}T12:00:00`).getDay()].toLowerCase()} ${dataLunga(x.data)}`);
+  return html`
+    <section class="sezione" aria-labelledby="titolo-impegni">
+      <h2 id="titolo-impegni">Impegni personali</h2>
+      <p>Sport, uscite, feste, lavoro: in quelle ore non si studia</p>
+      ${impegni.length ? html`
+        <ul class="elenco elenco-tirocini">
+          ${impegni.map((x) => html`
+            <li>
+              <div>
+                <div class="tirocinio-nome">${x.nome}</div>
+                <div class="tirocinio-dettaglio numeri">${x.ricorrente ? 'Ogni ' : ''}${quando(x)} · ${orario(x.daMin)}–${x.aMin === 1440 ? '24:00' : orario(x.aMin)}</div>
+              </div>
+              <button type="button" class="tasto-testo" data-rimuovi-impegno="${x.id}" aria-label="Togli ${x.nome}">Togli</button>
+            </li>`)}
+        </ul>` : ''}
+      <form class="modulo modulo-impegno" data-modulo="impegno" novalidate>
+        <div class="campo">
+          <label for="imp-nome">Che impegno è</label>
+          <input id="imp-nome" name="nome" type="text" autocomplete="off" placeholder="Per esempio Palestra">
+        </div>
+        <fieldset class="selettore selettore-due">
+          <legend>Quando</legend>
+          <label>Ogni settimana<input id="imp-ricorrente" type="radio" name="ricorrente" value="si" checked></label>
+          <label>Una volta sola<input id="imp-una" type="radio" name="ricorrente" value="no"></label>
+        </fieldset>
+        <fieldset class="campo giorni-scelta solo-settimana">
+          <legend>Giorni</legend>
+          ${ORDINE_GIORNI.map((g) => html`<label class="chip"><input type="checkbox" name="giorni" value="${g}"><span>${GIORNI_BREVI[g]}</span></label>`)}
+        </fieldset>
+        <div class="campo solo-una-volta">
+          <label for="imp-data">Giorno</label>
+          <input id="imp-data" name="data" type="date">
+        </div>
+        <div class="campi-due">
+          <div class="campo"><label for="imp-da">Dalle</label><input id="imp-da" name="da" type="time" value="18:00" step="900"></div>
+          <div class="campo"><label for="imp-a">Alle</label><input id="imp-a" name="a" type="time" value="20:00" step="900"></div>
+        </div>
+        <p id="impegno-esito" class="esito${esito?.errore ? ' errore' : ''}" role="status">${esito?.errore ?? esito?.ok ?? ''}</p>
+        <button type="submit" class="tasto-principale">Aggiungi impegno</button>
+      </form>
+    </section>`;
+}
+
 export function sezioneSeguiti(imp, insegnamenti, veri) {
   const seguiti = imp.seguiti ?? insegnamenti;
   return html`
@@ -152,7 +235,7 @@ function sezioneAccount(email) {
     </section>`;
 }
 
-export function vistaProfilo({ tema, corso, imp, insegnamenti, esitoOrari, esitoTirocinio, orari, inCorso, email }) {
+export function vistaProfilo({ tema, corso, imp, insegnamenti, esitoOrari, esitoTirocinio, esitoImpegno, orari, inCorso, email }) {
   return html`
     <header>
       <div class="testata">
@@ -163,7 +246,9 @@ export function vistaProfilo({ tema, corso, imp, insegnamenti, esitoOrari, esito
     </header>
     ${sezioneAspetto(tema)}
     ${sezioneCorso(imp)}
+    ${sezioneGiornata(imp)}
     ${sezioneOre(imp)}
+    ${sezioneImpegni(imp, esitoImpegno)}
     ${sezioneOrari(orari, esitoOrari, inCorso)}
     ${sezioneSeguiti(imp, insegnamenti, Boolean(orari?.lezioni?.length))}
     ${sezioneTirocini(imp, esitoTirocinio)}

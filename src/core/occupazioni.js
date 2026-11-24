@@ -4,25 +4,34 @@ export const INIZIO_MIN = 8 * 60; // giornata utile 08:00–22:00
 export const FINE_MIN = 22 * 60;
 export const MARGINE_MIN = 30; // prima e dopo ogni impegno: spostarsi, mangiare
 export const MINIMO_MIN = 30; // un buco più corto non serve per studiare
+export const PREPARAZIONE_MIN = 60; // prima del primo impegno del giorno: prepararsi e raggiungere la sede
+
+// La giornata di ognuno: quando inizia e finisce, quanto serve per prepararsi, se preferisce studiare di mattina o di sera.
+export const GIORNATA_BASE = { inizioMin: INIZIO_MIN, fineMin: FINE_MIN, preparazioneMin: PREPARAZIONE_MIN, preferenza: 'sera' };
+export const giornataDi = (opzioni = {}) => ({ ...GIORNATA_BASE, ...Object.fromEntries(Object.entries(opzioni).filter(([, v]) => v !== undefined && v !== null)) });
 
 // Finestre in cui si può studiare in un giorno, [daMin, aMin]. Regole uniche per piano e schermata Oggi:
-// margine attorno a ogni impegno, mai prima del primo impegno (ci si prepara e si raggiunge la sede),
-// buchi sotto MINIMO_MIN scartati. Le occupazioni annullate non contano.
-export function finestreStudio(occupazioni, { margineMin = MARGINE_MIN, minimoMin = MINIMO_MIN } = {}) {
+// margine attorno a ogni impegno, prima del primo impegno il tempo per prepararsi, buchi sotto MINIMO_MIN scartati.
+// Le occupazioni annullate non contano.
+export function finestreStudio(occupazioni, opzioni = {}) {
+  const { inizioMin, fineMin, preparazioneMin, margineMin = MARGINE_MIN, minimoMin = MINIMO_MIN } = giornataDi(opzioni);
   const valide = occupazioni.filter((o) => o.stato !== 'annullata');
+  const primoInizio = valide.length ? Math.min(...valide.map((o) => o.daMin)) : null;
   const occupati = valide
-    .map((o) => [Math.max(INIZIO_MIN, o.daMin - margineMin), Math.min(FINE_MIN, o.aMin + margineMin)])
+    .map((o) => {
+      const prima = o.daMin === primoInizio ? Math.max(margineMin, preparazioneMin) : margineMin;
+      return [Math.max(inizioMin, o.daMin - prima), Math.min(fineMin, o.aMin + margineMin)];
+    })
     .filter(([a, b]) => b > a)
     .sort((x, y) => x[0] - y[0]);
   const buchi = [];
-  let t = INIZIO_MIN;
+  let t = inizioMin;
   for (const [a, b] of occupati) {
     if (a > t) buchi.push([t, a]);
     t = Math.max(t, b);
   }
-  if (FINE_MIN > t) buchi.push([t, FINE_MIN]);
-  const primoInizio = valide.length ? Math.min(...valide.map((o) => o.daMin)) : -Infinity;
-  return buchi.filter(([a, b]) => b > primoInizio && b - a >= minimoMin);
+  if (fineMin > t) buchi.push([t, fineMin]);
+  return buchi.filter(([a, b]) => b - a >= minimoMin);
 }
 
 export function espandiTirocinio({ reparto, dal, al, giorni, esclusi = [], daMin, aMin }) {
@@ -31,8 +40,8 @@ export function espandiTirocinio({ reparto, dal, al, giorni, esclusi = [], daMin
     .map((data) => ({ data, daMin, aMin, tipo: 'tirocinio', titolo: reparto }));
 }
 
-export function minutiLiberi(data, oreStudio, occupazioni) {
-  const studiabili = finestreStudio(occupazioni.filter((o) => o.data === data)).reduce((s, [a, b]) => s + (b - a), 0);
+export function minutiLiberi(data, oreStudio, occupazioni, opzioni = {}) {
+  const studiabili = finestreStudio(occupazioni.filter((o) => o.data === data), opzioni).reduce((s, [a, b]) => s + (b - a), 0);
   const tetto = (oreStudio[weekdayOf(data)] ?? 0) * 60;
   return Math.max(0, Math.min(tetto, studiabili));
 }
@@ -43,6 +52,21 @@ export function validaTirocinio({ reparto, dal, al, giorni, daMin, aMin }) {
   if (!dal || !al) return 'Indica le date di inizio e fine';
   if (al < dal) return 'La data di fine viene prima di quella di inizio';
   if (!giorni?.length) return 'Scegli almeno un giorno della settimana';
+  if (!(aMin > daMin)) return 'L’orario di fine deve venire dopo quello di inizio';
+  return null;
+}
+
+// Impegni personali (sport, uscite, feste…): ogni settimana in certi giorni, oppure una volta sola.
+export function espandiImpegno({ nome, ricorrente, giorni = [], data, daMin, aMin }, dal, al) {
+  const occ = (d) => ({ data: d, daMin, aMin, tipo: 'impegno', titolo: nome });
+  if (!ricorrente) return data >= dal && data <= al ? [occ(data)] : [];
+  return eachDay(dal, al).filter((d) => giorni.includes(weekdayOf(d))).map(occ);
+}
+
+export function validaImpegno({ nome, ricorrente, giorni, data, daMin, aMin }) {
+  if (!nome?.trim()) return 'Scrivi che impegno è';
+  if (ricorrente && !giorni?.length) return 'Scegli almeno un giorno della settimana';
+  if (!ricorrente && !data) return 'Scegli il giorno';
   if (!(aMin > daMin)) return 'L’orario di fine deve venire dopo quello di inizio';
   return null;
 }

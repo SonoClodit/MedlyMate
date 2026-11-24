@@ -43,6 +43,7 @@ h1 { font-size: 44px; line-height: 1.05; letter-spacing: -0.5px; margin-top: 4px
 .seg-lezione { background: var(--lezione); }
 .seg-lezione.attaccata, .seg-tirocinio { background: var(--lezione-2); }
 .seg-recupero { background: var(--recupero); }
+.seg-impegno { background: var(--impegno); }
 .seg-studio, .seg-ripasso, .seg-prova { background: var(--accento); }
 .seg.fatto { opacity: 0.45; }
 .ora { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--testo); border-radius: 1px; }
@@ -294,6 +295,25 @@ input::placeholder { color: var(--testo-3); opacity: 1; }
 .sezione .stato-import.errore { color: var(--recupero-testo); }
 .riga-account { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .account-email { font-size: 15px; overflow-wrap: anywhere; }
+
+/* Selettore a due voci (mattina/sera, ogni settimana/una volta) */
+.selettore-due { grid-template-columns: repeat(2, 1fr); margin-bottom: 12px; }
+.selettore-due label { min-height: 48px; flex-direction: row; }
+/* Impegno: mostra i giorni o la data secondo la scelta */
+.modulo-impegno:has(#imp-una:checked) .solo-settimana { display: none; }
+.modulo-impegno:not(:has(#imp-una:checked)) .solo-una-volta { display: none; }
+
+/* Esami: semestri e insegnamenti con i moduli raggruppati */
+.semestre { margin-top: 28px; }
+.semestre-titolo { font-size: 18px; font-weight: 500; color: var(--testo-2); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--linea); }
+.esame.insegnamento { padding-bottom: 12px; }
+.moduli-elenco { display: flex; flex-direction: column; margin-top: 8px; }
+.esame.modulo-scheda { background: transparent; border: 0; border-top: 1px solid var(--linea); border-radius: 0; padding: 16px 0 8px; }
+.modulo-nome { font-family: var(--font-titoli); font-size: 20px; font-weight: 400; margin: 2px 0 12px; }
+.riga-semestre { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 16px; }
+.personalizza-titolo { font-family: var(--font-testo); font-size: 14px; font-weight: 500; color: var(--testo-2); margin: 0 0 4px; padding-top: 12px; border-top: 1px solid var(--linea); }
+.riga-semestre label { font-size: 13px; color: var(--testo-3); }
+.riga-semestre select { width: auto; min-width: 200px; }
 
 /* Navigazione in basso */
 .navigazione {

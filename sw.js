@@ -1,13 +1,13 @@
 // Service worker di MedlyMate: l'app si apre anche senza rete.
 // File dell'app: prima la rete (così dopo una pubblicazione arriva subito la versione nuova), se manca la rete la copia salvata.
 // Font di Google: copia salvata. Orari (/api/): solo rete, mai copie vecchie.
-const VERSIONE = 'medlymate-v6';
+const VERSIONE = 'medlymate-v7';
 const APP = [
   '/', '/index.html', '/manifest.webmanifest', '/design/tokens.css', '/src/ui/stile.css', '/src/config.js',
   '/src/ui/app.js', '/src/ui/html.js', '/src/ui/tema.js', '/src/ui/oggi.js', '/src/ui/settimana.js', '/src/ui/esami.js', '/src/ui/profilo.js', '/src/ui/account.js', '/src/ui/accesso.js',
   '/src/core/dates.js', '/src/core/occupazioni.js', '/src/core/carico.js', '/src/core/piano.js', '/src/core/appelli.js',
   '/src/core/orari.js', '/src/core/linkOrari.js', '/src/core/oggi.js', '/src/core/testi.js', '/src/core/settimana.js',
-  '/src/core/esami.js', '/src/core/importazione.js', '/src/core/corsiUnits.js', '/src/core/stato.js', '/src/core/sincronia.js', '/src/core/account.js', '/src/data/piani.json',
+  '/src/core/esami.js', '/src/core/importazione.js', '/src/core/corsiUnits.js', '/src/core/stato.js', '/src/core/semestri.js', '/src/core/sincronia.js', '/src/core/account.js', '/src/data/piani.json',
   '/icone/icona-192.png', '/icone/apple-touch-icon.png', '/icone/favicon-32.png',
 ];
 

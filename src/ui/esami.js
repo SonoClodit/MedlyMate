@@ -44,9 +44,8 @@ function editorModuli(gruppo, info) {
     : info.suggeriti.length ? [...info.suggeriti.map((nome) => ({ nome, cfu: '' })), { nome: '', cfu: '' }]
     : [{ nome: '', cfu: '' }, { nome: '', cfu: '' }, { nome: '', cfu: '' }];
   return html`
-    <details class="moduli" ${info.aperto ? grezzo('open') : ''}>
-      <summary>${info.attuali ? `Moduli di ${nomeLeggibile(gruppo)}: modifica o riunisci` : 'Esame in più parti? Dividi in moduli'}</summary>
       <form class="modulo-moduli" data-modulo="moduli" data-esame="${gruppo}" novalidate>
+        <h3 class="personalizza-titolo">${info.attuali ? 'Moduli: modifica o riunisci' : 'Esame in più parti? Dividilo in moduli'}</h3>
         <p class="aiuto">Ogni modulo avrà i suoi appelli e il suo carico di studio. I CFU devono fare in tutto ${cfu(info.cfu)}, come l’esame intero</p>
         <div class="righe-moduli">
           <span class="intestazione" aria-hidden="true">Modulo</span><span class="intestazione" aria-hidden="true">CFU</span>
@@ -59,37 +58,30 @@ function editorModuli(gruppo, info) {
           <button type="submit" class="tasto-principale">Salva i moduli</button>
           ${info.attuali ? html`<button type="button" class="tasto-testo" data-riunisci="${gruppo}">Riunisci in un solo esame</button>` : ''}
         </div>
-      </form>
-    </details>`;
+      </form>`;
 }
 
-function scheda(e, i, moduliInfo, editorFatti) {
-  // l'editor dei moduli sta sulla prima scheda dell'esame (o del primo suo modulo)
-  const gruppo = e.gruppo ?? e.id;
-  const info = moduliInfo[gruppo];
-  const editor = info && !editorFatti.has(gruppo) ? (editorFatti.add(gruppo), editorModuli(gruppo, info)) : '';
-  const meta = e.gruppo ? `Modulo di ${nomeLeggibile(e.gruppo)} · ` : '';
-  return schedaBase(e, i, meta, editor);
-}
-
-function schedaBase(e, i, metaModulo, editor) {
+// Un esame, o un modulo dentro il suo insegnamento (sotto = true: titolo più piccolo, niente cornice)
+function schedaBase(e, i, sotto, extra) {
+  const titolo = sotto ? html`<h3 id="esame-${i}" class="esame-nome modulo-nome">${e.nome}</h3>` : html`<h2 id="esame-${i}" class="esame-nome">${e.nome}</h2>`;
+  const classe = `esame${sotto ? ' modulo-scheda' : ''}${e.stato === 'senza-data' ? ' senza-data' : ''}`;
   if (e.stato === 'senza-data') {
     return html`
-      <article class="esame senza-data" aria-labelledby="esame-${i}">
-        <div class="esame-meta numeri">${metaModulo}${cfu(e.cfu)} CFU · ${ore(e.fabbisognoMin)} di studio stimate</div>
-        <h2 id="esame-${i}" class="esame-nome">${e.nome}</h2>
+      <article class="${classe}" aria-labelledby="esame-${i}">
+        <div class="esame-meta numeri">${cfu(e.cfu)} CFU · ${ore(e.fabbisognoMin)} di studio stimate</div>
+        ${titolo}
         <p class="esame-stato">${e.appelli.length ? 'Scegli l’appello che vuoi dare: solo allora entra nel piano' : 'Nessun appello: aggiungi le date per metterlo nel piano'}</p>
         ${appelli(e)}
-        ${editor}
+        ${extra}
       </article>`;
   }
   const stato = e.stato === 'passato' ? 'La data scelta è passata'
     : e.stato === 'a-rischio' ? `A rischio: mancano ${ore(e.mancantiMin)} anche usando tutto il tempo libero`
     : 'In linea: il piano copre tutto lo studio che serve';
   return html`
-    <article class="esame" aria-labelledby="esame-${i}">
-      <div class="esame-meta numeri">${metaModulo}${dataLunga(e.data)} · ${quando(e.giorniMancanti)} · ${cfu(e.cfu)} CFU</div>
-      <h2 id="esame-${i}" class="esame-nome">${e.nome}</h2>
+    <article class="${classe}" aria-labelledby="esame-${i}">
+      <div class="esame-meta numeri">${dataLunga(e.data)} · ${quando(e.giorniMancanti)} · ${cfu(e.cfu)} CFU</div>
+      ${titolo}
       <div class="avanzamento" role="img" aria-label="${ore(e.fattiMin)} fatte, ${ore(e.pianificatiMin)} nel piano${e.mancantiMin ? `, ${ore(e.mancantiMin)} senza spazio` : ''}, su ${ore(e.fabbisognoMin)}">
         <i class="av-fatto" style="width:${pctDi(e.fattiMin, e.fabbisognoMin)}"></i>
         <i class="av-piano" style="width:${pctDi(e.pianificatiMin, e.fabbisognoMin)}"></i>
@@ -99,12 +91,47 @@ function schedaBase(e, i, metaModulo, editor) {
       <p class="esame-stato${e.stato === 'a-rischio' ? ' rischio' : ''}">${stato}</p>
       <h3 class="appelli-titolo">Appelli</h3>
       ${appelli(e)}
-      ${editor}
+      ${extra}
     </article>`;
 }
 
-export function vistaEsami({ esami, corso, moduliInfo = {} }) {
-  const editorFatti = new Set();
+// Scelta del semestre, piccola, in fondo alla scheda dell'insegnamento
+function sceltaSemestre(nome, semestre) {
+  const k = chiave(nome);
+  return html`
+    <div class="riga-semestre">
+      <label for="sem-${k}">Semestre</label>
+      <select id="sem-${k}" name="semestre" data-esame="${nome}">
+        <option value="1" ${semestre === 1 ? grezzo('selected') : ''}>1° semestre</option>
+        <option value="2" ${semestre === 2 ? grezzo('selected') : ''}>2° semestre o annuale</option>
+      </select>
+    </div>`;
+}
+
+// Un insegnamento: esame unico, oppure diviso in moduli raggruppati sotto il suo nome
+function gruppo(g, moduliInfo, contatore) {
+  const info = moduliInfo[g.nome];
+  // semestre e moduli insieme, in un riquadro chiuso: la scheda resta pulita
+  const piede = html`
+    <details class="moduli personalizza" ${info?.aperto ? grezzo('open') : ''}>
+      <summary>Personalizza: semestre e moduli</summary>
+      ${sceltaSemestre(g.nome, g.semestre)}
+      ${info ? editorModuli(g.nome, info) : ''}
+    </details>`;
+  if (g.parti.length === 1 && !g.parti[0].gruppo) return schedaBase(g.parti[0], contatore.n++, false, piede);
+  const i = contatore.n++;
+  const cfuTot = g.parti.reduce((t, e) => t + e.cfu, 0);
+  return html`
+    <article class="esame insegnamento" aria-labelledby="esame-${i}">
+      <div class="esame-meta numeri">${cfu(cfuTot)} CFU · ${g.parti.length} moduli con esami separati</div>
+      <h2 id="esame-${i}" class="esame-nome">${nomeLeggibile(g.nome)}</h2>
+      <div class="moduli-elenco">${g.parti.map((e) => schedaBase(e, contatore.n++, true, ''))}</div>
+      ${piede}
+    </article>`;
+}
+
+// esami: dal riepilogo (un elemento per esame o per modulo); semestri: { nome insegnamento: 1 | 2 }
+export function vistaEsami({ esami, corso, moduliInfo = {}, semestri = {} }) {
   const inPiano = esami.filter((e) => e.stato === 'in-linea' || e.stato === 'a-rischio');
   const aRischio = inPiano.filter((e) => e.stato === 'a-rischio').length;
   const senza = esami.filter((e) => e.stato === 'senza-data').length;
@@ -113,6 +140,19 @@ export function vistaEsami({ esami, corso, moduliInfo = {} }) {
     frase = aRischio ? `${aRischio} ${aRischio === 1 ? 'esame è' : 'esami sono'} a rischio su ${inPiano.length} nel piano.` : `${inPiano.length} ${inPiano.length === 1 ? 'esame nel piano' : 'esami nel piano'}, tutti in linea.`;
     if (senza) frase += ` ${senza} ${senza === 1 ? 'è' : 'sono'} ancora senza data.`;
   }
+
+  // raggruppa per insegnamento, poi per semestre; dentro: prima chi ha una data (la più vicina), poi per nome
+  const gruppi = new Map();
+  for (const e of esami) {
+    const nome = e.gruppo ?? e.id;
+    if (!gruppi.has(nome)) gruppi.set(nome, { nome, parti: [], semestre: semestri[nome] ?? 2 });
+    gruppi.get(nome).parti.push(e);
+  }
+  const primaData = (g) => g.parti.map((e) => e.data).filter(Boolean).sort()[0] ?? '9999';
+  const ordinati = [...gruppi.values()].sort((a, b) => primaData(a).localeCompare(primaData(b)) || a.nome.localeCompare(b.nome));
+  const contatore = { n: 0 };
+  const sezioni = [1, 2].map((n) => ({ n, gruppi: ordinati.filter((g) => g.semestre === n) })).filter((x) => x.gruppi.length);
+
   return html`
     <header>
       <div class="testata">
@@ -128,6 +168,10 @@ export function vistaEsami({ esami, corso, moduliInfo = {} }) {
         <li><i class="piano"></i>Nel piano</li>
         <li><i style="background:var(--recupero)"></i>Senza spazio</li>
       </ul>` : ''}
-    <div class="esami">${esami.map((e, i) => scheda(e, i, moduliInfo, editorFatti))}</div>
-    <p class="nota">Gli esami sono quelli del piano di studi 2025/26 di UniTS. Le ore di studio sono una stima di 15 ore per CFU, da tarare. Per ora le date degli appelli si inseriscono a mano.</p>`;
+    ${sezioni.map((sez) => html`
+      <section class="semestre" aria-labelledby="sem-titolo-${sez.n}">
+        <h2 id="sem-titolo-${sez.n}" class="semestre-titolo">${sez.n === 1 ? '1° semestre' : '2° semestre e annuali'}</h2>
+        <div class="esami">${sez.gruppi.map((g) => gruppo(g, moduliInfo, contatore))}</div>
+      </section>`)}
+    <p class="nota">Gli esami sono quelli del piano di studi 2025/26 di UniTS. Le ore di studio sono una stima di 15 ore per CFU, da tarare. Il semestre è ricavato dagli orari pubblicati: se è sbagliato, cambialo da “Personalizza” in fondo alla scheda.</p>`;
 }
