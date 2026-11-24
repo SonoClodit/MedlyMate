@@ -1,0 +1,33 @@
+// Foglio dal basso (telefono) che su iPad e desktop diventa un pannello centrato. Esc e tocco fuori chiudono.
+import { useEffect, useRef } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { molle } from '@sistema/movimento.js';
+import { Icona } from './Icona.jsx';
+
+export function Foglio({ titolo, onChiudi, children }) {
+  const ridotto = useReducedMotion();
+  const pannello = useRef(null);
+  const chiudi = useRef(onChiudi);
+  chiudi.current = onChiudi;
+  // All'apertura il fuoco va al foglio; alla chiusura torna al controllo che l'aveva aperto.
+  useEffect(() => {
+    const prima = document.activeElement;
+    pannello.current?.focus();
+    const esc = (e) => { if (e.key === 'Escape') chiudi.current(); };
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('keydown', esc); prima?.focus?.(); };
+  }, []);
+  return (
+    <motion.div className="fixed inset-0 z-40 grid items-end bg-black/40 tablet:items-center tablet:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onChiudi}>
+      <motion.div ref={pannello} tabIndex={-1} role="dialog" aria-modal="true" aria-label={titolo} onClick={(e) => e.stopPropagation()}
+        initial={ridotto ? { opacity: 0 } : { y: '100%' }} animate={ridotto ? { opacity: 1 } : { y: 0 }} exit={ridotto ? { opacity: 0 } : { y: '100%' }} transition={molle.foglio}
+        className="mx-auto grid max-h-[85dvh] w-full max-w-[560px] gap-3 overflow-y-auto rounded-t-[28px] bg-superficie p-5 pb-[max(20px,env(safe-area-inset-bottom))] text-testo shadow-scheda outline-none tablet:rounded-[28px]">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sezione font-[650]">{titolo}</h2>
+          <button type="button" onClick={onChiudi} className="grid h-11 w-11 place-items-center rounded-full text-testo-2 hover:bg-superficie-2" aria-label="Chiudi"><Icona nome="chiudi" /></button>
+        </div>
+        {children}
+      </motion.div>
+    </motion.div>
+  );
+}

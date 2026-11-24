@@ -16,6 +16,7 @@ import { Accesso, NuovaPassword } from './schermate/Accesso.jsx';
 import { Configurazione } from './schermate/Configurazione.jsx';
 import { Esami } from './schermate/Esami.jsx';
 import { Profilo } from './schermate/Profilo.jsx';
+import { Settimana } from './schermate/Settimana.jsx';
 import { account, entra, sincronizza, esci, programmaCaricamento } from './dati/sincronia.js';
 import { aggiornaOrari, orariDaAggiornare } from './dati/orari.js';
 import { tokenDaHash } from '@core/account.js';
@@ -110,13 +111,24 @@ function PillolaFocus({ sessione, nomeDi }) {
   );
 }
 
+const SCHEDE_PLANNER = [['settimana', 'Settimana'], ['esami', 'Esami']];
 function Planner({ d, oggi }) {
+  const [scheda, setScheda] = useState(() => { try { return localStorage.getItem('medlymate.schedaPlanner') === 'esami' ? 'esami' : 'settimana'; } catch { return 'settimana'; } });
+  const scegli = (v) => { setScheda(v); try { localStorage.setItem('medlymate.schedaPlanner', v); } catch { /* solo per questa visita */ } };
   return (
-    <div className="grid gap-6">
-      <header className="grid gap-1 pt-2">
-        <h1 className="text-titolo font-[650]">Esami</h1>
+    <div className="grid gap-5">
+      <header className="flex flex-wrap items-end justify-between gap-3 pt-2">
+        <h1 className="text-titolo font-[650]">Planner</h1>
+        <div role="tablist" aria-label="Sezioni del Planner" className="grid grid-cols-2 gap-1 rounded-full bg-superficie-2 p-1">
+          {SCHEDE_PLANNER.map(([v, n]) => (
+            <button key={v} type="button" role="tab" id={`tab-${v}`} aria-selected={scheda === v} aria-controls={`pannello-${v}`} onClick={() => scegli(v)}
+              className={`h-11 rounded-full px-5 text-[0.9rem] font-bold ${scheda === v ? 'bg-azione text-su-azione' : 'text-testo-2'}`}>{n}</button>
+          ))}
+        </div>
       </header>
-      <Esami d={d} oggi={oggi} />
+      <div role="tabpanel" id={`pannello-${scheda}`} aria-labelledby={`tab-${scheda}`}>
+        {scheda === 'settimana' ? <Settimana d={d} oggi={oggi} /> : <Esami d={d} oggi={oggi} />}
+      </div>
     </div>
   );
 }

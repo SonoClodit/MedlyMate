@@ -3,6 +3,7 @@ import { formatoDurata, orario, dataLunga, nomeLeggibile } from '@core/testi.js'
 import { Scheda, Pulsante, Anello, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
 import { Icona } from '../componenti/Icona.jsx';
 import { cambiaFatto } from '../dati/useGiornata.js';
+import { OggiCambia, useCambiaMateria } from './Ritocchi.jsx';
 
 const saluto = (min) => (min < 13 * 60 ? 'Buongiorno' : min < 18 * 60 ? 'Buon pomeriggio' : 'Buonasera');
 const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
@@ -84,28 +85,31 @@ function BarraGiorno({ g, opzioni, oraMin }) {
   );
 }
 
-function Riga({ voce, oggi, d, onAvvia }) {
+function Riga({ voce, oggi, d, onAvvia, onCambia }) {
   if (voce.lezione) {
     const l = voce.lezione;
     return (
       <li className={`flex items-center gap-3 py-2.5 ${l.stato === 'annullata' ? 'opacity-60' : ''}`}>
-        <span className="w-[86px] shrink-0 text-dettaglio font-semibold text-testo-3 numeri">{orario(l.daMin)}–{orario(l.aMin)}</span>
         <span className={`h-2 w-2 shrink-0 rounded-full ${l.tipo === 'lezione' || l.tipo === 'tirocinio' ? 'bg-lezione' : 'bg-impegno'}`} />
-        <span className="min-w-0 text-[0.9rem] text-testo-2">
-          <span className={l.stato === 'annullata' ? 'line-through' : ''}>{l.titolo}</span>
-          {l.stato === 'annullata' && <span className="ml-1 text-dettaglio">· annullata</span>}
+        <span className="grid min-w-0">
+          <span className={`text-[0.92rem] text-testo-2 ${l.stato === 'annullata' ? 'line-through' : ''}`}>{l.titolo}</span>
+          <span className="text-dettaglio font-semibold text-testo-3 numeri">{orario(l.daMin)}–{orario(l.aMin)}{l.stato === 'annullata' ? ' · annullata' : ''}</span>
         </span>
       </li>
     );
   }
   const a = voce.studio;
   return (
-    <li className="flex items-center gap-3 py-1.5">
-      <span className="w-[86px] shrink-0 text-dettaglio font-semibold text-testo-3 numeri">{orario(a.daMin)}–{orario(a.aMin)}</span>
+    <li className="flex items-center gap-1 py-1.5">
       <div className="grid min-w-0 flex-1 gap-0">
-        <span className={`truncate text-[0.95rem] font-bold ${a.fatto ? 'text-testo-3' : ''}`}>{a.esame}</span>
-        <span className={`text-dettaglio ${a.tipo === 'recupero' ? 'text-recupero font-semibold' : 'text-testo-3'}`}>{a.etichetta} · {ore(a.minuti)}</span>
+        <span className={`text-[0.95rem] font-bold leading-snug ${a.fatto ? 'text-testo-3' : ''}`}>{a.esame}</span>
+        <span className={`text-dettaglio numeri ${a.tipo === 'recupero' ? 'text-recupero font-semibold' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)} · {a.etichetta} · {ore(a.minuti)}</span>
       </div>
+      <button type="button" onClick={() => onCambia(a)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-testo-3 hover:bg-superficie-2 hover:text-azione"
+        aria-label={a.fatto ? `${a.esame}: ho studiato altro` : `Cambia materia al posto di ${a.esame}`}>
+        <Icona nome="cambia" size={18} />
+      </button>
+      {a.fatto && <span className="h-11 w-11 shrink-0" aria-hidden="true" />}
       {!a.fatto && (
         <button type="button" onClick={() => onAvvia(a)} className="grid h-11 w-11 place-items-center rounded-full text-azione hover:bg-tenue" aria-label={`Avvia Focus su ${a.esame}`}>
           <Icona nome="avvia" size={16} />
@@ -120,7 +124,7 @@ function Riga({ voce, oggi, d, onAvvia }) {
   );
 }
 
-function Giornata({ d, oggi, oraMin, onAvvia }) {
+function Giornata({ d, oggi, oraMin, onAvvia, onCambia }) {
   const { g, registratoOggi, pianificatoOggi } = d;
   const fatti = g.daFare.filter((a) => a.fatto).length;
   const completa = g.daFare.length > 0 && fatti === g.daFare.length;
@@ -151,7 +155,7 @@ function Giornata({ d, oggi, oraMin, onAvvia }) {
       <BarraGiorno g={g} opzioni={d.opzioniOggi} oraMin={oraMin} />
       {voci.length > 0 ? (
         <ul className="m-0 grid list-none divide-y divide-linea p-0">
-          {voci.map((v, i) => <Riga key={v.studio?.id ?? `l${i}`} voce={v} oggi={oggi} d={d} onAvvia={onAvvia} />)}
+          {voci.map((v, i) => <Riga key={v.studio?.id ?? `l${i}`} voce={v} oggi={oggi} d={d} onAvvia={onAvvia} onCambia={onCambia} />)}
         </ul>
       ) : (
         <p className="text-[0.9rem] text-testo-3">Oggi non ci sono lezioni né studio in programma.</p>
@@ -236,15 +240,18 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false }) {
   const a = prossimaAttivita(d.g, oraMin);
   const nomeEsame = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id);
   const avvia = (x) => onAvvia({ esameId: x.esameId, argomento: x.etichetta, bloccoId: x.id, nome: nomeEsame(x.esameId), minuti: x.minuti });
+  const cambio = useCambiaMateria();
   return (
     <div className="grid gap-4 tablet:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] tablet:items-start tablet:gap-5">
       <div className="grid gap-4 tablet:col-span-2"><Testa g={d.g} oraMin={oraMin} /></div>
       <div className="grid gap-4">
         {!d.conAppelli ? <Vuoto lezioniScaricate={d.lezioniScaricate} /> : a && <Prossima a={a} esami={d.esami} onAvvia={avvia} inCorso={inCorso} />}
         <Avvisi avvisi={d.g.avvisi} />
-        {(d.g.daFare.length > 0 || d.g.lezioni.length > 0) && <Giornata d={d} oggi={oggi} oraMin={oraMin} onAvvia={avvia} />}
+        {(d.g.daFare.length > 0 || d.g.lezioni.length > 0) && <Giornata d={d} oggi={oggi} oraMin={oraMin} onAvvia={avvia} onCambia={cambio.apri} />}
+        {d.conAppelli && <OggiCambia d={d} oggi={oggi} oraMin={oraMin} />}
       </div>
       {d.conAppelli && <Libretto esami={d.esami} />}
+      {cambio.foglio(d, oggi)}
     </div>
   );
 }

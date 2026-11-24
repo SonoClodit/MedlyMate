@@ -37,7 +37,7 @@ export function Segmenti({ etichetta, valore, onCambia, opzioni }) {
   return (
     <div role="radiogroup" aria-labelledby={id} className="grid gap-1.5">
       <span id={id} className="text-[0.9rem] font-semibold text-testo-2">{etichetta}</span>
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-superficie-2 p-1">
+      <div className="grid gap-1 rounded-full bg-superficie-2 p-1" style={{ gridTemplateColumns: `repeat(${opzioni.length}, minmax(0, 1fr))` }}>
         {opzioni.map((o) => (
           <button key={o.valore} type="button" role="radio" aria-checked={valore === o.valore} onClick={() => onCambia(o.valore)}
             className={`h-11 rounded-full px-3 text-[0.9rem] font-bold transition-colors ${valore === o.valore ? 'bg-azione text-su-azione' : 'text-testo-2'}`}>

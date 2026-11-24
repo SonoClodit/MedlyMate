@@ -1,0 +1,97 @@
+// Settimana nel Planner: lunedì–domenica giorno per giorno (lezioni, impegni, studio collocato) e totali per esame.
+import { useState } from 'react';
+import { addDays } from '@core/dates.js';
+import { settimana } from '@core/settimana.js';
+import { formatoDurata, orario } from '@core/testi.js';
+import { Pulsante } from '../componenti/base.jsx';
+import { Icona } from '../componenti/Icona.jsx';
+
+function MiniBarra({ g, inizio, fine, etichetta }) {
+  const span = Math.max(60, fine - inizio);
+  const x = (m) => `${((Math.max(inizio, m) - inizio) / span) * 100}%`;
+  const w = (a, b) => `${((Math.min(fine, b) - Math.max(inizio, a)) / span) * 100}%`;
+  const segni = [
+    ...g.impegni.map((o) => ({ ...o, colore: o.tipo === 'lezione' || o.tipo === 'tirocinio' ? 'bg-lezione' : 'bg-impegno opacity-60' })),
+    ...g.daFare.map((a) => ({ ...a, colore: a.tipo === 'recupero' ? 'bg-recupero' : a.fatto ? 'bg-grafica' : 'bg-da-fare' })),
+  ].filter((s) => s.aMin > inizio && s.daMin < fine);
+  return (
+    <div className="relative h-2.5 rounded-full bg-traccia" role="img" aria-label={etichetta}>
+      {segni.map((s, i) => <span key={i} className={`absolute top-0 h-full rounded-full ${s.colore}`} style={{ left: x(s.daMin), width: `max(4px, calc(${w(s.daMin, s.aMin)} - 2px))` }} />)}
+    </div>
+  );
+}
+
+export function Settimana({ d, oggi }) {
+  const [scarto, setScarto] = useState(0);
+  const { calcolo } = d;
+  const s = settimana({ dataRif: addDays(oggi, 7 * scarto), oggi, occupazioni: calcolo.occupazioni, pianificati: calcolo.pianificati, esami: calcolo.esami, opzioni: calcolo.opzioni });
+  const inizio = calcolo.opzioni.inizioMin ?? 480;
+  const fine = calcolo.opzioni.fineMin ?? 1320;
+  const massimo = Math.max(1, ...s.perEsame.map((e) => e.minuti));
+  const tacche = [];
+  for (let h = Math.ceil(inizio / 60) * 60; h <= fine; h += 240) tacche.push(h);
+
+  return (
+    <div className="grid gap-4 desktop:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] desktop:items-start">
+      <section aria-labelledby="titolo-settimana" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="grid">
+            <h2 id="titolo-settimana" className="text-sezione font-[650]">{s.titolo}</h2>
+            <p className="text-dettaglio font-semibold text-testo-3 numeri">{s.studioMin ? `${formatoDurata(s.studioMin)} di studio in programma` : 'Nessuno studio in programma'}</p>
+          </div>
+          <nav aria-label="Cambia settimana" className="flex items-center gap-1">
+            <button type="button" onClick={() => setScarto(scarto - 1)} className="grid h-11 w-11 place-items-center rounded-full text-testo-2 bordo-sottile" aria-label="Settimana precedente"><Icona nome="indietro" size={18} /></button>
+            <Pulsante variante="testo" className="!h-11" disabled={scarto === 0} onClick={() => setScarto(0)}>Questa settimana</Pulsante>
+            <button type="button" onClick={() => setScarto(scarto + 1)} className="grid h-11 w-11 place-items-center rounded-full text-testo-2 bordo-sottile" aria-label="Settimana successiva"><Icona nome="freccia" size={18} /></button>
+          </nav>
+        </div>
+        <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-x-3">
+          <span />
+          <div className="relative h-4 text-[0.66rem] font-semibold text-testo-3 numeri" aria-hidden="true">
+            {tacche.map((h) => { const q = (h - inizio) / (fine - inizio); return <span key={h} className="absolute" style={{ left: `${q * 100}%`, transform: `translateX(-${Math.round(q * 100)}%)` }}>{orario(h)}</span>; })}
+          </div>
+        </div>
+        <ul className="m-0 grid list-none divide-y divide-linea p-0">
+          {s.giorni.map((g) => {
+            const parti = [];
+            if (g.tirocinio) parti.push('Tirocinio');
+            if (g.lezioni) parti.push(`${g.lezioni} ${g.lezioni === 1 ? 'lezione' : 'lezioni'}`);
+            if (g.passato) parti.push('passato');
+            else if (g.studioMin) parti.push(`${formatoDurata(g.studioMin)} di studio${g.recuperoMin ? `, di cui ${formatoDurata(g.recuperoMin)} di recupero` : ''}`);
+            else parti.push('niente studio');
+            return (
+              <li key={g.data} className={`grid grid-cols-[52px_minmax(0,1fr)] items-center gap-x-3 py-2.5 ${g.passato ? 'opacity-60' : ''}`}>
+                <div className={`grid h-12 place-content-center justify-items-center rounded-2xl leading-none ${g.oggi ? 'bg-azione text-su-azione' : ''}`}>
+                  <span className={`text-[0.7rem] font-bold ${g.oggi ? '' : 'text-testo-3'}`}>{g.breve}</span>
+                  <span className="font-display text-[1.15rem] font-semibold numeri">{g.numero}</span>
+                </div>
+                <div className="grid min-w-0 gap-1.5">
+                  <MiniBarra g={g} inizio={inizio} fine={fine} etichetta={`${g.giorno} ${g.numero}: ${parti.join(', ')}`} />
+                  <p className="text-dettaglio text-testo-2 numeri">{g.oggi && <b className="text-testo">Oggi · </b>}{parti.join(' · ')}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="flex flex-wrap gap-x-3 gap-y-1 text-[0.7rem] font-semibold text-testo-3" aria-hidden="true">
+          {[['bg-lezione', 'Lezioni e tirocini'], ['bg-impegno', 'Impegni'], ['bg-da-fare', 'Studio'], ['bg-grafica', 'Fatto'], ['bg-recupero', 'Recupero']].map(([c, n]) => (
+            <span key={n} className="inline-flex items-center gap-1.5"><i className={`h-2 w-2 rounded-full ${c}`} />{n}</span>
+          ))}
+        </p>
+      </section>
+      <section aria-labelledby="titolo-per-esame" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+        <h2 id="titolo-per-esame" className="text-sezione font-[650]">Per esame</h2>
+        {s.perEsame.length ? (
+          <ul className="m-0 grid list-none gap-3 p-0">
+            {s.perEsame.map((e) => (
+              <li key={e.esameId} className="grid gap-1.5">
+                <div className="flex justify-between gap-3 text-[0.92rem]"><span className="font-bold">{e.esame}</span><span className="font-display font-semibold numeri">{formatoDurata(e.minuti)}</span></div>
+                <div className="h-1.5 rounded-full bg-traccia" aria-hidden="true"><i className="block h-full rounded-full bg-grafica" style={{ width: `${(e.minuti / massimo) * 100}%` }} /></div>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-[0.92rem] text-testo-3">Niente studio in questa settimana.</p>}
+      </section>
+    </div>
+  );
+}
