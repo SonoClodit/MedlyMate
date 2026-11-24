@@ -3,7 +3,6 @@ import { formatoDurata, orario, dataLunga, nomeLeggibile } from '@core/testi.js'
 import { Scheda, Pulsante, Anello, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
 import { Icona } from '../componenti/Icona.jsx';
 import { cambiaFatto } from '../dati/useGiornata.js';
-import { APP_ATTUALE } from '../dati/config.js';
 
 const saluto = (min) => (min < 13 * 60 ? 'Buongiorno' : min < 18 * 60 ? 'Buon pomeriggio' : 'Buonasera');
 const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
@@ -200,7 +199,7 @@ export function Libretto({ esami, compatto = false }) {
       })}
       {!compatto && senzaData > 0 && (
         <p className="pt-2 text-dettaglio text-testo-3">
-          {senzaData === 1 ? '1 esame non ha' : `${senzaData} esami non hanno`} ancora un appello scelto. <a href={`${APP_ATTUALE}#esami`}>Scegli gli appelli</a>
+          {senzaData === 1 ? '1 esame non ha' : `${senzaData} esami non hanno`} ancora un appello scelto. <a href="#planner">Scegli gli appelli</a>
         </p>
       )}
     </Scheda>
@@ -228,7 +227,7 @@ function Vuoto({ lezioniScaricate }) {
         Scegli la data di almeno un appello: MedlyMate calcola le ore che servono e le distribuisce nei giorni liberi
         {lezioniScaricate ? ', intorno alle tue lezioni.' : '. Le lezioni si scaricano da orari.units.it appena scegli corso e anno.'}
       </p>
-      <div><Pulsante onClick={() => { location.href = `${APP_ATTUALE}#esami`; }}>Scegli gli appelli</Pulsante></div>
+      <div><Pulsante onClick={() => { location.hash = '#planner'; }}>Scegli gli appelli</Pulsante></div>
     </Scheda>
   );
 }

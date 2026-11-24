@@ -10,11 +10,12 @@ import { oggiLocale, oraLocale, useOrologio } from './dati/tempo.js';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
 import { APP_ATTUALE } from './dati/config.js';
 import { Icona, Monogramma } from './componenti/Icona.jsx';
-import { Oggi, Libretto } from './schermate/Oggi.jsx';
+import { Oggi } from './schermate/Oggi.jsx';
 import { Pulsante } from './componenti/base.jsx';
 import { Focus, cronometro } from './schermate/Focus.jsx';
 import { Accesso, NuovaPassword } from './schermate/Accesso.jsx';
 import { Configurazione } from './schermate/Configurazione.jsx';
+import { Esami } from './schermate/Esami.jsx';
 import { account, entra, sincronizza, esci, programmaCaricamento } from './dati/sincronia.js';
 import { aggiornaOrari, orariDaAggiornare } from './dati/orari.js';
 import { tokenDaHash } from '@core/account.js';
@@ -119,19 +120,13 @@ function Account({ onEsci }) {
   );
 }
 
-function Planner({ d, onEsci }) {
+function Planner({ d, oggi, onEsci }) {
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-6">
       <header className="grid gap-1 pt-2">
-        <h1 className="text-titolo font-[650]">Planner</h1>
-        <p className="max-w-[60ch] text-[0.95rem] text-testo-2">
-          Tutti gli esami del tuo anno con le ore fatte, quelle già nel piano e quelle che mancano. Calendario, programmi e attività arrivano qui nei prossimi passi; per ora appelli e impostazioni si cambiano nell'app attuale.
-        </p>
-        <p className="flex flex-wrap gap-x-4 pt-1 text-[0.9rem] font-semibold">
-          <a href={`${APP_ATTUALE}#esami`}>Appelli ed esami</a><a href={`${APP_ATTUALE}#settimana`}>Settimana</a><a href={`${APP_ATTUALE}#profilo`}>Profilo</a>
-        </p>
+        <h1 className="text-titolo font-[650]">Esami</h1>
       </header>
-      <Libretto esami={d.esami} />
+      <Esami d={d} oggi={oggi} />
       <Account onEsci={onEsci} />
     </div>
   );
@@ -168,7 +163,7 @@ function AppPrincipale({ onEsci }) {
           <motion.main key={vista} id="contenuto" tabIndex={-1}
             initial={ridotto ? schermata.ridotto : schermata.iniziale} animate={ridotto ? schermata.ridotto : schermata.visibile} exit={{ opacity: 0, transition: { duration: 0.12 } }}
             className="gutter mx-auto w-full max-w-[1080px] pb-[calc(120px+env(safe-area-inset-bottom))] outline-none desktop:pt-8 desktop:pb-16">
-            {vista === 'oggi' ? <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} /> : <Planner d={d} onEsci={onEsci} />}
+            {vista === 'oggi' ? <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} /> : <Planner d={d} oggi={oggi} onEsci={onEsci} />}
           </motion.main>
         </AnimatePresence>
       </div>
