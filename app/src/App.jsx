@@ -1,10 +1,10 @@
 // Guscio dell'app: Ospedale, Oggi, Planner, Focus (PRD, note di adozione 6 e 9). Navigazione a hash.
 // L'ospedale è la pagina iniziale; se lo studente spegne il gioco dal Profilo, si parte da Oggi.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { nomeLeggibile } from '@core/testi.js';
 import { tempi } from '@core/focus.js';
-import { schermata } from '@sistema/movimento.js';
+import { schermata, curvaUscita } from '@sistema/movimento.js';
 import { useGiornata } from './dati/useGiornata.js';
 import { useFocus } from './dati/useFocus.js';
 import { oggiLocale, oraLocale, useOrologio } from './dati/tempo.js';
@@ -32,14 +32,16 @@ import { tokenDaHash } from '@core/account.js';
 import { serveConfigurazione } from '@core/sincronia.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
 
+// Navigazione: Ospedale, Turno, Focus al centro (grande, come il "+" delle app), Piano, Profilo.
+// Gli id restano quelli di sempre (#oggi, #planner) perché link e preferenze salvate continuino a funzionare.
 const VISTE = [
   { id: 'ospedale', nome: 'Ospedale', icona: 'ospedale' },
-  { id: 'oggi', nome: 'Oggi', icona: 'oggi' },
-  { id: 'planner', nome: 'Planner', icona: 'planner' },
+  { id: 'oggi', nome: 'Turno', icona: 'oggi' },
   { id: 'focus', nome: 'Focus', icona: 'focus' },
+  { id: 'planner', nome: 'Piano', icona: 'planner' },
+  { id: 'profilo', nome: 'Profilo', icona: 'profilo' },
 ];
-// Profilo non è nella navigazione principale: ci si arriva dalla testata o dalla barra laterale (PRD §3.1).
-const TUTTE = [...VISTE.map((v) => v.id), 'profilo'];
+const TUTTE = VISTE.map((v) => v.id);
 const vistaDa = (hash) => { const v = hash.slice(1).split('-')[0]; return TUTTE.includes(v) ? v : 'ospedale'; }; // #profilo-percorso apre il Profilo su quella sezione
 
 function useVista() {
@@ -74,36 +76,87 @@ function Marchio() {
   );
 }
 
-function Navigazione({ vista, gioco = true, saldo = null }) {
+// Il tasto Focus: cerchio verde rialzato al centro della barra (telefono e iPad), pulsante pieno in cima alla
+// barra laterale (computer). Da qui parte il passaggio a Focus (cerchio che si allarga dal tasto).
+function TastoFocus({ laterale = false, attiva = false }) {
+  if (laterale) {
+    return (
+      <a href="#focus" id="tasto-focus-laterale" className="focus-premi mb-4 flex h-14 items-center gap-3 rounded-full bg-azione px-5 text-[1.05rem] font-bold text-su-azione no-underline shadow-[0_14px_30px_-14px_var(--grafica)]">
+        <Icona nome="focus" size={24} />{attiva ? 'Torna a Focus' : 'Focus'}
+        {attiva && <span className="ml-auto h-2.5 w-2.5 rounded-full bg-su-azione focus-respiro" aria-hidden="true" />}
+      </a>
+    );
+  }
+  return (
+    <a href="#focus" id="tasto-focus" aria-label={attiva ? 'Torna a Focus, sessione in corso' : 'Focus'}
+      className="relative -mt-7 grid justify-items-center gap-1 text-[0.7rem] font-bold text-azione no-underline">
+      <span className="focus-premi grid h-16 w-16 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#6EF0B8,#1FB87A_70%)] text-[#05231A] shadow-[0_0_0_5px_var(--fondo),0_14px_28px_-10px_rgba(31,184,122,0.8)]">
+        <Icona nome="focus" size={30} />
+        {attiva && <span className="absolute right-1 top-1 h-3.5 w-3.5 rounded-full bg-moneta shadow-[0_0_0_3px_var(--fondo)] focus-respiro" aria-hidden="true" />}
+      </span>
+      Focus
+    </a>
+  );
+}
+
+function Navigazione({ vista, gioco = true, saldo = null, focusAttiva = false }) {
   const viste = gioco ? VISTE : VISTE.filter((v) => v.id !== 'ospedale');
   return (
     <>
-      <nav aria-label="Principale" className="vetro bordo-sottile fixed inset-x-3.5 bottom-[max(14px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-16 max-w-[440px] rounded-full p-1.5 shadow-scheda desktop:hidden" style={{ gridTemplateColumns: `repeat(${viste.length}, minmax(0, 1fr))` }}>
-        {viste.map((v) => (
+      <nav aria-label="Principale" className="vetro bordo-sottile fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-[68px] max-w-[460px] items-center rounded-[28px] px-1.5 shadow-scheda desktop:hidden" style={{ gridTemplateColumns: `repeat(${viste.length}, minmax(0, 1fr))` }}>
+        {viste.map((v) => (v.id === 'focus' ? <TastoFocus key="focus" attiva={focusAttiva} /> : (
           <a key={v.id} href={`#${v.id}`} aria-current={vista === v.id ? 'page' : undefined}
-            className={`grid place-content-center justify-items-center gap-0.5 rounded-full text-[0.7rem] font-bold no-underline ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-3'}`}>
-            <Icona nome={v.icona} size={20} />{v.nome}
+            className={`mx-0.5 grid h-14 place-content-center justify-items-center gap-0.5 rounded-[20px] text-[0.7rem] font-bold no-underline transition-colors ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-3'}`}>
+            <Icona nome={v.icona} size={22} />{v.nome}
           </a>
-        ))}
+        )))}
       </nav>
-      <nav aria-label="Principale" className="hidden desktop:sticky desktop:top-0 desktop:flex desktop:h-dvh desktop:w-60 desktop:shrink-0 desktop:flex-col desktop:gap-1 desktop:border-r desktop:border-linea desktop:p-5">
+      <nav aria-label="Principale" className="hidden desktop:sticky desktop:top-0 desktop:flex desktop:h-dvh desktop:w-64 desktop:shrink-0 desktop:flex-col desktop:gap-1 desktop:border-r desktop:border-linea desktop:p-5">
         <div className="mb-4 px-2 py-1"><Marchio /></div>
-        {saldo !== null && <div className="mb-4 px-1"><Saldo valore={saldo} /></div>}
-        {viste.map((v) => (
+        <TastoFocus laterale attiva={focusAttiva} />
+        {viste.filter((v) => v.id !== 'focus').map((v) => (
           <a key={v.id} href={`#${v.id}`} aria-current={vista === v.id ? 'page' : undefined}
-            className={`flex h-11 items-center gap-3 rounded-full px-4 text-[0.95rem] font-semibold no-underline ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-2 hover:bg-superficie'}`}>
-            <Icona nome={v.icona} size={20} />{v.nome}
+            className={`flex h-12 items-center gap-3 rounded-full px-4 text-[0.98rem] font-semibold no-underline ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-2 hover:bg-superficie'}`}>
+            <Icona nome={v.icona} size={22} />{v.nome}
           </a>
         ))}
-        <div className="mt-auto flex items-center justify-between px-2">
-          <a href="#profilo" aria-current={vista === 'profilo' ? 'page' : undefined}
-            className={`flex h-11 items-center gap-2 rounded-full px-3 text-[0.95rem] font-semibold no-underline ${vista === 'profilo' ? 'bg-superficie-2 text-azione' : 'text-testo-2 hover:bg-superficie'}`}>
-            <Icona nome="profilo" size={20} />Profilo
-          </a>
+        <div className="mt-auto flex items-center justify-between gap-2 px-1">
+          {saldo !== null ? <Saldo valore={saldo} /> : <span />}
           <TastoTema />
         </div>
       </nav>
     </>
+  );
+}
+
+// Passaggio a Focus: un cerchio che si allarga dal tasto Focus (o dalla pillola) fino a coprire lo schermo, e si
+// richiude lì uscendo. Con "riduci movimento" solo dissolvenza. Sotto, l'app resta ferma dove era.
+function origineFocus() {
+  const el = [document.getElementById('tasto-focus'), document.getElementById('tasto-focus-laterale'), document.getElementById('pillola-focus')]
+    .find((x) => x && x.getBoundingClientRect().width > 0);
+  if (!el) return { x: '50%', y: '100%' };
+  const r = el.getBoundingClientRect();
+  return { x: `${Math.round(r.left + r.width / 2)}px`, y: `${Math.round(r.top + r.height / 2)}px` };
+}
+
+function PassaggioFocus({ children }) {
+  const ridotto = useReducedMotion();
+  const [o] = useState(origineFocus);
+  useEffect(() => {
+    const prima = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    return () => { document.documentElement.style.overflow = prima; };
+  }, []);
+  const chiuso = `circle(0px at ${o.x} ${o.y})`;
+  const aperto = `circle(150vmax at ${o.x} ${o.y})`;
+  return (
+    <motion.div className="fixed inset-0 z-40 overflow-y-auto bg-focus-fondo"
+      initial={ridotto ? { opacity: 0 } : { clipPath: chiuso }}
+      animate={ridotto ? { opacity: 1 } : { clipPath: aperto, transitionEnd: { clipPath: 'none' } }}
+      exit={ridotto ? { opacity: 0 } : { clipPath: chiuso, transition: { duration: 0.42, ease: [0.4, 0, 0.2, 1] } }}
+      transition={{ duration: ridotto ? 0.2 : 0.6, ease: curvaUscita }}>
+      {children}
+    </motion.div>
   );
 }
 
@@ -113,8 +166,8 @@ function PillolaFocus({ sessione, nomeDi }) {
   const ridotto = useReducedMotion();
   const corrente = [...sessione.segmenti].reverse().find((x) => x.tipo === 'studio');
   return (
-    <motion.a href="#focus" initial={ridotto ? false : { y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-      className="vetro bordo-sottile fixed inset-x-3.5 bottom-[calc(max(14px,env(safe-area-inset-bottom))+72px)] z-20 mx-auto flex h-12 max-w-[420px] items-center gap-3 rounded-full pl-4 pr-2 text-testo no-underline shadow-scheda desktop:bottom-6 desktop:left-auto desktop:right-6 desktop:mx-0 desktop:w-[340px]">
+    <motion.a href="#focus" id="pillola-focus" initial={ridotto ? false : { y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+      className="vetro bordo-sottile fixed inset-x-3.5 bottom-[calc(max(12px,env(safe-area-inset-bottom))+84px)] z-20 mx-auto flex h-12 max-w-[420px] items-center gap-3 rounded-full pl-4 pr-2 text-testo no-underline shadow-scheda desktop:bottom-6 desktop:left-auto desktop:right-6 desktop:mx-0 desktop:w-[340px]">
       <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${sessione.stato === 'attiva' ? 'bg-grafica' : 'bg-testo-3'}`} />
       <span className="min-w-0 flex-1 truncate text-[0.9rem] font-bold">{nomeDi(corrente.esameId)}{sessione.stato === 'pausa' ? ' · in pausa' : ''}</span>
       <span className="font-display font-semibold numeri">{cronometro(tempi(sessione, ora).studioMs)}</span>
@@ -130,8 +183,8 @@ function Planner({ d, oggi }) {
   return (
     <div className="grid gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3 pt-2">
-        <h1 className="text-titolo font-[650]">Planner</h1>
-        <div role="tablist" aria-label="Sezioni del Planner" className="grid grid-cols-2 gap-1 rounded-full bg-superficie-2 p-1">
+        <h1 className="text-titolo font-[650]">Piano</h1>
+        <div role="tablist" aria-label="Sezioni del Piano" className="grid grid-cols-2 gap-1 rounded-full bg-superficie-2 p-1">
           {SCHEDE_PLANNER.map(([v, n]) => (
             <button key={v} type="button" role="tab" id={`tab-${v}`} aria-selected={scheda === v} aria-controls={`pannello-${v}`} onClick={() => scegli(v)}
               className={`h-11 rounded-full px-5 text-[0.9rem] font-bold ${scheda === v ? 'bg-azione text-su-azione' : 'text-testo-2'}`}>{n}</button>
@@ -186,42 +239,47 @@ function AppPrincipale({ onEsci }) {
     location.hash = '#focus';
   };
 
-  if (vista === 'focus') return <Focus f={f} d={d} nomeDi={nomeDi} onEsci={() => { location.hash = gioco ? '#ospedale' : '#oggi'; }} />;
+  // Focus si apre sopra l'app: l'app resta sotto, ferma dove era. L'ultima pagina diversa da Focus è quella a cui si torna.
+  const inFocus = vista === 'focus';
+  const ultima = useRef(gioco ? 'ospedale' : 'oggi');
+  if (!inFocus) ultima.current = vista;
+  const esciDaFocus = () => { location.hash = `#${ultima.current}`; };
 
   return (
-    <div className="min-h-dvh desktop:flex">
-      <Navigazione vista={vista} gioco={gioco} saldo={gioco ? ospedale.saldo : null} />
+    <>
+    <div className="min-h-dvh desktop:flex" aria-hidden={inFocus || undefined} inert={inFocus || undefined}>
+      <Navigazione vista={vista} gioco={gioco} saldo={gioco ? ospedale.saldo : null} focusAttiva={Boolean(f.sessione)} />
       <div className="min-w-0 flex-1">
         <div className="gutter flex h-14 items-center justify-between desktop:hidden">
           <Marchio />
           <span className="flex items-center gap-1">
             {gioco ? <Saldo valore={ospedale.saldo} /> : <TastoTema />}
-            <a href="#profilo" aria-label="Profilo e impostazioni" aria-current={vista === 'profilo' ? 'page' : undefined}
-              className={`grid h-11 w-11 place-items-center rounded-full ${vista === 'profilo' ? 'bg-superficie-2 text-azione' : 'text-testo-2 hover:bg-superficie-2'}`}>
-              <Icona nome="profilo" size={22} />
-            </a>
           </span>
         </div>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.main key={vista} id="contenuto" tabIndex={-1}
+          <motion.main key={inFocus ? ultima.current : vista} id="contenuto" tabIndex={-1}
             initial={ridotto ? schermata.ridotto : schermata.iniziale} animate={ridotto ? schermata.ridotto : schermata.visibile} exit={{ opacity: 0, transition: { duration: 0.12 } }}
             className="gutter mx-auto w-full max-w-[1080px] pb-[calc(120px+env(safe-area-inset-bottom))] outline-none desktop:pt-8 desktop:pb-16">
-            {vista === 'ospedale' && gioco ? (
+            {(inFocus ? ultima.current : vista) === 'ospedale' && gioco ? (
               <Ospedale d={d} oggi={oggi} oraMin={oraMin} percorso={percorso} onCheckin={() => setCheckin(true)} onAvvia={(a) => avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti })} />
-            ) : vista === 'oggi' || vista === 'ospedale' ? (
+            ) : ['oggi', 'ospedale'].includes(inFocus ? ultima.current : vista) ? (
               <div className="grid gap-4">
                 {proposta.proposta === 'promemoria' && <div className="pt-2"><PromemoriaInstalla oggi={oggi} onApri={() => setFoglioHome('proposta')} /></div>}
                 <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} percorso={percorso} onCheckin={() => setCheckin(true)} />
               </div>
-            ) : vista === 'profilo' ? <Profilo onEsci={onEsci} installata={proposta.installata} onIstruzioniHome={() => setFoglioHome('profilo')} percorso={percorso} oggi={oggi} /> : <Planner d={d} oggi={oggi} />}
+            ) : (inFocus ? ultima.current : vista) === 'profilo' ? <Profilo onEsci={onEsci} installata={proposta.installata} onIstruzioniHome={() => setFoglioHome('profilo')} percorso={percorso} oggi={oggi} /> : <Planner d={d} oggi={oggi} />}
           </motion.main>
         </AnimatePresence>
       </div>
-      {f.sessione && <PillolaFocus sessione={f.sessione} nomeDi={nomeDi} />}
+      {f.sessione && !inFocus && <PillolaFocus sessione={f.sessione} nomeDi={nomeDi} />}
       <FestaPercorso p={percorso} nomeDi={nomeDi} />
       <AnimatePresence>{checkin && !foglioHome && <FoglioCheckin d={d} oggi={oggi} onChiudi={() => setCheckin(false)} />}</AnimatePresence>
       <AnimatePresence>{foglioHome && <FoglioInstalla oggi={oggi} conScelte={foglioHome === 'proposta'} onChiudi={() => setFoglioHome(null)} />}</AnimatePresence>
     </div>
+    <AnimatePresence>
+      {inFocus && <PassaggioFocus key="focus"><Focus f={f} d={d} nomeDi={nomeDi} onEsci={esciDaFocus} /></PassaggioFocus>}
+    </AnimatePresence>
+    </>
   );
 }
 
