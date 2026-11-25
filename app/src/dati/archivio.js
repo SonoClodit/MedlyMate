@@ -16,10 +16,11 @@ export const CHIAVI = {
   orari: 'medlymate.orari',
   focus: 'medlymate.focus',
   sessioni: 'medlymate.sessioni', // storico delle sessioni Focus finite (sincronizzato)
+  ospedale: 'medlymate.ospedale', // acquisti, nome e facciata dell'ospedale (sincronizzato)
   tema: 'medlymate.tema',
   visti: 'medlymate.visti', // timbri e traguardi già festeggiati su questo dispositivo (non sincronizzato)
 };
-export const SINCRONIZZATE = { impostazioni: CHIAVI.impostazioni, appelli: CHIAVI.appelli, moduli: CHIAVI.moduli, fatti: CHIAVI.fatti, pianoGiorno: CHIAVI.pianoGiorno, sessioni: CHIAVI.sessioni };
+export const SINCRONIZZATE = { impostazioni: CHIAVI.impostazioni, appelli: CHIAVI.appelli, moduli: CHIAVI.moduli, fatti: CHIAVI.fatti, pianoGiorno: CHIAVI.pianoGiorno, sessioni: CHIAVI.sessioni, ospedale: CHIAVI.ospedale };
 const DA_SINCRONIZZARE = new Set(Object.values(SINCRONIZZATE));
 
 const memoria = new Map();

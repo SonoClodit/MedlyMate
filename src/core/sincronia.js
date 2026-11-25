@@ -3,8 +3,9 @@
 // I dati lasciati sul dispositivo da un altro utente non si usano e non si caricano mai.
 
 import { unisciSessioni } from './storico.js';
+import { unisciOspedale } from './ospedale.js';
 
-export const CHIAVI_SINCRONIZZATE = ['impostazioni', 'appelli', 'moduli', 'fatti', 'pianoGiorno', 'sessioni'];
+export const CHIAVI_SINCRONIZZATE = ['impostazioni', 'appelli', 'moduli', 'fatti', 'pianoGiorno', 'sessioni', 'ospedale'];
 
 const tempo = (t) => (t ? Date.parse(t) : -Infinity);
 const vuoto = (d) => !d || Object.keys(d).length === 0;
@@ -20,14 +21,18 @@ export function scegliStato({ locale, remoto, utente = null }) {
   if (!localeValido) return { usa: 'remoto', dati: remoto.dati, carica: false };
   // Vince l'account, ma le sessioni Focus registrate solo su questo dispositivo non si perdono.
   const dati = conSessioni(remoto.dati, locale.dati);
-  const mancavano = (dati.sessioni?.length ?? 0) > (remoto.dati?.sessioni?.length ?? 0);
+  const mancavano = (dati.sessioni?.length ?? 0) > (remoto.dati?.sessioni?.length ?? 0)
+    || (dati.ospedale?.acquisti?.length ?? 0) > (remoto.dati?.ospedale?.acquisti?.length ?? 0);
   return { usa: 'remoto', dati: mancavano ? dati : remoto.dati, carica: mancavano };
 }
 
-// Lo storico delle sessioni si unisce sempre (per id): è solo in aggiunta, due dispositivi non si sovrascrivono.
+// Storico delle sessioni e acquisti dell'ospedale si uniscono sempre (per id): sono solo in aggiunta,
+// due dispositivi non si sovrascrivono.
 function conSessioni(vince, altro) {
-  if (!vince?.sessioni && !altro?.sessioni) return vince;
-  return { ...vince, sessioni: unisciSessioni(vince?.sessioni, altro?.sessioni) };
+  let out = vince;
+  if (vince?.sessioni || altro?.sessioni) out = { ...out, sessioni: unisciSessioni(vince?.sessioni, altro?.sessioni) };
+  if (vince?.ospedale || altro?.ospedale) out = { ...out, ospedale: unisciOspedale(vince?.ospedale, altro?.ospedale) };
+  return out;
 }
 
 // Configurazione iniziale: corso e anno, lezioni e insegnamenti seguiti, ore di studio.
@@ -60,9 +65,14 @@ function unisci(base, locale, remoto) {
 export function unisciStati(base = {}, locale = {}, remoto = {}) {
   const out = {};
   for (const k of CHIAVI_SINCRONIZZATE) {
-    const v = k === 'sessioni'
-      ? (locale?.sessioni || remoto?.sessioni ? unisciSessioni(locale?.sessioni, remoto?.sessioni) : undefined)
-      : unisci(base?.[k], locale?.[k], remoto?.[k]);
+    let v;
+    if (k === 'sessioni') v = locale?.sessioni || remoto?.sessioni ? unisciSessioni(locale?.sessioni, remoto?.sessioni) : undefined;
+    else if (k === 'ospedale') {
+      // nome e facciata con l'unione a tre vie, acquisti sempre uniti per id
+      v = locale?.ospedale || remoto?.ospedale
+        ? { ...unisci(base?.ospedale, locale?.ospedale, remoto?.ospedale), acquisti: unisciOspedale(locale?.ospedale, remoto?.ospedale).acquisti }
+        : undefined;
+    } else v = unisci(base?.[k], locale?.[k], remoto?.[k]);
     if (v !== undefined) out[k] = v;
   }
   return out;
