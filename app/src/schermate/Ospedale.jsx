@@ -17,6 +17,7 @@ import { prossimaAttivita } from './Oggi.jsx';
 import { RigaCheckin } from '../componenti/Checkin.jsx';
 
 const Ospedale3D = lazy(() => import('../ospedale3d/Ospedale3D.jsx'));
+const Anteprima3D = lazy(() => import('../ospedale3d/Anteprima3D.jsx'));
 const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
 const NOMI_FACCIATE = { acciaio: 'Acciaio', mattone: 'Mattone', pietra: 'Pietra', vetro: 'Vetro' };
 const COLORI_FACCIATE = { acciaio: '#DCE6E4', mattone: '#B9694A', pietra: '#D9CDB5', vetro: '#A7D3DD' };
@@ -118,7 +119,8 @@ function Costruisci({ o, onChiudi, onFatto }) {
   const compra = (x) => {
     const r = acquista(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), { tipo: x.tipo, id: x.id }, o.conto, new Date().toISOString());
     if (r.errore) { setEsito({ errore: r.errore }); return; }
-    scrivi(CHIAVI.ospedale, r.ospedale);
+    // prima si chiude il negozio, poi il pezzo arriva sull'ospedale (così si vede scendere e attaccarsi)
+    setTimeout(() => scrivi(CHIAVI.ospedale, r.ospedale), 420);
     onFatto(x.tipo === 'stadio' ? `Il tuo ospedale è ora ${x.conArticolo.replace(/^(il|la|l’)\s?/, '')}` : `${x.nome} costruito`);
     onChiudi();
   };
@@ -130,15 +132,23 @@ function Costruisci({ o, onChiudi, onFatto }) {
   };
   const prossimo = o.negozio.find((x) => x.tipo === 'stadio' && x.stato !== 'fatto');
   const reparti = o.negozio.filter((x) => x.tipo === 'reparto');
+  // l'anteprima 3D mostra il reparto scelto (all'inizio il primo che si può costruire, o il primo non ancora fatto)
+  const [scelto, setScelto] = useState(() => (reparti.find((x) => x.stato === 'pronto') ?? reparti.find((x) => x.stato !== 'fatto') ?? reparti[0])?.id);
+  const inVista = reparti.find((x) => x.id === scelto);
   const Voce = ({ x }) => {
     const pronta = x.stato === 'pronto';
+    const selezionabile = x.tipo === 'reparto';
     return (
-      <li className={`flex items-center gap-3 rounded-riga p-3 ${x.stato === 'fatto' ? 'bg-tenue' : 'bordo-sottile'}`}>
-        <span className="h-9 w-9 shrink-0 rounded-[10px]" style={{ background: x.colore ?? 'var(--camice)' }} aria-hidden="true" />
-        <span className="grid min-w-0 flex-1">
-          <span className="font-bold">{x.nome}</span>
-          <span className="text-dettaglio text-testo-3">{x.stato === 'fatto' ? 'Costruito' : x.stato === 'pronto' ? (x.descrizione ?? 'Puoi costruirlo') : x.motivo}</span>
-        </span>
+      <li className={`flex items-center gap-3 rounded-riga p-2 ${x.stato === 'fatto' ? 'bg-tenue' : 'bordo-sottile'} ${selezionabile && scelto === x.id ? 'shadow-[inset_0_0_0_2px_var(--grafica)]' : ''}`}>
+        <button type="button" disabled={!selezionabile} onClick={() => setScelto(x.id)} aria-pressed={selezionabile ? scelto === x.id : undefined}
+          aria-label={selezionabile ? `Guarda ${x.nome} in 3D` : undefined}
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-[12px] p-1 text-left disabled:cursor-default">
+          <span className="h-9 w-9 shrink-0 rounded-[10px]" style={{ background: x.colore ?? 'var(--camice)' }} aria-hidden="true" />
+          <span className="grid min-w-0 flex-1">
+            <span className="font-bold">{x.nome}</span>
+            <span className="text-dettaglio text-testo-3">{x.stato === 'fatto' ? 'Costruito' : x.stato === 'pronto' ? (x.descrizione ?? 'Puoi costruirlo') : x.motivo}</span>
+          </span>
+        </button>
         {x.stato !== 'fatto' && (
           <Pulsante variante={pronta ? 'principale' : 'secondario'} disabled={!pronta} onClick={() => compra(x)} className="!h-11 shrink-0 !px-3.5"
             aria-label={`Costruisci ${x.nome} per ${x.costo} MedlyPoints`}>
@@ -151,6 +161,16 @@ function Costruisci({ o, onChiudi, onFatto }) {
   return (
     <Foglio titolo="Costruisci" onChiudi={onChiudi}>
       <p className="flex items-center gap-2 text-[0.95rem] text-testo-2">Hai <Moneta size={22} /><b className="font-display text-[1.1rem] text-moneta-testo numeri">{o.saldo.toLocaleString('it-IT')}</b> MedlyPoints da spendere.</p>
+      {inVista && (
+        <figure className="relative isolate m-0 h-[210px] overflow-hidden rounded-scheda bg-scena-fondo">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(110%_80%_at_50%_0%,var(--scena-alto)_0%,var(--scena-fondo)_65%)]" />
+          <Suspense fallback={null}><Anteprima3D reparto={inVista.id} etichetta={`Anteprima 3D: ${inVista.nome}`} /></Suspense>
+          <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-gradient-to-t from-[#071717]/85 to-transparent p-3 pt-8 text-luce">
+            <span className="inline-flex items-center gap-2 font-bold"><span className="h-3 w-3 rounded-full" style={{ background: inVista.colore }} aria-hidden="true" />{inVista.nome}</span>
+            <span className="inline-flex items-center gap-1 font-display font-bold text-moneta"><Moneta size={18} />{inVista.costo.toLocaleString('it-IT')}</span>
+          </figcaption>
+        </figure>
+      )}
       <Esito esito={esito} />
       {prossimo && (
         <section className="grid gap-2">

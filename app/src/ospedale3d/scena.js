@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { REPARTI } from '@core/ospedale.js';
+import { modelloReparto } from './reparti.js';
 
 const FACCIATE = {
   acciaio: { colore: '#DCE6E4', metallo: 0.15, ruvido: 0.55 },
@@ -49,7 +50,7 @@ export function parti({ indiceStadio = 0, reparti = [] }) {
     if (id === 'eliporto') { out.push({ chiave: 'eliporto', tipo: 'eliporto', y: piani }); continue; }
     const [x, z] = posti[n % posti.length];
     n += 1;
-    out.push({ chiave: `reparto-${id}`, x, z, w: 1.8, d: 1.5, piani: 1, tipo: 'edificio', tetto: r.colore });
+    out.push({ chiave: `reparto-${id}`, x, z, tipo: 'reparto', id });
   }
   return out;
 }
@@ -182,6 +183,8 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     facciata = FACCIATE[stato.facciata] ?? FACCIATE.acciaio;
     const nuove = parti(stato);
     const chiavi = new Set(nuove.map((p) => `${p.chiave}|${p.piani ?? ''}|${stato.facciata}`));
+    // un cambio di facciata non è un pezzo nuovo: si anima solo ciò che prima non c'era o ha cambiato piani
+    const pianiPrima = new Map([...oggetti.keys()].map((k) => { const [c, pi] = k.split('|'); return [c, pi]; }));
     for (const [k, v] of oggetti) {
       if (!chiavi.has(k)) { gruppo.remove(v.obj); oggetti.delete(k); }
     }
@@ -189,11 +192,17 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     for (const p of nuove) {
       const k = `${p.chiave}|${p.piani ?? ''}|${stato.facciata}`;
       if (oggetti.has(k)) continue;
-      const obj = p.tipo === 'giardino' ? giardino() : p.tipo === 'eliporto' ? eliporto(p) : edificio(p);
+      let obj;
+      if (p.tipo === 'reparto') { obj = modelloReparto(p.id); obj.position.set(p.x, 0, p.z); obj.rotation.y = Math.atan2(p.x, p.z) * 0.15; }
+      else obj = p.tipo === 'giardino' ? giardino() : p.tipo === 'eliporto' ? eliporto(p) : edificio(p);
       gruppo.add(obj);
-      // le parti nuove crescono dal telo (non al primo disegno, non con "riduci movimento")
-      oggetti.set(k, { obj, nascita: prima || ridotto ? -Infinity : performance.now() });
-      if (!(prima || ridotto)) obj.scale.set(1, 0.001, 1);
+      // le parti nuove: i reparti arrivano dall'alto e si attaccano (poi l'ospedale lampeggia di bianco), il resto
+      // cresce dal telo. Non al primo disegno, non con "riduci movimento".
+      const anima = !(prima || ridotto) && (!pianiPrima.has(p.chiave) || pianiPrima.get(p.chiave) !== String(p.piani ?? ''));
+      const arrivo = anima && (p.tipo === 'reparto' || p.tipo === 'eliporto');
+      oggetti.set(k, { obj, nascita: anima ? performance.now() : -Infinity, arrivo, yFinale: obj.position.y });
+      if (arrivo) obj.position.y += 12;
+      else if (anima) obj.scale.set(1, 0.001, 1);
     }
     inquadra();
     disegna();
@@ -221,14 +230,54 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
   }
 
   const CRESCITA_MS = 900;
+  const ARRIVO_MS = 1100;
+  const LAMPO_MS = 900;
   const esce = (t) => 1 - (1 - t) ** 3;
+  let lampo = null; // { inizio, originali: Map(materiale → { colore, intensita }) }
+  const bianco = new THREE.Color('#ffffff');
+  function iniziaLampo(ora) {
+    const originali = new Map();
+    gruppo.traverse((o) => {
+      (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach((m) => {
+        if (m.emissive && !originali.has(m)) originali.set(m, { colore: m.emissive.clone(), intensita: m.emissiveIntensity });
+      });
+    });
+    lampo = { inizio: ora, originali };
+  }
   function anima(ora) {
     let ancora = false;
-    for (const { obj, nascita } of oggetti.values()) {
+    for (const v of oggetti.values()) {
+      const { obj, nascita } = v;
       if (nascita === -Infinity) continue;
-      const t = Math.min(1, (ora - nascita) / CRESCITA_MS);
-      obj.scale.y = Math.max(0.001, esce(t));
-      if (t < 1) ancora = true;
+      if (v.arrivo) {
+        const t = Math.min(1, (ora - nascita) / ARRIVO_MS);
+        obj.position.y = v.yFinale + 12 * (1 - esce(t) ** 0.8);
+        if (t < 1) ancora = true;
+        else if (!v.attaccato) { v.attaccato = ora; iniziaLampo(ora); }
+        // all'attacco una breve schiacciata, sempre sopra il telo
+        if (v.attaccato) {
+          const s2 = Math.min(1, (ora - v.attaccato) / 320);
+          obj.scale.set(1 + 0.08 * Math.sin(Math.PI * s2), 1 - 0.14 * Math.sin(Math.PI * s2), 1 + 0.08 * Math.sin(Math.PI * s2));
+          if (s2 < 1) ancora = true;
+        }
+      } else {
+        const t = Math.min(1, (ora - nascita) / CRESCITA_MS);
+        obj.scale.y = Math.max(0.001, esce(t));
+        if (t < 1) ancora = true;
+      }
+    }
+    // il lampo: tutto l'ospedale diventa bianco un istante, poi torna com'era con il pezzo nuovo
+    if (lampo) {
+      const t = Math.min(1, (ora - lampo.inizio) / LAMPO_MS);
+      const f = t < 0.3 ? t / 0.3 : 1 - (t - 0.3) / 0.7;
+      for (const [m, o] of lampo.originali) {
+        m.emissive.copy(o.colore).lerp(bianco, f);
+        m.emissiveIntensity = o.intensita + (1.3 - o.intensita) * f;
+      }
+      if (t >= 1) {
+        for (const [m, o] of lampo.originali) { m.emissive.copy(o.colore); m.emissiveIntensity = o.intensita; }
+        lampo = null;
+      } else ancora = true;
     }
     return ancora;
   }
@@ -280,6 +329,66 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
         (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m?.map?.dispose?.(); m?.dispose?.(); });
       });
       finestre.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    },
+  };
+}
+
+// Anteprima del negozio: un solo reparto su un piccolo telo, che gira piano (fermo con "riduci movimento").
+export function creaAnteprima(contenitore, { ridotto = false } = {}) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  contenitore.appendChild(renderer.domElement);
+  const scena = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+  camera.position.set(4.2, 3.4, 5.2);
+  camera.lookAt(0, 0.8, 0);
+  scena.add(new THREE.HemisphereLight('#E8FFF8', '#0B2524', 1.2));
+  const faro = new THREE.SpotLight('#FFFFFF', 60, 20, Math.PI / 4, 0.6, 1.4);
+  faro.position.set(1.5, 7, 3);
+  faro.castShadow = true;
+  scena.add(faro);
+  const telo = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.12, 48), new THREE.MeshStandardMaterial({ color: TELO, roughness: 0.95 }));
+  telo.position.y = -0.06;
+  telo.receiveShadow = true;
+  scena.add(telo);
+  let modello = null;
+  let attivo = true;
+  const giro = () => {
+    if (modello && !ridotto) modello.rotation.y += 0.008;
+    renderer.render(scena, camera);
+    if (attivo && !ridotto) requestAnimationFrame(giro);
+  };
+  const misura = () => {
+    const { width, height } = contenitore.getBoundingClientRect();
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.render(scena, camera);
+  };
+  const ro = new ResizeObserver(misura);
+  ro.observe(contenitore);
+  misura();
+  if (!ridotto) requestAnimationFrame(giro);
+  return {
+    mostra(id) {
+      if (modello) { scena.remove(modello); modello.traverse((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); }
+      modello = modelloReparto(id);
+      modello.rotation.y = -0.5;
+      scena.add(modello);
+      renderer.render(scena, camera);
+    },
+    distruggi() {
+      attivo = false;
+      ro.disconnect();
+      scena.traverse((o) => { o.geometry?.dispose?.(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m?.dispose?.()); });
       renderer.dispose();
       renderer.domElement.remove();
     },
