@@ -241,3 +241,12 @@ create policy "i miei amici" on public.giocatori for select to authenticated
 -- Migrazione 'gioco_stadio' (2026-11-25): lo stadio dell'ospedale, per mostrarlo agli amici.
 alter table public.giocatori add column stadio text not null default 'ambulatorio'
   check (stadio in ('ambulatorio', 'poliambulatorio', 'clinica', 'zona', 'regionale', 'policlinico'));
+
+-- Migrazioni 'gioco_punti_dal_database' e 'gioco_punti_premi' (2026-11-25): i punti in classifica li calcola il
+-- database dai dati di studio dell'account (stato_utente), con le regole di src/core/traguardi.js: sessioni del
+-- piano 10, Focus 15, Focus di almeno 90 minuti +10, giorni con studio 5 (al massimo 16 sessioni del piano e
+-- 12 Focus al giorno). Timbri e sigilli dipendono dal fabbisogno, che sta nell'app: la colonna 'premi' = totale
+-- mandato dall'app meno la base, tra 0 e 110 punti per ogni esame studiato. Livello = 1 + punti / 200.
+-- Trigger: giocatori_punti_verificati (prima di ogni scrittura del profilo) e stato_utente_ricalcola_punti
+-- (quando cambiano i dati di studio; tiene i premi già dichiarati). Funzioni in 'privato': punti_base,
+-- punti_verificati, ricalcola_punti. Testo completo nelle migrazioni del progetto Supabase.

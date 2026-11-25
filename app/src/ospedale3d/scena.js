@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { REPARTI } from '@core/ospedale.js';
 import { modelloReparto, modelloGiardino, modelloEliporto, modelloPerAnteprima } from './reparti.js';
-import { zoccolo, parapetto, impianti, pensilina, targa, vialetti } from './dettagli.js';
+import { zoccolo, parapetto, impianti, pensilina, insegna, vialetti } from './dettagli.js';
 import { caricaAmbiente, alberiGiardino, arredi } from './ambiente.js';
 
 const FACCIATE = {
@@ -85,6 +85,7 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
   renderer.toneMappingExposure = 1.05;
   contenitore.appendChild(renderer.domElement);
   renderer.domElement.style.touchAction = 'pan-y';
+  renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault()); // niente menu con clic destro o pressione lunga
 
   const scena = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
@@ -158,13 +159,14 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     g.add(cornice);
     // dettagli: zoccolo, parapetto, impianti sul tetto
     g.add(zoccolo(p.w, p.d), parapetto(p.w, p.d, h + 0.12));
-    if (!p.tetto && !p.senzaImpianti) g.add(impianti(p.w, p.d, h + 0.12, p.w * 7 + p.d * 3 + p.piani));
+    if (!p.tetto && !p.senzaImpianti) g.add(impianti(p.w, p.d, h + 0.12, p.w * 7 + p.d * 3 + p.piani, { davantiLibero: p.chiave === 'corpo' }));
     // insegna sul corpo principale: croce menta luminosa sulla facciata, pensilina e targa con il nome
     if (p.chiave === 'corpo') {
       const ingresso = pensilina(1.9);
       ingresso.position.set(0, 0, p.d / 2);
-      const nome = targa(p.nome ?? 'Il mio ospedale', { larghezza: 2.2, altezza: 0.3 });
-      nome.position.set(0, 1.05, p.d / 2 + 0.06);
+      // insegna con il nome sul tetto, verso il davanti: sopra i reparti, si adatta al nome
+      const nome = insegna(p.nome ?? 'Il mio ospedale');
+      nome.position.set(0, h + 0.12, p.d / 2 - 0.12);
       g.add(ingresso, nome);
       const mat = new THREE.MeshStandardMaterial({ color: '#36D995', emissive: '#36D995', emissiveIntensity: 0.9 });
       const croce = new THREE.Group();

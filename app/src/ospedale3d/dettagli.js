@@ -34,13 +34,13 @@ export function parapetto(w, d, y) {
 }
 
 // Impianti sul tetto: condizionatori con griglia, prese d'aria, a volte un'antenna. `seme` li varia tra edifici.
-export function impianti(w, d, y, seme = 1) {
+export function impianti(w, d, y, seme = 1, { davantiLibero = false } = {}) { // davantiLibero: posto per l'insegna
   const g = new THREE.Group();
   const r = (n) => { const x = Math.sin(seme * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
   const quanti = Math.max(1, Math.min(3, Math.round(w * d / 4)));
   for (let i = 0; i < quanti; i++) {
     const u = box(0.5, 0.26, 0.38, M.impianto);
-    const x = (r(i) - 0.5) * (w - 0.8), z = (r(i + 7) - 0.5) * (d - 0.7);
+    const x = (r(i) - 0.5) * (w - 0.8), z = davantiLibero ? -d / 2 + 0.35 + r(i + 7) * (d - 1.2) : (r(i + 7) - 0.5) * (d - 0.7);
     u.position.set(x, y + 0.13, z);
     const gr = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.02, 14), M.griglia);
     gr.position.set(x, y + 0.27, z);
@@ -51,7 +51,7 @@ export function impianti(w, d, y, seme = 1) {
   g.add(presa);
   if (r(3) > 0.55) {
     const a = ombre(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 6), M.griglia));
-    a.position.set(-w / 2 + 0.35, y + 0.4, d / 2 - 0.35);
+    a.position.set(-w / 2 + 0.35, y + 0.4, davantiLibero ? -d / 2 + 0.35 : d / 2 - 0.35);
     g.add(a);
   }
   return g;
@@ -77,6 +77,68 @@ export function targa(testo, { fondo = '#0E2A2B', inchiostro = '#F4FBF8', larghe
   }
   const m = new THREE.Mesh(new THREE.BoxGeometry(larghezza, altezza, 0.05), targhe.get(k));
   return m;
+}
+
+// Insegna sul tetto con il nome dell'ospedale: si adatta al nome (larghezza dal testo, due righe se è lungo,
+// lettere più piccole solo se serve), sollevata su pali così i reparti davanti non la coprono, leggibile dai
+// due lati. Ritorna un gruppo appoggiato a y = 0, centrato in x, con la faccia principale verso +z.
+const PX = 200; // pixel della texture per unità della scena
+export function dimensioniInsegna(nome, { max = 6.2, lettere = 0.52, minime = 0.34 } = {}) {
+  const c = document.createElement('canvas').getContext('2d');
+  const misura = (t, h) => { c.font = `800 ${h * PX}px "Bricolage Grotesque", Manrope, system-ui, sans-serif`; return c.measureText(t).width / PX; };
+  const testo = String(nome ?? '').trim() || 'Il mio ospedale';
+  let righe = [testo];
+  const margine = 0.5;
+  if (misura(testo, lettere) + margine > max && testo.includes(' ')) {
+    // due righe: lo spazio più vicino a metà
+    const spazi = [...testo.matchAll(/ /g)].map((m) => m.index);
+    const meta = spazi.reduce((a, b) => (Math.abs(b - testo.length / 2) < Math.abs(a - testo.length / 2) ? b : a));
+    righe = [testo.slice(0, meta), testo.slice(meta + 1)];
+  }
+  let h = lettere;
+  const piuLarga = () => Math.max(...righe.map((r) => misura(r, h)));
+  while (piuLarga() + margine > max && h > minime) h -= 0.02;
+  const larghezza = Math.min(max, piuLarga() + margine);
+  const altezza = righe.length * h * 1.25 + 0.22;
+  return { righe, lettere: h, larghezza, altezza };
+}
+
+export function insegna(nome) {
+  const d = dimensioniInsegna(nome);
+  const c = document.createElement('canvas');
+  c.width = Math.min(2048, Math.ceil(d.larghezza * PX));
+  c.height = Math.ceil(d.altezza * PX);
+  const g = c.getContext('2d');
+  const k = c.width / (d.larghezza * PX);
+  g.fillStyle = '#0E2A2B'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#36D995'; g.fillRect(0, c.height - 0.06 * PX * k, c.width, 0.06 * PX * k);
+  g.fillStyle = '#F4FBF8'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `800 ${d.lettere * PX * k}px "Bricolage Grotesque", Manrope, system-ui, sans-serif`;
+  const passo = d.lettere * 1.25 * PX * k;
+  const inizio = (c.height - 0.06 * PX * k) / 2 - (passo * (d.righe.length - 1)) / 2;
+  d.righe.forEach((r, i) => g.fillText(r, c.width / 2, inizio + i * passo));
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  const faccia = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.55 });
+  const gruppo = new THREE.Group();
+  const pali = 0.38;
+  const telaio = ombre(new THREE.Mesh(new THREE.BoxGeometry(d.larghezza + 0.1, d.altezza + 0.1, 0.1), M.colonna));
+  telaio.position.y = pali + d.altezza / 2;
+  const davanti = new THREE.Mesh(new THREE.PlaneGeometry(d.larghezza, d.altezza), faccia);
+  davanti.position.set(0, pali + d.altezza / 2, 0.052);
+  const dietro = davanti.clone();
+  dietro.rotation.y = Math.PI;
+  dietro.position.z = -0.052;
+  gruppo.add(telaio, davanti, dietro);
+  const n = Math.max(2, Math.ceil(d.larghezza / 2.2) + 1);
+  for (let i = 0; i < n; i++) {
+    const palo = ombre(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, pali, 8), M.colonna));
+    palo.position.set(-d.larghezza / 2 + 0.25 + (i * (d.larghezza - 0.5)) / (n - 1), pali / 2, 0);
+    gruppo.add(palo);
+  }
+  gruppo.userData = { ...d, pali };
+  return gruppo;
 }
 
 // Pensilina d'ingresso: lastra, due colonne, porta a vetri. Davanti alla facciata (+z), larga `w`.

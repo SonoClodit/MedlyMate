@@ -3,13 +3,21 @@
 @import "../../design/sistema/tailwind.css";
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; background: var(--fondo); }
+  html { -webkit-text-size-adjust: 100%; background: var(--fondo); touch-action: manipulation; overscroll-behavior: none; }
   body {
     margin: 0; min-height: 100dvh; background: var(--fondo); color: var(--testo);
     font-family: var(--carattere-testo); font-size: var(--t-testo); line-height: 1.5;
     -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
     caret-color: var(--grafica);
   }
+  /* Comportamenti da pagina web che in un'app stonano: niente menu "apri link" o "salva immagine" tenendo premuto
+     (iOS), niente trascinamento di link e immagini, niente testo che si seleziona in blu toccando, trascinando
+     o facendo doppio clic su pulsanti, schede e ospedale 3D. Restano selezionabili i campi e i testi lunghi
+     marcati .selezionabile (note, riepiloghi). */
+  body { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  input, textarea, select, [contenteditable="true"], .selezionabile { -webkit-touch-callout: default; -webkit-user-select: text; user-select: text; }
+  a, img, svg, canvas { -webkit-user-drag: none; }
+  canvas { outline: none; touch-action: pan-y; }
   ::selection { background: var(--da-fare); color: var(--charcoal); }
   :focus-visible { outline: 2px solid var(--grafica); outline-offset: 3px; border-radius: 8px; }
   * { scrollbar-width: thin; scrollbar-color: var(--traccia) transparent; }

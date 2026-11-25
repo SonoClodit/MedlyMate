@@ -1,6 +1,7 @@
 // Prima dell'app: accesso, iscrizione, password dimenticata, nuova password dal link dell'email.
 import { lazy, Suspense, useState } from 'react';
 import { validaCredenziali } from '@core/account.js';
+import { passwordRubata, MESSAGGIO_RUBATA } from '@core/password.js';
 import { Pulsante } from '../componenti/base.jsx';
 import { Moneta } from '../componenti/Moneta.jsx';
 import { Campo, Esito } from '../componenti/moduli.jsx';
@@ -73,6 +74,7 @@ export function Accesso({ esitoIniziale, onEntrato }) {
     try {
       if (modo === 'accedi') { await account.accedi(email, password); onEntrato(); return; }
       if (modo === 'registrati') {
+        if (await passwordRubata(password)) { setEsito({ errore: MESSAGGIO_RUBATA }); return; }
         if (await account.registrati(email, password)) { onEntrato(); return; }
         setModo('accedi'); setPassword('');
         setEsito({ ok: `Ti abbiamo mandato un’email a ${email.trim()}: apri il link per confermare l’indirizzo, poi accedi` });
@@ -120,6 +122,7 @@ export function NuovaPassword({ onFatto }) {
     e.preventDefault();
     if (password.length < 8) { setEsito({ errore: 'La password deve avere almeno 8 caratteri' }); return; }
     setInCorso(true);
+    if (await passwordRubata(password)) { setEsito({ errore: MESSAGGIO_RUBATA }); setInCorso(false); return; }
     try { await account.nuovaPassword(password); onFatto(); } catch (err) { setEsito({ errore: err.message }); } finally { setInCorso(false); }
   };
   return (

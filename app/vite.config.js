@@ -15,7 +15,8 @@ function serviceWorker() {
     apply: 'build',
     generateBundle(_opzioni, bundle) {
       const file = Object.keys(bundle).filter((f) => !f.endsWith('.map')).map((f) => `/${f}`);
-      const app = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icone/icona-192.png', '/icone/icona-512.png', '/icone/icona-maskable-512.png', '/icone/icona-monochrome-192.png', '/icone/icona-monochrome-512.png', ...file.filter((f) => f !== '/index.html')];
+      const icone = ['favicon.svg', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png', 'apple-touch-icon.png', 'icona-192.png', 'icona-512.png', 'icona-maskable-512.png', 'icona-monochrome-192.png', 'icona-monochrome-512.png'].map((f) => `/icone/v2/${f}`);
+      const app = ['/', '/index.html', '/manifest.webmanifest', '/favicon.ico', '/favicon.svg', '/apple-touch-icon.png', ...icone, ...file.filter((f) => f !== '/index.html')];
       const codice = readFileSync(radice('./sw.js'), 'utf8');
       const versione = createHash('sha256').update(`${app.join('|')}|${codice}`).digest('hex').slice(0, 10);
       const sorgente = codice.replace('__VERSIONE__', versione).replace('__APP__', JSON.stringify([...new Set(app)]));

@@ -61,7 +61,8 @@ export async function segnala(id, motivo) {
 }
 
 // Il mio profilo pubblico: letto una volta all'apertura, poi tenuto allineato a ospedale, punti e livello
-// (2 s dopo l'ultimo cambio, solo se qualcosa è davvero cambiato).
+// (2 s dopo l'ultimo cambio, solo se qualcosa è davvero cambiato). I punti in classifica li ricalcola il
+// database dai dati di studio (supabase/gioco.sql, punti_base): quelli mandati qui contano solo per timbri e sigilli.
 export function useGiocatore({ ospedale, punti, livello, attivo }) {
   useVersioneDati();
   const cache = cacheGiocatore();
@@ -75,15 +76,15 @@ export function useGiocatore({ ospedale, punti, livello, attivo }) {
   const p = cache.profilo;
   const voluto = p ? profiloPubblico({ nomeUtente: p.nome_utente, ospedale, punti, livello, inClassifica: p.in_classifica }) : null;
   const firma = voluto ? JSON.stringify(voluto) : '';
-  const attuale = JSON.stringify(p);
+  const inviato = useRef(''); // l'ultimo profilo mandato: il database ricalcola i punti, non si rimanda all'infinito
   useEffect(() => {
-    if (!attivo || !voluto) return undefined;
-    const diversi = voluto.punti !== p.punti || voluto.livello !== p.livello || voluto.stadio !== p.stadio
+    if (!attivo || !voluto || firma === inviato.current) return undefined;
+    const diversi = voluto.punti !== p.punti || voluto.stadio !== p.stadio
       || voluto.nome_ospedale !== p.nome_ospedale || voluto.facciata !== p.facciata
       || JSON.stringify(voluto.reparti) !== JSON.stringify(p.reparti);
     if (!diversi) return undefined;
-    const t = setTimeout(() => { salvaProfilo(voluto); }, 2000);
+    const t = setTimeout(() => { inviato.current = firma; salvaProfilo(voluto); }, 2000);
     return () => clearTimeout(t);
-  }, [firma, attuale, attivo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [firma, attivo]); // eslint-disable-line react-hooks/exhaustive-deps
   return cache;
 }
