@@ -8,6 +8,8 @@ import { aggiungiAppello, scegliAppello, togliAppello } from '@core/appelli.js';
 import { gruppiModuli, idGruppo, cfuGruppo, cfuPraticiGruppo, unisciModuli, separaGruppo, appelliDopoUnione } from '@core/moduli.js';
 import { semestreDi, periodiDaCorsi } from '@core/semestri.js';
 import { impostaGiaStudiato, giaStudiato } from '@core/giorno.js';
+import { usePercorso } from '../dati/percorso.js';
+import { Timbri, LivelloEsame } from '../componenti/Percorso.jsx';
 import { Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
 import { Esito } from '../componenti/moduli.jsx';
 import { Icona } from '../componenti/Icona.jsx';
@@ -104,7 +106,7 @@ function GiaStudiato({ e, oggi }) {
   );
 }
 
-function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0 }) {
+function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0, percorso = null }) {
   const Titolo = sotto ? 'h3' : 'h2';
   const coperto = e.fabbisognoMin > 0 && e.fattiMin >= e.fabbisognoMin;
   const conData = e.stato === 'in-linea' || e.stato === 'a-rischio';
@@ -116,6 +118,9 @@ function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0 }) {
           <p className="text-dettaglio font-semibold text-testo-3 numeri">
             {cfu(e.cfu)} CFU · {ore(e.fabbisognoMin)} di studio stimate{conData ? ` · esame il ${dataLunga(e.data)}, ${quando(e.giorniMancanti)}` : ''}
           </p>
+          {percorso?.attivo && percorso.perEsame.get(e.id) && !(e.fabbisognoMin > 0 && e.fattiMin >= e.fabbisognoMin) && (conData || percorso.perEsame.get(e.id).fattiMin > 0) && (
+            <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"><LivelloEsame x={percorso.perEsame.get(e.id)} /><Timbri x={percorso.perEsame.get(e.id)} /></span>
+          )}
           {pratici > 0 && (
             <p className="text-dettaglio text-testo-3">
               {pratici === e.cfu ? 'Tirocinio o laboratorio: carico ridotto, è soprattutto pratica.' : `Comprende ${cfu(pratici)} CFU di tirocinio o laboratorio, con carico ridotto: è soprattutto pratica.`}
@@ -215,6 +220,7 @@ function UnisciModuli({ esame, gruppi, chiave }) {
 const SEMESTRI = [[1, '1° semestre'], [2, '2° semestre'], ['annuale', 'Annuali']];
 
 export function Esami({ d, oggi }) {
+  const percorso = usePercorso(d, oggi);
   const { imp, chiave, esami } = d;
   const delCorso = piani.filter((e) => e.corso === imp.corso && e.anno === imp.anno);
   const moduliSalvati = leggi(CHIAVI.moduli, {})[chiave] ?? {};
@@ -249,7 +255,7 @@ export function Esami({ d, oggi }) {
             <h2 id={`semestre-${n}`} className="text-sezione font-[650]">{titolo}</h2>
             <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start">
               {del.map((g) => {
-                if (!g.moduli) return <Scheda key={g.esame.nome} e={g.parti[0]} chiave={chiave} oggi={oggi} />;
+                if (!g.moduli) return <Scheda key={g.esame.nome} e={g.parti[0]} chiave={chiave} oggi={oggi} percorso={percorso} />;
                 const n = g.esame.moduli.length;
                 const esamiN = g.moduli.length;
                 return (
@@ -261,7 +267,7 @@ export function Esami({ d, oggi }) {
                       </p>
                     </div>
                     {g.moduli.map((m) => [m, g.parti.find((e) => e.id === idGruppo(g.esame, m))]).filter(([, e]) => e).map(([m, e]) => (
-                      <Scheda key={e.id} e={e} chiave={chiave} oggi={oggi} sotto titolo={e.gruppo ? m.join(' + ') : 'Tutti i moduli insieme'} pratici={cfuPraticiGruppo(g.esame, m)} />
+                      <Scheda key={e.id} e={e} chiave={chiave} oggi={oggi} sotto titolo={e.gruppo ? m.join(' + ') : 'Tutti i moduli insieme'} pratici={cfuPraticiGruppo(g.esame, m)} percorso={percorso} />
                     ))}
                     <UnisciModuli key={JSON.stringify(g.moduli)} esame={g.esame} gruppi={g.moduli} chiave={chiave} />
                   </article>

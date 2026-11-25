@@ -4,6 +4,7 @@ import { Scheda, Pulsante, Anello, BarraTreParti, Sigillo, Badge } from '../comp
 import { Icona } from '../componenti/Icona.jsx';
 import { cambiaFatto } from '../dati/useGiornata.js';
 import { OggiCambia, PastiAbituali, useCambiaMateria } from './Ritocchi.jsx';
+import { RigaPercorso, Timbri } from '../componenti/Percorso.jsx';
 
 const saluto = (min) => (min < 13 * 60 ? 'Buongiorno' : min < 18 * 60 ? 'Buon pomeriggio' : 'Buonasera');
 const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
@@ -174,7 +175,7 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia }) {
   );
 }
 
-export function Libretto({ esami, compatto = false }) {
+export function Libretto({ esami, compatto = false, percorso = null }) {
   const attivi = esami.filter((e) => e.stato === 'in-linea' || e.stato === 'a-rischio');
   const senzaData = esami.filter((e) => e.stato === 'senza-data').length;
   return (
@@ -206,7 +207,8 @@ export function Libretto({ esami, compatto = false }) {
               <span><b className="text-testo-2">{ore(e.fattiMin)}</b> fatte</span>
               {e.pianificatiMin > 0 && <span><b className="text-testo-2">{ore(e.pianificatiMin)}</b> nel piano</span>}
               {e.mancantiMin > 0 && <span className="text-recupero">{ore(e.mancantiMin)} mancanti</span>}
-              {coperto && <><span>ore coperte</span><Sigillo size={34} className="-my-2 ml-auto" /></>}
+              {coperto ? <><span>ore coperte</span><Sigillo size={34} className="-my-2 ml-auto" /></>
+                : percorso?.attivo && <Timbri x={percorso.perEsame.get(e.id)} className="ml-auto" />}
             </div>
           </article>
         );
@@ -246,14 +248,14 @@ function Vuoto({ lezioniScaricate }) {
   );
 }
 
-export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false }) {
+export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = null }) {
   const a = prossimaAttivita(d.g, oraMin);
   const nomeEsame = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id);
   const avvia = (x) => onAvvia({ esameId: x.esameId, argomento: x.etichetta, bloccoId: x.id, nome: nomeEsame(x.esameId), minuti: x.minuti });
   const cambio = useCambiaMateria();
   return (
     <div className="grid gap-4 tablet:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] tablet:items-start tablet:gap-5">
-      <div className="grid gap-4 tablet:col-span-2"><Testa g={d.g} oraMin={oraMin} /></div>
+      <div className="grid gap-2 tablet:col-span-2"><Testa g={d.g} oraMin={oraMin} />{d.conAppelli && <RigaPercorso p={percorso} />}</div>
       <div className="grid gap-4">
         {!d.conAppelli ? <Vuoto lezioniScaricate={d.lezioniScaricate} /> : a && <Prossima a={a} esami={d.esami} onAvvia={avvia} inCorso={inCorso} />}
         <Avvisi avvisi={d.g.avvisi} />
@@ -261,7 +263,7 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false }) {
         {d.conAppelli && <PastiAbituali d={d} oggi={oggi} oraMin={oraMin} />}
         {d.conAppelli && <OggiCambia d={d} oggi={oggi} oraMin={oraMin} />}
       </div>
-      {d.conAppelli && <Libretto esami={d.esami} />}
+      {d.conAppelli && <Libretto esami={d.esami} percorso={percorso} />}
       {cambio.foglio(d, oggi)}
     </div>
   );

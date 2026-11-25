@@ -118,5 +118,6 @@ export async function esci() {
   grezzo(CHIAVE_BASE, null);
   grezzo(CHIAVI.utente, null);
   grezzo(CHIAVI.focus, null);
+  grezzo(CHIAVI.visti, null);
   ricarica();
 }

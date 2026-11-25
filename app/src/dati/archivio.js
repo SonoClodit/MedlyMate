@@ -17,6 +17,7 @@ export const CHIAVI = {
   focus: 'medlymate.focus',
   sessioni: 'medlymate.sessioni', // storico delle sessioni Focus finite (sincronizzato)
   tema: 'medlymate.tema',
+  visti: 'medlymate.visti', // timbri e traguardi già festeggiati su questo dispositivo (non sincronizzato)
 };
 export const SINCRONIZZATE = { impostazioni: CHIAVI.impostazioni, appelli: CHIAVI.appelli, moduli: CHIAVI.moduli, fatti: CHIAVI.fatti, pianoGiorno: CHIAVI.pianoGiorno, sessioni: CHIAVI.sessioni };
 const DA_SINCRONIZZARE = new Set(Object.values(SINCRONIZZATE));

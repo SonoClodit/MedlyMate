@@ -1,6 +1,6 @@
 // Profilo: prima le cose che si cambiano spesso (giornata, ore, impegni, sessione), poi quelle impostate una volta.
 // Controlli in src/core/occupazioni.js (validaImpegno, validaSessione, validaTirocinio).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { validaImpegno, validaSessione, validaTirocinio } from '@core/occupazioni.js';
 import { orario, dataLunga, formatoDurata, GIORNI } from '@core/testi.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
@@ -11,6 +11,7 @@ import { CHIAVI, leggi, scrivi, useVersioneDati } from '../dati/archivio.js';
 import { aggiornaOrari, orariValidi, useStatoOrari } from '../dati/orari.js';
 import { account } from '../dati/sincronia.js';
 import { PassoCorso, PassoLezioni, PassoOre } from './Configurazione.jsx';
+import { SezionePercorso } from '../componenti/Percorso.jsx';
 
 const ORDINE_GIORNI = [1, 2, 3, 4, 5, 6, 0];
 const BREVI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
@@ -262,10 +263,10 @@ function Informazioni() {
   );
 }
 
-const INDICE = [['sez-giornata', 'Giornata e ore'], ['sez-impegni', 'Impegni'], ['sez-sessione', 'Sessione'], ['sez-tirocini', 'Tirocini'],
+const INDICE = [['profilo-percorso', 'Percorso'], ['sez-giornata', 'Giornata e ore'], ['sez-impegni', 'Impegni'], ['sez-sessione', 'Sessione'], ['sez-tirocini', 'Tirocini'],
   ['sez-aspetto', 'Aspetto'], ['sez-corso', 'Corso'], ['sez-lezioni', 'Lezioni'], ['sez-home', 'App sulla Home'], ['sez-account', 'Account'], ['sez-informazioni', 'Informazioni']];
 
-export function Profilo({ onEsci, installata = false, onIstruzioniHome }) {
+export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso = null, oggi }) {
   useVersioneDati();
   const imp = { ...IMPOSTAZIONI_INIZIALI, ...leggi(CHIAVI.impostazioni, {}) };
   const vai = (id) => {
@@ -273,6 +274,12 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome }) {
     el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     el?.focus({ preventScroll: true });
   };
+  // #profilo-percorso (dal link in Oggi): si apre direttamente sulla sezione del percorso
+  useEffect(() => {
+    if (location.hash !== '#profilo-percorso') return undefined;
+    const t = setTimeout(() => document.getElementById('profilo-percorso')?.scrollIntoView({ block: 'start' }), 320); // dopo l'entrata della schermata
+    return () => clearTimeout(t);
+  }, []);
   const etichetta = `${imp.corso === 'odontoiatria' ? 'Odontoiatria' : 'Medicina'} · ${imp.anno}° anno`;
   return (
     <div className="grid gap-5">
@@ -285,6 +292,7 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome }) {
           <button key={id} type="button" onClick={() => vai(id)} className="h-11 shrink-0 rounded-full px-4 text-[0.88rem] font-semibold text-testo-2 bordo-sottile hover:text-azione">{nome}</button>
         ))}
       </nav>
+      {percorso && <SezionePercorso p={percorso} oggi={oggi} onAttiva={(v) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), gamification: v })} />}
       <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start">
         <Sezione id="sez-giornata" titolo="Giornata e ore di studio"><PassoOre imp={imp} inProfilo /></Sezione>
         <div className="grid gap-4">

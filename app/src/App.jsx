@@ -7,6 +7,8 @@ import { schermata } from '@sistema/movimento.js';
 import { useGiornata } from './dati/useGiornata.js';
 import { useFocus } from './dati/useFocus.js';
 import { oggiLocale, oraLocale, useOrologio } from './dati/tempo.js';
+import { usePercorso } from './dati/percorso.js';
+import { FestaPercorso } from './componenti/Percorso.jsx';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
 import { Icona, Monogramma } from './componenti/Icona.jsx';
 import { Oggi } from './schermate/Oggi.jsx';
@@ -32,7 +34,7 @@ const VISTE = [
 ];
 // Profilo non è nella navigazione principale: ci si arriva dalla testata o dalla barra laterale (PRD §3.1).
 const TUTTE = [...VISTE.map((v) => v.id), 'profilo'];
-const vistaDa = (hash) => (TUTTE.includes(hash.slice(1)) ? hash.slice(1) : 'oggi');
+const vistaDa = (hash) => { const v = hash.slice(1).split('-')[0]; return TUTTE.includes(v) ? v : 'oggi'; }; // #profilo-percorso apre il Profilo su quella sezione
 
 function useVista() {
   const [vista, setVista] = useState(() => vistaDa(location.hash));
@@ -144,6 +146,7 @@ function AppPrincipale({ onEsci }) {
   const f = useFocus();
   const ridotto = useReducedMotion();
   const nomeDi = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id ?? 'Studio');
+  const percorso = usePercorso(d, oggi);
 
   // Aggiungere alla Home: la prima volta (dopo accesso e configurazione) il foglio con le istruzioni si apre
   // da solo, poco dopo l'arrivo in Oggi; poi solo promemoria discreti in Oggi (regole in src/core/installa.js).
@@ -186,13 +189,14 @@ function AppPrincipale({ onEsci }) {
             {vista === 'oggi' ? (
               <div className="grid gap-4">
                 {proposta.proposta === 'promemoria' && <div className="pt-2"><PromemoriaInstalla oggi={oggi} onApri={() => setFoglioHome('proposta')} /></div>}
-                <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} />
+                <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} percorso={percorso} />
               </div>
-            ) : vista === 'profilo' ? <Profilo onEsci={onEsci} installata={proposta.installata} onIstruzioniHome={() => setFoglioHome('profilo')} /> : <Planner d={d} oggi={oggi} />}
+            ) : vista === 'profilo' ? <Profilo onEsci={onEsci} installata={proposta.installata} onIstruzioniHome={() => setFoglioHome('profilo')} percorso={percorso} oggi={oggi} /> : <Planner d={d} oggi={oggi} />}
           </motion.main>
         </AnimatePresence>
       </div>
       {f.sessione && <PillolaFocus sessione={f.sessione} nomeDi={nomeDi} />}
+      <FestaPercorso p={percorso} nomeDi={nomeDi} />
       <AnimatePresence>{foglioHome && <FoglioInstalla oggi={oggi} conScelte={foglioHome === 'proposta'} onChiudi={() => setFoglioHome(null)} />}</AnimatePresence>
     </div>
   );
