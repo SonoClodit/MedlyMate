@@ -3,7 +3,7 @@ import { formatoDurata, orario, dataLunga, nomeLeggibile } from '@core/testi.js'
 import { Scheda, Pulsante, Anello, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
 import { Icona } from '../componenti/Icona.jsx';
 import { cambiaFatto } from '../dati/useGiornata.js';
-import { OggiCambia, useCambiaMateria } from './Ritocchi.jsx';
+import { OggiCambia, PastiAbituali, useCambiaMateria } from './Ritocchi.jsx';
 
 const saluto = (min) => (min < 13 * 60 ? 'Buongiorno' : min < 18 * 60 ? 'Buon pomeriggio' : 'Buonasera');
 const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
@@ -248,6 +248,7 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false }) {
         {!d.conAppelli ? <Vuoto lezioniScaricate={d.lezioniScaricate} /> : a && <Prossima a={a} esami={d.esami} onAvvia={avvia} inCorso={inCorso} />}
         <Avvisi avvisi={d.g.avvisi} />
         {(d.g.daFare.length > 0 || d.g.lezioni.length > 0) && <Giornata d={d} oggi={oggi} oraMin={oraMin} onAvvia={avvia} onCambia={cambio.apri} />}
+        {d.conAppelli && <PastiAbituali d={d} oggi={oggi} oraMin={oraMin} />}
         {d.conAppelli && <OggiCambia d={d} oggi={oggi} oraMin={oraMin} />}
       </div>
       {d.conAppelli && <Libretto esami={d.esami} />}

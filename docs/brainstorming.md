@@ -5,6 +5,7 @@ Idee di Alfonso De Rosa più ricerca su app e guide allo studio. Le ricerche non
 ## Le tre idee di partenza
 
 ### 1. Abitudini che prevedono la giornata (non le pause)
+- **Fatto (25/11/2026)**: pranzo e cena abituali proposti in Oggi (`src/core/abitudini.js`). Restano da fare: ora d'inizio abituale ed esame preferito all'inizio.
 - **Cosa impara**: a che ora inizi davvero a studiare (inizio delle sessioni Focus per giorno della settimana), quando pranzi e ceni (pause e pasti segnati in "Oggi cambia qualcosa?"), quale esame preferisci all'inizio (primo segmento delle sessioni), quanto dura di solito un tuo tratto di studio.
 - **Cosa propone**: "Di solito il martedì inizi alle 9:30, non alle 8:00: sposto l'inizio?" oppure "Di solito pranzi alle 13:00: lo aggiungo a oggi?". Sempre come proposta da confermare (PRD §8.5), con il perché e i dati usati (PRD §8.6).
 - **Cosa non fa**: non prevede né propone pause dentro lo studio. Pause e pasti restano decisi dallo studente; un pasto ricorrente si propone solo come impegno della giornata.

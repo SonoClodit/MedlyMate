@@ -2,6 +2,7 @@
 // ("oggi preferisco studiare…", "ho studiato altro"). Ogni modifica ricalcola il piano con lo stesso motore.
 import { useState } from 'react';
 import { AnimatePresence } from 'motion/react';
+import { pastiAbituali, rifiutaPasto } from '@core/abitudini.js';
 import { modificaGiorno, aggiungiEvento, togliEvento, aggiungiScelta, togliScelta, contaPer } from '@core/giorno.js';
 import { nuoviRischi } from '@core/stato.js';
 import { idBlocco } from '@core/oggi.js';
@@ -19,6 +20,34 @@ const TIPI = [['pausa', 'Pausa'], ['pasto', 'Pasto'], ['uscita', 'Uscita']];
 function cambiaGiorno(oggi, fn) {
   const imp = leggi(CHIAVI.impostazioni, {});
   scrivi(CHIAVI.impostazioni, { ...imp, perGiorno: modificaGiorno(imp.perGiorno ?? {}, oggi, fn) });
+}
+
+// Proposta dai giorni passati: "Di solito pranzi dalle 13:00 alle 13:45". Niente cambia finché non tocchi Aggiungi.
+export function PastiAbituali({ d, oggi, oraMin }) {
+  const proposte = pastiAbituali(d.imp.perGiorno ?? {}, oggi, oraMin);
+  if (!proposte.length) return null;
+  return proposte.map((p) => {
+    const quando = `dalle ${orario(p.daMin)} alle ${orario(p.aMin)}`;
+    const verbo = p.pasto === 'pranzo' ? 'pranzi' : 'ceni';
+    return (
+      <section key={p.pasto} aria-label={`Proposta: ${p.pasto}`} className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda">
+        <div className="grid gap-0.5">
+          <p className="font-bold">Di solito {verbo} {quando}</p>
+          <p className="text-dettaglio text-testo-3">L’hai segnato {p.giorni} volte negli ultimi 7 giorni. Lo aggiungo a oggi? Lo studio si ricalcola attorno.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Pulsante className="!h-11" aria-label={`Aggiungi ${p.pasto} ${quando}`}
+            onClick={() => cambiaGiorno(oggi, (g) => aggiungiEvento(g, { tipo: 'pasto', daMin: p.daMin, aMin: p.aMin }, `e${Date.now().toString(36)}`).giorno)}>
+            Aggiungi
+          </Pulsante>
+          <Pulsante variante="testo" className="!h-11" aria-label={`Non oggi, niente ${p.pasto} ${quando}`}
+            onClick={() => cambiaGiorno(oggi, (g) => rifiutaPasto(g, p.pasto))}>
+            Non oggi
+          </Pulsante>
+        </div>
+      </section>
+    );
+  });
 }
 
 export function OggiCambia({ d, oggi, oraMin }) {
