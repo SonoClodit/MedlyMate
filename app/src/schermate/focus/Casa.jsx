@@ -7,7 +7,7 @@ import { curvaUscita } from '@sistema/movimento.js';
 import { Icona } from '../../componenti/Icona.jsx';
 import { useOrologio, oggiLocale } from '../../dati/tempo.js';
 import { prossimaAttivita, perche } from '../Oggi.jsx';
-import { FPulsante, MarchioFocus, oraDi } from './parti.jsx';
+import { FPulsante, MarchioFocus, TastoEsci, oraDi } from './parti.jsx';
 import { SceltaAttivita } from './Attivita.jsx';
 
 const OBIETTIVI = [25, 50, 90];
@@ -39,9 +39,7 @@ export function Testata({ d, onEsci, sessione }) {
         <span className="text-[0.82rem] font-semibold text-focus-testo numeri">{GIORNI[g.getDay()]} {dataLunga(oggi)} · {oraDi(ora)}</span>
         <span className="text-[0.75rem] text-focus-testo-2 numeri">{formatoDurata(d.registratoOggi)} di studio su {formatoDurata(d.pianificatoOggi)} pianificate</span>
       </div>
-      <button type="button" onClick={onEsci} className="focus-premi inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[0.88rem] font-semibold text-focus-testo-2 shadow-[inset_0_0_0_1px_var(--focus-linea)] hover:text-focus-testo">
-        {sessione ? 'Esci · la sessione continua' : 'Esci'}<Icona nome="chiudi" size={16} />
-      </button>
+      <TastoEsci onClick={onEsci} sessione={Boolean(sessione)} />
     </header>
   );
 }

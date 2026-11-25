@@ -19,7 +19,7 @@ import { Esami } from './schermate/Esami.jsx';
 import { Profilo } from './schermate/Profilo.jsx';
 import { Settimana } from './schermate/Settimana.jsx';
 import { FoglioInstalla, PromemoriaInstalla, usaProposta } from './componenti/Installa.jsx';
-import { account, entra, sincronizza, esci, programmaCaricamento } from './dati/sincronia.js';
+import { account, entra, esci, ascoltaDispositivo } from './dati/sincronia.js';
 import { aggiornaOrari, orariDaAggiornare } from './dati/orari.js';
 import { tokenDaHash } from '@core/account.js';
 import { serveConfigurazione } from '@core/sincronia.js';
@@ -228,17 +228,13 @@ export default function App() {
     avvia();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Tornando all'app (per esempio dall'iPad all'iPhone): le modifiche più recenti, poi quelle in sospeso.
+  // Con l'app aperta: sincronizzazione continua con l'account (src/dati/sincronia.js) e orari ogni 6 ore.
   useEffect(() => {
     if (fase !== 'app') return undefined;
-    const visibile = async () => {
-      if (document.visibilityState !== 'visible' || !account.utente()) return;
-      try { await sincronizza(); } catch { /* senza rete si continua con i dati del dispositivo */ }
-      programmaCaricamento(0);
-      if (orariDaAggiornare()) aggiornaOrari({ silenzioso: true });
-    };
+    const smetti = ascoltaDispositivo();
+    const visibile = () => { if (document.visibilityState === 'visible' && orariDaAggiornare()) aggiornaOrari({ silenzioso: true }); };
     document.addEventListener('visibilitychange', visibile);
-    return () => document.removeEventListener('visibilitychange', visibile);
+    return () => { smetti(); document.removeEventListener('visibilitychange', visibile); };
   }, [fase]);
 
   const onEsci = async () => {

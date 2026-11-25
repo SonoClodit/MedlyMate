@@ -123,3 +123,15 @@ export function Avviso({ testo }) {
     </motion.p>
   );
 }
+
+// Uscita da Focus, ben visibile: pillola piena con icona e testo. La sessione aperta continua in background.
+export function TastoEsci({ onClick, sessione = false }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={sessione ? 'Esci da Focus, la sessione continua' : 'Esci da Focus'}
+      className="focus-premi inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-focus-elevata pl-3 pr-4 text-[0.9rem] font-bold text-focus-testo shadow-[inset_0_0_0_1px_rgba(247,248,245,0.22),0_8px_20px_-10px_rgba(0,0,0,0.8)] transition-colors hover:bg-[#24402F]">
+      <Icona nome="indietro" size={18} className="text-focus-accento" />
+      <span>Esci<span className="hidden tablet:inline"> da Focus</span></span>
+      {sessione && <span className="hidden text-[0.78rem] font-semibold text-focus-testo-2 desktop:inline">· la sessione continua</span>}
+    </button>
+  );
+}

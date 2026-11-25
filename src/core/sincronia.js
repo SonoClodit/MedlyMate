@@ -34,3 +34,36 @@ function conSessioni(vince, altro) {
 export const PASSI = ['corso', 'lezioni', 'ore'];
 export const serveConfigurazione = (impostazioni) => !impostazioni?.configurato;
 export const passoConfigurazione = (impostazioni) => (PASSI.includes(impostazioni?.passo) ? impostazioni.passo : 'corso');
+
+// Unione "a tre vie" tra dispositivo e account. base = l'ultima versione concordata con l'account su questo
+// dispositivo. Per ogni dato: se è cambiato da una parte sola vince quella parte; se è cambiato da entrambe
+// si scende nei campi (una spunta su iPhone e un'ora cambiata su iPad restano tutte e due); se lo stesso campo
+// è cambiato da entrambe vince il dispositivo in uso. Le sessioni Focus si uniscono sempre per id.
+const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const oggetto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+
+function unisci(base, locale, remoto) {
+  if (uguali(locale, remoto)) return locale;
+  if (uguali(locale, base)) return remoto;
+  if (uguali(remoto, base)) return locale;
+  if (oggetto(locale) && oggetto(remoto)) {
+    const out = {};
+    for (const k of new Set([...Object.keys(locale), ...Object.keys(remoto)])) {
+      const v = unisci(oggetto(base) ? base[k] : undefined, locale[k], remoto[k]);
+      if (v !== undefined) out[k] = v;
+    }
+    return out;
+  }
+  return locale;
+}
+
+export function unisciStati(base = {}, locale = {}, remoto = {}) {
+  const out = {};
+  for (const k of CHIAVI_SINCRONIZZATE) {
+    const v = k === 'sessioni'
+      ? (locale?.sessioni || remoto?.sessioni ? unisciSessioni(locale?.sessioni, remoto?.sessioni) : undefined)
+      : unisci(base?.[k], locale?.[k], remoto?.[k]);
+    if (v !== undefined) out[k] = v;
+  }
+  return out;
+}

@@ -33,3 +33,50 @@ test('configurazione iniziale: serve finché non è completata, e riprende dal p
   assert.equal(passoConfigurazione({ corso: 'medicina', anno: 2, passo: 'lezioni' }), 'lezioni');
   assert.equal(passoConfigurazione({ corso: 'medicina', anno: 2, passo: 'boh' }), 'corso');
 });
+
+import { unisciStati } from '../src/core/sincronia.js';
+
+const fatto = (min) => ({ esameId: 'IMMUNOLOGIA', minuti: min, data: '2026-11-25' });
+
+test('unisciStati: la spunta fatta su un dispositivo arriva all’altro', () => {
+  const base = { fatti: {} };
+  const iphone = { fatti: { a: fatto(60) } };
+  const ipad = { fatti: {} };
+  assert.deepEqual(unisciStati(base, ipad, iphone), { fatti: { a: fatto(60) } });
+});
+
+test('unisciStati: modifiche diverse sui due dispositivi si tengono entrambe', () => {
+  const base = { fatti: { a: fatto(60) }, impostazioni: { anno: 2, oreStudio: { 1: 3, 2: 3 } } };
+  const locale = { fatti: { a: fatto(60), b: fatto(30) }, impostazioni: { anno: 2, oreStudio: { 1: 4, 2: 3 } } };
+  const remoto = { fatti: { a: fatto(60), c: fatto(45) }, impostazioni: { anno: 2, oreStudio: { 1: 3, 2: 5 } } };
+  assert.deepEqual(unisciStati(base, locale, remoto), {
+    fatti: { a: fatto(60), b: fatto(30), c: fatto(45) },
+    impostazioni: { anno: 2, oreStudio: { 1: 4, 2: 5 } },
+  });
+});
+
+test('unisciStati: una spunta tolta su un dispositivo resta tolta', () => {
+  const base = { fatti: { a: fatto(60), b: fatto(30) } };
+  const locale = { fatti: { a: fatto(60), b: fatto(30) } };
+  const remoto = { fatti: { a: fatto(60) } };
+  assert.deepEqual(unisciStati(base, locale, remoto), { fatti: { a: fatto(60) } });
+  assert.deepEqual(unisciStati(base, remoto, locale), { fatti: { a: fatto(60) } });
+});
+
+test('unisciStati: se la stessa cosa cambia su entrambi vince il dispositivo in uso', () => {
+  const base = { impostazioni: { anno: 2 } };
+  assert.deepEqual(unisciStati(base, { impostazioni: { anno: 3 } }, { impostazioni: { anno: 4 } }), { impostazioni: { anno: 3 } });
+});
+
+test('unisciStati: le sessioni Focus si uniscono per id', () => {
+  const base = { sessioni: [{ id: 'x', fine: 1 }] };
+  const r = unisciStati(base, { sessioni: [{ id: 'x', fine: 1 }, { id: 'iphone', fine: 3 }] }, { sessioni: [{ id: 'x', fine: 1 }, { id: 'ipad', fine: 2 }] });
+  assert.deepEqual(r.sessioni.map((s) => s.id), ['x', 'ipad', 'iphone']);
+});
+
+test('unisciStati: chiavi che esistono solo da una parte, liste e valori semplici', () => {
+  assert.deepEqual(unisciStati({}, { moduli: { '2': {} } }, {}), { moduli: { '2': {} } });
+  assert.deepEqual(unisciStati({}, {}, { appelli: { x: { appelli: ['2027-01-15'], scelto: '2027-01-15' } } }), { appelli: { x: { appelli: ['2027-01-15'], scelto: '2027-01-15' } } });
+  const base = { pianoGiorno: { data: '2026-11-25', blocchi: [1] } };
+  assert.deepEqual(unisciStati(base, { pianoGiorno: { data: '2026-11-25', blocchi: [1, 2] } }, { pianoGiorno: { data: '2026-11-25', blocchi: [3] } }).pianoGiorno.blocchi, [1, 2]);
+});

@@ -9,7 +9,7 @@ import { Icona } from '../../componenti/Icona.jsx';
 import { useOrologio } from '../../dati/tempo.js';
 import { Quadrante, letturaQuadrante } from './Quadrante.jsx';
 import { SceltaAttivita } from './Attivita.jsx';
-import { Conferma, MarchioFocus, TastoTondo, cronometro, oraDi } from './parti.jsx';
+import { Conferma, MarchioFocus, TastoEsci, TastoTondo, cronometro, oraDi } from './parti.jsx';
 
 // Lo schermo resta acceso durante la sessione, dove il browser lo permette.
 function useSchermoAcceso(attivo) {
@@ -97,9 +97,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata }) {
           <span className={`h-2 w-2 rounded-full ${inPausa ? 'bg-focus-testo-2' : 'bg-focus-accento focus-respiro'}`} aria-hidden="true" />
           {inPausa ? 'IN PAUSA' : 'SESSIONE ATTIVA'}
         </span>
-        <button type="button" onClick={onEsci} className="focus-premi inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[0.85rem] font-semibold text-focus-testo-2 hover:text-focus-testo" aria-label="Esci da Focus, la sessione continua">
-          <Icona nome="indietro" size={18} /><span className="hidden tablet:inline">Esci · la sessione continua</span><span className="tablet:hidden">Esci</span>
-        </button>
+        <TastoEsci onClick={onEsci} sessione />
       </header>
 
       <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] desktop:grid-cols-[280px_minmax(0,1fr)_280px] desktop:items-center desktop:gap-10">
