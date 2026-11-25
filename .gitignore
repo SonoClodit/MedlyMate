@@ -2,3 +2,8 @@ node_modules
 .vercel
 .playwright-mcp/
 app/dist
+
+# Impostazioni locali del controllo di design (Impeccable)
+.claude/settings.local.json
+.codex/
+.impeccable/config.local.json
