@@ -22,6 +22,9 @@ const TRATTI = {
   tema: <><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" stroke="none" /></>,
   ospedale: <><path d="M4 20.5V8.5l8-4.5 8 4.5v12" /><path d="M2.5 20.5h19" /><path d="M12 8.5v5M9.5 11h5" /><path d="M10 20.5v-3.5h4v3.5" /></>,
   costruisci: <><path d="M3.5 20.5h17" /><path d="M6 20.5V11h5v9.5M13 20.5V6.5h5v14" /><path d="M8.5 8.5V5h7" /></>,
+  amici: <><circle cx="9" cy="8.5" r="3.2" /><path d="M3 19.5c.9-3 3.1-4.6 6-4.6s5.1 1.6 6 4.6" /><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.9M17.5 14.9c1.6.6 2.8 2.2 3.5 4.6" /></>,
+  classifica: <><path d="M8.5 20.5v-7h7v7" /><path d="M3 20.5v-4.5h5.5M15.5 20.5V11H21v9.5" /><path d="M2 20.5h20" /><path d="m12 4 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5L11 6z" /></>,
+  segnala: <><path d="M5.5 21V4" /><path d="M5.5 4.5h11l-2 4 2 4h-11" /></>,
 };
 
 export function Icona({ nome, size = 20, className = '', titolo }) {

@@ -81,7 +81,7 @@ test('disponibili: cosa si può comprare ora e cosa manca per il resto', () => {
 test('personalizza: nome e facciata, gratis, con controlli', () => {
   assert.equal(personalizza(OSPEDALE_INIZIALE, { nome: '  San Giusto  ' }).ospedale.nome, 'San Giusto');
   assert.equal(personalizza(OSPEDALE_INIZIALE, { nome: '' }).errore, 'Scrivi un nome');
-  assert.equal(personalizza(OSPEDALE_INIZIALE, { nome: 'x'.repeat(41) }).errore, 'Al massimo 40 caratteri');
+  assert.equal(personalizza(OSPEDALE_INIZIALE, { nome: 'x'.repeat(41) }).errore, 'Da 2 a 40 caratteri');
   assert.equal(personalizza(OSPEDALE_INIZIALE, { facciata: 'rosa-shocking' }).errore, 'Facciata sconosciuta');
   assert.equal(personalizza(OSPEDALE_INIZIALE, { facciata: 'mattone' }).ospedale.facciata, 'mattone');
 });

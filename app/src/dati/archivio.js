@@ -18,6 +18,7 @@ export const CHIAVI = {
   sessioni: 'medlymate.sessioni', // storico delle sessioni Focus finite (sincronizzato)
   ospedale: 'medlymate.ospedale', // acquisti, nome e facciata dell'ospedale (sincronizzato)
   tema: 'medlymate.tema',
+  giocatore: 'medlymate.giocatore', // il mio profilo di gioco letto dall'account (solo sul dispositivo)
   visti: 'medlymate.visti', // timbri e traguardi già festeggiati su questo dispositivo (non sincronizzato)
 };
 export const SINCRONIZZATE = { impostazioni: CHIAVI.impostazioni, appelli: CHIAVI.appelli, moduli: CHIAVI.moduli, fatti: CHIAVI.fatti, pianoGiorno: CHIAVI.pianoGiorno, sessioni: CHIAVI.sessioni, ospedale: CHIAVI.ospedale };

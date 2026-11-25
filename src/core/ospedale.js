@@ -4,6 +4,8 @@
 // traguardi.js, punti) meno quelli spesi; il livello dello studente dipende solo dai guadagnati.
 // Prezzi di partenza, da tarare: una settimana di studio regolare (circa 300 punti) deve bastare per un reparto.
 
+import { moderaNome } from './moderazione.js';
+
 export const STADI = [
   { id: 'ambulatorio', nome: 'Ambulatorio', conArticolo: 'l’ambulatorio', livello: 1, costo: 0, descrizione: 'Un piano, una sala d’attesa' },
   { id: 'poliambulatorio', nome: 'Poliambulatorio', conArticolo: 'il poliambulatorio', livello: 3, costo: 400, descrizione: 'Una seconda ala' },
@@ -128,10 +130,10 @@ export function personalizza(o, { nome, facciata }) {
   const base = o ?? OSPEDALE_INIZIALE;
   const out = { ...base };
   if (nome !== undefined) {
-    const n = String(nome).trim();
-    if (!n) return { ospedale: o, errore: 'Scrivi un nome' };
-    if (n.length > 40) return { ospedale: o, errore: 'Al massimo 40 caratteri' };
-    out.nome = n;
+    if (!String(nome).trim()) return { ospedale: o, errore: 'Scrivi un nome' };
+    const m = moderaNome(nome, 'ospedale'); // gli amici lo vedono: stesso filtro del database
+    if (!m.ok) return { ospedale: o, errore: m.errore };
+    out.nome = m.nome;
   }
   if (facciata !== undefined) {
     if (!FACCIATE.includes(facciata)) return { ospedale: o, errore: 'Facciata sconosciuta' };

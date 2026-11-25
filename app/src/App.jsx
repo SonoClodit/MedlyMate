@@ -12,6 +12,11 @@ import { usePercorso } from './dati/percorso.js';
 import { FestaPercorso } from './componenti/Percorso.jsx';
 import { Saldo } from './componenti/Moneta.jsx';
 import { Ospedale, useOspedale } from './schermate/Ospedale.jsx';
+import { Amici } from './schermate/Amici.jsx';
+import { ProfiloGioco } from './componenti/ProfiloGioco.jsx';
+import { Foglio } from './componenti/Foglio.jsx';
+import { useGiocatore } from './dati/gioco.js';
+import { serveProfiloGioco } from '@core/gioco.js';
 import { FoglioCheckin } from './componenti/Checkin.jsx';
 import { serveCheckin } from '@core/giorno.js';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
@@ -41,7 +46,7 @@ const VISTE = [
   { id: 'planner', nome: 'Piano', icona: 'planner' },
   { id: 'profilo', nome: 'Profilo', icona: 'profilo' },
 ];
-const TUTTE = VISTE.map((v) => v.id);
+const TUTTE = [...VISTE.map((v) => v.id), 'amici']; // #amici: Classifica e amici, dall'Ospedale
 const vistaDa = (hash) => { const v = hash.slice(1).split('-')[0]; return TUTTE.includes(v) ? v : 'ospedale'; }; // #profilo-percorso apre il Profilo su quella sezione
 
 function useVista() {
@@ -225,6 +230,11 @@ function AppPrincipale({ onEsci }) {
   const percorso = usePercorso(d, oggi);
   const gioco = percorso.attivo;
   const ospedale = useOspedale(percorso);
+  // Profilo di gioco pubblico (classifica e amici): tenuto allineato a ospedale, punti e livello.
+  const giocatore = useGiocatore({ ospedale: ospedale.dati, punti: percorso.punti.totale, livello: percorso.livello.livello, attivo: gioco });
+  // Chi usava già l'app sceglie una volta nome utente, nome e facciata (si può rimandare).
+  const [foglioGioco, setFoglioGioco] = useState(false);
+  const chiediGioco = Boolean(d.imp.configurato) && giocatore.verificato && serveProfiloGioco({ gioco, profilo: giocatore.profilo, rimandato: giocatore.rimandato });
 
   // Aggiungere alla Home: la prima volta (dopo accesso e configurazione) il foglio con le istruzioni si apre
   // da solo, poco dopo l'arrivo in Oggi; poi solo promemoria discreti in Oggi (regole in src/core/installa.js).
@@ -240,12 +250,17 @@ function AppPrincipale({ onEsci }) {
     return () => clearTimeout(t);
   }, [daChiedere, vista, foglioHome]);
   useEffect(() => {
+    if (!chiediGioco || checkin || foglioHome || !['ospedale', 'oggi'].includes(vista)) return undefined;
+    const t = setTimeout(() => setFoglioGioco(true), 1500);
+    return () => clearTimeout(t);
+  }, [chiediGioco, checkin, foglioHome, vista]);
+  useEffect(() => {
     if (proposta.proposta !== 'primo' || vista !== 'oggi' || foglioHome) return undefined;
     const t = setTimeout(() => setFoglioHome('proposta'), 1200);
     return () => clearTimeout(t);
   }, [proposta.proposta, vista, foglioHome]);
 
-  useEffect(() => { document.title = `${VISTE.find((v) => v.id === vista)?.nome ?? 'Profilo'} · MedlyMate`; }, [vista]);
+  useEffect(() => { document.title = `${vista === 'amici' ? 'Classifica e amici' : VISTE.find((v) => v.id === vista)?.nome ?? 'Profilo'} · MedlyMate`; }, [vista]);
 
   // "Avvia Focus" da Oggi: la sessione parte subito sul blocco scelto, con il suo tempo come obiettivo.
   const avviaDaOggi = ({ esameId, argomento, bloccoId, minuti }) => {
@@ -262,7 +277,7 @@ function AppPrincipale({ onEsci }) {
   return (
     <>
     <div className="min-h-dvh desktop:flex" aria-hidden={inFocus || undefined} inert={inFocus || undefined}>
-      <Navigazione vista={vista} gioco={gioco} saldo={gioco ? ospedale.saldo : null} focusAttiva={Boolean(f.sessione)} />
+      <Navigazione vista={vista === 'amici' ? 'ospedale' : vista} gioco={gioco} saldo={gioco ? ospedale.saldo : null} focusAttiva={Boolean(f.sessione)} />
       <div className="min-w-0 flex-1">
         <div className="gutter flex h-14 items-center justify-between desktop:hidden">
           <Marchio />
@@ -274,8 +289,10 @@ function AppPrincipale({ onEsci }) {
           <motion.main key={inFocus ? ultima.current : vista} id="contenuto" tabIndex={-1}
             initial={ridotto ? schermata.ridotto : schermata.iniziale} animate={ridotto ? schermata.ridotto : schermata.visibile} exit={{ opacity: 0, transition: { duration: 0.12 } }}
             className="gutter mx-auto w-full max-w-[1080px] pb-[calc(120px+env(safe-area-inset-bottom))] outline-none desktop:pt-8 desktop:pb-16">
-            {(inFocus ? ultima.current : vista) === 'ospedale' && gioco ? (
-              <Ospedale d={d} oggi={oggi} oraMin={oraMin} percorso={percorso} onCheckin={() => setCheckin(true)} onAvvia={(a) => avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti })} />
+            {(inFocus ? ultima.current : vista) === 'amici' && gioco ? (
+              <Amici giocatore={giocatore} percorso={percorso} />
+            ) : ['ospedale', 'amici'].includes(inFocus ? ultima.current : vista) && gioco ? (
+              <Ospedale d={d} oggi={oggi} oraMin={oraMin} percorso={percorso} giocatore={giocatore} onCheckin={() => setCheckin(true)} onAvvia={(a) => avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti })} />
             ) : ['oggi', 'ospedale'].includes(inFocus ? ultima.current : vista) ? (
               <div className="grid gap-4">
                 {proposta.proposta === 'promemoria' && <div className="pt-2"><PromemoriaInstalla oggi={oggi} onApri={() => setFoglioHome('proposta')} /></div>}
@@ -288,6 +305,14 @@ function AppPrincipale({ onEsci }) {
       {f.sessione && !inFocus && <PillolaFocus sessione={f.sessione} nomeDi={nomeDi} />}
       <FestaPercorso p={percorso} nomeDi={nomeDi} />
       <AnimatePresence>{checkin && !foglioHome && <FoglioCheckin d={d} oggi={oggi} onChiudi={() => setCheckin(false)} />}</AnimatePresence>
+      <AnimatePresence>
+        {foglioGioco && !checkin && (
+          <Foglio titolo="Il tuo ospedale" onChiudi={() => { setFoglioGioco(false); }}>
+            <p className="text-[0.95rem] text-testo-2">Ora puoi sfidare i tuoi amici e vedere i loro ospedali. Scegli il tuo nome utente, il nome e la facciata del tuo ospedale.</p>
+            <ProfiloGioco profilo={null} punti={percorso.punti.totale} livello={percorso.livello.livello} testoSalva="Salva" conRimanda onFatto={() => setFoglioGioco(false)} />
+          </Foglio>
+        )}
+      </AnimatePresence>
       <AnimatePresence>{foglioHome && <FoglioInstalla oggi={oggi} conScelte={foglioHome === 'proposta'} onChiudi={() => setFoglioHome(null)} />}</AnimatePresence>
     </div>
     <AnimatePresence>

@@ -1,0 +1,272 @@
+// Classifica e amici (base, da sviluppare insieme): classifica degli amici e di tutti (solo chi lo sceglie),
+// richieste per nome utente, amici, ospedale di un amico in 3D, segnalazione di un nome.
+// Dati da src/dati/gioco.js; gli altri vedono solo dati di gioco, mai lo studio (supabase/gioco.sql).
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
+import { esitoAmicizia, statoDaProfilo } from '@core/gioco.js';
+import { STADI } from '@core/ospedale.js';
+import { moderaNome } from '@core/moderazione.js';
+import { chiediAmicizia, classifica, leMieAmicizie, profiloDi, rispondiAmicizia, segnala, togliAmicizia } from '../dati/gioco.js';
+import { Pulsante } from '../componenti/base.jsx';
+import { Campo, Segmenti } from '../componenti/moduli.jsx';
+import { Foglio } from '../componenti/Foglio.jsx';
+import { Icona } from '../componenti/Icona.jsx';
+import { Moneta } from '../componenti/Moneta.jsx';
+import { ProfiloGioco } from '../componenti/ProfiloGioco.jsx';
+
+const Ospedale3D = lazy(() => import('../ospedale3d/Ospedale3D.jsx'));
+const SCHEDA = 'grid gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5';
+
+function useCarica(fn, deps) {
+  const [stato, setStato] = useState({ dati: null, errore: null, inCorso: true });
+  const carica = useCallback(() => {
+    setStato((s) => ({ ...s, inCorso: true }));
+    fn().then((dati) => setStato({ dati, errore: null, inCorso: false }))
+      .catch((e) => setStato((s) => ({ ...s, errore: e?.message ?? 'Non riesco a caricare', inCorso: false })));
+  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { carica(); }, [carica]);
+  return { ...stato, carica };
+}
+
+function Iniziale({ nome, io = false }) {
+  return (
+    <span aria-hidden="true" className={`grid h-11 w-11 shrink-0 place-items-center rounded-full font-display text-[1.05rem] font-bold uppercase ${io ? 'bg-azione text-su-azione' : 'bg-tenue text-azione'}`}>
+      {(nome ?? '?').slice(0, 1)}
+    </span>
+  );
+}
+
+function Classifica({ amiciIds, onVedi, onSegnala, versione }) {
+  const [chi, setChi] = useState('amici');
+  const c = useCarica(() => classifica(chi), [chi, versione]);
+  const righe = c.dati ?? [];
+  return (
+    <section aria-labelledby="titolo-classifica" className={SCHEDA}>
+      <h2 id="titolo-classifica" className="text-sezione font-[650]">Classifica</h2>
+      <Segmenti etichetta="Chi vedi" valore={chi} onCambia={setChi} opzioni={[{ valore: 'amici', testo: 'Amici' }, { valore: 'tutti', testo: 'Tutti' }]} />
+      {c.errore && <p role="alert" className="text-[0.92rem] font-semibold text-recupero">{c.errore}</p>}
+      {!c.errore && !c.inCorso && righe.length <= 1 && (
+        <p className="text-[0.92rem] text-testo-2">{chi === 'amici' ? 'Per ora ci sei solo tu. Aggiungi un amico con il suo nome utente.' : 'Per ora nessun altro ha scelto di comparire nella classifica di tutti.'}</p>
+      )}
+      <ol className="grid gap-1.5" aria-busy={c.inCorso || undefined}>
+        {righe.map((r, i) => {
+          const amico = amiciIds.has(r.user_id);
+          const nascosto = r.nome_utente === null;
+          return (
+            <li key={r.user_id} className={`flex min-h-[64px] items-center gap-3 rounded-riga px-3 py-2 ${r.sono_io ? 'bg-tenue' : 'bg-superficie-2'}`}>
+              <span className="w-7 shrink-0 text-center font-display text-[1.05rem] font-bold text-testo-3 numeri">{i + 1}</span>
+              <Iniziale nome={r.nome_utente} io={r.sono_io} />
+              <span className="grid min-w-0 flex-1">
+                <span className="truncate font-bold">{nascosto ? 'Nome in revisione' : r.nome_utente}{r.sono_io && <span className="font-semibold text-testo-3"> · tu</span>}</span>
+                <span className="truncate text-dettaglio text-testo-3">{nascosto ? 'Segnalato da più persone' : r.nome_ospedale}</span>
+              </span>
+              <span className="grid shrink-0 justify-items-end">
+                <span className="inline-flex items-center gap-1 font-display font-bold text-moneta-testo numeri" aria-label={`${r.punti} MedlyPoints`}><Moneta size={18} />{r.punti.toLocaleString('it-IT')}</span>
+                <span className="text-dettaglio text-testo-3 numeri">livello {r.livello}</span>
+              </span>
+              {!r.sono_io && (amico
+                ? <button type="button" onClick={() => onVedi(r.user_id)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-azione hover:bg-superficie" aria-label={`Vedi l’ospedale di ${r.nome_utente ?? 'questo amico'}`}><Icona nome="ospedale" size={20} /></button>
+                : !nascosto && <button type="button" onClick={() => onSegnala(r)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-testo-3 hover:bg-superficie" aria-label={`Segnala il nome di ${r.nome_utente}`}><Icona nome="segnala" size={18} /></button>)}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function AggiungiAmico({ onFatto }) {
+  const [nome, setNome] = useState('');
+  const [esito, setEsito] = useState(null);
+  const [inCorso, setInCorso] = useState(false);
+  const invia = async () => {
+    const m = moderaNome(nome, 'utente');
+    const chiaro = m.ok ? m.nome : nome.trim().toLowerCase();
+    if (!chiaro) return;
+    setInCorso(true);
+    try {
+      const codice = await chiediAmicizia(chiaro);
+      setEsito({ testo: esitoAmicizia(codice, chiaro), ok: ['inviata', 'accettata'].includes(codice) });
+      if (['inviata', 'accettata'].includes(codice)) { setNome(''); onFatto(); }
+    } catch (e) {
+      setEsito({ testo: e?.message ?? esitoAmicizia('', chiaro), ok: false });
+    }
+    setInCorso(false);
+  };
+  return (
+    <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); invia(); }}>
+      <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+        <Campo etichetta="Aggiungi un amico" placeholder="Il suo nome utente" value={nome} onChange={(e) => setNome(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} />
+        <Pulsante type="submit" disabled={inCorso || !nome.trim()}>Chiedi</Pulsante>
+      </div>
+      <p role="status" aria-live="polite" className={`text-dettaglio ${esito ? (esito.ok ? 'font-semibold text-grafica' : 'font-semibold text-recupero') : 'text-testo-3'}`}>
+        {esito?.testo ?? 'Chiedi all’amico il suo nome utente: lo trova in Classifica e amici.'}
+      </p>
+    </form>
+  );
+}
+
+function Amicizie({ a, onVedi, onCambia }) {
+  const righe = a.dati ?? [];
+  const ricevute = righe.filter((r) => r.stato === 'attesa' && r.verso === 'ricevuta');
+  const inviate = righe.filter((r) => r.stato === 'attesa' && r.verso === 'inviata');
+  const amici = righe.filter((r) => r.stato === 'accettata');
+  const azione = (p) => p.then(onCambia).catch(() => onCambia());
+  return (
+    <section aria-labelledby="titolo-amici" className={SCHEDA}>
+      <h2 id="titolo-amici" className="text-sezione font-[650]">Amici</h2>
+      <AggiungiAmico onFatto={onCambia} />
+      {a.errore && <p role="alert" className="text-[0.92rem] font-semibold text-recupero">{a.errore}</p>}
+      {ricevute.length > 0 && (
+        <div className="grid gap-1.5">
+          <h3 className="text-[0.95rem] font-bold">Ti hanno chiesto l’amicizia</h3>
+          {ricevute.map((r) => (
+            <div key={r.user_id} className="grid gap-2 rounded-riga bg-superficie-2 p-3 tablet:flex tablet:items-center">
+              <span className="flex min-w-0 flex-1 items-center gap-3"><Iniziale nome={r.nome_utente} /><span className="truncate font-bold">{r.nome_utente ?? 'Nome in revisione'}</span></span>
+              <span className="grid grid-cols-2 gap-2">
+                <Pulsante variante="secondario" onClick={() => azione(rispondiAmicizia(r.user_id, false))}>Rifiuta</Pulsante>
+                <Pulsante onClick={() => azione(rispondiAmicizia(r.user_id, true))}>Accetta</Pulsante>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      {amici.length > 0 && (
+        <ul className="grid gap-1.5" aria-label="I tuoi amici">
+          {amici.map((r) => (
+            <li key={r.user_id} className="flex min-h-[60px] items-center gap-3 rounded-riga bg-superficie-2 px-3 py-2">
+              <Iniziale nome={r.nome_utente} />
+              <span className="min-w-0 flex-1 truncate font-bold">{r.nome_utente ?? 'Nome in revisione'}</span>
+              <Pulsante variante="testo" onClick={() => onVedi(r.user_id)}><Icona nome="ospedale" size={18} />Ospedale</Pulsante>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!a.inCorso && !a.errore && amici.length === 0 && ricevute.length === 0 && <p className="text-[0.92rem] text-testo-2">Ancora nessun amico. Quando qualcuno accetta, vedi il suo ospedale e chi studia di più.</p>}
+      {inviate.length > 0 && (
+        <div className="grid gap-1.5">
+          <h3 className="text-[0.95rem] font-bold">In attesa di risposta</h3>
+          {inviate.map((r) => (
+            <div key={r.user_id} className="flex min-h-[56px] items-center gap-3 rounded-riga bg-superficie-2 px-3 py-1.5">
+              <span className="min-w-0 flex-1 truncate font-semibold text-testo-2">{r.nome_utente ?? 'Nome in revisione'}</span>
+              <Pulsante variante="testo" onClick={() => azione(togliAmicizia(r.user_id))}>Annulla</Pulsante>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function OspedaleAmico({ id, onChiudi, onTolto }) {
+  const p = useCarica(() => profiloDi(id), [id]);
+  const [togliere, setTogliere] = useState(false);
+  const [segnalato, setSegnalato] = useState(false);
+  const stato = p.dati ? statoDaProfilo(p.dati) : null;
+  return (
+    <Foglio titolo={p.dati ? `L’ospedale di ${p.dati.nome_utente}` : 'Ospedale'} onChiudi={onChiudi}>
+      {p.errore && <p role="alert" className="font-semibold text-recupero">{p.errore}</p>}
+      {!p.inCorso && !p.dati && !p.errore && <p className="text-testo-2">Questo ospedale non è visibile: forse non siete più amici.</p>}
+      {stato && (
+        <>
+          <div className="relative isolate h-[min(46dvh,340px)] overflow-hidden rounded-riga bg-scena-fondo text-luce">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_50%_0%,var(--scena-alto)_0%,var(--scena-fondo)_65%)]" />
+            <Suspense fallback={null}><Ospedale3D stato={stato} etichetta={`${stato.nome}: ${STADI[stato.indiceStadio].nome.toLowerCase()} con ${stato.reparti.length} reparti`} /></Suspense>
+          </div>
+          <div className="grid gap-1">
+            <p className="font-display text-[1.3rem] font-bold leading-tight">{stato.nome}</p>
+            <p className="text-dettaglio text-testo-3 numeri">{STADI[stato.indiceStadio].nome} · {stato.reparti.length} {stato.reparti.length === 1 ? 'reparto' : 'reparti'} · livello {p.dati.livello} · {p.dati.punti.toLocaleString('it-IT')} MedlyPoints</p>
+          </div>
+          <div className="flex flex-wrap gap-2 border-t border-linea pt-3">
+            {!togliere
+              ? <Pulsante variante="testo" onClick={() => setTogliere(true)}>Togli dagli amici</Pulsante>
+              : <Pulsante variante="secondario" onClick={() => togliAmicizia(id).finally(onTolto)}>Sì, togli {p.dati.nome_utente}</Pulsante>}
+            <Pulsante variante="testo" disabled={segnalato} onClick={() => segnala(id, 'ospedale').then(() => setSegnalato(true)).catch(() => {})}>
+              <Icona nome="segnala" size={16} />{segnalato ? 'Segnalato, grazie' : 'Segnala il nome dell’ospedale'}
+            </Pulsante>
+          </div>
+        </>
+      )}
+    </Foglio>
+  );
+}
+
+function SegnalaNome({ riga, onChiudi }) {
+  const [fatto, setFatto] = useState(false);
+  const [errore, setErrore] = useState(null);
+  const invia = (motivo) => segnala(riga.user_id, motivo).then(() => setFatto(true)).catch((e) => setErrore(e?.message ?? 'Non è andata: riprova'));
+  return (
+    <Foglio titolo="Segnala un nome" onChiudi={onChiudi}>
+      {fatto ? (
+        <>
+          <p className="text-testo-2">Grazie. Se più persone lo segnalano, il nome viene nascosto finché non lo cambia.</p>
+          <Pulsante onClick={onChiudi}>Chiudi</Pulsante>
+        </>
+      ) : (
+        <>
+          <p className="text-testo-2">Cosa non va in <b>{riga.nome_utente}</b> · {riga.nome_ospedale}?</p>
+          {errore && <p role="alert" className="font-semibold text-recupero">{errore}</p>}
+          <div className="grid gap-2">
+            <Pulsante variante="secondario" onClick={() => invia('nome')}>Il nome utente è offensivo</Pulsante>
+            <Pulsante variante="secondario" onClick={() => invia('ospedale')}>Il nome dell’ospedale è offensivo</Pulsante>
+          </div>
+        </>
+      )}
+    </Foglio>
+  );
+}
+
+// giocatore = cache del mio profilo (src/dati/gioco.js), percorso per punti e livello.
+export function Amici({ giocatore, percorso }) {
+  const [versione, setVersione] = useState(0);
+  const [vedi, setVedi] = useState(null);
+  const [daSegnalare, setDaSegnalare] = useState(null);
+  const [modifica, setModifica] = useState(false);
+  const a = useCarica(() => (giocatore.profilo ? leMieAmicizie() : Promise.resolve([])), [versione, giocatore.profilo?.nome_utente]);
+  const amiciIds = new Set((a.dati ?? []).filter((r) => r.stato === 'accettata').map((r) => r.user_id));
+  const ricarica = () => setVersione((v) => v + 1);
+  const p = giocatore.profilo;
+  const conto = { punti: percorso.punti.totale, livello: percorso.livello.livello };
+
+  return (
+    <div className="grid gap-4 pt-2">
+      <header className="flex items-center gap-2">
+        <a href="#ospedale" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-testo-2 hover:bg-superficie-2" aria-label="Torna all’ospedale"><Icona nome="indietro" /></a>
+        <h1 className="text-titolo font-[650]">Classifica e amici</h1>
+      </header>
+
+      {!p ? (
+        <section aria-labelledby="titolo-crea" className={SCHEDA}>
+          <h2 id="titolo-crea" className="text-sezione font-[650]">Scegli come ti vedranno</h2>
+          <p className="text-[0.95rem] text-testo-2">Per la classifica e gli amici serve un nome utente. Gli altri vedono solo il tuo ospedale, i punti e il livello: mai esami, ore o email.</p>
+          <ProfiloGioco profilo={null} punti={conto.punti} livello={conto.livello} testoSalva="Crea il profilo" />
+        </section>
+      ) : (
+        <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start">
+          <div className="grid gap-4">
+            <section aria-label="Il tuo profilo" className="flex items-center gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+              <Iniziale nome={p.nome_utente} io />
+              <span className="grid min-w-0 flex-1">
+                <span className="truncate font-bold">{p.nome_utente}</span>
+                <span className="text-dettaglio leading-snug text-testo-3">{p.nome_ospedale} · {p.in_classifica ? 'nella classifica di tutti' : 'solo tra amici'}</span>
+              </span>
+              <Pulsante variante="secondario" onClick={() => setModifica(true)}>Modifica</Pulsante>
+            </section>
+            <Amicizie a={a} onVedi={setVedi} onCambia={ricarica} />
+          </div>
+          <Classifica amiciIds={amiciIds} onVedi={setVedi} onSegnala={setDaSegnalare} versione={versione} />
+        </div>
+      )}
+
+      <AnimatePresence>{vedi && <OspedaleAmico key={vedi} id={vedi} onChiudi={() => setVedi(null)} onTolto={() => { setVedi(null); ricarica(); }} />}</AnimatePresence>
+      <AnimatePresence>{daSegnalare && <SegnalaNome riga={daSegnalare} onChiudi={() => setDaSegnalare(null)} />}</AnimatePresence>
+      <AnimatePresence>
+        {modifica && (
+          <Foglio titolo="Il tuo profilo di gioco" onChiudi={() => setModifica(false)}>
+            <ProfiloGioco profilo={p} punti={conto.punti} livello={conto.livello} onFatto={() => { setModifica(false); ricarica(); }} />
+          </Foglio>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

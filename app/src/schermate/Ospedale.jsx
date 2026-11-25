@@ -3,6 +3,7 @@
 // la settimana e il negozio "Costruisci" con stadi, reparti e personalizzazione (src/core/ospedale.js).
 import { lazy, Suspense, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { NOMI_FACCIATE, COLORI_FACCIATE } from '../componenti/ProfiloGioco.jsx';
 import { STADI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponibili, OSPEDALE_INIZIALE } from '@core/ospedale.js';
 import { PUNTI } from '@core/traguardi.js';
 import { formatoDurata, orario } from '@core/testi.js';
@@ -20,8 +21,6 @@ import { PITTOGRAMMI, inchiostro } from '../componenti/pittogrammi.js';
 const Ospedale3D = lazy(() => import('../ospedale3d/Ospedale3D.jsx'));
 const Anteprima3D = lazy(() => import('../ospedale3d/Anteprima3D.jsx'));
 const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
-const NOMI_FACCIATE = { acciaio: 'Acciaio', mattone: 'Mattone', pietra: 'Pietra', vetro: 'Vetro' };
-const COLORI_FACCIATE = { acciaio: '#DCE6E4', mattone: '#B9694A', pietra: '#D9CDB5', vetro: '#A7D3DD' };
 
 export function useOspedale(percorso) {
   const dati = leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE);
@@ -248,7 +247,7 @@ function Costruisci({ o, onChiudi, onFatto }) {
   );
 }
 
-export function Ospedale({ d, oggi, oraMin, percorso, onAvvia, onCheckin }) {
+export function Ospedale({ d, oggi, oraMin, percorso, giocatore, onAvvia, onCheckin }) {
   const ridotto = useReducedMotion();
   const o = useOspedale(percorso);
   const [negozio, setNegozio] = useState(() => location.hash === '#ospedale-costruisci');
@@ -265,6 +264,14 @@ export function Ospedale({ d, oggi, oraMin, percorso, onAvvia, onCheckin }) {
       <div className="grid gap-4">
         <Turno d={d} oggi={oggi} oraMin={oraMin} onAvvia={onAvvia} onCheckin={onCheckin} />
         {percorso.attivo && <Percorso p={percorso} />}
+        <a href="#amici" className="flex items-center gap-3 rounded-scheda bg-superficie p-4 text-testo no-underline shadow-scheda tablet:p-5">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tenue text-azione" aria-hidden="true"><Icona nome="classifica" size={22} /></span>
+          <span className="grid min-w-0 flex-1 gap-0.5">
+            <span className="font-bold">Classifica e amici</span>
+            <span className="truncate text-dettaglio text-testo-3">{giocatore?.profilo ? `Sei ${giocatore.profilo.nome_utente} · guarda gli ospedali dei tuoi amici` : 'Scegli il tuo nome utente e sfida i tuoi amici'}</span>
+          </span>
+          <Icona nome="freccia" size={16} className="text-testo-3" />
+        </a>
       </div>
       <AnimatePresence>{negozio && <Costruisci o={o} onChiudi={chiudi} onFatto={fatto} />}</AnimatePresence>
       <AnimatePresence>

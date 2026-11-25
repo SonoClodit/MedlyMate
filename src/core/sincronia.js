@@ -36,7 +36,7 @@ function conSessioni(vince, altro) {
 }
 
 // Configurazione iniziale: corso e anno, lezioni e insegnamenti seguiti, ore di studio.
-export const PASSI = ['corso', 'lezioni', 'ore'];
+export const PASSI = ['corso', 'lezioni', 'ore', 'ospedale']; // 'ospedale': nome utente, nome e facciata (si può rimandare)
 export const serveConfigurazione = (impostazioni) => !impostazioni?.configurato;
 export const passoConfigurazione = (impostazioni) => (PASSI.includes(impostazioni?.passo) ? impostazioni.passo : 'corso');
 

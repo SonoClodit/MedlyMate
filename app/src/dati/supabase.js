@@ -36,7 +36,11 @@ async function chiama(percorso, { metodo = 'GET', corpo, token, intestazioni = {
   const testo = await r.text();
   let json = null;
   try { json = testo ? JSON.parse(testo) : null; } catch { /* non JSON */ }
-  if (!r.ok) throw new ErroreAccount(messaggioErrore(r.status, json));
+  if (!r.ok) {
+    const e = new ErroreAccount(messaggioErrore(r.status, json));
+    e.status = r.status; e.codice = json?.code ?? null; // codici di Postgres: 23505 doppione, 23514 controllo
+    throw e;
+  }
   return json;
 }
 
@@ -112,3 +116,6 @@ export async function salvaStatoRemoto(dati, aggiornato) {
     intestazioni: { Prefer: 'resolution=merge-duplicates,return=minimal' },
   });
 }
+
+// Richiesta autenticata ai dati (tabelle e funzioni del gioco: src/dati/gioco.js).
+export async function dati(percorso, opz = {}) { return chiama(percorso, { ...opz, token: await token() }); }

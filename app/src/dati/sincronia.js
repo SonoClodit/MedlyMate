@@ -119,5 +119,6 @@ export async function esci() {
   grezzo(CHIAVI.utente, null);
   grezzo(CHIAVI.focus, null);
   grezzo(CHIAVI.visti, null);
+  grezzo(CHIAVI.giocatore, null);
   ricarica();
 }

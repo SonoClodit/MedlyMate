@@ -7,6 +7,8 @@ import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
 import { Pulsante } from '../componenti/base.jsx';
 import { Scelta, Segmenti, Spunta } from '../componenti/moduli.jsx';
 import { Monogramma } from '../componenti/Icona.jsx';
+import { ProfiloGioco } from '../componenti/ProfiloGioco.jsx';
+import { cacheGiocatore } from '../dati/gioco.js';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from '../dati/archivio.js';
 import { aggiornaOrari, orariValidi, useStatoOrari } from '../dati/orari.js';
 
@@ -17,7 +19,7 @@ const SCELTE_ORE = [...Array.from({ length: 25 }, (_, i) => i / 2), TUTTO];
 const etichettaOre = (h) => (h === 0 ? 'Niente' : h === TUTTO ? 'Tutto il giorno' : formatoDurata(h * 60));
 const orarioOpz = (m) => (m === 1440 ? '24:00' : `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
 const tra = (da, a, passo) => Array.from({ length: Math.floor((a - da) / passo) + 1 }, (_, i) => da + i * passo);
-const TITOLI = { corso: 'Il tuo corso', lezioni: 'Le tue lezioni', ore: 'Quando e quanto studiare' };
+const TITOLI = { corso: 'Il tuo corso', lezioni: 'Le tue lezioni', ore: 'Quando e quanto studiare', ospedale: 'Il tuo ospedale' };
 
 const impostazioni = () => ({ ...IMPOSTAZIONI_INIZIALI, ...leggi(CHIAVI.impostazioni, {}) });
 const salva = (cambi) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), ...cambi });
@@ -133,17 +135,21 @@ export function Configurazione({ onFinita }) {
             <span className="text-[0.95rem] font-semibold tracking-[0.06em]">MEDLY<span className="text-grafica">MATE</span></span></span>
           <span className="text-dettaglio font-semibold text-testo-3 numeri">Passo {n} di {PASSI.length}</span>
         </div>
-        <div className="grid grid-cols-3 gap-1.5" aria-hidden="true">
+        <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${PASSI.length}, minmax(0, 1fr))` }} aria-hidden="true">
           {PASSI.map((p, i) => <span key={p} className={`h-1.5 rounded-full ${i < n ? 'bg-grafica' : 'bg-traccia'}`} />)}
         </div>
         <h1 id="titolo-passo" tabIndex={-1} className="text-titolo font-[650] outline-none">{TITOLI[passo]}</h1>
       </header>
       <section className="rounded-scheda bg-superficie p-5 shadow-scheda">
-        {passo === 'corso' ? <PassoCorso imp={imp} /> : passo === 'lezioni' ? <PassoLezioni imp={imp} /> : <PassoOre imp={imp} />}
+        {passo === 'ospedale' && (
+          <p className="pb-4 text-[0.95rem] text-testo-2">Studiando guadagni MedlyPoints e costruisci il tuo ospedale. Scegli come ti vedranno gli amici: tutto si cambia anche dopo.</p>
+        )}
+        {passo === 'corso' ? <PassoCorso imp={imp} /> : passo === 'lezioni' ? <PassoLezioni imp={imp} /> : passo === 'ore' ? <PassoOre imp={imp} />
+          : <ProfiloGioco profilo={cacheGiocatore().profilo} onFatto={() => vai(1)} testoSalva="Entra in MedlyMate" conRimanda testoRimanda="Salta" />}
       </section>
       <div className="flex items-center justify-between gap-3">
         {n > 1 ? <Pulsante variante="testo" onClick={() => vai(-1)}>Indietro</Pulsante> : <span />}
-        <Pulsante onClick={() => vai(1)} disabled={passo === 'lezioni' && inCorso}>{n === PASSI.length ? 'Entra in MedlyMate' : 'Avanti'}</Pulsante>
+        {passo !== 'ospedale' && <Pulsante onClick={() => vai(1)} disabled={passo === 'lezioni' && inCorso}>{n === PASSI.length ? 'Entra in MedlyMate' : 'Avanti'}</Pulsante>}
       </div>
     </main>
   );
