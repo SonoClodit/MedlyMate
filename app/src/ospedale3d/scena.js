@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { REPARTI } from '@core/ospedale.js';
 import { modelloReparto, modelloGiardino, modelloEliporto, modelloPerAnteprima } from './reparti.js';
 import { zoccolo, parapetto, impianti, pensilina, targa, vialetti } from './dettagli.js';
+import { caricaAmbiente, alberiGiardino, arredi } from './ambiente.js';
 
 const FACCIATE = {
   acciaio: { colore: '#DCE6E4', metallo: 0.15, ruvido: 0.55 },
@@ -175,7 +176,18 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     return g;
   }
 
-  const giardino = (p) => modelloGiardino({ raggio: p.raggio });
+  // modelli già pronti (ambiente.js): arrivano dopo il primo disegno e poi rifanno giardino e arredi
+  let modelli = null;
+  let ultimoStato = null;
+  let arredo = null;
+  const orologio = new THREE.Clock();
+  const giardino = (p) => {
+    const g = modelloGiardino({ raggio: p.raggio, senzaPiante: Boolean(modelli) });
+    const alberi = modelli && alberiGiardino(modelli, p.raggio);
+    if (alberi) g.add(alberi);
+    return g;
+  };
+  const chiaveDi = (p, stato) => `${p.chiave}|${p.piani ?? ''}|${stato.facciata}|${p.nome ?? ''}|${p.senzaImpianti ? 1 : 0}|${p.tipo === 'giardino' && modelli ? 'k' : ''}`;
   function eliporto(p) {
     const g = modelloEliporto();
     g.position.set(p.x ?? 0, p.y * 0.9 + 0.12, p.z ?? 0);
@@ -186,6 +198,7 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
   let viali = null;
   let vialiFirma = '';
   function aggiorna(stato) {
+    ultimoStato = stato;
     facciata = FACCIATE[stato.facciata] ?? FACCIATE.acciaio;
     const nuove = parti(stato);
     // il telo si allarga quando i reparti arrivano sugli anelli esterni
@@ -200,7 +213,7 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
       if (viali) scena.add(viali);
       vialiFirma = firmaViali;
     }
-    const chiavi = new Set(nuove.map((p) => `${p.chiave}|${p.piani ?? ''}|${stato.facciata}|${p.nome ?? ''}|${p.senzaImpianti ? 1 : 0}`));
+    const chiavi = new Set(nuove.map((p) => chiaveDi(p, stato)));
     // un cambio di facciata non è un pezzo nuovo: si anima solo ciò che prima non c'era o ha cambiato piani
     const pianiPrima = new Map([...oggetti.keys()].map((k) => { const [c, pi] = k.split('|'); return [c, pi]; }));
     for (const [k, v] of oggetti) {
@@ -208,7 +221,7 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     }
     const prima = oggetti.size === 0;
     for (const p of nuove) {
-      const k = `${p.chiave}|${p.piani ?? ''}|${stato.facciata}|${p.nome ?? ''}|${p.senzaImpianti ? 1 : 0}`;
+      const k = chiaveDi(p, stato);
       if (oggetti.has(k)) continue;
       let obj;
       if (p.tipo === 'reparto') { obj = modelloReparto(p.id); obj.position.set(p.x, 0, p.z); obj.rotation.y = Math.atan2(p.x, p.z) * 0.15; }
@@ -222,9 +235,22 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
       if (arrivo) obj.position.y += 12;
       else if (anima) obj.scale.set(1, 0.001, 1);
     }
+    // ambulanza, auto, elicottero, persone: si rifanno a ogni cambio (sono pochi)
+    if (arredo) { scena.remove(arredo.gruppo); arredo = null; }
+    if (modelli) {
+      const e = nuove.find((p) => p.tipo === 'eliporto');
+      arredo = arredi(modelli, {
+        indiceStadio: stato.indiceStadio ?? 0, reparti: stato.reparti ?? [], ridotto,
+        eliporto: e ? { x: e.x ?? 0, y: e.y * 0.9 + 0.12 + 0.11, z: e.z ?? 0 } : null,
+        raggioViale: nuove.anelli?.[0] ?? 4.8,
+      });
+      scena.add(arredo.gruppo);
+    }
     inquadra();
     disegna();
   }
+  let distrutta = false;
+  caricaAmbiente().then((m) => { if (distrutta) return; modelli = m; if (ultimoStato) aggiorna(ultimoStato); });
 
   // la distanza della camera segue la grandezza dell'ospedale, mantenendo l'angolo scelto dallo studente
   let raggioPrima = 0;
@@ -304,10 +330,12 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
   let inVista = true;
   function giro(ora) {
     const crescita = anima(ora ?? performance.now());
+    const dt = Math.min(0.1, orologio.getDelta());
+    arredo?.aggiorna(dt);
     const muove = controlli.update();
     renderer.render(scena, camera);
     // il ciclo gira solo quando serve: rotazione automatica, smorzamento o crescita
-    if (attivo && inVista && (controlli.autoRotate || muove || crescita)) renderer.setAnimationLoop(giro);
+    if (attivo && inVista && (controlli.autoRotate || muove || crescita || arredo?.vivo)) renderer.setAnimationLoop(giro);
     else renderer.setAnimationLoop(null);
   }
   const disegna = () => { if (attivo) renderer.setAnimationLoop(giro); };
@@ -337,6 +365,7 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     aggiorna,
     distruggi() {
       attivo = false;
+      distrutta = true;
       renderer.setAnimationLoop(null);
       clearTimeout(ripresa);
       ro.disconnect(); io.disconnect();

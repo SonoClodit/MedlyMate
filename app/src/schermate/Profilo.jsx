@@ -255,6 +255,7 @@ function Informazioni() {
       </p>
       <dl className="m-0 grid gap-2 text-dettaglio text-testo-3">
         <div><dt className="inline font-semibold text-testo-2">Dati</dt> <dd className="m-0 inline">orari delle lezioni da orari.units.it; esami e CFU dai piani di studio 2025/26 di UniTS. MedlyMate non è un servizio ufficiale dell’Università di Trieste.</dd></div>
+        <div><dt className="inline font-semibold text-testo-2">Modelli 3D</dt> <dd className="m-0 inline">ambulanza, auto, persone e piante di Kenney (kenney.nl, CC0); elicottero “Helicopter” di kazuma (Poly Pizza). Edifici e oggetti dei reparti fatti in MedlyMate.</dd></div>
         <div><dt className="inline font-semibold text-testo-2">Caratteri</dt> <dd className="m-0 inline">Manrope e Bricolage Grotesque (SIL Open Font License).</dd></div>
         <div><dt className="inline font-semibold text-testo-2">Software</dt> <dd className="m-0 inline">React, Vite, Tailwind CSS, Motion e Three.js (licenza MIT).</dd></div>
       </dl>

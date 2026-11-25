@@ -7,6 +7,7 @@ import { SEGNI } from './segni.js';
 import { PITTOGRAMMI, inchiostro } from '../componenti/pittogrammi.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { zoccolo, targa } from './dettagli.js';
+import { oggettoReparto } from './oggetti.js';
 
 const mat = (colore, extra = {}) => new THREE.MeshStandardMaterial({ color: colore, roughness: 0.55, ...extra });
 const ombre = (m) => { m.castShadow = true; m.receiveShadow = true; return m; };
@@ -40,13 +41,17 @@ function daDati(forme, colore) {
     mesh.rotation.set(rot[0] * GRADI, rot[1] * GRADI, rot[2] * GRADI);
     g.add(mesh);
   }
-  // dentro l'ingombro 1,2 × 1,0 × 1,2 (x, y, z), appoggiato sul tetto
+  return adatta(g);
+}
+
+// Dentro l'ingombro 1,2 × 1,0 × 1,2 (x, y, z), appoggiato sul tetto e centrato.
+function adatta(g, alto = 1.0) {
   const box = new THREE.Box3().setFromObject(g);
   const dim = box.getSize(new THREE.Vector3());
-  const scala = Math.min(1, 1.2 / dim.x, 1.0 / dim.y, 1.2 / dim.z);
+  const scala = Math.min(1.25, 1.2 / dim.x, alto / dim.y, 1.2 / dim.z);
   g.scale.setScalar(scala);
   const dopo = new THREE.Box3().setFromObject(g);
-  g.position.y -= Math.min(0, dopo.min.y);
+  g.position.y -= dopo.min.y;
   g.position.x -= (dopo.min.x + dopo.max.x) / 2;
   g.position.z -= (dopo.min.z + dopo.max.z) / 2;
   const out = new THREE.Group();
@@ -56,6 +61,8 @@ function daDati(forme, colore) {
 
 // Il segno sul tetto (o davanti) di ogni reparto, appoggiato a y = 0.
 function segno(id, colore) {
+  const oggetto = oggettoReparto(id, colore); // oggetto dettagliato (oggetti.js)
+  if (oggetto) return adatta(oggetto, 1.05);
   if (SEGNI[id]) return daDati(SEGNI[id], colore);
   const g = new THREE.Group();
   switch (id) {
@@ -208,7 +215,7 @@ export function modelloReparto(id) {
 }
 
 // Giardino: alberi di forme e altezze diverse attorno al telo, aiuole fiorite e una fontana davanti.
-export function modelloGiardino({ raggio = 8.6, anteprima = false } = {}) {
+export function modelloGiardino({ raggio = 8.6, anteprima = false, senzaPiante = false } = {}) {
   const g = new THREE.Group();
   const foglie = ['#4FB477', '#3E9E63', '#6CC48F', '#2F8A56'].map((c) => mat(c, { roughness: 0.8 }));
   const tronco = mat('#7A5A3C', { roughness: 0.9 });
@@ -227,7 +234,7 @@ export function modelloGiardino({ raggio = 8.6, anteprima = false } = {}) {
     a.scale.setScalar(scala);
     return a;
   };
-  const n = anteprima ? 5 : 12;
+  const n = senzaPiante ? 0 : anteprima ? 5 : 12; // senzaPiante: alberi e fiori arrivano dai modelli (ambiente.js)
   for (let i = 0; i < n; i++) {
     const ang = (i / n) * Math.PI * 2 + 0.2;
     const r = anteprima ? 1.35 : raggio + (i % 2) * 0.8;
@@ -242,7 +249,7 @@ export function modelloGiardino({ raggio = 8.6, anteprima = false } = {}) {
     const terra = ombre(new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, 0.6), mat('#6B4A33', { roughness: 1 })));
     terra.position.set(x, 0.06, z);
     g.add(terra);
-    for (let f = 0; f < 7; f++) {
+    for (let f = 0; f < (senzaPiante ? 0 : 7); f++) {
       const fiore = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), mat(fiori[(f + k) % 4], { roughness: 0.5 }));
       fiore.position.set(x - 0.55 + f * 0.18, 0.18, z + ((f % 2) - 0.5) * 0.25);
       g.add(fiore);

@@ -237,3 +237,7 @@ drop policy "i miei amici" on public.giocatori;
 create policy "i miei amici" on public.giocatori for select to authenticated
   using (user_id in (select privato.mm_amici()));
 -- (le_mie_amicizie e classifica ricreate uguali a sopra, con privato.mm_in_revisione e privato.mm_amici)
+
+-- Migrazione 'gioco_stadio' (2026-11-25): lo stadio dell'ospedale, per mostrarlo agli amici.
+alter table public.giocatori add column stadio text not null default 'ambulatorio'
+  check (stadio in ('ambulatorio', 'poliambulatorio', 'clinica', 'zona', 'regionale', 'policlinico'));
