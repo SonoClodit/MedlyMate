@@ -48,3 +48,12 @@ test('nome dell’ospedale: 2–40 caratteri, niente link, email o numeri di tel
   assert.equal(moderaNome('Chiama 3331234567', 'ospedale').errore, 'Niente link, email o numeri di telefono');
   assert.equal(moderaNome('Ospedale <b>', 'ospedale').errore, 'Usa lettere, numeri, spazi e la punteggiatura semplice');
 });
+
+test('il database usa gli stessi elenchi dell’app', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { VIETATE_OVUNQUE, VIETATE_INTERE } = await import('../src/core/moderazione.js');
+  const sql = await readFile(new URL('../supabase/gioco.sql', import.meta.url), 'utf8');
+  const elenco = (segno) => [...sql.split(`-- ${segno}`)[1].split(']')[0].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(elenco('VIETATE_OVUNQUE'), VIETATE_OVUNQUE);
+  assert.deepEqual(elenco('VIETATE_INTERE'), VIETATE_INTERE);
+});

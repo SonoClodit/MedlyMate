@@ -1,3 +1,4 @@
+-- Vedi anche supabase/gioco.sql: profili di gioco, amicizie e segnalazioni (2026-11-25).
 -- Schema applicato al progetto Supabase 'medlymate' (rrvpprlqzjbsazarjtpz) il 2026-11-24 come migrazione 'schema_iniziale': 8 tabelle (profili, esami, tirocini, lezioni_viste, lezioni_utente, esclusioni, blocchi_fatti, registri_studio), tutte con RLS 'solo i miei dati'.
 
 -- Migrazione 'stato_utente' (2026-11-24): l'app salva per ogni utente un solo documento con i dati sincronizzati
