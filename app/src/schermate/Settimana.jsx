@@ -11,11 +11,11 @@ function MiniBarra({ g, inizio, fine, etichetta, passato = false }) { // passato
   const x = (m) => `${((Math.max(inizio, m) - inizio) / span) * 100}%`;
   const w = (a, b) => `${((Math.min(fine, b) - Math.max(inizio, a)) / span) * 100}%`;
   const segni = [
-    ...g.impegni.map((o) => ({ ...o, colore: o.tipo === 'lezione' || o.tipo === 'tirocinio' ? 'bg-lezione' : 'bg-impegno opacity-60' })),
-    ...g.daFare.map((a) => ({ ...a, colore: a.tipo === 'recupero' ? 'bg-recupero' : a.fatto ? 'bg-grafica' : 'bg-da-fare' })),
+    ...g.impegni.map((o) => ({ ...o, colore: o.tipo === 'lezione' || o.tipo === 'tirocinio' ? 'bg-lezione' : 'bg-impegno' })),
+    ...g.daFare.map((a) => ({ ...a, colore: a.tipo === 'recupero' ? 'bg-recupero' : a.fatto ? 'bg-grafica' : 'tratteggio' })),
   ].filter((s) => s.aMin > inizio && s.daMin < fine);
   return (
-    <div className={`relative h-2.5 rounded-full bg-traccia ${passato ? 'opacity-60' : ''}`} role="img" aria-label={etichetta}>
+    <div className={`relative h-3 rounded-full bg-traccia ${passato ? 'opacity-60' : ''}`} role="img" aria-label={etichetta}>
       {segni.map((s, i) => <span key={i} className={`absolute top-0 h-full rounded-full ${s.colore}`} style={{ left: x(s.daMin), width: `max(4px, calc(${w(s.daMin, s.aMin)} - 2px))` }} />)}
     </div>
   );
@@ -74,8 +74,8 @@ export function Settimana({ d, oggi }) {
           })}
         </ul>
         <p className="flex flex-wrap gap-x-3 gap-y-1 text-[0.7rem] font-semibold text-testo-3" aria-hidden="true">
-          {[['bg-lezione', 'Lezioni e tirocini'], ['bg-impegno', 'Impegni'], ['bg-da-fare', 'Studio'], ['bg-grafica', 'Fatto'], ['bg-recupero', 'Recupero']].map(([c, n]) => (
-            <span key={n} className="inline-flex items-center gap-1.5"><i className={`h-2 w-2 rounded-full ${c}`} />{n}</span>
+          {[['bg-lezione', 'Lezioni e tirocini'], ['bg-impegno', 'Impegni'], ['tratteggio', 'Studio da fare'], ['bg-grafica', 'Studio fatto'], ['bg-recupero', 'Recupero']].map(([c, n]) => (
+            <span key={n} className="inline-flex items-center gap-1.5"><i className={`h-2.5 w-4 rounded-full ${c}`} />{n}</span>
           ))}
         </p>
       </section>

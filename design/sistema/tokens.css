@@ -24,12 +24,13 @@
   --linea: rgba(23, 28, 25, 0.10);
   --azione: #0B6B5C;          /* camice scuro: testo e pulsanti */
   --su-azione: #FFFFFF;
+  --marchio: #0B7A52;          /* "MATE" della scritta: il verde del kit (#0E8F5B) scurito per leggersi sul fondo */
   --grafica: #128470;         /* anello, barre, studio fatto */
-  --da-fare: #9FDCCF;         /* studio pianificato nella barra del giorno */
+  --da-fare: #128470;         /* studio pianificato: lo stesso verde dello studio fatto, a righe (classe .tratteggio) */
   --tenue: #D4ECE5;           /* fondo di chip e badge in verde */
-  --recupero: #A8432A;
-  --lezione: #3A5670;
-  --impegno: #687C74;
+  --recupero: #C2410C;         /* recupero: arancio mattone */
+  --lezione: #2563C9;          /* lezioni e tirocini: blu */
+  --impegno: #8B4FC2;          /* impegni personali: viola */
   --sigillo: #8F6200;          /* oro scuro: sigillo e timbri */
   --ombra: 0 1px 2px rgba(13, 36, 36, 0.06), 0 12px 30px -16px rgba(13, 52, 50, 0.28);
   --ombra-azione: rgba(11, 107, 92, 0.55); /* sotto il tasto Focus: nel chiaro un verde, nel buio un'ombra scura */
@@ -107,12 +108,13 @@
   --linea: rgba(214, 245, 236, 0.11);
   --azione: #36D995;          /* Bright Emerald */
   --su-azione: #062018;
+  --marchio: #36D995;
   --grafica: #36D995;
-  --da-fare: rgba(43, 163, 146, 0.5);
+  --da-fare: #36D995;
   --tenue: rgba(54, 217, 149, 0.13);
-  --recupero: #F2957B;
-  --lezione: #94BCE4;
-  --impegno: #86A39C;
+  --recupero: #FF8F5E;
+  --lezione: #6FA8FF;
+  --impegno: #C59BF2;
   --sigillo: #F0B94A;         /* oro */
   --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.75);
   --ombra-azione: rgba(0, 0, 0, 0.6);
@@ -133,12 +135,13 @@
     --linea: rgba(214, 245, 236, 0.11);
     --azione: #36D995;          /* Bright Emerald */
     --su-azione: #062018;
-    --grafica: #36D995;
-    --da-fare: rgba(43, 163, 146, 0.5);
+    --marchio: #36D995;
+  --grafica: #36D995;
+    --da-fare: #36D995;
     --tenue: rgba(54, 217, 149, 0.13);
-    --recupero: #F2957B;
-    --lezione: #94BCE4;
-    --impegno: #86A39C;
+    --recupero: #FF8F5E;
+    --lezione: #6FA8FF;
+    --impegno: #C59BF2;
     --sigillo: #F0B94A;         /* oro */
     --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.75);
   --ombra-azione: rgba(0, 0, 0, 0.6);
@@ -164,12 +167,13 @@
   --linea: rgba(214, 245, 236, 0.11);
   --azione: #36D995;          /* Bright Emerald */
   --su-azione: #062018;
+  --marchio: #36D995;
   --grafica: #36D995;
-  --da-fare: rgba(43, 163, 146, 0.5);
+  --da-fare: #36D995;
   --tenue: rgba(54, 217, 149, 0.13);
-  --recupero: #F2957B;
-  --lezione: #94BCE4;
-  --impegno: #86A39C;
+  --recupero: #FF8F5E;
+  --lezione: #6FA8FF;
+  --impegno: #C59BF2;
   --sigillo: #F0B94A;         /* oro */
   --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.75);
   --ombra-azione: rgba(0, 0, 0, 0.6);

@@ -172,7 +172,7 @@ export function Configurazione({ onFinita }) {
       <aside className="sempre-scuro relative isolate hidden overflow-hidden bg-fondo text-testo desktop:sticky desktop:top-0 desktop:flex desktop:h-dvh desktop:flex-col desktop:gap-10 desktop:p-10" aria-label="Passi della configurazione">
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[-120px] -z-10 h-[340px] w-[420px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(244,251,248,0.22),rgba(244,251,248,0)_70%)]" />
         <span className="inline-flex items-center gap-2"><Monogramma size={28} className="text-grafica" />
-          <span className="text-[0.95rem] font-semibold tracking-[0.06em]">MEDLY<span className="text-grafica">MATE</span></span></span>
+          <span className="text-[0.95rem] font-semibold tracking-[0.06em]">MEDLY<span className="text-marchio">MATE</span></span></span>
         <ol className="grid gap-1">
           {PASSI.map((p, k) => (
             <li key={p} aria-current={k === i ? 'step' : undefined} className={`flex gap-3 rounded-riga p-3 ${k === i ? 'bg-superficie' : ''}`}>
@@ -194,7 +194,7 @@ export function Configurazione({ onFinita }) {
           <header className="grid gap-5">
             <div className="flex items-center justify-between desktop:hidden">
               <span className="inline-flex items-center gap-2"><Monogramma size={26} className="text-grafica" />
-                <span className="text-[0.95rem] font-semibold tracking-[0.06em]">MEDLY<span className="text-grafica">MATE</span></span></span>
+                <span className="text-[0.95rem] font-semibold tracking-[0.06em]">MEDLY<span className="text-marchio">MATE</span></span></span>
               <span className="text-dettaglio font-semibold text-testo-3 numeri">Passo {n} di {PASSI.length}</span>
             </div>
             <ol className="grid gap-1.5 desktop:hidden" style={{ gridTemplateColumns: `repeat(${PASSI.length}, minmax(0, 1fr))` }} aria-label={`Passo ${n} di ${PASSI.length}`}>

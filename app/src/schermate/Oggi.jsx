@@ -64,7 +64,7 @@ function Prossima({ a, esami, onAvvia, inCorso }) {
 function Nodo({ tipo, fatto = false }) {
   const stile = tipo === 'studio'
     ? (fatto ? 'bg-grafica shadow-[0_0_0_4px_var(--tenue)]' : 'bg-superficie shadow-[inset_0_0_0_2px_var(--grafica)]')
-    : tipo === 'lezione' ? 'bg-lezione' : 'bg-impegno/70';
+    : tipo === 'lezione' ? 'bg-lezione' : 'bg-impegno';
   return <span aria-hidden="true" className={`relative z-10 mt-1.5 h-3 w-3 shrink-0 rounded-full ${stile}`} />;
 }
 

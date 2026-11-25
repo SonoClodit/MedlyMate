@@ -29,7 +29,7 @@ export function MarchioFocus({ piccolo = false }) {
 // Pulsante principale di Focus (Mint su scuro) e secondari a contorno.
 export function FPulsante({ variante = 'principale', className = '', children, ...resto }) {
   const stili = {
-    principale: 'bg-focus-accento text-[#0B1511] font-bold shadow-[0_10px_30px_-12px_rgba(54,217,149,0.6)]',
+    principale: 'bg-focus-accento text-[#0B1511] font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_12px_26px_-12px_rgba(0,0,0,0.85)]', // emerge con un'ombra, senza alone colorato
     secondario: 'text-focus-testo font-semibold shadow-[inset_0_0_0_1px_var(--focus-linea)] hover:bg-white/5',
     testo: 'text-focus-testo-2 font-semibold hover:text-focus-testo',
   }[variante];

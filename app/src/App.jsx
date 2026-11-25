@@ -76,7 +76,7 @@ function Marchio() {
   return (
     <span className="inline-flex items-center gap-2 text-testo">
       <Monogramma size={26} className="text-grafica" />
-      <span className="font-sans text-[0.95rem] font-semibold tracking-[0.06em]">MEDLY<span className="text-grafica">MATE</span></span>
+      <span className="font-sans text-[0.95rem] font-semibold tracking-[0.06em]">MEDLY<span className="text-marchio">MATE</span></span>
     </span>
   );
 }
