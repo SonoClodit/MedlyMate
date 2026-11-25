@@ -1,6 +1,8 @@
 // Oggi: cosa studiare adesso, a che punto è la giornata, a che punto è ogni esame (contratto in .impeccable/surfaces).
 import { formatoDurata, orario, dataLunga, nomeLeggibile } from '@core/testi.js';
-import { Scheda, Pulsante, Anello, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
+import { Scheda, Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
+import { Moneta } from '../componenti/Moneta.jsx';
+import { PUNTI } from '@core/traguardi.js';
 import { Icona } from '../componenti/Icona.jsx';
 import { cambiaFatto } from '../dati/useGiornata.js';
 import { OggiCambia, PastiAbituali, useCambiaMateria } from './Ritocchi.jsx';
@@ -56,79 +58,87 @@ function Prossima({ a, esami, onAvvia, inCorso }) {
   );
 }
 
-function BarraGiorno({ g, opzioni, oraMin }) {
-  const inizio = Math.min(opzioni.inizioMin ?? 480, ...g.lezioni.map((l) => l.daMin), ...g.daFare.map((a) => a.daMin));
-  const fine = Math.max(opzioni.fineMin ?? 1320, ...g.lezioni.map((l) => l.aMin), ...g.daFare.map((a) => a.aMin));
-  const span = Math.max(60, fine - inizio);
-  const x = (m) => `${((m - inizio) / span) * 100}%`;
-  const w = (a, b) => `${((b - a) / span) * 100}%`;
-  const segni = [
-    ...g.lezioni.filter((l) => l.stato !== 'annullata').map((l) => ({ ...l, colore: l.tipo === 'lezione' || l.tipo === 'tirocinio' ? 'bg-lezione' : 'bg-impegno opacity-60' })),
-    ...g.daFare.map((a) => ({ ...a, colore: a.fatto ? 'bg-grafica' : 'bg-da-fare' })),
-  ];
-  const tacche = [];
-  for (let h = Math.ceil(inizio / 60) * 60; h <= fine; h += 240) tacche.push(h);
-  return (
-    <div className="grid gap-1.5" aria-hidden="true">
-      <div className="relative h-2.5 rounded-full bg-traccia">
-        {segni.map((s, i) => (
-          <span key={i} className={`absolute top-0 h-full rounded-full ${s.colore}`} style={{ left: x(s.daMin), width: `max(4px, calc(${w(s.daMin, s.aMin)} - 2px))` }} />
-        ))}
-        {oraMin >= inizio && oraMin <= fine && (
-          <span className="absolute -top-1 h-[18px] w-0.5 rounded-full bg-testo" style={{ left: x(oraMin) }} />
-        )}
-      </div>
-      <div className="relative h-4 text-[0.68rem] font-semibold text-testo-3 numeri">
-        {tacche.map((h) => { const q = (h - inizio) / span; return <span key={h} className="absolute" style={{ left: x(h), transform: `translateX(-${Math.round(q * 100)}%)` }}>{orario(h)}</span>; })}
-      </div>
-    </div>
-  );
+// Il turno come una tabella di reparto: orari a sinistra, una linea, e su di essa le sessioni (schede con quanto
+// valgono in MedlyPoints e le azioni), le pause consigliate, i pasti e le lezioni (righe leggere), e "Adesso".
+function Nodo({ tipo, fatto = false }) {
+  const stile = tipo === 'studio'
+    ? (fatto ? 'bg-grafica shadow-[0_0_0_4px_var(--tenue)]' : 'bg-superficie shadow-[inset_0_0_0_2px_var(--grafica)]')
+    : tipo === 'lezione' ? 'bg-lezione' : 'bg-impegno/70';
+  return <span aria-hidden="true" className={`relative z-10 mt-1.5 h-3 w-3 shrink-0 rounded-full ${stile}`} />;
+}
+
+function Ora({ min, attenuata = false }) {
+  return <span className={`w-12 shrink-0 pt-0.5 text-right text-dettaglio font-semibold numeri ${attenuata ? 'text-testo-3' : 'text-testo-2'}`}>{orario(min)}</span>;
 }
 
 function Riga({ voce, oggi, d, onAvvia, onCambia }) {
+  if (voce.adesso) {
+    return (
+      <li className="flex items-center gap-3 py-1" aria-label={`Adesso, ${orario(voce.daMin)}`}>
+        <span className="w-12 shrink-0 text-right text-[0.72rem] font-bold text-azione numeri">{orario(voce.daMin)}</span>
+        <span aria-hidden="true" className="relative z-10 h-2 w-3 shrink-0 rounded-full bg-azione" />
+        <span aria-hidden="true" className="h-0.5 flex-1 rounded-full bg-azione/60" />
+        <span className="text-[0.72rem] font-bold text-azione">Adesso</span>
+      </li>
+    );
+  }
   if (voce.pausa) {
     const p = voce.pausa;
     return (
-      <li className="flex items-center gap-3 py-2 pl-5 text-dettaglio text-testo-3">
-        <span className="numeri">{orario(p.daMin)}–{orario(p.aMin)}</span>
-        <span>Pausa consigliata · {ore(p.aMin - p.daMin)}</span>
+      <li className="flex items-start gap-3 py-1.5">
+        <Ora min={p.daMin} attenuata />
+        <span aria-hidden="true" className="relative z-10 mt-1.5 h-3 w-3 shrink-0 rounded-full border border-dashed border-testo-3/60 bg-fondo" />
+        <span className="text-dettaglio text-testo-3">Pausa consigliata · {ore(p.aMin - p.daMin)}</span>
       </li>
     );
   }
   if (voce.lezione) {
     const l = voce.lezione;
+    const evento = ['pausa', 'pasto', 'uscita'].includes(l.tipo);
     return (
-      <li className={`flex items-center gap-3 py-2.5 ${l.stato === 'annullata' ? 'opacity-60' : ''}`}>
-        <span className={`h-2 w-2 shrink-0 rounded-full ${l.tipo === 'lezione' || l.tipo === 'tirocinio' ? 'bg-lezione' : 'bg-impegno'}`} />
+      <li className={`flex items-start gap-3 py-2 ${l.stato === 'annullata' ? 'opacity-60' : ''}`}>
+        <Ora min={l.daMin} attenuata />
+        <Nodo tipo={evento ? 'evento' : 'lezione'} />
         <span className="grid min-w-0">
-          <span className={`text-[0.92rem] text-testo-2 ${l.stato === 'annullata' ? 'line-through' : ''}`}>{l.titolo}</span>
-          <span className="text-dettaglio font-semibold text-testo-3 numeri">{orario(l.daMin)}–{orario(l.aMin)}{l.stato === 'annullata' ? ' · annullata' : ''}</span>
+          <span className={`text-[0.92rem] ${evento ? 'text-testo-2' : 'font-semibold text-testo'} ${l.stato === 'annullata' ? 'line-through' : ''}`}>{l.titolo}</span>
+          <span className="text-dettaglio text-testo-3 numeri">fino alle {orario(l.aMin)}{l.stato === 'annullata' ? ' · annullata' : l.luogo ? ` · ${l.luogo}` : ''}</span>
         </span>
       </li>
     );
   }
   const a = voce.studio;
   return (
-    <li className="flex items-center gap-1 py-1.5">
-      <div className="grid min-w-0 flex-1 gap-0">
-        <span className={`text-[0.95rem] font-bold leading-snug ${a.fatto ? 'text-testo-3' : ''}`}>{a.esame}</span>
-        <span className={`text-dettaglio numeri ${a.tipo === 'recupero' ? 'text-recupero font-semibold' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)} · {a.etichetta} · {ore(a.minuti)}</span>
+    <li className="flex items-start gap-3 py-1.5">
+      <Ora min={a.daMin} />
+      <Nodo tipo="studio" fatto={a.fatto} />
+      <div className={`grid min-w-0 flex-1 gap-2 rounded-riga p-3 ${a.fatto ? 'bg-tenue' : 'bg-superficie-2'}`}>
+        <div className="flex items-start justify-between gap-2">
+          <div className="grid min-w-0">
+            <span className={`truncate text-[0.98rem] font-bold leading-snug ${a.fatto ? 'text-testo-2' : ''}`}>{a.esame}</span>
+            <span className={`text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{a.tipo === 'studio' ? '' : ` · ${a.etichetta}`} · <span className="whitespace-nowrap">{ore(a.minuti)}</span></span>
+          </div>
+          <span className={`inline-flex shrink-0 items-center gap-1 font-display text-[0.9rem] font-bold numeri ${a.fatto ? 'text-moneta-testo' : 'text-testo-3'}`}
+            aria-label={a.fatto ? `Guadagnati ${PUNTI.sessione} MedlyPoints` : `Vale ${PUNTI.sessione} MedlyPoints`}>
+            <Moneta size={18} className={a.fatto ? '' : 'opacity-60 grayscale'} />+{PUNTI.sessione}
+          </span>
+        </div>
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={() => cambiaFatto(a.id, d, oggi)} aria-pressed={Boolean(a.fatto)}
+            aria-label={a.fatto ? `${a.esame}: fatto, tocca per togliere la spunta` : `Segna ${a.esame} come fatto`}
+            className={`inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full pl-2.5 pr-4 text-[0.88rem] font-bold transition-colors ${a.fatto ? 'bg-grafica text-su-azione' : 'bg-superficie text-testo-2 bordo-sottile hover:text-azione'}`}>
+            <Icona nome="spunta" size={18} />{a.fatto ? 'Fatta' : 'Segna fatta'}
+          </button>
+          {!a.fatto && (
+            <button type="button" onClick={() => onAvvia(a)} className="grid h-11 w-11 place-items-center rounded-full text-azione hover:bg-tenue" aria-label={`Avvia Focus su ${a.esame}`}>
+              <Icona nome="avvia" size={16} />
+            </button>
+          )}
+          <button type="button" onClick={() => onCambia(a)} className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full text-testo-3 hover:bg-superficie hover:text-azione"
+            aria-label={a.fatto ? `${a.esame}: ho studiato altro` : `Cambia materia al posto di ${a.esame}`}>
+            <Icona nome="cambia" size={18} />
+          </button>
+        </div>
       </div>
-      <button type="button" onClick={() => onCambia(a)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-testo-3 hover:bg-superficie-2 hover:text-azione"
-        aria-label={a.fatto ? `${a.esame}: ho studiato altro` : `Cambia materia al posto di ${a.esame}`}>
-        <Icona nome="cambia" size={18} />
-      </button>
-      {a.fatto && <span className="h-11 w-11 shrink-0" aria-hidden="true" />}
-      {!a.fatto && (
-        <button type="button" onClick={() => onAvvia(a)} className="grid h-11 w-11 place-items-center rounded-full text-azione hover:bg-tenue" aria-label={`Avvia Focus su ${a.esame}`}>
-          <Icona nome="avvia" size={16} />
-        </button>
-      )}
-      <button type="button" onClick={() => cambiaFatto(a.id, d, oggi)} aria-pressed={Boolean(a.fatto)}
-        aria-label={a.fatto ? `${a.esame}: fatto, tocca per togliere la spunta` : `Segna ${a.esame} come fatto`}
-        className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors ${a.fatto ? 'bg-grafica text-su-azione' : 'bordo-sottile text-testo-3 hover:text-azione'}`}>
-        <Icona nome="spunta" size={18} />
-      </button>
     </li>
   );
 }
@@ -137,36 +147,33 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia }) {
   const { g, registratoOggi, pianificatoOggi } = d;
   const fatti = g.daFare.filter((a) => a.fatto).length;
   const completa = g.daFare.length > 0 && fatti === g.daFare.length;
+  const quota = pianificatoOggi ? Math.min(1, registratoOggi / pianificatoOggi) : 0;
   const voci = [
     ...g.lezioni.map((l) => ({ daMin: l.daMin, lezione: l })),
     ...g.daFare.map((a) => ({ daMin: a.daMin, studio: a })),
     ...(g.pause ?? []).map((p) => ({ daMin: p.daMin, pausa: p })),
   ].sort((p, q) => p.daMin - q.daMin);
+  // "Adesso" tra le voci, solo dentro la giornata
+  if (voci.length && oraMin > voci[0].daMin - 60 && oraMin < Math.max(...voci.map((v) => v.studio?.aMin ?? v.lezione?.aMin ?? v.pausa?.aMin ?? 0))) {
+    const i = voci.findIndex((v) => v.daMin > oraMin);
+    voci.splice(i < 0 ? voci.length : i, 0, { daMin: oraMin, adesso: true });
+  }
   return (
     <Scheda aria-labelledby="giornata-titolo" className="grid gap-4">
-      <h2 id="giornata-titolo" className="sr-only">La giornata</h2>
-      <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-4">
-        <Anello valore={registratoOggi} totale={pianificatoOggi} etichetta={`Studio registrato oggi ${ore(registratoOggi)} su ${ore(pianificatoOggi)} pianificate`}>
-          {completa ? <Sigillo size={52} /> : (
-            <div>
-              <b className="block font-display text-[1.3rem] font-bold tracking-tight numeri">{orario(registratoOggi).replace(/^0/, '')}</b>
-              <small className="mt-1 block text-[0.64rem] font-semibold text-testo-3 numeri">di {orario(pianificatoOggi).replace(/^0/, '')}</small>
-            </div>
-          )}
-        </Anello>
-        <dl className="grid gap-1.5 text-[0.85rem]">
-          {[['Studio registrato', ore(registratoOggi)], ['Pianificato oggi', ore(pianificatoOggi)], ['Sessioni fatte', `${fatti} di ${g.daFare.length}`]].map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-2 border-b border-linea pb-1.5 last:border-0 last:pb-0">
-              <dt className="text-testo-2">{k}</dt><dd className="m-0 font-bold numeri">{v}</dd>
-            </div>
-          ))}
-        </dl>
+      <div className="flex items-center gap-4">
+        <div className="grid min-w-0 flex-1 gap-1.5">
+          <h2 id="giornata-titolo" className="text-sezione font-[650]">Il turno</h2>
+          <div className="h-2.5 overflow-hidden rounded-full bg-traccia" role="progressbar" aria-label="Studio registrato oggi" aria-valuemin={0} aria-valuemax={pianificatoOggi} aria-valuenow={registratoOggi}>
+            <div className="h-full rounded-full bg-grafica transition-[width] duration-700" style={{ width: `${quota * 100}%` }} />
+          </div>
+          <p className="text-dettaglio font-semibold text-testo-3 numeri">{ore(registratoOggi)} di {ore(pianificatoOggi)} · {fatti} di {g.daFare.length} sessioni</p>
+        </div>
+        {completa && <Sigillo size={56} className="shrink-0" />}
       </div>
-      <BarraGiorno g={g} opzioni={d.opzioniOggi} oraMin={oraMin} />
       {voci.length > 0 ? (
-        <ul className="m-0 grid list-none divide-y divide-linea p-0">
-          {voci.map((v, i) => <Riga key={v.studio?.id ?? (v.pausa ? `p${v.daMin}` : `l${i}`)} voce={v} oggi={oggi} d={d} onAvvia={onAvvia} onCambia={onCambia} />)}
-        </ul>
+        <ol className="relative m-0 grid list-none p-0 before:absolute before:bottom-3 before:left-[4.15rem] before:top-3 before:w-px before:bg-linea">
+          {voci.map((v, i) => <Riga key={v.studio?.id ?? (v.pausa ? `p${v.daMin}` : v.adesso ? 'adesso' : `l${i}`)} voce={v} oggi={oggi} d={d} onAvvia={onAvvia} onCambia={onCambia} />)}
+        </ol>
       ) : (
         <p className="text-[0.9rem] text-testo-3">Oggi non ci sono lezioni né studio in programma.</p>
       )}

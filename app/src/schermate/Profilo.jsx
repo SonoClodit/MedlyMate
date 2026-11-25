@@ -256,23 +256,43 @@ function Informazioni() {
       <dl className="m-0 grid gap-2 text-dettaglio text-testo-3">
         <div><dt className="inline font-semibold text-testo-2">Dati</dt> <dd className="m-0 inline">orari delle lezioni da orari.units.it; esami e CFU dai piani di studio 2025/26 di UniTS. MedlyMate non è un servizio ufficiale dell’Università di Trieste.</dd></div>
         <div><dt className="inline font-semibold text-testo-2">Caratteri</dt> <dd className="m-0 inline">Manrope e Bricolage Grotesque (SIL Open Font License).</dd></div>
-        <div><dt className="inline font-semibold text-testo-2">Software</dt> <dd className="m-0 inline">React, Vite, Tailwind CSS e Motion (licenza MIT).</dd></div>
+        <div><dt className="inline font-semibold text-testo-2">Software</dt> <dd className="m-0 inline">React, Vite, Tailwind CSS, Motion e Three.js (licenza MIT).</dd></div>
       </dl>
       <p className="text-dettaglio font-semibold text-testo-3">© 2026 {AUTORE}</p>
     </section>
   );
 }
 
-const INDICE = [['profilo-percorso', 'Percorso'], ['sez-giornata', 'Giornata e ore'], ['sez-impegni', 'Impegni'], ['sez-sessione', 'Sessione'], ['sez-tirocini', 'Tirocini'],
-  ['sez-aspetto', 'Aspetto'], ['sez-corso', 'Corso'], ['sez-lezioni', 'Lezioni'], ['sez-home', 'App sulla Home'], ['sez-account', 'Account'], ['sez-informazioni', 'Informazioni']];
+// Gruppi del profilo: si aprono e si chiudono; le pillole in alto portano al gruppo e lo aprono.
+const GRUPPI = [
+  ['grp-studio', 'Il tuo studio', 'Giornata e ore, impegni, sessione d’esami, tirocini'],
+  ['grp-corso', 'Corso e lezioni', 'Corso, anno e lezioni da orari.units.it'],
+  ['grp-app', 'App e account', 'Aspetto, app sulla Home, account'],
+];
+
+function Gruppo({ id, titolo, sotto, children }) {
+  return (
+    <details id={id} className="group grid scroll-mt-20">
+      <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 rounded-scheda bg-superficie px-4 shadow-scheda tablet:px-5 group-open:rounded-b-none">
+        <span className="grid">
+          <span className="text-sezione font-[650]">{titolo}</span>
+          <span className="text-dettaglio text-testo-3">{sotto}</span>
+        </span>
+        <Icona nome="freccia" size={18} className="shrink-0 rotate-90 text-testo-3 transition-transform group-open:-rotate-90" />
+      </summary>
+      <div className="grid gap-4 rounded-b-scheda bg-superficie-2/40 p-3 pt-4 tablet:p-4 desktop:grid-cols-2 desktop:items-start">{children}</div>
+    </details>
+  );
+}
 
 export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso = null, oggi }) {
   useVersioneDati();
   const imp = { ...IMPOSTAZIONI_INIZIALI, ...leggi(CHIAVI.impostazioni, {}) };
   const vai = (id) => {
     const el = document.getElementById(id);
+    if (el?.tagName === 'DETAILS') el.open = true;
     el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    el?.focus({ preventScroll: true });
+    (el?.querySelector('summary') ?? el)?.focus({ preventScroll: true });
   };
   // #profilo-percorso (dal link in Oggi): si apre direttamente sulla sezione del percorso
   useEffect(() => {
@@ -281,37 +301,52 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
     return () => clearTimeout(t);
   }, []);
   const etichetta = `${imp.corso === 'odontoiatria' ? 'Odontoiatria' : 'Medicina'} · ${imp.anno}° anno`;
+  const io = account.utente();
   return (
     <div className="grid gap-5">
-      <header className="grid gap-1 pt-2">
-        <h1 className="text-titolo font-[650]">Profilo</h1>
-        <p className="text-[0.95rem] text-testo-2">{etichetta} · {formatoDurata(ORDINE_GIORNI.reduce((t, g) => t + (imp.oreStudio[g] === 24 ? 0 : imp.oreStudio[g] ?? 0), 0) * 60)} di studio a settimana al massimo</p>
+      <header className="flex items-center gap-4 pt-2">
+        {percorso?.attivo && (
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-tenue text-azione shadow-[inset_0_0_0_2px_var(--grafica)]" aria-hidden="true">
+            <span className="font-display text-[1.6rem] font-bold leading-none numeri">{percorso.livello.livello}</span>
+          </span>
+        )}
+        <span className="grid min-w-0 gap-0.5">
+          <h1 className="text-titolo font-[650] leading-tight">Profilo</h1>
+          <span className="truncate text-[0.95rem] text-testo-2">{etichetta}{percorso?.attivo ? ` · livello ${percorso.livello.livello}` : ''}</span>
+          {io?.email && <span className="truncate text-dettaglio text-testo-3">{io.email}</span>}
+        </span>
       </header>
       <nav aria-label="Sezioni del profilo" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-        {INDICE.map(([id, nome]) => (
-          <button key={id} type="button" onClick={() => vai(id)} className="h-11 shrink-0 rounded-full px-4 text-[0.88rem] font-semibold text-testo-2 bordo-sottile hover:text-azione">{nome}</button>
+        {[['profilo-percorso', 'Percorso'], ...GRUPPI.map(([id, nome]) => [id, nome]), ['sez-informazioni', 'Informazioni']].map(([id, nome]) => (
+          <button key={id} type="button" onClick={() => vai(id)} className="h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[0.88rem] font-semibold text-testo-2 bordo-sottile hover:text-azione">{nome}</button>
         ))}
       </nav>
       {percorso && <SezionePercorso p={percorso} oggi={oggi} onAttiva={(v) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), gamification: v })} />}
-      <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start">
+      <Gruppo id="grp-studio" titolo={GRUPPI[0][1]} sotto={`${GRUPPI[0][2]} · al massimo ${formatoDurata(ORDINE_GIORNI.reduce((t, g) => t + (imp.oreStudio[g] === 24 ? 0 : imp.oreStudio[g] ?? 0), 0) * 60)} a settimana`}>
         <Sezione id="sez-giornata" titolo="Giornata e ore di studio"><PassoOre imp={imp} inProfilo /></Sezione>
         <div className="grid gap-4">
           <Impegni imp={imp} />
           <Sessione imp={imp} />
           <Tirocini imp={imp} />
+        </div>
+      </Gruppo>
+      <Gruppo id="grp-corso" titolo={GRUPPI[1][1]} sotto={`${etichetta} · ${GRUPPI[1][2]}`}>
+        <Sezione id="sez-corso" titolo="Corso e anno" descrizione="Cambiando corso o anno cambiano gli esami; gli appelli già inseriti restano salvati per quel corso e anno.">
+          <PassoCorso imp={imp} />
+        </Sezione>
+        <Lezioni imp={imp} />
+      </Gruppo>
+      <Gruppo id="grp-app" titolo={GRUPPI[2][1]} sotto={GRUPPI[2][2]}>
+        <div className="grid gap-4">
           <Aspetto />
-          <Sezione id="sez-corso" titolo="Corso e anno" descrizione="Cambiando corso o anno cambiano gli esami; gli appelli già inseriti restano salvati per quel corso e anno.">
-            <PassoCorso imp={imp} />
-          </Sezione>
-          <Lezioni imp={imp} />
           <Sezione id="sez-home" titolo="App sulla schermata Home"
             descrizione={installata ? 'Stai usando MedlyMate dalla schermata Home.' : 'Aggiunta alla Home si apre a tutto schermo come un’app e funziona anche senza rete.'}>
             {!installata && <div><Pulsante variante="secondario" onClick={onIstruzioniHome}><Icona nome="aggiungiHome" size={18} />Come aggiungerla</Pulsante></div>}
           </Sezione>
-          <Account onEsci={onEsci} />
-          <Informazioni />
         </div>
-      </div>
+        <Account onEsci={onEsci} />
+      </Gruppo>
+      <Informazioni />
     </div>
   );
 }
