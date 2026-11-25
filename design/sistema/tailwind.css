@@ -21,6 +21,13 @@
   --color-impegno: var(--impegno);
   --color-sigillo: var(--sigillo);
   --color-vetro: var(--vetro);
+  --color-moneta: var(--moneta);
+  --color-moneta-scura: var(--moneta-scura);
+  --color-moneta-testo: var(--moneta-testo);
+  --color-camice: var(--camice);
+  --color-luce: var(--luce);
+  --color-scena-fondo: var(--scena-fondo);
+  --color-scena-alto: var(--scena-alto);
   --color-focus-fondo: var(--focus-fondo);
   --color-focus-testo: var(--focus-testo);
   --color-focus-testo-2: var(--focus-testo-2);

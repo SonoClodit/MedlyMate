@@ -4,7 +4,7 @@ import { Scheda, Pulsante, Anello, BarraTreParti, Sigillo, Badge } from '../comp
 import { Icona } from '../componenti/Icona.jsx';
 import { cambiaFatto } from '../dati/useGiornata.js';
 import { OggiCambia, PastiAbituali, useCambiaMateria } from './Ritocchi.jsx';
-import { RigaPercorso, Timbri } from '../componenti/Percorso.jsx';
+import { Timbri } from '../componenti/Percorso.jsx';
 
 const saluto = (min) => (min < 13 * 60 ? 'Buongiorno' : min < 18 * 60 ? 'Buon pomeriggio' : 'Buonasera');
 const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
@@ -255,7 +255,7 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
   const cambio = useCambiaMateria();
   return (
     <div className="grid gap-4 tablet:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] tablet:items-start tablet:gap-5">
-      <div className="grid gap-2 tablet:col-span-2"><Testa g={d.g} oraMin={oraMin} />{d.conAppelli && <RigaPercorso p={percorso} />}</div>
+      <div className="grid gap-4 tablet:col-span-2"><Testa g={d.g} oraMin={oraMin} /></div>
       <div className="grid gap-4">
         {!d.conAppelli ? <Vuoto lezioniScaricate={d.lezioniScaricate} /> : a && <Prossima a={a} esami={d.esami} onAvvia={avvia} inCorso={inCorso} />}
         <Avvisi avvisi={d.g.avvisi} />

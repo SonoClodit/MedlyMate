@@ -1,4 +1,5 @@
-// Guscio dell'app: Oggi, Planner, Focus (PRD, Note di adozione 6). Navigazione a hash.
+// Guscio dell'app: Ospedale, Oggi, Planner, Focus (PRD, note di adozione 6 e 9). Navigazione a hash.
+// L'ospedale è la pagina iniziale; se lo studente spegne il gioco dal Profilo, si parte da Oggi.
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { nomeLeggibile } from '@core/testi.js';
@@ -9,6 +10,8 @@ import { useFocus } from './dati/useFocus.js';
 import { oggiLocale, oraLocale, useOrologio } from './dati/tempo.js';
 import { usePercorso } from './dati/percorso.js';
 import { FestaPercorso } from './componenti/Percorso.jsx';
+import { Saldo } from './componenti/Moneta.jsx';
+import { Ospedale, useOspedale } from './schermate/Ospedale.jsx';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
 import { Icona, Monogramma } from './componenti/Icona.jsx';
 import { Oggi } from './schermate/Oggi.jsx';
@@ -28,13 +31,14 @@ import { serveConfigurazione } from '@core/sincronia.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
 
 const VISTE = [
+  { id: 'ospedale', nome: 'Ospedale', icona: 'ospedale' },
   { id: 'oggi', nome: 'Oggi', icona: 'oggi' },
   { id: 'planner', nome: 'Planner', icona: 'planner' },
   { id: 'focus', nome: 'Focus', icona: 'focus' },
 ];
 // Profilo non è nella navigazione principale: ci si arriva dalla testata o dalla barra laterale (PRD §3.1).
 const TUTTE = [...VISTE.map((v) => v.id), 'profilo'];
-const vistaDa = (hash) => { const v = hash.slice(1).split('-')[0]; return TUTTE.includes(v) ? v : 'oggi'; }; // #profilo-percorso apre il Profilo su quella sezione
+const vistaDa = (hash) => { const v = hash.slice(1).split('-')[0]; return TUTTE.includes(v) ? v : 'ospedale'; }; // #profilo-percorso apre il Profilo su quella sezione
 
 function useVista() {
   const [vista, setVista] = useState(() => vistaDa(location.hash));
@@ -68,11 +72,12 @@ function Marchio() {
   );
 }
 
-function Navigazione({ vista }) {
+function Navigazione({ vista, gioco = true, saldo = null }) {
+  const viste = gioco ? VISTE : VISTE.filter((v) => v.id !== 'ospedale');
   return (
     <>
-      <nav aria-label="Principale" className="vetro bordo-sottile fixed inset-x-3.5 bottom-[max(14px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-16 max-w-[420px] grid-cols-3 rounded-full p-1.5 shadow-scheda desktop:hidden">
-        {VISTE.map((v) => (
+      <nav aria-label="Principale" className="vetro bordo-sottile fixed inset-x-3.5 bottom-[max(14px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-16 max-w-[440px] rounded-full p-1.5 shadow-scheda desktop:hidden" style={{ gridTemplateColumns: `repeat(${viste.length}, minmax(0, 1fr))` }}>
+        {viste.map((v) => (
           <a key={v.id} href={`#${v.id}`} aria-current={vista === v.id ? 'page' : undefined}
             className={`grid place-content-center justify-items-center gap-0.5 rounded-full text-[0.7rem] font-bold no-underline ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-3'}`}>
             <Icona nome={v.icona} size={20} />{v.nome}
@@ -80,8 +85,9 @@ function Navigazione({ vista }) {
         ))}
       </nav>
       <nav aria-label="Principale" className="hidden desktop:sticky desktop:top-0 desktop:flex desktop:h-dvh desktop:w-60 desktop:shrink-0 desktop:flex-col desktop:gap-1 desktop:border-r desktop:border-linea desktop:p-5">
-        <div className="mb-6 px-2 py-1"><Marchio /></div>
-        {VISTE.map((v) => (
+        <div className="mb-4 px-2 py-1"><Marchio /></div>
+        {saldo !== null && <div className="mb-4 px-1"><Saldo valore={saldo} /></div>}
+        {viste.map((v) => (
           <a key={v.id} href={`#${v.id}`} aria-current={vista === v.id ? 'page' : undefined}
             className={`flex h-11 items-center gap-3 rounded-full px-4 text-[0.95rem] font-semibold no-underline ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-2 hover:bg-superficie'}`}>
             <Icona nome={v.icona} size={20} />{v.nome}
@@ -139,6 +145,7 @@ function Planner({ d, oggi }) {
 
 function AppPrincipale({ onEsci }) {
   const vista = useVista();
+  // vista 'ospedale' a gioco spento = Oggi
   const ora = useOrologio(60_000);
   const oggi = oggiLocale(new Date(ora));
   const oraMin = oraLocale(new Date(ora));
@@ -147,6 +154,8 @@ function AppPrincipale({ onEsci }) {
   const ridotto = useReducedMotion();
   const nomeDi = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id ?? 'Studio');
   const percorso = usePercorso(d, oggi);
+  const gioco = percorso.attivo;
+  const ospedale = useOspedale(percorso);
 
   // Aggiungere alla Home: la prima volta (dopo accesso e configurazione) il foglio con le istruzioni si apre
   // da solo, poco dopo l'arrivo in Oggi; poi solo promemoria discreti in Oggi (regole in src/core/installa.js).
@@ -166,16 +175,16 @@ function AppPrincipale({ onEsci }) {
     location.hash = '#focus';
   };
 
-  if (vista === 'focus') return <Focus f={f} d={d} nomeDi={nomeDi} onEsci={() => { location.hash = '#oggi'; }} />;
+  if (vista === 'focus') return <Focus f={f} d={d} nomeDi={nomeDi} onEsci={() => { location.hash = gioco ? '#ospedale' : '#oggi'; }} />;
 
   return (
     <div className="min-h-dvh desktop:flex">
-      <Navigazione vista={vista} />
+      <Navigazione vista={vista} gioco={gioco} saldo={gioco ? ospedale.saldo : null} />
       <div className="min-w-0 flex-1">
         <div className="gutter flex h-14 items-center justify-between desktop:hidden">
           <Marchio />
           <span className="flex items-center gap-1">
-            <TastoTema />
+            {gioco ? <Saldo valore={ospedale.saldo} /> : <TastoTema />}
             <a href="#profilo" aria-label="Profilo e impostazioni" aria-current={vista === 'profilo' ? 'page' : undefined}
               className={`grid h-11 w-11 place-items-center rounded-full ${vista === 'profilo' ? 'bg-superficie-2 text-azione' : 'text-testo-2 hover:bg-superficie-2'}`}>
               <Icona nome="profilo" size={22} />
@@ -186,7 +195,9 @@ function AppPrincipale({ onEsci }) {
           <motion.main key={vista} id="contenuto" tabIndex={-1}
             initial={ridotto ? schermata.ridotto : schermata.iniziale} animate={ridotto ? schermata.ridotto : schermata.visibile} exit={{ opacity: 0, transition: { duration: 0.12 } }}
             className="gutter mx-auto w-full max-w-[1080px] pb-[calc(120px+env(safe-area-inset-bottom))] outline-none desktop:pt-8 desktop:pb-16">
-            {vista === 'oggi' ? (
+            {vista === 'ospedale' && gioco ? (
+              <Ospedale d={d} oggi={oggi} oraMin={oraMin} percorso={percorso} onAvvia={(a) => avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti })} />
+            ) : vista === 'oggi' || vista === 'ospedale' ? (
               <div className="grid gap-4">
                 {proposta.proposta === 'promemoria' && <div className="pt-2"><PromemoriaInstalla oggi={oggi} onApri={() => setFoglioHome('proposta')} /></div>}
                 <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} percorso={percorso} />

@@ -1,0 +1,218 @@
+// Ospedale: la schermata principale del gioco. Il proprio ospedale in 3D sul telo verde, illuminato dalla
+// scialitica (più studi oggi, più luce), il turno di oggi con la prossima sessione e i MedlyPoints che vale,
+// la settimana e il negozio "Costruisci" con stadi, reparti e personalizzazione (src/core/ospedale.js).
+import { lazy, Suspense, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { STADI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponibili, OSPEDALE_INIZIALE } from '@core/ospedale.js';
+import { PUNTI } from '@core/traguardi.js';
+import { formatoDurata, orario } from '@core/testi.js';
+import { curvaUscita } from '@sistema/movimento.js';
+import { Pulsante } from '../componenti/base.jsx';
+import { Esito } from '../componenti/moduli.jsx';
+import { Icona } from '../componenti/Icona.jsx';
+import { Foglio } from '../componenti/Foglio.jsx';
+import { Moneta, Contatore } from '../componenti/Moneta.jsx';
+import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
+import { prossimaAttivita } from './Oggi.jsx';
+
+const Ospedale3D = lazy(() => import('../ospedale3d/Ospedale3D.jsx'));
+const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
+const NOMI_FACCIATE = { acciaio: 'Acciaio', mattone: 'Mattone', pietra: 'Pietra', vetro: 'Vetro' };
+const COLORI_FACCIATE = { acciaio: '#DCE6E4', mattone: '#B9694A', pietra: '#D9CDB5', vetro: '#A7D3DD' };
+
+export function useOspedale(percorso) {
+  const dati = leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE);
+  const stato = statoOspedale(dati);
+  const conto = { guadagnati: percorso.punti.totale, livello: percorso.livello.livello };
+  return { dati, stato, conto, saldo: saldo(conto.guadagnati, dati), negozio: disponibili(dati, conto) };
+}
+
+// La scena: il plastico sul telo, la luce della scialitica in alto che cresce con lo studio di oggi.
+function Scena({ o, luce, onCostruisci, pronti }) {
+  const s = STADI[o.stato.indiceStadio];
+  const descrizione = `${o.stato.nome}: ${s.nome.toLowerCase()} con ${o.stato.reparti.length} ${o.stato.reparti.length === 1 ? 'reparto' : 'reparti'}. Trascina per girarlo.`;
+  return (
+    <section aria-labelledby="nome-ospedale" className="relative isolate h-[min(52dvh,460px)] min-h-[300px] overflow-hidden rounded-scheda bg-scena-fondo text-luce shadow-scheda desktop:h-[560px]">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_75%_at_50%_0%,var(--scena-alto)_0%,var(--scena-fondo)_60%,#071717_100%)]" />
+      {/* la scialitica: la sua luce è lo studio di oggi */}
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[-70px] h-[260px] w-[360px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(244,251,248,0.55),rgba(244,251,248,0)_70%)] transition-opacity duration-700"
+        style={{ opacity: 0.25 + 0.75 * luce }} />
+      <Suspense fallback={<div className="grid h-full place-items-center text-dettaglio text-luce/70">Preparo il tuo ospedale…</div>}>
+        <Ospedale3D stato={o.stato} etichetta={descrizione} />
+      </Suspense>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-[#071717]/85 to-transparent p-4 pt-12">
+        <div className="grid min-w-0">
+          <h2 id="nome-ospedale" className="line-clamp-2 font-display text-[1.3rem] font-bold leading-tight text-luce [text-wrap:balance]">{o.stato.nome}</h2>
+          <p className="text-dettaglio font-semibold text-[#B6CEC7]">{s.nome} · {o.stato.reparti.length} {o.stato.reparti.length === 1 ? 'reparto' : 'reparti'}</p>
+        </div>
+        <button type="button" onClick={onCostruisci}
+          className="pointer-events-auto relative inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-moneta px-4 font-bold text-[#3A2600] shadow-[0_10px_24px_-12px_rgba(240,185,74,0.8)] transition-transform active:scale-[0.97]">
+          <Icona nome="costruisci" size={20} />Costruisci
+          {pronti > 0 && <span className="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-[#E5484D] px-1.5 text-[0.75rem] font-bold text-white numeri" aria-label={`${pronti} da costruire`}>{pronti}</span>}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+// Il turno di oggi: prossima sessione, quanto vale, avvio in un tocco.
+function Turno({ d, oraMin, onAvvia }) {
+  const a = prossimaAttivita(d.g, oraMin);
+  const quota = d.pianificatoOggi ? Math.min(1, d.registratoOggi / d.pianificatoOggi) : 0;
+  return (
+    <section aria-labelledby="turno-titolo" className="grid gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="turno-titolo" className="text-sezione font-[650]">Turno di oggi</h2>
+        <a href="#oggi" className="text-[0.88rem] font-semibold">Tutta la giornata</a>
+      </div>
+      <div className="grid gap-1.5">
+        <div className="h-3 overflow-hidden rounded-full bg-traccia" role="progressbar" aria-label="Studio di oggi" aria-valuemin={0} aria-valuemax={d.pianificatoOggi} aria-valuenow={d.registratoOggi}>
+          <motion.div className="h-full rounded-full bg-grafica" initial={false} animate={{ width: `${Math.max(quota * 100, quota ? 3 : 0)}%` }} transition={{ duration: 0.6, ease: curvaUscita }} />
+        </div>
+        <p className="text-dettaglio font-semibold text-testo-3 numeri">{ore(d.registratoOggi)} di {ore(d.pianificatoOggi)} · {d.g.daFare.filter((x) => x.fatto).length} di {d.g.daFare.length} sessioni</p>
+      </div>
+      {a ? (
+        <div className="grid gap-3 rounded-riga bg-superficie-2 p-3.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="grid min-w-0">
+              <span className="truncate font-display text-[1.15rem] font-bold">{a.esame}</span>
+              <span className="text-dettaglio text-testo-3 numeri">{orario(a.daMin)}–{orario(a.aMin)} · {a.etichetta} · {ore(a.minuti)}</span>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1 font-display font-bold text-moneta-testo" aria-label={`Vale ${PUNTI.sessione} MedlyPoints`}>
+              <Moneta size={20} />+{PUNTI.sessione}
+            </span>
+          </div>
+          <Pulsante onClick={() => onAvvia(a)} className="w-full"><Icona nome="avvia" size={16} />Inizia la sessione</Pulsante>
+        </div>
+      ) : (
+        <p className="text-[0.92rem] text-testo-2">{d.g.daFare.length ? 'Turno finito: tutte le sessioni di oggi sono fatte.' : 'Oggi niente studio in programma. Puoi comunque aprire Focus per una sessione libera.'}</p>
+      )}
+    </section>
+  );
+}
+
+// Livello e settimana, compatti.
+function Percorso({ p }) {
+  const quota = (p.livello.punti - (p.livello.livello - 1) * 200) / 200;
+  return (
+    <a href="#profilo-percorso" className="grid gap-3 rounded-scheda bg-superficie p-4 text-testo no-underline shadow-scheda tablet:p-5">
+      <div className="flex items-center gap-3">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tenue font-display text-[1.15rem] font-bold text-azione numeri" aria-hidden="true">{p.livello.livello}</span>
+        <span className="grid min-w-0 flex-1 gap-1">
+          <span className="font-bold">Livello {p.livello.livello} <span className="font-semibold text-testo-3 numeri">· {p.livello.manca} punti al {p.livello.livello + 1}</span></span>
+          <span className="h-1.5 overflow-hidden rounded-full bg-traccia"><span className="block h-full rounded-full bg-grafica" style={{ width: `${Math.max(3, quota * 100)}%` }} /></span>
+        </span>
+        <Icona nome="freccia" size={16} className="text-testo-3" />
+      </div>
+      <p className="text-dettaglio text-testo-3">{p.costanza.giorni} {p.costanza.giorni === 1 ? 'giorno' : 'giorni'} di studio questa settimana · {p.traguardi.filter((t) => t.ottenuto).length} di {p.traguardi.length} traguardi</p>
+    </a>
+  );
+}
+
+// Il negozio: prossimo stadio, reparti, personalizzazione. Ogni voce dice perché si può o non si può comprare.
+function Costruisci({ o, onChiudi, onFatto }) {
+  const [esito, setEsito] = useState(null);
+  const [nome, setNome] = useState(o.stato.nome);
+  const compra = (x) => {
+    const r = acquista(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), { tipo: x.tipo, id: x.id }, o.conto, new Date().toISOString());
+    if (r.errore) { setEsito({ errore: r.errore }); return; }
+    scrivi(CHIAVI.ospedale, r.ospedale);
+    onFatto(x.tipo === 'stadio' ? `Il tuo ospedale è ora ${x.conArticolo.replace(/^(il|la|l’)\s?/, '')}` : `${x.nome} costruito`);
+    onChiudi();
+  };
+  const cambia = (campi) => {
+    const r = personalizza(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), campi);
+    if (r.errore) { setEsito({ errore: r.errore }); return; }
+    scrivi(CHIAVI.ospedale, r.ospedale);
+    setEsito({ ok: campi.nome ? 'Nome salvato' : 'Facciata cambiata' });
+  };
+  const prossimo = o.negozio.find((x) => x.tipo === 'stadio' && x.stato !== 'fatto');
+  const reparti = o.negozio.filter((x) => x.tipo === 'reparto');
+  const Voce = ({ x }) => {
+    const pronta = x.stato === 'pronto';
+    return (
+      <li className={`flex items-center gap-3 rounded-riga p-3 ${x.stato === 'fatto' ? 'bg-tenue' : 'bordo-sottile'}`}>
+        <span className="h-9 w-9 shrink-0 rounded-[10px]" style={{ background: x.colore ?? 'var(--camice)' }} aria-hidden="true" />
+        <span className="grid min-w-0 flex-1">
+          <span className="font-bold">{x.nome}</span>
+          <span className="text-dettaglio text-testo-3">{x.stato === 'fatto' ? 'Costruito' : x.stato === 'pronto' ? (x.descrizione ?? 'Puoi costruirlo') : x.motivo}</span>
+        </span>
+        {x.stato !== 'fatto' && (
+          <Pulsante variante={pronta ? 'principale' : 'secondario'} disabled={!pronta} onClick={() => compra(x)} className="!h-11 shrink-0 !px-3.5"
+            aria-label={`Costruisci ${x.nome} per ${x.costo} MedlyPoints`}>
+            <Moneta size={18} /><span className="numeri">{x.costo.toLocaleString('it-IT')}</span>
+          </Pulsante>
+        )}
+      </li>
+    );
+  };
+  return (
+    <Foglio titolo="Costruisci" onChiudi={onChiudi}>
+      <p className="flex items-center gap-2 text-[0.95rem] text-testo-2">Hai <Moneta size={22} /><b className="font-display text-[1.1rem] text-moneta-testo numeri">{o.saldo.toLocaleString('it-IT')}</b> MedlyPoints da spendere.</p>
+      <Esito esito={esito} />
+      {prossimo && (
+        <section className="grid gap-2">
+          <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Prossimo stadio</h3>
+          <ul className="m-0 grid list-none p-0"><Voce x={prossimo} /></ul>
+        </section>
+      )}
+      <section className="grid gap-2">
+        <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Reparti</h3>
+        <ul className="m-0 grid list-none gap-2 p-0">{reparti.map((x) => <Voce key={x.id} x={x} />)}</ul>
+      </section>
+      <section className="grid gap-3">
+        <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Personalizza</h3>
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); cambia({ nome }); }}>
+          <label className="grid min-w-0 flex-1 gap-1 text-[0.9rem]">Nome dell’ospedale
+            <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={40} autoComplete="off"
+              className="h-11 rounded-campo bg-superficie px-3 text-testo bordo-sottile outline-none focus:shadow-[inset_0_0_0_2px_var(--grafica)]" />
+          </label>
+          <Pulsante type="submit" variante="secondario" className="!h-11">Salva</Pulsante>
+        </form>
+        <fieldset className="m-0 grid gap-2 border-0 p-0">
+          <legend className="mb-2 text-[0.9rem]">Facciata</legend>
+          <div className="flex flex-wrap gap-2">
+            {FACCIATE.map((f) => (
+              <button key={f} type="button" aria-pressed={o.stato.facciata === f} onClick={() => cambia({ facciata: f })}
+                className={`inline-flex h-11 items-center gap-2 rounded-full pl-1.5 pr-4 text-[0.9rem] font-semibold ${o.stato.facciata === f ? 'bg-azione text-su-azione' : 'bordo-sottile text-testo-2'}`}>
+                <span className="h-8 w-8 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)]" style={{ background: COLORI_FACCIATE[f] }} aria-hidden="true" />{NOMI_FACCIATE[f]}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      </section>
+      <p className="text-dettaglio text-testo-3">I MedlyPoints si guadagnano studiando: sessioni completate, Focus, giorni di studio, timbri ed esami pronti. Le ore inserite a mano non valgono monete.</p>
+    </Foglio>
+  );
+}
+
+export function Ospedale({ d, oggi, oraMin, percorso, onAvvia }) {
+  const ridotto = useReducedMotion();
+  const o = useOspedale(percorso);
+  const [negozio, setNegozio] = useState(() => location.hash === '#ospedale-costruisci');
+  const [avviso, setAvviso] = useState(null);
+  const luce = d.pianificatoOggi ? Math.min(1, d.registratoOggi / d.pianificatoOggi) : 0;
+  const pronti = o.negozio.filter((x) => x.stato === 'pronto').length;
+  const apri = () => setNegozio(true);
+  const chiudi = () => { setNegozio(false); if (location.hash === '#ospedale-costruisci') history.replaceState(null, '', '#ospedale'); };
+  const fatto = (testo) => { setAvviso(testo); setTimeout(() => setAvviso(null), 3200); };
+  return (
+    <div className="grid gap-4 pt-2 desktop:grid-cols-[minmax(0,1.35fr)_minmax(320px,1fr)] desktop:items-start desktop:gap-6">
+      <h1 className="sr-only">Il tuo ospedale</h1>
+      <Scena o={o} luce={luce} onCostruisci={apri} pronti={pronti} />
+      <div className="grid gap-4">
+        <Turno d={d} oraMin={oraMin} onAvvia={onAvvia} />
+        {percorso.attivo && <Percorso p={percorso} />}
+      </div>
+      <AnimatePresence>{negozio && <Costruisci o={o} onChiudi={chiudi} onFatto={fatto} />}</AnimatePresence>
+      <AnimatePresence>
+        {avviso && (
+          <motion.p role="status" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.24, ease: curvaUscita }}
+            className="fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[420px] items-center gap-3 rounded-full bg-superficie px-4 py-3 font-bold shadow-scheda desktop:bottom-8">
+            <Icona nome="costruisci" size={20} className="text-grafica" />{avviso}
+          </motion.p>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

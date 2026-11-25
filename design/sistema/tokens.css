@@ -1,7 +1,8 @@
-/* MedlyMate, design system "Libretto" (approvato il 24/11/2026). Palette del PRD §4.2.
-   Tema: chiaro, scuro, automatico (data-theme="light|dark|auto" su <html>, default auto).
-   Contrasti verificati da test/sistema.test.js: testo ≥ 4,5:1, grafica ≥ 3:1.
-   Emerald #18A66B sul Warm White è 2,94:1: nel chiaro la grafica usa --grafica #139760. */
+/* MedlyMate, design system "Sala operatoria" (scelto il 25/11/2026, PRD nota 9; sostituisce "Libretto").
+   Il mondo della sala operatoria: telo verde petrolio, acciaio, luce bianca della scialitica; oro per i
+   MedlyPoints e il sigillo. Tema: chiaro (sala illuminata), scuro (sala di notte), automatico
+   (data-theme="light|dark|auto" su <html>, default auto). La scena dell'ospedale e Focus restano scure nei due temi.
+   Contrasti verificati da test/sistema.test.js: testo ≥ 4,5:1, grafica ≥ 3:1. */
 
 :root {
   /* Palette PRD §4.2 (nomi fissi, non usarli direttamente nei componenti) */
@@ -13,37 +14,44 @@
   --charcoal: #171C19;
 
   /* Tema chiaro */
-  --fondo: #F7F8F5;           /* Warm White */
+  --fondo: #EEF5F3;           /* sala illuminata */
   --superficie: #FFFFFF;      /* schede */
-  --superficie-2: #DDEBE2;    /* Soft Sage: fasce, pillola attiva, avatar */
-  --traccia: #E6EEE9;         /* fondo di anelli e barre */
-  --testo: #171C19;           /* Charcoal */
-  --testo-2: #3E4A44;
-  --testo-3: #5C6962;
+  --superficie-2: #DCEBE7;    /* fasce, pillola attiva, avatar */
+  --traccia: #E1EDE9;         /* fondo di anelli e barre */
+  --testo: #0D2424;
+  --testo-2: #2F4A48;
+  --testo-3: #4B6663;
   --linea: rgba(23, 28, 25, 0.10);
-  --azione: #0A7045;          /* testo e pulsanti */
+  --azione: #0B6B5C;          /* camice scuro: testo e pulsanti */
   --su-azione: #FFFFFF;
-  --grafica: #139760;         /* anello, barre, studio fatto */
-  --da-fare: #A4E8C4;         /* Mint: studio pianificato nella barra del giorno */
-  --tenue: #DDEBE2;           /* fondo di chip e badge in verde */
+  --grafica: #128470;         /* anello, barre, studio fatto */
+  --da-fare: #9FDCCF;         /* studio pianificato nella barra del giorno */
+  --tenue: #D4ECE5;           /* fondo di chip e badge in verde */
   --recupero: #A8432A;
   --lezione: #3A5670;
   --impegno: #687C74;
-  --sigillo: #10271F;
-  --ombra: 0 1px 2px rgba(23, 28, 25, 0.05), 0 10px 28px -14px rgba(16, 39, 31, 0.22);
-  --vetro: rgba(255, 255, 255, 0.72);
+  --sigillo: #8F6200;          /* oro scuro: sigillo e timbri */
+  --ombra: 0 1px 2px rgba(13, 36, 36, 0.06), 0 12px 30px -16px rgba(13, 52, 50, 0.28);
+  --vetro: rgba(255, 255, 255, 0.74);
+  --moneta: #F0B94A;          /* MedlyPoints */
+  --moneta-scura: #6B4400;
+  --moneta-testo: #8A5C00;    /* importi in oro su fondo chiaro */
+  --camice: #2BA392;
+  --luce: #F4FBF8;
+  --scena-fondo: #0E2A2B;     /* telo della scena dell'ospedale, scuro nei due temi */
+  --scena-alto: #1D4C4A;
   color-scheme: light;
 
   /* Focus, "il santuario dello studio": ambiente scuro proprio, uguale nei due temi */
-  --focus-fondo: #0B1511;        /* Dark Background */
-  --focus-profondo: #10271F;     /* Deep Forest, per i gradienti */
-  --focus-superficie: #14231C;   /* Surface */
-  --focus-elevata: #1B3026;      /* Elevated Surface */
+  --focus-fondo: #071A1A;        /* sala di notte */
+  --focus-profondo: #0E2A2B;     /* telo, per i gradienti */
+  --focus-superficie: #0F2A2A;
+  --focus-elevata: #163736;
   --focus-linea: rgba(164, 232, 196, 0.12);
-  --focus-luce: rgba(24, 166, 107, 0.30);
+  --focus-luce: rgba(214, 255, 243, 0.22);  /* luce della scialitica */
   --focus-luce-pausa: rgba(145, 167, 154, 0.16);
   --focus-testo: #F7F8F5;        /* Warm White */
-  --focus-testo-2: #91A79A;      /* Secondary Text */
+  --focus-testo-2: #94B3AB;
   --focus-accento: #36D995;      /* Bright Emerald */
   --focus-accento-2: #A4E8C4;    /* Mint */
   --focus-emerald: #18A66B;
@@ -88,37 +96,51 @@
 }
 
 :root[data-theme="dark"] {
-  --fondo: #10271F;           /* Deep Forest */
-  --superficie: #173328;
-  --superficie-2: #1E3D31;
-  --traccia: #22453A;
-  --testo: #EEF3EF;
-  --testo-2: #B9CABF;
-  --testo-3: #96AC9F;
-  --linea: rgba(238, 243, 239, 0.10);
-  --azione: #A4E8C4;          /* Mint */
-  --su-azione: #10271F;
-  --grafica: #18A66B;         /* Emerald */
-  --da-fare: rgba(164, 232, 196, 0.35);
-  --tenue: rgba(164, 232, 196, 0.12);
-  --recupero: #EE9677;
-  --lezione: #8FB0CC;
-  --impegno: #7C978B;
-  --sigillo: #A4E8C4;
-  --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 32px -18px rgba(0, 0, 0, 0.7);
-  --vetro: rgba(23, 51, 40, 0.72);
+  --fondo: #0B2223;           /* telo di notte */
+  --superficie: #12302F;
+  --superficie-2: #183C3B;
+  --traccia: #1E4644;
+  --testo: #EEF7F3;
+  --testo-2: #B6CEC7;
+  --testo-3: #97B3AB;
+  --linea: rgba(214, 245, 236, 0.11);
+  --azione: #36D995;          /* Bright Emerald */
+  --su-azione: #062018;
+  --grafica: #36D995;
+  --da-fare: rgba(43, 163, 146, 0.5);
+  --tenue: rgba(54, 217, 149, 0.13);
+  --recupero: #F2957B;
+  --lezione: #94BCE4;
+  --impegno: #86A39C;
+  --sigillo: #F0B94A;         /* oro */
+  --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.75);
+  --vetro: rgba(18, 48, 47, 0.74);
+  --moneta-testo: #F0B94A;
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root[data-theme="auto"] {
-    --fondo: #10271F; --superficie: #173328; --superficie-2: #1E3D31; --traccia: #22453A;
-    --testo: #EEF3EF; --testo-2: #B9CABF; --testo-3: #96AC9F; --linea: rgba(238, 243, 239, 0.10);
-    --azione: #A4E8C4; --su-azione: #10271F; --grafica: #18A66B;
-    --da-fare: rgba(164, 232, 196, 0.35); --tenue: rgba(164, 232, 196, 0.12);
-    --recupero: #EE9677; --lezione: #8FB0CC; --impegno: #7C978B; --sigillo: #A4E8C4;
-    --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 32px -18px rgba(0, 0, 0, 0.7);
-    --vetro: rgba(23, 51, 40, 0.72);
+    --fondo: #0B2223;           /* telo di notte */
+    --superficie: #12302F;
+    --superficie-2: #183C3B;
+    --traccia: #1E4644;
+    --testo: #EEF7F3;
+    --testo-2: #B6CEC7;
+    --testo-3: #97B3AB;
+    --linea: rgba(214, 245, 236, 0.11);
+    --azione: #36D995;          /* Bright Emerald */
+    --su-azione: #062018;
+    --grafica: #36D995;
+    --da-fare: rgba(43, 163, 146, 0.5);
+    --tenue: rgba(54, 217, 149, 0.13);
+    --recupero: #F2957B;
+    --lezione: #94BCE4;
+    --impegno: #86A39C;
+    --sigillo: #F0B94A;         /* oro */
+    --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.75);
+    --vetro: rgba(18, 48, 47, 0.74);
+    --moneta-testo: #F0B94A;
     color-scheme: dark;
   }
 }

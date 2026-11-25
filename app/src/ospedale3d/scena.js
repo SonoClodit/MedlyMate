@@ -207,11 +207,13 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     if (box.isEmpty()) return;
     const sfera = box.getBoundingSphere(new THREE.Sphere());
     const raggio = Math.max(3.5, sfera.radius);
-    if (Math.abs(raggio - raggioPrima) < 0.2) return;
-    raggioPrima = raggio;
-    const distanza = Math.min(42, Math.max(24, raggio * 2.2 + 16));
+    const forma = camera.aspect < 1 ? 1 / camera.aspect : 1; // schermo stretto: più lontano
+    const chiave = raggio * forma;
+    if (Math.abs(chiave - raggioPrima) < 0.2) return;
+    raggioPrima = chiave;
+    const distanza = Math.min(52, Math.max(24, raggio * 2.2 + 16) * forma);
     controlli.minDistance = distanza * 0.7;
-    controlli.maxDistance = distanza * 1.4;
+    controlli.maxDistance = distanza * 1.3;
     controlli.target.set(0, Math.min(3.2, sfera.center.y * 0.8 + 0.6), 0);
     const dir = camera.position.clone().sub(controlli.target).normalize();
     camera.position.copy(controlli.target).addScaledVector(dir, distanza);
@@ -253,6 +255,7 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     renderer.domElement.style.height = '100%';
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    inquadra();
     disegna();
   };
   const ro = new ResizeObserver(misura);

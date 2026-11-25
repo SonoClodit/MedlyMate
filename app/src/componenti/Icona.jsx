@@ -20,6 +20,8 @@ const TRATTI = {
   puntini: <><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" /><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none" /></>,
   telefono: <><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></>,
   tema: <><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" stroke="none" /></>,
+  ospedale: <><path d="M4 20.5V8.5l8-4.5 8 4.5v12" /><path d="M2.5 20.5h19" /><path d="M12 8.5v5M9.5 11h5" /><path d="M10 20.5v-3.5h4v3.5" /></>,
+  costruisci: <><path d="M3.5 20.5h17" /><path d="M6 20.5V11h5v9.5M13 20.5V6.5h5v14" /><path d="M8.5 8.5V5h7" /></>,
 };
 
 export function Icona({ nome, size = 20, className = '', titolo }) {
