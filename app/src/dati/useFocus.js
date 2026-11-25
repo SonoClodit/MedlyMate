@@ -2,6 +2,7 @@
 // ricarica, chiusura dell'app e assenza di rete. Una sola sessione aperta alla volta.
 import { useCallback, useEffect, useState } from 'react';
 import * as focus from '@core/focus.js';
+import { archiviaSessione, unisciSessioni } from '@core/storico.js';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from './archivio.js';
 import { oggiLocale } from './tempo.js';
 
@@ -55,15 +56,20 @@ export function useFocus() {
     cambia: (attivita) => azione((s, ora) => focus.cambiaAttivita(s, ora, attivita)),
     termina: () => azione(focus.termina),
     rispondiAssenza: (studiavo) => { azione((s, ora) => focus.rispondiAssenza(s, ora, studiavo)); setAssenza(null); },
-    // Registra lo studio reale nel registro dei blocchi fatti e chiude il riepilogo.
-    registra: (completati) => {
+    // "Completa sessione": minuti reali nel registro dei blocchi fatti (il blocco conta come fatto solo se
+    // lo studente lo dice completato) e la sessione nello storico sincronizzato; poi si torna alla casa di Focus.
+    completa: ({ esiti = {}, pagine, nota, ripasso } = {}) => {
       const s = leggi(CHIAVI.focus, null);
       if (!s || s.stato !== 'finita') return;
+      const completati = Object.entries(esiti).filter(([, v]) => v === 'completata').map(([k]) => k);
       const esistenti = leggi(CHIAVI.fatti, {});
       const nuovi = focus.fattiDaSessione({ sessione: s, oggi: oggiLocale(new Date(s.fine)), completati, esistenti });
       scrivi(CHIAVI.fatti, { ...esistenti, ...nuovi });
+      const record = archiviaSessione(s, { esiti, pagine, nota, ripasso });
+      if (record) scrivi(CHIAVI.sessioni, unisciSessioni(leggi(CHIAVI.sessioni, []), [record]));
       salva(null);
     },
-    scarta: () => salva(null),
+    // "Non registrare": la sessione è annullata e non lascia traccia.
+    scarta: () => { const s = leggi(CHIAVI.focus, null); if (s) salva(null); },
   };
 }

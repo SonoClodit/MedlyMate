@@ -13,7 +13,7 @@ export function prossimaAttivita(g, oraMin) {
   return aperte.find((a) => a.aMin > oraMin) ?? aperte[0] ?? null;
 }
 
-function perche(a, esami) {
+export function perche(a, esami) {
   if (a.tipo === 'recupero') return `${a.etichetta}. Queste ore escono da quelle che restano per l'esame, non si aggiungono ai prossimi giorni.`;
   const r = esami.find((e) => e.id === a.esameId);
   if (!r?.data) return a.dettaglio;

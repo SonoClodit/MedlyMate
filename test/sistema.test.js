@@ -56,10 +56,15 @@ for (const [nome, tema] of [['chiaro', chiaro], ['scuro', scuro]]) {
   }
 }
 
-test('Focus: testo e accento su Charcoal ≥ 4,5:1', () => {
-  assert.ok(contrasto(chiaro['focus-testo'], chiaro['focus-fondo']) >= 4.5);
-  assert.ok(contrasto(chiaro['focus-testo-2'], chiaro['focus-fondo']) >= 4.5);
-  assert.ok(contrasto(chiaro['focus-accento'], chiaro['focus-fondo']) >= 4.5);
+test('Focus: testo, testo secondario e accento ≥ 4,5:1 su fondo e superfici', () => {
+  for (const sfondo of ['focus-fondo', 'focus-superficie', 'focus-elevata']) {
+    for (const t of ['focus-testo', 'focus-testo-2', 'focus-accento', 'focus-accento-2']) {
+      const c = contrasto(chiaro[t], chiaro[sfondo]);
+      assert.ok(c >= 4.5, `${t} su ${sfondo} = ${c.toFixed(2)}`);
+    }
+  }
+  assert.ok(contrasto(chiaro['focus-fondo'], chiaro['focus-accento']) >= 4.5, 'testo scuro sul pulsante principale');
+  assert.ok(contrasto(chiaro['focus-emerald'], chiaro['focus-fondo']) >= 3, 'grafica Emerald');
 });
 
 test('Emerald del PRD sul Warm White resta sotto 3:1 (motivo di --grafica)', () => {

@@ -34,14 +34,21 @@
   --vetro: rgba(255, 255, 255, 0.72);
   color-scheme: light;
 
-  /* Focus: uguale nei due temi */
-  --focus-fondo: #171C19;
-  --focus-luce: rgba(24, 166, 107, 0.28);
-  --focus-testo: #EEF3EF;
-  --focus-testo-2: #B9C4BD;
-  --focus-accento: #A4E8C4;
-  --focus-traccia: rgba(238, 243, 239, 0.08);
-  --focus-tasto: rgba(238, 243, 239, 0.06);
+  /* Focus, "il santuario dello studio": ambiente scuro proprio, uguale nei due temi */
+  --focus-fondo: #0B1511;        /* Dark Background */
+  --focus-profondo: #10271F;     /* Deep Forest, per i gradienti */
+  --focus-superficie: #14231C;   /* Surface */
+  --focus-elevata: #1B3026;      /* Elevated Surface */
+  --focus-linea: rgba(164, 232, 196, 0.12);
+  --focus-luce: rgba(24, 166, 107, 0.30);
+  --focus-luce-pausa: rgba(145, 167, 154, 0.16);
+  --focus-testo: #F7F8F5;        /* Warm White */
+  --focus-testo-2: #91A79A;      /* Secondary Text */
+  --focus-accento: #36D995;      /* Bright Emerald */
+  --focus-accento-2: #A4E8C4;    /* Mint */
+  --focus-emerald: #18A66B;
+  --focus-traccia: rgba(247, 248, 245, 0.08);
+  --focus-tasto: rgba(247, 248, 245, 0.06);
 
   /* Caratteri (Google Fonts, SIL OFL) */
   --carattere-titoli: 'Bricolage Grotesque', 'Manrope', system-ui, sans-serif;  /* titoli e numeri */

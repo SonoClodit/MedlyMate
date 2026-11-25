@@ -25,6 +25,11 @@
   --color-focus-testo: var(--focus-testo);
   --color-focus-testo-2: var(--focus-testo-2);
   --color-focus-accento: var(--focus-accento);
+  --color-focus-accento-2: var(--focus-accento-2);
+  --color-focus-superficie: var(--focus-superficie);
+  --color-focus-elevata: var(--focus-elevata);
+  --color-focus-linea: var(--focus-linea);
+  --color-focus-emerald: var(--focus-emerald);
 
   --font-display: var(--carattere-titoli);
   --font-sans: var(--carattere-testo);

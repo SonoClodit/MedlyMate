@@ -1,0 +1,125 @@
+// Pezzi comuni dell'ambiente Focus: marchio, pulsanti, foglio scuro, conferma, formati del tempo.
+import { useEffect, useRef } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { orario } from '@core/testi.js';
+import { molle, curvaUscita } from '@sistema/movimento.js';
+import { Icona, Monogramma } from '../../componenti/Icona.jsx';
+
+const due = (n) => String(n).padStart(2, '0');
+
+// 25:04 sotto l'ora, 1:25:04 da un'ora in su.
+export function cronometro(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  return h ? `${h}:${due(Math.floor((s % 3600) / 60))}:${due(s % 60)}` : `${due(Math.floor(s / 60))}:${due(s % 60)}`;
+}
+export const oraDi = (ms) => { const d = new Date(ms); return orario(d.getHours() * 60 + d.getMinutes()); };
+
+export function MarchioFocus({ piccolo = false }) {
+  return (
+    <span className="inline-flex items-center gap-2 text-focus-testo">
+      <Monogramma size={piccolo ? 20 : 24} className="text-focus-accento" />
+      <span className={`${piccolo ? 'text-[0.78rem]' : 'text-[0.85rem]'} whitespace-nowrap font-semibold tracking-[0.08em]`}>
+        <span className={piccolo ? 'hidden tablet:inline' : ''}>MEDLY<span className="text-focus-accento">MATE</span> </span><span className="font-medium text-focus-testo-2">FOCUS</span>
+      </span>
+    </span>
+  );
+}
+
+// Pulsante principale di Focus (Mint su scuro) e secondari a contorno.
+export function FPulsante({ variante = 'principale', className = '', children, ...resto }) {
+  const stili = {
+    principale: 'bg-focus-accento text-[#0B1511] font-bold shadow-[0_10px_30px_-12px_rgba(54,217,149,0.6)]',
+    secondario: 'text-focus-testo font-semibold shadow-[inset_0_0_0_1px_var(--focus-linea)] hover:bg-white/5',
+    testo: 'text-focus-testo-2 font-semibold hover:text-focus-testo',
+  }[variante];
+  return (
+    <button type="button" className={`focus-premi inline-flex h-12 min-w-11 items-center justify-center gap-2 rounded-full px-5 text-[0.95rem] disabled:opacity-50 ${stili} ${className}`} {...resto}>
+      {children}
+    </button>
+  );
+}
+
+export function TastoTondo({ etichetta, onClick, grande = false, attivo = false, children, sotto }) {
+  return (
+    <div className="grid justify-items-center gap-2">
+      <button type="button" onClick={onClick} aria-label={etichetta}
+        className={`focus-premi grid place-items-center rounded-full transition-colors duration-300 ${grande
+          ? `h-[84px] w-[84px] ${attivo ? 'bg-focus-accento text-[#0B1511] shadow-[0_16px_40px_-14px_rgba(54,217,149,0.7)]' : 'bg-focus-testo text-[#0B1511]'}`
+          : 'h-14 w-14 bg-[var(--focus-tasto)] text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)] hover:bg-white/10'}`}>
+        {children}
+      </button>
+      {sotto && <span className="text-[0.72rem] font-semibold text-focus-testo-2">{sotto}</span>}
+    </div>
+  );
+}
+
+// Foglio dal basso su telefono, pannello centrato da tablet in su. Esc e tocco fuori chiudono; il fuoco torna al pulsante.
+export function FoglioScuro({ titolo, onChiudi, children, largo = false }) {
+  const ridotto = useReducedMotion();
+  const pannello = useRef(null);
+  const chiudi = useRef(onChiudi);
+  chiudi.current = onChiudi;
+  useEffect(() => {
+    const prima = document.activeElement;
+    pannello.current?.focus();
+    const esc = (e) => { if (e.key === 'Escape') chiudi.current(); };
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('keydown', esc); prima?.focus?.(); };
+  }, []);
+  return (
+    <motion.div className="fixed inset-0 z-50 grid items-end bg-black/55 tablet:items-center tablet:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.18 } }} onClick={onChiudi}>
+      <motion.div ref={pannello} tabIndex={-1} role="dialog" aria-modal="true" aria-label={titolo} onClick={(e) => e.stopPropagation()}
+        initial={ridotto ? { opacity: 0 } : { y: '100%' }} animate={ridotto ? { opacity: 1 } : { y: 0 }}
+        exit={ridotto ? { opacity: 0 } : { y: '100%', transition: { duration: 0.22, ease: curvaUscita } }} transition={molle.foglio}
+        className={`mx-auto grid max-h-[86dvh] w-full ${largo ? 'max-w-[640px]' : 'max-w-[520px]'} content-start gap-4 overflow-y-auto rounded-t-[28px] bg-focus-superficie p-5 pb-[max(20px,env(safe-area-inset-bottom))] text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)] outline-none tablet:rounded-[28px]`}>
+        <div className="mx-auto h-1 w-10 rounded-full bg-white/15 tablet:hidden" aria-hidden="true" />
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sezione font-[650]">{titolo}</h2>
+          <button type="button" onClick={onChiudi} className="grid h-11 w-11 place-items-center rounded-full text-focus-testo-2 hover:bg-white/5" aria-label="Chiudi"><Icona nome="chiudi" /></button>
+        </div>
+        {children}
+      </motion.div>
+    </motion.div>
+  );
+}
+
+// Dialogo di conferma centrato (modale: resta al centro, scala leggera).
+export function Conferma({ titolo, children, onSi, onNo, si, no, pericolo = false }) {
+  const ridotto = useReducedMotion();
+  const pannello = useRef(null);
+  useEffect(() => {
+    const prima = document.activeElement;
+    pannello.current?.querySelector('button')?.focus();
+    const esc = (e) => { if (e.key === 'Escape') onNo(); };
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('keydown', esc); prima?.focus?.(); };
+  }, [onNo]);
+  return (
+    <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
+      <motion.div ref={pannello} role="alertdialog" aria-modal="true" aria-labelledby="conferma-titolo"
+        initial={ridotto ? { opacity: 0 } : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: ridotto ? 1 : 0.98 }}
+        transition={{ duration: 0.22, ease: curvaUscita }}
+        className="focus-scheda grid w-full max-w-[420px] gap-4 rounded-[28px] p-6 text-focus-testo">
+        <h2 id="conferma-titolo" className="text-sezione font-[650]">{titolo}</h2>
+        <div className="text-[0.95rem] text-focus-testo-2">{children}</div>
+        <div className="grid gap-2">
+          <FPulsante className={pericolo ? '!bg-[#EE9677]' : ''} onClick={onSi}>{si}</FPulsante>
+          <FPulsante variante="testo" onClick={onNo}>{no}</FPulsante>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+// Avviso breve in alto (salvataggio, cambio attività), annunciato ai lettori di schermo.
+export function Avviso({ testo }) {
+  return (
+    <motion.p role="status" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8, transition: { duration: 0.16 } }}
+      transition={{ duration: 0.24, ease: curvaUscita }}
+      className="focus-vetro pointer-events-none fixed left-1/2 top-[max(16px,env(safe-area-inset-top))] z-50 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-full px-4 py-2.5 text-center text-[0.88rem] font-semibold text-focus-testo">
+      {testo}
+    </motion.p>
+  );
+}

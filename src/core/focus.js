@@ -132,3 +132,15 @@ export function statoCiclo(s, ora) {
   const durataMs = (ultimo.studio ? s.ciclo.studioMin : s.ciclo.pausaMin) * 60_000;
   return { fase: ultimo.studio ? 'studio' : 'pausa', numero, trascorsoMs: ultimo.ms, durataMs, raggiunto: ultimo.ms >= durataMs };
 }
+
+// Sessione annullata dallo studente ("non registrare"): non conta nulla e non si riapre.
+export function annulla(s, ora) {
+  if (s.stato === 'finita' || s.stato === 'annullata') return s;
+  return { ...s, stato: 'annullata', fine: ora, segmenti: chiudiUltimo(s.segmenti, ora) };
+}
+
+// Durata della pausa in corso (0 se si sta studiando).
+export function pausaInCorsoMs(s, ora) {
+  const ultimo = s.segmenti.at(-1);
+  return s.stato === 'pausa' && ultimo?.tipo === 'pausa' && ultimo.a === null ? Math.max(0, ora - ultimo.da) : 0;
+}

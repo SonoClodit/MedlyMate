@@ -15,9 +15,10 @@ export const CHIAVI = {
   pianoGiorno: 'medlymate.pianoGiorno',
   orari: 'medlymate.orari',
   focus: 'medlymate.focus',
+  sessioni: 'medlymate.sessioni', // storico delle sessioni Focus finite (sincronizzato)
   tema: 'medlymate.tema',
 };
-export const SINCRONIZZATE = { impostazioni: CHIAVI.impostazioni, appelli: CHIAVI.appelli, moduli: CHIAVI.moduli, fatti: CHIAVI.fatti, pianoGiorno: CHIAVI.pianoGiorno };
+export const SINCRONIZZATE = { impostazioni: CHIAVI.impostazioni, appelli: CHIAVI.appelli, moduli: CHIAVI.moduli, fatti: CHIAVI.fatti, pianoGiorno: CHIAVI.pianoGiorno, sessioni: CHIAVI.sessioni };
 const DA_SINCRONIZZARE = new Set(Object.values(SINCRONIZZATE));
 
 const memoria = new Map();
