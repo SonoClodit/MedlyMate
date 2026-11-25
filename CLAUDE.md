@@ -4,6 +4,7 @@ App web installabile (PWA) per studenti di Medicina e Odontoiatria di UniTS Trie
 
 ## Fonte di verità
 - **`docs/PRD.md`** (PRD 1.0 del 24/11/2026) è la specifica ufficiale. Le decisioni sui punti in conflitto sono in fondo ("Note di adozione"): palette del PRD §4.2 (logo del kit invariato), navigazione Oggi / Planner / Focus, nessuna chat AI Mate (solo funzioni calcolabili dai dati), React + Vite + Tailwind con `motion/react`, desktop incluso, direzione artistica "Libretto". Riferimenti visivi in `docs/riferimenti/`.
+- **Nuova direzione (25/11/2026, PRD nota 9)**: gioco professionale "Sala operatoria" con l'ospedale 3D al centro e i MedlyPoints (Moneta MM). Tavola: https://claude.ai/artifact/Tjpx9ked4zDkqB3ixCnbDT. Il ridisegno è in corso sul branch di lavoro; dove questo file parla di "Libretto", vale fino alla fine del ridisegno. Non pubblicare in produzione livelli, punti e traguardi prima del nuovo aspetto (scelta dell'utente).
 - `PRODUCT.md`: scheda del prodotto per il lavoro di design. Contratto della direzione in `.impeccable/surfaces/index-html.md`. Tavola della direzione: https://claude.ai/artifact/6D3WdmKZUCPzyoeBqyMk5J.
 - Strumenti di design: skill in `.agents/skills` e `.claude/skills` (Impeccable, Emil Design Engineering, Vercel Web Design Guidelines, Motion, UI UX Pro Max); MCP in `.mcp.json` (Motion, 21st.dev, Playwright). Ambiente cloud "medlymate". Motion+ è a pagamento: escluso. 21st.dev: piano gratuito, ricerca libera, 2 componenti al giorno, niente generazione AI.
 

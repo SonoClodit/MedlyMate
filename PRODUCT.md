@@ -42,10 +42,10 @@ Il piano nasce dagli orari veri di UniTS (importati da Agenda Web senza incollar
 
 - Logo approvato: monogramma MM "Doppio nastro" e wordmark MEDLYMATE in Manrope SemiBold (`design/brand/kit/`), invariato.
 - Palette dell'interfaccia = PRD §4.2: Deep Forest #10271F, Emerald #18A66B, Mint #A4E8C4, Soft Sage #DDEBE2, Warm White #F7F8F5, Charcoal #171C19. Il verde non va usato indiscriminatamente.
-- Direzione "Continuous Learning / Intelligent Companion": niente estetica ospedaliera o da gestionale universitario.
+- Direzione "Sala operatoria" (scelta dall'utente il 25/11/2026, sostituisce "Libretto"): MedlyMate è un gioco professionale nello spirito di Opal, Forest e Focus Tree. Mondo della sala operatoria (telo verde petrolio, acciaio, luce bianca della lampada scialitica); mossa caratteristica: la scialitica che illumina l'ospedale 3D e fa da timer in Focus. Mai da gestionale universitario.
 - Temi chiaro, scuro e di sistema, progettati separatamente.
 - Focus deve sembrare quasi un'app separata, con identità propria.
-- Gamification discreta: niente penalità, classifiche o streak punitive.
+- Gioco al centro: l'ospedale 3D dello studente cresce da ambulatorio a policlinico con i MedlyPoints (simbolo: Moneta MM, il monogramma coniato su una moneta d'oro). Restano le regole del PRD §9.4: niente penalità per pause o giornate leggere, niente streak punitive, classifiche solo facoltative e con consenso, tutto disattivabile. Le ore inserite a mano non valgono monete.
 - Riferimenti visivi (livello di qualità, non da copiare): `docs/riferimenti/`.
 
 ## Evidence on Hand
