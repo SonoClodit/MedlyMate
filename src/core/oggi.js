@@ -33,6 +33,7 @@ export function collocaStudio({ occupazioni, attivita, opzioni = {}, minimoMin =
 
 function colloca({ occupazioni, attivita, opzioni, minimoMin, corta, lunga }) {
   const g = giornataDi(opzioni);
+  const massimo = g.sessioneMax ?? SESSIONE_MAX; // più corte con poca energia (check-in)
   const validi = occupazioni.filter((o) => o.stato !== 'annullata');
   const impegni = validi.filter((o) => !EVENTI_STUDENTE.has(o.tipo));
   const ultimaFine = impegni.length ? Math.max(...impegni.map((o) => o.aMin)) : -Infinity;
@@ -54,7 +55,7 @@ function colloca({ occupazioni, attivita, opzioni, minimoMin, corta, lunga }) {
       for (const b of ordine) {
         while (residuo > 0) {
           // sessione piena: prima di continuare, la pausa consigliata
-          if (b.diFila >= SESSIONE_MAX) {
+          if (b.diFila >= massimo) {
             b.sessioni += 1;
             const p = b.sessioni % 2 === 0 ? lunga : corta;
             if (b.fine - b.inizio <= p) { b.inizio = b.fine; break; }
@@ -66,7 +67,7 @@ function colloca({ occupazioni, attivita, opzioni, minimoMin, corta, lunga }) {
           }
           const spazio = b.fine - b.inizio;
           if (spazio <= 0 || spazio < Math.min(soglia, residuo)) break;
-          const m = Math.min(spazio, residuo, SESSIONE_MAX - b.diFila);
+          const m = Math.min(spazio, residuo, massimo - b.diFila);
           if (b.dallaFine) {
             const vicino = pezzi.find((x) => x.id === att.id && x.daMin === b.fine);
             if (vicino) vicino.daMin -= m; else pezzi.push({ ...att, daMin: b.fine - m, aMin: b.fine });

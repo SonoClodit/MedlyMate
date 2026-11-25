@@ -58,9 +58,14 @@ export function validaSessione({ dal, al }) {
 // Modifiche rapide di un giorno (schermata Oggi): perGiorno = { 'AAAA-MM-GG': { inizioMin, eventi: [{ id, tipo, daMin, aMin }] } }
 const TITOLI_EVENTI = { pausa: 'Pausa', pasto: 'Pasto', uscita: 'Uscita' };
 
+// Energia del check-in → lunghezza massima delle sessioni (stessa tabella di src/core/giorno.js)
+const SESSIONE_ENERGIA = { 1: 45, 2: 45, 3: 60, 4: 90, 5: 90 };
+
 export function opzioniDel(data, opzioni = {}) {
-  const inizio = opzioni.perGiorno?.[data]?.inizioMin;
-  return giornataDi({ ...opzioni, ...(Number.isFinite(inizio) ? { inizioMin: inizio } : {}) });
+  const giorno = opzioni.perGiorno?.[data];
+  const inizio = giorno?.inizioMin;
+  const sessioneMax = SESSIONE_ENERGIA[giorno?.checkin?.energia];
+  return giornataDi({ ...opzioni, ...(Number.isFinite(inizio) ? { inizioMin: inizio } : {}), ...(sessioneMax ? { sessioneMax } : {}) });
 }
 
 // Pause, pasti e uscite: niente margine attorno e niente tempo per prepararsi (non c'è un'aula da raggiungere).
@@ -79,7 +84,9 @@ export function validaEvento({ tipo, daMin, aMin }) {
 export function minutiLiberi(data, oreStudio, occupazioni, opzioni = {}) {
   const studiabili = finestreStudio(occupazioni.filter((o) => o.data === data), opzioniDel(data, opzioni)).reduce((s, [a, b]) => s + (b - a), 0);
   const sessione = inSessione(data, opzioni.sessioni);
-  const ore = sessione ? (opzioni.oreSessione ?? TUTTO_IL_GIORNO) : (oreStudio[weekdayOf(data)] ?? 0);
+  // le ore scelte nel check-in del mattino valgono su tutto il resto, solo per quel giorno
+  const checkin = opzioni.perGiorno?.[data]?.checkin;
+  const ore = checkin ? checkin.ore : sessione ? (opzioni.oreSessione ?? TUTTO_IL_GIORNO) : (oreStudio[weekdayOf(data)] ?? 0);
   return Math.max(0, Math.min(ore * 60, studiabili));
 }
 
