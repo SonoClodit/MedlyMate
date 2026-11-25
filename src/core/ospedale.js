@@ -13,19 +13,58 @@ export const STADI = [
   { id: 'policlinico', nome: 'Policlinico universitario', conArticolo: 'il policlinico universitario', livello: 20, costo: 4000, descrizione: 'Eliporto e aule' },
 ];
 
-// colore = colore di reparto (segnaletica), usato sull'edificio 3D e nel negozio
+// colore = colore di reparto (segnaletica), usato sull'edificio 3D e nel negozio. Colori controllati in
+// test/ospedale.test.js: tutti distinguibili tra loro e dall'oro dei MedlyPoints (ΔE ≥ 14).
+// I 30 reparti dopo i primi 11 sono stati progettati con ChatGPT (docs/prompt-reparti.md), colori ricalcolati.
+const R = (id, nome, stadio, costo, colore, descrizione) => ({ id, nome, stadio, costo, colore, descrizione });
 export const REPARTI = [
-  { id: 'laboratorio', nome: 'Laboratorio analisi', stadio: 'ambulatorio', costo: 200, colore: '#9B6CF0' },
-  { id: 'giardino', nome: 'Giardino', stadio: 'ambulatorio', costo: 150, colore: '#6FCF7F' },
-  { id: 'radiologia', nome: 'Radiologia', stadio: 'poliambulatorio', costo: 300, colore: '#4C8DF6' },
-  { id: 'odontoiatria', nome: 'Odontoiatria', stadio: 'poliambulatorio', costo: 300, colore: '#36D995' },
-  { id: 'biblioteca', nome: 'Biblioteca', stadio: 'poliambulatorio', costo: 250, colore: '#C9A27A' },
-  { id: 'sala-operatoria', nome: 'Sala operatoria', stadio: 'clinica', costo: 450, colore: '#2BA392' },
-  { id: 'pediatria', nome: 'Pediatria', stadio: 'clinica', costo: 400, colore: '#F2B33D' },
-  { id: 'pronto-soccorso', nome: 'Pronto soccorso', stadio: 'zona', costo: 550, colore: '#E5484D' },
-  { id: 'cardiologia', nome: 'Cardiologia', stadio: 'zona', costo: 500, colore: '#F25F8C' },
-  { id: 'terapia-intensiva', nome: 'Terapia intensiva', stadio: 'regionale', costo: 650, colore: '#5AC8D8' },
-  { id: 'eliporto', nome: 'Eliporto', stadio: 'policlinico', costo: 800, colore: '#AEBFBC' },
+  // ambulatorio
+  R('laboratorio', 'Laboratorio analisi', 'ambulatorio', 200, '#9B6CF0', 'Esami del sangue e delle urine.'),
+  R('giardino', 'Giardino', 'ambulatorio', 150, '#6FCF7F', 'Alberi, aiuole e una fontana attorno all’ospedale.'),
+  R('medicina-generale', 'Medicina generale', 'ambulatorio', 200, '#B9E25A', 'Diagnosi e cura delle malattie più comuni.'),
+  R('dermatologia', 'Dermatologia', 'ambulatorio', 180, '#85C841', 'Diagnosi e cura delle malattie della pelle.'),
+  R('oculistica', 'Oculistica', 'ambulatorio', 220, '#9ED369', 'Diagnosi e cura delle malattie degli occhi.'),
+  R('igiene-orale', 'Igiene orale', 'ambulatorio', 150, '#D6EA86', 'Prevenzione e cura delle malattie della bocca.'),
+  // poliambulatorio
+  R('radiologia', 'Radiologia', 'poliambulatorio', 300, '#4C8DF6', 'Radiografie, TAC e risonanze.'),
+  R('odontoiatria', 'Odontoiatria', 'poliambulatorio', 300, '#36D995', 'Cure dentali e chirurgia orale.'),
+  R('biblioteca', 'Biblioteca', 'poliambulatorio', 250, '#C9A27A', 'Libri e postazioni per studiare.'),
+  R('laboratorio-microbiologia', 'Microbiologia', 'poliambulatorio', 350, '#C790DF', 'Identifica batteri, virus e altri microrganismi.'),
+  R('farmacia-ospedaliera', 'Farmacia ospedaliera', 'poliambulatorio', 400, '#A486EA', 'Gestisce farmaci, dispositivi e terapie.'),
+  R('ortodonzia', 'Ortodonzia', 'poliambulatorio', 300, '#E086EA', 'Corregge l’allineamento dei denti e le malocclusioni.'),
+  R('endodonzia', 'Endodonzia', 'poliambulatorio', 320, '#A969D3', 'Cura la polpa del dente e i canali radicolari.'),
+  R('otorinolaringoiatria', 'Otorinolaringoiatria', 'poliambulatorio', 350, '#DF90C7', 'Orecchio, naso e gola.'),
+  // clinica
+  R('sala-operatoria', 'Sala operatoria', 'clinica', 450, '#2BA392', 'Interventi chirurgici sotto la scialitica.'),
+  R('pediatria', 'Pediatria', 'clinica', 400, '#F08E4C', 'La salute di bambini e ragazzi.'),
+  R('anatomia-patologica', 'Anatomia patologica', 'clinica', 450, '#7369D3', 'Analizza tessuti e cellule per riconoscere le malattie.'),
+  R('ginecologia', 'Ginecologia', 'clinica', 400, '#D369A9', 'La salute dell’apparato riproduttivo femminile.'),
+  R('pneumologia', 'Pneumologia', 'clinica', 450, '#B95AE2', 'Diagnosi e cura delle malattie respiratorie.'),
+  R('chirurgia-maxillo-facciale', 'Chirurgia maxillo-facciale', 'clinica', 500, '#F47BD0', 'Chirurgia del volto e delle mascelle.'),
+  R('protesi-dentaria', 'Protesi dentaria', 'clinica', 400, '#C841BA', 'Protesi che ridanno funzione ed estetica ai denti.'),
+  R('nefrologia', 'Nefrologia', 'clinica', 450, '#C841A0', 'Malattie dei reni e dialisi.'),
+  // ospedale di zona
+  R('pronto-soccorso', 'Pronto soccorso', 'zona', 550, '#E5484D', 'Le urgenze, a ogni ora.'),
+  R('cardiologia', 'Cardiologia', 'zona', 500, '#F25F8C', 'Cuore e circolazione.'),
+  R('neurologia', 'Neurologia', 'zona', 550, '#DF90A8', 'Diagnosi e cura delle malattie del sistema nervoso.'),
+  R('gastroenterologia', 'Gastroenterologia', 'zona', 500, '#E0F04C', 'Malattie dell’apparato digerente.'),
+  R('urologia', 'Urologia', 'zona', 500, '#9FF47B', 'Apparato urinario e genitale maschile.'),
+  R('medicina-nucleare', 'Medicina nucleare', 'zona', 600, '#AFF04C', 'Radiofarmaci per diagnosi e terapie mirate.'),
+  R('ematologia', 'Ematologia', 'zona', 550, '#F04CE0', 'Diagnosi e cura delle malattie del sangue.'),
+  R('mensa-ospedaliera', 'Mensa ospedaliera', 'zona', 450, '#C8C841', 'Pasti per pazienti e personale.'),
+  // ospedale regionale
+  R('terapia-intensiva', 'Terapia intensiva', 'regionale', 650, '#5AC8D8', 'Cure per i pazienti più gravi, giorno e notte.'),
+  R('chirurgia-vascolare', 'Chirurgia vascolare', 'regionale', 750, '#AF4CF0', 'Chirurgia dei vasi sanguigni.'),
+  R('oncologia', 'Oncologia', 'regionale', 800, '#C3ED1D', 'Diagnosi e cura dei tumori, insieme a più specialisti.'),
+  R('radioterapia', 'Radioterapia', 'regionale', 700, '#9090DF', 'Radiazioni mirate per curare i tumori.'),
+  R('medicina-trasfusionale', 'Medicina trasfusionale', 'regionale', 650, '#F04CBF', 'Donazioni, sangue ed emocomponenti.'),
+  R('rianimazione-anestesia', 'Anestesia e rianimazione', 'regionale', 800, '#4FC841', 'Anestesia, monitoraggio e supporto vitale.'),
+  // policlinico universitario
+  R('eliporto', 'Eliporto', 'policlinico', 800, '#AEBFBC', 'Una piattaforma per l’elisoccorso sul tetto.'),
+  R('neurochirurgia', 'Neurochirurgia', 'policlinico', 900, '#C84185', 'Chirurgia del cervello e del midollo.'),
+  R('trapianti', 'Centro trapianti', 'policlinico', 1000, '#F4E87B', 'Trapianti e cure prima e dopo l’intervento.'),
+  R('centro-simulazione', 'Centro di simulazione medica', 'policlinico', 850, '#4C6DF0', 'Scenari clinici simulati per studenti e medici.'),
+  R('aule-universitarie', 'Aule universitarie', 'policlinico', 700, '#D3BE69', 'Lezioni, seminari ed esami.'),
 ];
 
 export const FACCIATE = ['acciaio', 'mattone', 'pietra', 'vetro'];

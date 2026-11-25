@@ -3,6 +3,7 @@
 // subito che cosa si è costruito. Solo forme semplici, costruite in codice.
 import * as THREE from 'three';
 import { REPARTI } from '@core/ospedale.js';
+import { SEGNI } from './segni.js';
 
 const mat = (colore, extra = {}) => new THREE.MeshStandardMaterial({ color: colore, roughness: 0.55, ...extra });
 const ombre = (m) => { m.castShadow = true; m.receiveShadow = true; return m; };
@@ -18,8 +19,41 @@ function cuore(colore) {
   return ombre(new THREE.Mesh(g, mat(colore, { emissive: colore, emissiveIntensity: 0.25 })));
 }
 
+// Segno descritto come dati (segni.js): forme semplici, colori per ruolo; rimpicciolito se esce dall'ingombro.
+const GRADI = Math.PI / 180;
+function daDati(forme, colore) {
+  const g = new THREE.Group();
+  const tinta = { C: colore, T: chiaro(colore, 0.55), S: new THREE.Color(colore).lerp(new THREE.Color('#0B2223'), 0.45) };
+  for (const [forma, m, pos, rot, c, luminosa] of forme) {
+    const geo = forma === 'toro' ? new THREE.TorusGeometry(m.r, m.s, 12, 36)
+      : forma === 'cilindro' ? new THREE.CylinderGeometry(m.rt, m.rb, m.h, 20)
+      : forma === 'sfera' ? new THREE.SphereGeometry(m.r, 20, 14)
+      : forma === 'cono' ? new THREE.ConeGeometry(m.r, m.h, 20)
+      : forma === 'icosaedro' ? new THREE.IcosahedronGeometry(m.r, 0)
+      : new THREE.BoxGeometry(m.l, m.a, m.p);
+    const col = tinta[c] ?? c;
+    const mesh = ombre(new THREE.Mesh(geo, mat(col, luminosa ? { emissive: col, emissiveIntensity: 0.35 } : {})));
+    mesh.position.set(...pos);
+    mesh.rotation.set(rot[0] * GRADI, rot[1] * GRADI, rot[2] * GRADI);
+    g.add(mesh);
+  }
+  // dentro l'ingombro 1,2 × 1,0 × 1,2 (x, y, z), appoggiato sul tetto
+  const box = new THREE.Box3().setFromObject(g);
+  const dim = box.getSize(new THREE.Vector3());
+  const scala = Math.min(1, 1.2 / dim.x, 1.0 / dim.y, 1.2 / dim.z);
+  g.scale.setScalar(scala);
+  const dopo = new THREE.Box3().setFromObject(g);
+  g.position.y -= Math.min(0, dopo.min.y);
+  g.position.x -= (dopo.min.x + dopo.max.x) / 2;
+  g.position.z -= (dopo.min.z + dopo.max.z) / 2;
+  const out = new THREE.Group();
+  out.add(g);
+  return out;
+}
+
 // Il segno sul tetto (o davanti) di ogni reparto, appoggiato a y = 0.
 function segno(id, colore) {
+  if (SEGNI[id]) return daDati(SEGNI[id], colore);
   const g = new THREE.Group();
   switch (id) {
     case 'laboratorio': {
@@ -167,7 +201,7 @@ export function modelloGiardino({ raggio = 8.6, anteprima = false } = {}) {
   }
   // aiuole fiorite
   const fiori = ['#F25F8C', '#F2B33D', '#FFFFFF', '#9B6CF0'];
-  const aiuole = anteprima ? [[-0.6, 0.55]] : [[-2.6, 6.8], [2.6, 6.8], [-7.2, -3.2], [7.2, -3.6]];
+  const aiuole = anteprima ? [[-0.6, 0.55]] : [[-1.3, 5.0], [1.3, 5.0], [0, 7.5]];
   aiuole.forEach(([x, z], k) => {
     const terra = ombre(new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, 0.6), mat('#6B4A33', { roughness: 1 })));
     terra.position.set(x, 0.06, z);
@@ -189,7 +223,7 @@ export function modelloGiardino({ raggio = 8.6, anteprima = false } = {}) {
   const zampillo = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), mat('#BFF3F8', { transparent: true, opacity: 0.85, emissive: '#5AC8D8', emissiveIntensity: 0.5 }));
   zampillo.position.y = 0.72;
   fontana.add(vasca, acqua, colonna, zampillo);
-  fontana.position.set(anteprima ? 0.45 : 0, 0, anteprima ? -0.2 : 6.2);
+  fontana.position.set(anteprima ? 0.45 : 0, 0, anteprima ? -0.2 : 6.1);
   g.add(fontana);
   return g;
 }

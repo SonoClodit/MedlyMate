@@ -30,6 +30,24 @@ function texturaFinestre() {
   return t;
 }
 
+// Posti dei padiglioni: anelli di raggio 7, 9,6 e 12,2; sul primo anello il davanti (+z) resta libero per
+// ingresso e fontana. Si riempiono dal davanti verso il retro, alternando sinistra e destra.
+const ANELLI = [7, 9.6, 12.2];
+export function postiReparti(n) {
+  const tutti = [];
+  ANELLI.forEach((r, k) => {
+    const quanti = Math.floor((2 * Math.PI * r) / 2.7);
+    for (let i = 0; i < quanti; i++) {
+      const a = (i / quanti) * 2 * Math.PI + (k % 2 ? Math.PI / quanti : 0); // angolo da +z
+      const dalDavanti = Math.min(a, 2 * Math.PI - a);
+      if (k === 0 && dalDavanti < 0.42) continue;
+      tutti.push({ x: Math.sin(a) * r, z: Math.cos(a) * r, anello: k, dalDavanti });
+    }
+  });
+  tutti.sort((p, q) => p.anello - q.anello || p.dalDavanti - q.dalDavanti || p.x - q.x);
+  return tutti.slice(0, n).map((p) => [p.x, p.z]);
+}
+
 // Le parti dell'edificio come dati: { chiave, x, z, w, d, piani, colore?, tetto? }. Unità: un modulo = 1.
 export function parti({ indiceStadio = 0, reparti = [] }) {
   const out = [];
@@ -40,18 +58,15 @@ export function parti({ indiceStadio = 0, reparti = [] }) {
   if (indiceStadio >= 3) out.push({ chiave: 'ingresso', x: 0, z: 2.6, w: 2.4, d: 1.4, piani: 1, tipo: 'edificio', tetto: '#E5484D' });
   if (indiceStadio >= 4) out.push({ chiave: 'torre', x: -1.2, z: -2.6, w: 2.2, d: 2, piani: piani + 2, tipo: 'edificio' });
   if (indiceStadio >= 5) out.push({ chiave: 'aule', x: 2.6, z: -2.8, w: 2.6, d: 1.8, piani: 2, tipo: 'edificio' });
-  // un padiglione per ogni reparto, attorno al corpo, con il tetto del suo colore
-  const posti = [[-3.4, 3.2], [3.4, 3.2], [-5.6, -1.8], [5.6, -1.8], [-3.2, -3.6], [4.6, 2.9], [-5.8, 1.6], [5.8, 1.2], [0, -4.6], [-4.8, 3.9]];
-  let n = 0;
-  for (const id of reparti) {
-    const r = REPARTI.find((x) => x.id === id);
-    if (!r) continue;
-    if (id === 'giardino') { out.push({ chiave: 'giardino', tipo: 'giardino' }); continue; }
-    if (id === 'eliporto') { out.push({ chiave: 'eliporto', tipo: 'eliporto', y: piani }); continue; }
-    const [x, z] = posti[n % posti.length];
-    n += 1;
-    out.push({ chiave: `reparto-${id}`, x, z, tipo: 'reparto', id });
-  }
+  // un padiglione per ogni reparto, su anelli attorno al corpo (davanti resta libero per la fontana)
+  const reparti3d = reparti.filter((id) => REPARTI.some((x) => x.id === id) && id !== 'giardino' && id !== 'eliporto');
+  const posti = postiReparti(reparti3d.length);
+  reparti3d.forEach((id, n) => { const [x, z] = posti[n]; out.push({ chiave: `reparto-${id}`, x, z, tipo: 'reparto', id }); });
+  const anello = posti.length ? Math.max(...posti.map(([x, z]) => Math.hypot(x, z))) : 0;
+  const telo = Math.max(11, anello + 3);
+  if (reparti.includes('giardino')) out.push({ chiave: `giardino-${telo.toFixed(1)}`, tipo: 'giardino', raggio: telo - 1.3 });
+  if (reparti.includes('eliporto')) out.push({ chiave: 'eliporto', tipo: 'eliporto', y: piani });
+  out.telo = telo;
   return out;
 }
 
@@ -148,7 +163,7 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     return g;
   }
 
-  const giardino = () => modelloGiardino();
+  const giardino = (p) => modelloGiardino({ raggio: p.raggio });
   function eliporto(p) {
     const g = modelloEliporto();
     g.position.set(0, p.y * 0.9 + 0.12, 0);
@@ -158,6 +173,10 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
   function aggiorna(stato) {
     facciata = FACCIATE[stato.facciata] ?? FACCIATE.acciaio;
     const nuove = parti(stato);
+    // il telo si allarga quando i reparti arrivano sugli anelli esterni
+    const scalaTelo = (nuove.telo ?? 11) / 11;
+    telo.scale.set(scalaTelo, 1, scalaTelo);
+    bordo.scale.set(scalaTelo, scalaTelo, 1);
     const chiavi = new Set(nuove.map((p) => `${p.chiave}|${p.piani ?? ''}|${stato.facciata}`));
     // un cambio di facciata non è un pezzo nuovo: si anima solo ciò che prima non c'era o ha cambiato piani
     const pianiPrima = new Map([...oggetti.keys()].map((k) => { const [c, pi] = k.split('|'); return [c, pi]; }));
@@ -170,7 +189,7 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
       if (oggetti.has(k)) continue;
       let obj;
       if (p.tipo === 'reparto') { obj = modelloReparto(p.id); obj.position.set(p.x, 0, p.z); obj.rotation.y = Math.atan2(p.x, p.z) * 0.15; }
-      else obj = p.tipo === 'giardino' ? giardino() : p.tipo === 'eliporto' ? eliporto(p) : edificio(p);
+      else obj = p.tipo === 'giardino' ? giardino(p) : p.tipo === 'eliporto' ? eliporto(p) : edificio(p);
       gruppo.add(obj);
       // le parti nuove: i reparti arrivano dall'alto e si attaccano (poi l'ospedale lampeggia di bianco), il resto
       // cresce dal telo. Non al primo disegno, non con "riduci movimento".

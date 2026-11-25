@@ -105,3 +105,29 @@ test('sincronia: l’ospedale si sincronizza e si unisce come gli acquisti', () 
   assert.equal(statoOspedale(u).reparti.length, 2);
   assert.equal(u.nome, 'San Giusto', 'il nome cambiato sull’altro dispositivo arriva');
 });
+
+// Catalogo ampliato (30 reparti progettati con ChatGPT, colori corretti per distinguersi)
+const lab = (h) => { let [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92));
+  let x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047, y = r * 0.2126 + g * 0.7152 + b * 0.0722, z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+  const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); [x, y, z] = [f(x), f(y), f(z)]; return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+const dE = (a, b) => { const [p, q] = [lab(a), lab(b)]; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+
+test('catalogo: 41 reparti, prezzi nelle fasce del loro stadio, descrizioni brevi', () => {
+  assert.equal(REPARTI.length, 41);
+  const FASCE = { ambulatorio: [120, 250], poliambulatorio: [250, 400], clinica: [350, 500], zona: [450, 650], regionale: [550, 800], policlinico: [700, 1000] };
+  for (const r of REPARTI) {
+    const [da, a] = FASCE[r.stadio];
+    assert.ok(r.costo >= da && r.costo <= a, `${r.id} ${r.costo} fuori da ${da}-${a}`);
+    assert.ok(/^[a-z0-9-]+$/.test(r.id), r.id);
+    assert.ok(r.descrizione && r.descrizione.length <= 70, r.id);
+  }
+});
+
+test('colori dei reparti: tutti distinguibili tra loro e dall’oro dei MedlyPoints (ΔE ≥ 14)', () => {
+  const colori = [...REPARTI.map((r) => [r.id, r.colore]), ['oro', '#F0B94A']];
+  for (let i = 0; i < colori.length; i++) {
+    for (let j = i + 1; j < colori.length; j++) {
+      assert.ok(dE(colori[i][1], colori[j][1]) >= 14, `${colori[i][0]} e ${colori[j][0]} troppo simili`);
+    }
+  }
+});
