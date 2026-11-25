@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import piani from '@dati-piani';
 import { formatoDurata, dataLunga, nomeLeggibile } from '@core/testi.js';
-import { aggiungiAppello, scegliAppello, togliAppello, leggiModuli } from '@core/appelli.js';
+import { aggiungiAppello, scegliAppello, togliAppello, leggiModuli, righeModuli } from '@core/appelli.js';
 import { validaModuli } from '@core/stato.js';
 import { semestreDi, periodiDaCorsi } from '@core/semestri.js';
 import { Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
@@ -105,15 +105,16 @@ function Scheda({ e, chiave, oggi, sotto = false, piede }) {
 }
 
 function Moduli({ esame, attuali, chiave }) {
-  const iniziali = attuali?.length ? [...attuali.map((m) => ({ nome: m.nome, cfu: cfu(m.cfu) })), { nome: '', cfu: '' }]
-    : esame.moduli?.length ? [...esame.moduli.map((nome) => ({ nome, cfu: '' })), { nome: '', cfu: '' }]
-    : [{ nome: '', cfu: '' }, { nome: '', cfu: '' }, { nome: '', cfu: '' }];
+  // Le righe scritte più una sola vuota in fondo: scrivendo nell'ultima ne compare un'altra (righeModuli).
+  const iniziali = righeModuli(attuali?.length ? attuali.map((m) => ({ nome: m.nome, cfu: cfu(m.cfu) }))
+    : (esame.moduli ?? []).map((nome) => ({ nome, cfu: '' })));
   const [righe, setRighe] = useState(iniziali);
   const [esito, setEsito] = useState(null);
   const cambia = (i, campo, v) => setRighe((r) => {
     const nuove = r.map((x, j) => (j === i ? { ...x, [campo]: v } : x));
     return nuove.at(-1).nome || nuove.at(-1).cfu ? [...nuove, { nome: '', cfu: '' }] : nuove;
   });
+  const togli = (i) => { setRighe((r) => righeModuli(r.filter((_, j) => j !== i))); setEsito(null); };
   const salva = (ev) => {
     ev.preventDefault();
     const moduli = leggiModuli(righe);
@@ -121,7 +122,7 @@ function Moduli({ esame, attuali, chiave }) {
     if (errore) { setEsito({ errore }); return; }
     const tutti = leggi(CHIAVI.moduli, {});
     scrivi(CHIAVI.moduli, { ...tutti, [chiave]: { ...(tutti[chiave] ?? {}), [esame.nome]: moduli } });
-    setEsito({ ok: 'Moduli salvati: ognuno ha ora i suoi appelli' });
+    setEsito({ ok: `${moduli.length} moduli salvati: ognuno ha ora i suoi appelli` });
   };
   const riunisci = () => {
     const tutti = leggi(CHIAVI.moduli, {});
@@ -133,14 +134,19 @@ function Moduli({ esame, attuali, chiave }) {
     <form onSubmit={salva} noValidate className="grid gap-2">
       <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">{attuali ? 'Moduli: modifica o riunisci' : 'Esame in più parti? Dividilo in moduli'}</h3>
       <p className="text-dettaglio text-testo-3">Ogni modulo avrà i suoi appelli e il suo carico di studio. I CFU devono fare in tutto {cfu(esame.cfu)}, come l’esame intero.</p>
-      <div className="grid grid-cols-[minmax(0,1fr)_76px] gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_68px_44px] items-center gap-2">
         <span className="text-dettaglio font-semibold text-testo-3" aria-hidden="true">Modulo</span>
         <span className="text-dettaglio font-semibold text-testo-3" aria-hidden="true">CFU</span>
+        <span />
         {righe.map((r, i) => [
           <input key={`n${i}`} id={`mod-${base}-nome-${i}`} value={r.nome} onChange={(ev) => cambia(i, 'nome', ev.target.value)} autoComplete="off"
             placeholder="Nome del modulo" aria-label={`Nome del modulo ${i + 1}`} className={`${CAMPO} min-w-0`} />,
           <input key={`c${i}`} id={`mod-${base}-cfu-${i}`} value={r.cfu} onChange={(ev) => cambia(i, 'cfu', ev.target.value)} inputMode="decimal"
-            placeholder="0" aria-label={`CFU del modulo ${i + 1}`} className={`${CAMPO} numeri`} />,
+            placeholder="0" aria-label={`CFU del modulo ${i + 1}`} className={`${CAMPO} min-w-0 numeri`} />,
+          r.nome || r.cfu
+            ? <button key={`t${i}`} type="button" onClick={() => togli(i)} aria-label={`Togli il modulo ${r.nome || i + 1}`}
+                className="grid h-11 w-11 place-items-center rounded-full text-testo-3 hover:text-recupero"><Icona nome="chiudi" size={16} /></button>
+            : <span key={`t${i}`} />,
         ])}
       </div>
       <Esito esito={esito} />

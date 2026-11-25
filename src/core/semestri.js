@@ -1,6 +1,21 @@
 // In che semestre cade un esame, per ordinare la schermata Esami.
-// Ordine delle regole: scelta dello studente; corsi integrati (C.I.) = annuali = 2° semestre;
-// lezioni pubblicate solo nel 1° semestre = 1°; tutto il resto (annuali, 2° semestre, nessuna lezione) = 2°.
+// Ordine delle regole: scelta dello studente; lezioni pubblicate su Agenda Web solo nel 1° semestre = 1°
+// (anche per i corsi integrati, guardando anche i moduli); tutto il resto (annuali, 2° semestre, nessuna lezione) = 2°.
+// I nomi del piano di studi e di Agenda Web non sono sempre scritti uguali: si confrontano normalizzati.
+
+// "C.I. Igiene generale ED applicata (non mutuato)" → "IGIENE GENERALE E APPLICATA"
+export function nomeConfrontabile(nome) {
+  return String(nome ?? '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/^\s*C\.\s*I\.\s*/, '')
+    .replace(/['’`]/g, '')
+    .replace(/[^A-Z0-9]+/g, ' ')
+    .replace(/\bED\b/g, 'E')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 const numeroPeriodo = (label) => (/secondo|S2/i.test(label ?? '') ? 2 : /primo|S1/i.test(label ?? '') ? 1 : null);
 
@@ -13,7 +28,7 @@ export function periodiDaCorsi(corsi, anno) {
       for (const i of a.elenco_insegnamenti ?? []) {
         const n = numeroPeriodo(etichette.get(String(i.id_periodo)));
         if (!n) continue;
-        const k = String(i.label).toUpperCase();
+        const k = nomeConfrontabile(i.label);
         if (!out.has(k)) out.set(k, new Set());
         out.get(k).add(n);
       }
@@ -24,8 +39,12 @@ export function periodiDaCorsi(corsi, anno) {
 
 export function semestreDi(esame, periodi, scelta) {
   if (scelta === 1 || scelta === 2) return scelta;
-  if (/^C\.I\./i.test(esame.nome)) return 2;
-  const nomi = [esame.nome, esame.nome.replace(/^C\.I\.\s+/i, ''), ...(esame.moduli ?? [])].map((n) => n.toUpperCase());
-  const trovati = new Set(nomi.flatMap((n) => [...(periodi.get(n) ?? [])]));
+  const nomi = [esame.nome, ...(esame.moduli ?? [])].map(nomeConfrontabile).filter(Boolean);
+  // stesso nome, oppure lo stesso seguito dal numero di una parte ("ANATOMIA PATOLOGICA 1")
+  const corrisponde = (k, n) => k === n || (k.startsWith(`${n} `) && /^\d+$/.test(k.slice(n.length + 1)));
+  const trovati = new Set();
+  for (const [k, sem] of periodi) {
+    if (nomi.some((n) => corrisponde(k, n))) for (const x of sem) trovati.add(x);
+  }
   return trovati.size === 1 && trovati.has(1) ? 1 : 2;
 }

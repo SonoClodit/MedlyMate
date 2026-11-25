@@ -46,3 +46,11 @@ export function leggiModuli(righe) {
     .filter((r) => r.nome || r.cfuTesto !== '')
     .map((r) => ({ nome: r.nome, cfu: r.cfuTesto === '' ? NaN : Number(r.cfuTesto) }));
 }
+
+// Righe dell'editor dei moduli: quelle scritte, nell'ordine, più una sola vuota in fondo (almeno due righe).
+export function righeModuli(righe = []) {
+  const scritte = righe.filter((r) => String(r.nome ?? '').trim() || String(r.cfu ?? '').trim());
+  const out = [...scritte, { nome: '', cfu: '' }];
+  while (out.length < 2) out.push({ nome: '', cfu: '' });
+  return out;
+}
