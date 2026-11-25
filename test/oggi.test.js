@@ -31,8 +31,10 @@ test('nomi, date e orari in italiano', () => {
 test('collocaStudio: dopo l’ultima lezione, con pausa, in ordine di priorità', () => {
   const occupazioni = [{ daMin: h(9), aMin: h(11) }, { daMin: h(14), aMin: h(19) }];
   const attivita = [{ id: 'r', minuti: 45 }, { id: 's', minuti: 90 }];
-  const { pezzi, nonCollocati } = collocaStudio({ occupazioni, attivita });
-  assert.deepEqual(pezzi.map((p) => [p.id, p.daMin, p.aMin]), [['r', h(19, 30), h(20, 15)], ['s', h(20, 15), h(21, 45)]]);
+  const { pezzi, pause, nonCollocati } = collocaStudio({ occupazioni, attivita });
+  // 90 minuti di fila, poi la pausa consigliata
+  assert.deepEqual(pezzi.map((p) => [p.id, p.daMin, p.aMin]), [['r', h(19, 30), h(20, 15)], ['s', h(20, 15), h(21)], ['s', h(21, 15), h(22)]]);
+  assert.deepEqual(pause.map((p) => [p.daMin, p.aMin]), [[h(21), h(21, 15)]]);
   assert.deepEqual(nonCollocati, []);
 });
 
@@ -76,7 +78,8 @@ test('collocaStudio: tirocinio come le lezioni; giorno senza impegni parte dall�
 test('collocaStudio: con preferenza sera i buchi prima si riempiono dalla fine', () => {
   // lezione 17–19: sera 19:30–22:00 (150), il resto nel buco 08:00–16:00 ma attaccato alla fine
   const { pezzi } = collocaStudio({ occupazioni: [{ daMin: h(17), aMin: h(19) }], attivita: [{ id: 'a', minuti: 180 }, { id: 'b', minuti: 60 }] });
-  assert.deepEqual(pezzi.map((p) => [p.id, p.daMin, p.aMin]), [['b', h(14, 30), h(15, 30)], ['a', h(15, 30), h(16)], ['a', h(19, 30), h(22)]]);
+  // sera: 90 + pausa + 45; il resto attaccato alla fine del buco, con la pausa dopo 90 minuti di fila
+  assert.deepEqual(pezzi.map((p) => [p.id, p.daMin, p.aMin]), [['b', h(14), h(14, 15)], ['b', h(14, 30), h(15, 15)], ['a', h(15, 15), h(16)], ['a', h(19, 30), h(21)], ['a', h(21, 15), h(22)]]);
 });
 
 test('collocaStudio: preferenza mattina o sera', () => {
@@ -147,8 +150,10 @@ test('giornata: lezioni del giorno, recupero prima dello studio, frase e avvisi'
   assert.equal(g.lezioni[0].titolo, 'Neuroanatomia');
   assert.deepEqual(g.daFare.map((a) => [a.tipo, a.esame, a.daMin, a.aMin]), [
     ['recupero', 'Immunologia', h(19, 30), h(20, 15)],
-    ['studio', 'C.I. Anatomia umana', h(20, 15), h(21, 45)],
+    ['studio', 'C.I. Anatomia umana', h(20, 15), h(21)],
+    ['studio', 'C.I. Anatomia umana', h(21, 15), h(22)],
   ]);
+  assert.deepEqual(g.pause.map((p) => [p.daMin, p.aMin]), [[h(21), h(21, 15)]], 'la pausa consigliata è nella giornata');
   assert.equal(g.daFare[0].etichetta, 'Recupero da ieri');
   assert.equal(g.titoloDaFare, 'Da fare stasera');
   assert.equal(g.frase, '3 lezioni e 1 h 30 di studio. Da ieri restano 45 min da recuperare.');
@@ -216,7 +221,7 @@ test('giornata: ignora blocchi di altri giorni, idBlocco distingue i recuperi', 
 test('giornata: l’ora d’inizio di oggi sposta lo studio', () => {
   const p = [{ esameId: 'ana', data: '2026-11-26', minuti: 120, tipo: 'studio', fatto: false }];
   const g = giornata({ oggi: '2026-11-26', occupazioni: [], pianificati: p, esami, opzioni: { perGiorno: { '2026-11-26': { inizioMin: h(15) } } } });
-  assert.deepEqual(g.daFare.map((a) => [a.daMin, a.aMin]), [[h(15), h(17)]]);
+  assert.deepEqual(g.daFare.map((a) => [a.daMin, a.aMin]), [[h(15), h(16, 30)], [h(16, 45), h(17, 15)]]);
 });
 
 test('giornata: il blocco scelto da te va dopo i recuperi e prima dello studio previsto', () => {
@@ -227,4 +232,66 @@ test('giornata: il blocco scelto da te va dopo i recuperi e prima dello studio p
   ];
   const g = giornata({ oggi: '2026-11-24', occupazioni: lezioni, pianificati: p, esami });
   assert.deepEqual(g.daFare.map((a) => [a.tipo, a.etichetta]), [['recupero', 'Recupero da ieri'], ['scelto', 'Scelto da te'], ['studio', 'Studio']]);
+});
+
+// Sessioni e pause consigliate: niente blocchi lunghi, lo studio si distribuisce nella giornata.
+const sp = (r) => r.pezzi.map((p) => [p.id, p.daMin, p.aMin]);
+const pa = (r) => r.pause.map((p) => [p.daMin, p.aMin]);
+
+test('collocaStudio: sessioni di massimo 90 minuti, pausa di 15 e di 30 dopo due sessioni', () => {
+  const r = collocaStudio({ occupazioni: [], attivita: [{ id: 's', minuti: 240 }] });
+  assert.deepEqual(sp(r), [['s', h(8), h(9, 30)], ['s', h(9, 45), h(11, 15)], ['s', h(11, 45), h(12, 45)]]);
+  assert.deepEqual(pa(r), [[h(9, 30), h(9, 45)], [h(11, 15), h(11, 45)]]);
+  assert.deepEqual(r.nonCollocati, []);
+});
+
+test('collocaStudio: cambiare esame non è una pausa; la pausa arriva dopo 90 minuti di studio di fila', () => {
+  const r = collocaStudio({ occupazioni: [], attivita: [{ id: 'a', minuti: 60 }, { id: 'b', minuti: 60 }] });
+  assert.deepEqual(sp(r), [['a', h(8), h(9)], ['b', h(9), h(9, 30)], ['b', h(9, 45), h(10, 15)]]);
+  assert.deepEqual(pa(r), [[h(9, 30), h(9, 45)]]);
+});
+
+test('collocaStudio: senza spazio per le pause si accorciano, mai si perdono minuti di studio', () => {
+  // lezione 12:00–22:00 con un'ora per prepararsi: resta 08:00–11:00 (180 min) per 180 min di studio
+  const r = collocaStudio({ occupazioni: [{ daMin: h(12), aMin: h(22) }], attivita: [{ id: 's', minuti: 180 }] });
+  assert.deepEqual(r.nonCollocati, []);
+  assert.equal(totale(r.pezzi, 's'), 180);
+  assert.deepEqual(pa(r), []);
+  // con 10 minuti in più c'è posto per una pausa corta
+  const r2 = collocaStudio({ occupazioni: [{ daMin: h(12, 10), aMin: h(22) }], attivita: [{ id: 's', minuti: 180 }] });
+  assert.deepEqual(r2.nonCollocati, []);
+  assert.deepEqual(pa(r2), [[h(9, 30), h(9, 40)]]);
+});
+
+test('collocaStudio: un pasto o una pausa segnati non spostano tutto lo studio al pomeriggio', () => {
+  const pasto = { daMin: h(12), aMin: h(13), tipo: 'pasto', margine: 0, viaggio: false };
+  const r = collocaStudio({ occupazioni: [pasto], attivita: [{ id: 's', minuti: 120 }] });
+  assert.equal(r.pezzi[0].daMin, h(8), 'la mattina resta la mattina');
+  assert.deepEqual(r.nonCollocati, []);
+  // e lo studio non si sovrappone al pasto
+  const lungo = collocaStudio({ occupazioni: [pasto], attivita: [{ id: 's', minuti: 300 }] });
+  assert.ok(lungo.pezzi.every((p) => p.aMin <= h(12) || p.daMin >= h(13)));
+  assert.equal(totale(lungo.pezzi, 's'), 300);
+});
+
+import { idSessione, minutiFatti } from '../src/core/oggi.js';
+test('giornata: ogni sessione ha il suo id e si spunta da sola', () => {
+  const p = [{ esameId: 'ana', data: '2026-11-26', minuti: 240, tipo: 'studio', fatto: false }];
+  const blocco = 'ana|2026-11-26|studio';
+  const fatti = { [idSessione(blocco, 1)]: { esameId: 'ana', minuti: 90, data: '2026-11-26' } };
+  const g = giornata({ oggi: '2026-11-26', occupazioni: [], pianificati: p, esami, fatti });
+  assert.deepEqual(g.daFare.map((a) => [a.id, a.blocco, a.minuti, Boolean(a.fatto)]), [
+    [`${blocco}#0`, blocco, 90, false], [`${blocco}#1`, blocco, 90, true], [`${blocco}#2`, blocco, 60, false],
+  ]);
+  // blocco segnato intero (versione precedente o Focus): tutte le sessioni fatte
+  const tutto = giornata({ oggi: '2026-11-26', occupazioni: [], pianificati: [{ ...p[0], fatto: true }], esami, fatti: {} });
+  assert.ok(tutto.daFare.every((a) => a.fatto));
+});
+
+test('minutiFatti: blocco intero più le sue sessioni, niente degli altri blocchi', () => {
+  const b = 'ana|2026-11-26|studio';
+  const fatti = { [`${b}#0`]: { minuti: 90 }, [`${b}#2`]: { minuti: 40 }, 'ana|2026-11-27|studio#0': { minuti: 60 }, [b + 'x']: { minuti: 5 } };
+  assert.equal(minutiFatti(fatti, b), 130);
+  assert.equal(minutiFatti({ [b]: { minuti: 240 } }, b), 240);
+  assert.equal(minutiFatti({}, b), 0);
 });

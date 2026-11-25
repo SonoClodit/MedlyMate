@@ -33,3 +33,18 @@ export function contaPer(fatti, idBlocco, esameId, minuti, oggi) {
   if (!(minuti > 0)) return fatti;
   return { ...fatti, [idBlocco]: { esameId, minuti, data: fatti[idBlocco]?.data ?? oggi } };
 }
+
+// "Hai già studiato per questo esame?": ore inserite a mano dallo studente. Una sola voce per esame, datata
+// ieri, così conta come studio fatto prima di oggi e il piano ricalcola il resto. 0 ore la tolgono.
+export const idGiaStudiato = (esameId) => `manuale|${esameId}`;
+export const giaStudiato = (fatti, esameId) => fatti[idGiaStudiato(esameId)]?.minuti ?? 0;
+
+export function impostaGiaStudiato(fatti, esameId, ore, oggi) {
+  if (!Number.isFinite(ore)) return { fatti, errore: 'Scrivi un numero di ore' };
+  if (ore < 0) return { fatti, errore: 'Le ore non possono essere negative' };
+  if (!Number.isInteger(ore * 2)) return { fatti, errore: 'Indica le ore a passi di mezz’ora' };
+  if (ore > 1000) return { fatti, errore: 'Al massimo 1000 ore' };
+  const { [idGiaStudiato(esameId)]: _vecchia, ...resto } = fatti;
+  if (ore === 0) return { fatti: resto, errore: null };
+  return { fatti: { ...resto, [idGiaStudiato(esameId)]: { esameId, minuti: ore * 60, data: addDays(oggi, -1), manuale: true } }, errore: null };
+}

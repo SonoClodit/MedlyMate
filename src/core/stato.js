@@ -3,7 +3,7 @@
 // I recuperi sono blocchi saltati: fanno già parte del residuo, il piano li mette oggi per primi (mai in aggiunta).
 import { fabbisognoMin } from './carico.js';
 import { costruisciPiano } from './piano.js';
-import { idBlocco } from './oggi.js';
+import { idBlocco, minutiFatti } from './oggi.js';
 import { SEP_MODULO, gruppiModuli, idGruppo, nomeGruppo, cfuGruppo, cfuPraticiGruppo, moduliDaId } from './moduli.js';
 
 // Moduli dal piano di studi ufficiale, uniti dallo studente quando si fanno lo stesso giorno (src/core/moduli.js).
@@ -79,9 +79,11 @@ export function fattiPrimaDi(fatti, oggi) {
 // pianoPrecedente: { data, blocchi } salvato l'ultimo giorno in cui l'app è stata aperta
 export function recuperiDa({ pianoPrecedente, fatti, oggi }) {
   if (!pianoPrecedente || pianoPrecedente.data >= oggi) return [];
+  // di un blocco fatto in parte (alcune sessioni) si recupera solo quello che manca
   return pianoPrecedente.blocchi
     .filter((b) => !fatti[idBlocco(b)])
-    .map((b) => ({ esameId: b.esameId, minuti: b.minuti, daData: b.daData ?? b.data }));
+    .map((b) => ({ esameId: b.esameId, minuti: b.minuti - minutiFatti(fatti, idBlocco(b)), daData: b.daData ?? b.data }))
+    .filter((r) => r.minuti > 0);
 }
 
 export function costruisciStato({ oggi, piani, corso, anno, appelli, moduli = {}, liberi, fatti = {}, pianoPrecedente = null, scelti = [] }) {

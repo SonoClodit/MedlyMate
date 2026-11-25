@@ -6,55 +6,101 @@ import { singolare, formatoDurata, nomeLeggibile, dataLunga, giornoSettimana } f
 
 export { INIZIO_MIN, FINE_MIN };
 
-// Mette le attività (già in ordine di priorità) nelle finestre di studio: prima la sera dopo l'ultimo impegno,
-// poi le finestre tra un impegno e l'altro dal più tardi. Un'attività può essere divisa in più pezzi.
+// Sessioni di studio e pause consigliate: dopo SESSIONE_MAX minuti di studio di fila l'app propone una pausa
+// (corta, poi lunga ogni due sessioni). Se la giornata non ha spazio per tutto, le pause si accorciano fino a
+// sparire: i minuti di studio non si perdono mai per far posto a una pausa.
+export const SESSIONE_MAX = 90;
+export const PAUSE_CONSIGLIATE = [[15, 30], [10, 15], [5, 5], [0, 0]]; // [corta, lunga], dalla più comoda alla più stretta
+
+// Pause, pasti e uscite segnati dallo studente: non sono impegni da cui "inizia la sera".
+const EVENTI_STUDENTE = new Set(['pausa', 'pasto', 'uscita']);
+
+// Mette le attività (già in ordine di priorità) nelle finestre di studio, in sessioni di al massimo
+// SESSIONE_MAX minuti separate da pause consigliate. Un'attività può essere divisa in più pezzi.
 // Primo giro: pezzi di almeno MINIMO_MIN; secondo giro: anche ritagli, così se lo spazio totale basta
 // nessun minuto resta fuori.
-// Preferenza "sera": prima dopo l'ultimo impegno, poi i buchi precedenti dal più tardi, riempiti dalla fine.
-// Preferenza "mattina": dal primo buco della giornata in avanti. Cambia solo l'ordine, mai le quantità.
+// Preferenza "sera": prima dopo l'ultimo impegno (lezioni, tirocini, impegni; non pasti e pause), poi i buchi
+// precedenti dal più tardi, riempiti dalla fine. Preferenza "mattina": dal primo buco in avanti.
+// Cambia solo l'ordine, mai le quantità.
 export function collocaStudio({ occupazioni, attivita, opzioni = {}, minimoMin = MINIMO_MIN }) {
+  let ultimo = null;
+  for (const [corta, lunga] of PAUSE_CONSIGLIATE) {
+    ultimo = colloca({ occupazioni, attivita, opzioni, minimoMin, corta, lunga });
+    if (!ultimo.nonCollocati.length) return ultimo;
+  }
+  return ultimo;
+}
+
+function colloca({ occupazioni, attivita, opzioni, minimoMin, corta, lunga }) {
   const g = giornataDi(opzioni);
   const validi = occupazioni.filter((o) => o.stato !== 'annullata');
-  const ultimaFine = validi.length ? Math.max(...validi.map((o) => o.aMin)) : -Infinity;
+  const impegni = validi.filter((o) => !EVENTI_STUDENTE.has(o.tipo));
+  const ultimaFine = impegni.length ? Math.max(...impegni.map((o) => o.aMin)) : -Infinity;
   const tutti = finestreStudio(occupazioni, { ...g, minimoMin });
   const sera = tutti.filter(([a]) => a >= ultimaFine);
   const prima = tutti.filter(([a]) => a < ultimaFine).reverse();
+  const finestra = (a, b, dallaFine) => ({ inizio: a, fine: b, dallaFine, diFila: 0, sessioni: 0 });
   // con preferenza sera i buchi prima dell'ultimo impegno si riempiono dalla fine (il più tardi possibile)
   const ordine = g.preferenza === 'mattina'
-    ? tutti.map(([a, b]) => ({ inizio: a, fine: b, dallaFine: false }))
-    : [...sera.map(([a, b]) => ({ inizio: a, fine: b, dallaFine: false })), ...prima.map(([a, b]) => ({ inizio: a, fine: b, dallaFine: true }))];
+    ? tutti.map(([a, b]) => finestra(a, b, false))
+    : [...sera.map(([a, b]) => finestra(a, b, false)), ...prima.map(([a, b]) => finestra(a, b, true))];
 
   const pezzi = [];
+  const pause = [];
   const nonCollocati = [];
   for (const att of attivita) {
     let residuo = att.minuti;
     for (const soglia of [minimoMin, 1]) {
       for (const b of ordine) {
-        if (residuo <= 0) break;
-        const spazio = b.fine - b.inizio;
-        if (spazio <= 0 || spazio < Math.min(soglia, residuo)) continue;
-        const m = Math.min(spazio, residuo);
-        if (b.dallaFine) {
-          const vicino = pezzi.find((p) => p.id === att.id && p.daMin === b.fine);
-          if (vicino) vicino.daMin -= m; else pezzi.push({ ...att, daMin: b.fine - m, aMin: b.fine });
-          b.fine -= m;
-        } else {
-          const vicino = pezzi.find((p) => p.id === att.id && p.aMin === b.inizio);
-          if (vicino) vicino.aMin += m; else pezzi.push({ ...att, daMin: b.inizio, aMin: b.inizio + m });
-          b.inizio += m;
+        while (residuo > 0) {
+          // sessione piena: prima di continuare, la pausa consigliata
+          if (b.diFila >= SESSIONE_MAX) {
+            b.sessioni += 1;
+            const p = b.sessioni % 2 === 0 ? lunga : corta;
+            if (b.fine - b.inizio <= p) { b.inizio = b.fine; break; }
+            if (p > 0) {
+              if (b.dallaFine) { pause.push({ daMin: b.fine - p, aMin: b.fine }); b.fine -= p; }
+              else { pause.push({ daMin: b.inizio, aMin: b.inizio + p }); b.inizio += p; }
+            }
+            b.diFila = 0;
+          }
+          const spazio = b.fine - b.inizio;
+          if (spazio <= 0 || spazio < Math.min(soglia, residuo)) break;
+          const m = Math.min(spazio, residuo, SESSIONE_MAX - b.diFila);
+          if (b.dallaFine) {
+            const vicino = pezzi.find((x) => x.id === att.id && x.daMin === b.fine);
+            if (vicino) vicino.daMin -= m; else pezzi.push({ ...att, daMin: b.fine - m, aMin: b.fine });
+            b.fine -= m;
+          } else {
+            const vicino = pezzi.find((x) => x.id === att.id && x.aMin === b.inizio);
+            if (vicino) vicino.aMin += m; else pezzi.push({ ...att, daMin: b.inizio, aMin: b.inizio + m });
+            b.inizio += m;
+          }
+          b.diFila += m;
+          residuo -= m;
         }
-        residuo -= m;
+        if (residuo <= 0) break;
       }
     }
     if (residuo > 0) nonCollocati.push({ id: att.id, minuti: residuo });
   }
   pezzi.sort((x, y) => x.daMin - y.daMin);
-  return { pezzi, nonCollocati };
+  // una pausa resta solo se separa due pezzi di studio
+  const tra = pause.filter((p) => pezzi.some((x) => x.aMin === p.daMin) && pezzi.some((x) => x.daMin === p.aMin)).sort((x, y) => x.daMin - y.daMin);
+  return { pezzi, pause: tra, nonCollocati };
 }
 
 const PRIORITA = { recupero: 0, scelto: 0.5, ripasso: 1, prova: 2, studio: 3 };
 const NOME_TIPO = { studio: 'Studio', ripasso: 'Ripasso', prova: 'Simulazione d’esame', scelto: 'Scelto da te' };
 export const idBlocco = (b) => `${b.esameId}|${b.data}|${b.tipo}${b.daData ? `|${b.daData}` : ''}`;
+// Le sessioni di un blocco si spuntano una per una: id "blocco#n" (n = ordine nella giornata), con i loro minuti.
+export const idSessione = (bloccoId, n) => `${bloccoId}#${n}`;
+// Minuti registrati su un blocco: spunta del blocco intero (o Focus) più quelle delle sue sessioni.
+export function minutiFatti(fatti, bloccoId) {
+  let tot = fatti[bloccoId]?.minuti ?? 0;
+  for (const [id, f] of Object.entries(fatti)) if (id.startsWith(`${bloccoId}#`) && /^\d+$/.test(id.slice(bloccoId.length + 1))) tot += f?.minuti ?? 0;
+  return tot;
+}
 
 function etichettaRecupero(dataOrigine, oggi) {
   const giorni = daysBetween(dataOrigine, oggi);
@@ -85,7 +131,7 @@ function frase({ lezioni, tirocini, studioMin, recuperi, oggi }) {
 const luogo = (o) => [o.docente ? nomeLeggibileParole(o.docente) : '', (o.aula ?? '').replace(/\s*\[([^\]]*)\]/, ', $1')].filter(Boolean).join(' · ');
 const nomeLeggibileParole = (s) => s.toLowerCase().replace(/(^|\s)(\S)/g, (_, sp, c) => sp + c.toUpperCase());
 
-export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], opzioni = {} }) {
+export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], opzioni = {}, fatti = {} }) {
   const esame = new Map(esami.map((e) => [e.id, e]));
   const nomeEsame = (id) => nomeLeggibile(esame.get(id)?.nome ?? id);
   const delGiorno = occupazioni.filter((o) => o.data === oggi).sort((a, b) => a.daMin - b.daMin);
@@ -99,12 +145,16 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
     ...recuperi.map((b) => ({ id: idBlocco(b), esameId: b.esameId, tipo: 'recupero', minuti: b.minuti, fatto: b.fatto, etichetta: etichettaRecupero(b.daData, oggi) })),
     ...diOggi.map((b) => ({ id: idBlocco(b), esameId: b.esameId, tipo: b.tipo, minuti: b.minuti, fatto: b.fatto, etichetta: NOME_TIPO[b.tipo] })),
   ];
-  const { pezzi, nonCollocati } = collocaStudio({ occupazioni: valide, attivita, opzioni: opzioniDel(oggi, opzioni) });
+  const { pezzi, pause, nonCollocati } = collocaStudio({ occupazioni: valide, attivita, opzioni: opzioniDel(oggi, opzioni) });
 
+  const numero = new Map();
   const daFare = pezzi.map((p) => {
     const e = esame.get(p.esameId);
+    const n = numero.get(p.id) ?? 0;
+    numero.set(p.id, n + 1);
+    const id = idSessione(p.id, n);
     return {
-      id: p.id, esameId: p.esameId, tipo: p.tipo, etichetta: p.etichetta, fatto: p.fatto,
+      id, blocco: p.id, esameId: p.esameId, tipo: p.tipo, etichetta: p.etichetta, fatto: Boolean(p.fatto || fatti[id]),
       esame: nomeEsame(p.esameId), dataEsame: e?.data ?? null,
       daMin: p.daMin, aMin: p.aMin, minuti: p.aMin - p.daMin,
       dettaglio: [e?.data ? `Esame il ${dataLunga(e.data)}` : '', formatoDurata(p.aMin - p.daMin)].filter(Boolean).join(' · '),
@@ -143,6 +193,6 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
     }),
     impegni: valide.map((o) => ({ daMin: o.daMin, aMin: o.aMin, tipo: o.tipo })),
     lezioni: delGiorno.map((o) => ({ daMin: o.daMin, aMin: o.aMin, tipo: o.tipo, stato: o.stato ?? 'normale', titolo: nomeLeggibile(o.titolo), luogo: luogo(o) })),
-    daFare, titoloDaFare, avvisi,
+    daFare, pause, titoloDaFare, avvisi,
   };
 }

@@ -7,6 +7,7 @@ import { formatoDurata, dataLunga, nomeLeggibile } from '@core/testi.js';
 import { aggiungiAppello, scegliAppello, togliAppello } from '@core/appelli.js';
 import { gruppiModuli, idGruppo, cfuGruppo, cfuPraticiGruppo, unisciModuli, separaGruppo, appelliDopoUnione } from '@core/moduli.js';
 import { semestreDi, periodiDaCorsi } from '@core/semestri.js';
+import { impostaGiaStudiato, giaStudiato } from '@core/giorno.js';
 import { Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
 import { Esito } from '../componenti/moduli.jsx';
 import { Icona } from '../componenti/Icona.jsx';
@@ -67,6 +68,42 @@ function Appelli({ e, chiave, oggi }) {
   );
 }
 
+// Ore già studiate prima di usare l'app (o fuori dal piano): contano come studio fatto e il piano ricalcola il resto.
+function GiaStudiato({ e, oggi }) {
+  const attuali = giaStudiato(leggi(CHIAVI.fatti, {}), e.id) / 60;
+  const [testo, setTesto] = useState(attuali ? String(attuali).replace('.', ',') : '');
+  const [esito, setEsito] = useState(null);
+  const id = `gia-${e.id.replace(/[^a-z0-9]+/gi, '-')}`;
+  const salva = (ev) => {
+    ev.preventDefault();
+    const ore = testo.trim() === '' ? 0 : Number(testo.trim().replace(',', '.'));
+    const r = impostaGiaStudiato(leggi(CHIAVI.fatti, {}), e.id, ore, oggi);
+    if (r.errore) { setEsito({ errore: r.errore }); return; }
+    scrivi(CHIAVI.fatti, r.fatti);
+    setEsito({ ok: ore ? `${formatoDurata(ore * 60)} segnate come già studiate: il piano è ricalcolato` : 'Ore già studiate tolte' });
+  };
+  return (
+    <details className="group rounded-riga bordo-sottile" open={attuali > 0 || undefined}>
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-3 text-[0.9rem] font-semibold text-testo-2">
+        {attuali > 0 ? `Già studiato prima: ${formatoDurata(attuali * 60)}` : 'Hai già studiato per questo esame?'}
+        <Icona nome="freccia" size={16} className="rotate-90 transition-transform group-open:-rotate-90" />
+      </summary>
+      <form onSubmit={salva} noValidate className="grid gap-2 border-t border-linea p-3">
+        <p id={`${id}-aiuto`} className="text-dettaglio text-testo-3">
+          Le ore che hai già studiato contano come fatte e il piano pianifica solo il resto. Se non ti senti ancora preparato, metti un po’ meno di quanto pensi; se ti senti pronto, un po’ di più.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor={id} className="text-[0.9rem]">Ore già studiate</label>
+          <input id={id} value={testo} onChange={(ev) => { setTesto(ev.target.value); setEsito(null); }} inputMode="decimal" placeholder="0"
+            aria-describedby={`${id}-aiuto`} className={`${CAMPO} w-24 numeri`} />
+          <Pulsante type="submit" variante="secondario" className="!h-11">Salva</Pulsante>
+        </div>
+        <Esito esito={esito} />
+      </form>
+    </details>
+  );
+}
+
 function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0 }) {
   const Titolo = sotto ? 'h3' : 'h2';
   const coperto = e.fabbisognoMin > 0 && e.fattiMin >= e.fabbisognoMin;
@@ -105,6 +142,7 @@ function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0 }) {
         <p className="text-[0.92rem] text-testo-2">{e.appelli.length ? 'Scegli l’appello che vuoi dare: l’esame entra nel piano.' : 'Aggiungi la data di un appello per metterlo nel piano.'}</p>
       )}
       <Appelli e={e} chiave={chiave} oggi={oggi} />
+      <GiaStudiato e={e} oggi={oggi} />
     </article>
   );
 }

@@ -2,7 +2,7 @@
 import { useEffect, useMemo } from 'react';
 import piani from '@dati-piani';
 import { calcolaGiornata } from '@core/calcolo.js';
-import { giornata, idBlocco } from '@core/oggi.js';
+import { giornata } from '@core/oggi.js';
 import { riepilogoEsami } from '@core/esami.js';
 import { opzioniDel } from '@core/occupazioni.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
@@ -22,7 +22,7 @@ export function useGiornata(oggi) {
       moduli: leggi(CHIAVI.moduli, {})[chiave] ?? {},
       fatti, pianoSalvato: leggi(CHIAVI.pianoGiorno, null), chiave,
     });
-    const g = giornata({ oggi, occupazioni: calcolo.occupazioni, pianificati: calcolo.pianificati, esami: calcolo.esami, rischi: calcolo.piano.rischi, opzioni: calcolo.opzioni });
+    const g = giornata({ oggi, occupazioni: calcolo.occupazioni, pianificati: calcolo.pianificati, esami: calcolo.esami, rischi: calcolo.piano.rischi, opzioni: calcolo.opzioni, fatti });
     const esami = riepilogoEsami({ esami: calcolo.esami, oggi, liberi: calcolo.liberi, fattiMin: calcolo.fattiMin, piano: calcolo.piano });
     const opzioniOggi = opzioniDel(oggi, calcolo.opzioni);
     // Studio registrato oggi: blocchi spuntati e minuti di Focus con la data di oggi (tutto reale).
@@ -41,14 +41,17 @@ export function useGiornata(oggi) {
   return d;
 }
 
-// Spunta o toglie la spunta a un blocco del piano di oggi, con i minuti del blocco.
+// Spunta o toglie la spunta a una sessione di oggi, con i suoi minuti. Se il blocco era segnato tutto intero
+// (versione precedente o Focus), togliendo una sessione restano segnate le altre.
 export function cambiaFatto(id, d, oggi) {
   const fatti = { ...leggi(CHIAVI.fatti, {}) };
+  const s = d.g.daFare.find((x) => x.id === id);
+  if (!s) return;
   if (fatti[id]) delete fatti[id];
-  else {
-    const b = d.calcolo.piano.blocchi.find((x) => idBlocco(x) === id);
-    if (!b) return;
-    fatti[id] = { esameId: b.esameId, minuti: b.minuti, data: oggi };
-  }
+  else if (fatti[s.blocco]) {
+    const intero = fatti[s.blocco];
+    delete fatti[s.blocco];
+    for (const x of d.g.daFare.filter((y) => y.blocco === s.blocco && y.id !== id)) fatti[x.id] = { esameId: intero.esameId, minuti: x.minuti, data: intero.data };
+  } else fatti[id] = { esameId: s.esameId, minuti: s.minuti, data: oggi };
   scrivi(CHIAVI.fatti, fatti);
 }

@@ -124,3 +124,13 @@ test('ho studiato altro: le ore vanno all’esame studiato, l’altro non perde 
   assert.equal(somma('C.I. FISIOLOGIA'), fabbisognoMin({ cfu: 12, tipo: 'misto' }));
   assert.equal(somma('IMMUNOLOGIA') + 90, fabbisognoMin({ cfu: 5, tipo: 'misto' }));
 });
+
+test('recuperiDa: di un blocco fatto in parte si recupera solo quello che manca', () => {
+  const ieri = { data: '2026-11-24', blocchi: [{ esameId: 'imm', data: '2026-11-24', minuti: 240, tipo: 'studio' }] };
+  const id = 'imm|2026-11-24|studio';
+  const r = (fatti) => recuperiDa({ pianoPrecedente: ieri, fatti, oggi: '2026-11-25' }).map((x) => x.minuti);
+  assert.deepEqual(r({}), [240]);
+  assert.deepEqual(r({ [`${id}#0`]: { esameId: 'imm', minuti: 90, data: '2026-11-24' } }), [150]);
+  assert.deepEqual(r({ [`${id}#0`]: { minuti: 90 }, [`${id}#1`]: { minuti: 90 }, [`${id}#2`]: { minuti: 60 } }), []);
+  assert.deepEqual(r({ [id]: { minuti: 240 } }), [], 'spunta del blocco intero');
+});

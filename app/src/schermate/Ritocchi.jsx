@@ -113,7 +113,8 @@ export function OggiCambia({ d, oggi, oraMin }) {
 export function CambiaMateria({ a, d, oggi, onChiudi }) {
   const nome = new Map(d.calcolo.esami.map((e) => [e.id, d.esami.find((r) => r.id === e.id)?.nome ?? e.id]));
   const candidati = d.calcolo.conData.filter((e) => e.data > oggi && e.id !== a.esameId).map((e) => ({ esameId: e.id, nome: nome.get(e.id) }));
-  const minutiBlocco = d.calcolo.piano.blocchi.filter((b) => idBlocco(b) === a.id).reduce((t, b) => t + b.minuti, 0) || d.fatti[a.id]?.minuti || a.minuti;
+  // "Oggi preferisco studiare…" vale per tutto il blocco; "ho studiato altro" per questa sessione.
+  const minutiBlocco = d.calcolo.piano.blocchi.filter((b) => idBlocco(b) === (a.blocco ?? a.id)).reduce((t, b) => t + b.minuti, 0) || a.minuti;
   const effetto = (esameId) => {
     const rischi = nuoviRischi(d.calcolo.piano, d.calcolo.simula({ esameId, minuti: minutiBlocco }));
     if (!rischi.length) return 'Nessun esame va a rischio';
@@ -128,7 +129,7 @@ export function CambiaMateria({ a, d, oggi, onChiudi }) {
   );
   return (
     <Foglio titolo={a.fatto ? (contato ? `Contato per ${contato}` : 'Ho studiato altro') : 'Cambia materia'} onChiudi={onChiudi}>
-      <p className="text-dettaglio text-testo-3">{a.esame} · {a.etichetta} · {formatoDurata(minutiBlocco)}</p>
+      <p className="text-dettaglio text-testo-3">{a.esame} · {a.etichetta} · {formatoDurata(a.minuti)} in questa sessione{minutiBlocco > a.minuti ? `, ${formatoDurata(minutiBlocco)} oggi in tutto` : ''}</p>
       {a.tipo === 'scelto' && !a.fatto && (
         <Pulsante variante="secondario" onClick={() => { cambiaGiorno(oggi, (g) => togliScelta(g, a.esameId)); onChiudi(); }}>Annulla la scelta</Pulsante>
       )}
@@ -145,7 +146,7 @@ export function CambiaMateria({ a, d, oggi, onChiudi }) {
           <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">{a.fatto ? 'In realtà ho studiato' : 'Ho già studiato altro'}</h3>
           <ul className="m-0 grid list-none p-0">
             {studiato.map((c) => <Voce key={c.esameId} titolo={c.nome} sotto={a.fatto ? 'Conta queste ore per questo esame' : 'Segna come fatto e conta le ore per questo esame'}
-              onClick={() => { scrivi(CHIAVI.fatti, contaPer(leggi(CHIAVI.fatti, {}), a.id, c.esameId, minutiBlocco, oggi)); onChiudi(); }} />)}
+              onClick={() => { scrivi(CHIAVI.fatti, contaPer(leggi(CHIAVI.fatti, {}), a.id, c.esameId, d.fatti[a.id]?.minuti ?? a.minuti, oggi)); onChiudi(); }} />)}
           </ul>
         </section>
       )}

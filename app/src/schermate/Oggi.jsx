@@ -86,6 +86,15 @@ function BarraGiorno({ g, opzioni, oraMin }) {
 }
 
 function Riga({ voce, oggi, d, onAvvia, onCambia }) {
+  if (voce.pausa) {
+    const p = voce.pausa;
+    return (
+      <li className="flex items-center gap-3 py-2 pl-5 text-dettaglio text-testo-3">
+        <span className="numeri">{orario(p.daMin)}–{orario(p.aMin)}</span>
+        <span>Pausa consigliata · {ore(p.aMin - p.daMin)}</span>
+      </li>
+    );
+  }
   if (voce.lezione) {
     const l = voce.lezione;
     return (
@@ -131,6 +140,7 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia }) {
   const voci = [
     ...g.lezioni.map((l) => ({ daMin: l.daMin, lezione: l })),
     ...g.daFare.map((a) => ({ daMin: a.daMin, studio: a })),
+    ...(g.pause ?? []).map((p) => ({ daMin: p.daMin, pausa: p })),
   ].sort((p, q) => p.daMin - q.daMin);
   return (
     <Scheda aria-labelledby="giornata-titolo" className="grid gap-4">
@@ -145,7 +155,7 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia }) {
           )}
         </Anello>
         <dl className="grid gap-1.5 text-[0.85rem]">
-          {[['Studio registrato', ore(registratoOggi)], ['Pianificato oggi', ore(pianificatoOggi)], ['Blocchi fatti', `${fatti} di ${g.daFare.length}`]].map(([k, v]) => (
+          {[['Studio registrato', ore(registratoOggi)], ['Pianificato oggi', ore(pianificatoOggi)], ['Sessioni fatte', `${fatti} di ${g.daFare.length}`]].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-2 border-b border-linea pb-1.5 last:border-0 last:pb-0">
               <dt className="text-testo-2">{k}</dt><dd className="m-0 font-bold numeri">{v}</dd>
             </div>
@@ -155,7 +165,7 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia }) {
       <BarraGiorno g={g} opzioni={d.opzioniOggi} oraMin={oraMin} />
       {voci.length > 0 ? (
         <ul className="m-0 grid list-none divide-y divide-linea p-0">
-          {voci.map((v, i) => <Riga key={v.studio?.id ?? `l${i}`} voce={v} oggi={oggi} d={d} onAvvia={onAvvia} onCambia={onCambia} />)}
+          {voci.map((v, i) => <Riga key={v.studio?.id ?? (v.pausa ? `p${v.daMin}` : `l${i}`)} voce={v} oggi={oggi} d={d} onAvvia={onAvvia} onCambia={onCambia} />)}
         </ul>
       ) : (
         <p className="text-[0.9rem] text-testo-3">Oggi non ci sono lezioni né studio in programma.</p>
