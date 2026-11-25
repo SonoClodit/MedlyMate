@@ -55,7 +55,8 @@ function useControlloNome(nome, mio) {
 }
 
 // profilo = il mio profilo pubblico (o null); punti e livello per tenerlo aggiornato da subito.
-export function ProfiloGioco({ profilo, punti = 0, livello = 1, onFatto, testoSalva = 'Salva', conRimanda = false, testoRimanda = 'Più tardi' }) {
+// idForm + senzaPulsanti: i pulsanti stanno fuori (barra in basso della configurazione) e inviano il modulo con form=idForm.
+export function ProfiloGioco({ profilo, punti = 0, livello = 1, onFatto, testoSalva = 'Salva', conRimanda = false, testoRimanda = 'Più tardi', idForm, senzaPulsanti = false }) {
   const ospedale = leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE);
   const [nomeUtente, setNomeUtente] = useState(profilo?.nome_utente ?? '');
   const [nomeOspedale, setNomeOspedale] = useState(profilo?.nome_ospedale ?? (ospedale.nome === OSPEDALE_INIZIALE.nome ? '' : ospedale.nome));
@@ -83,7 +84,7 @@ export function ProfiloGioco({ profilo, punti = 0, livello = 1, onFatto, testoSa
   };
 
   return (
-    <form className="grid gap-5" onSubmit={(e) => { e.preventDefault(); salva(); }} noValidate>
+    <form id={idForm} className="grid gap-5" onSubmit={(e) => { e.preventDefault(); salva(); }} noValidate>
       <div className="relative isolate h-[190px] overflow-hidden rounded-riga bg-scena-fondo text-luce" aria-hidden="true">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_50%_0%,var(--scena-alto)_0%,var(--scena-fondo)_65%)]" />
         <Suspense fallback={null}><Ospedale3D stato={stato} etichetta="Anteprima del tuo ospedale" /></Suspense>
@@ -118,10 +119,10 @@ export function ProfiloGioco({ profilo, punti = 0, livello = 1, onFatto, testoSa
       </label>
 
       {errore && <p role="alert" className="text-[0.92rem] font-semibold text-recupero">{errore}</p>}
-      <div className={`grid gap-2 ${conRimanda ? 'grid-cols-[auto_1fr]' : ''}`}>
+      {!senzaPulsanti && <div className={`grid gap-2 ${conRimanda ? 'grid-cols-[auto_1fr]' : ''}`}>
         {conRimanda && <Pulsante variante="testo" onClick={() => { rimandaProfilo(); onFatto?.(); }}>{testoRimanda}</Pulsante>}
         <Pulsante type="submit" disabled={inCorso}>{inCorso ? 'Salvo…' : testoSalva}</Pulsante>
-      </div>
+      </div>}
     </form>
   );
 }

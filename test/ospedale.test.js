@@ -114,7 +114,7 @@ const dE = (a, b) => { const [p, q] = [lab(a), lab(b)]; return Math.hypot(p[0] -
 
 test('catalogo: 41 reparti, prezzi nelle fasce del loro stadio, descrizioni brevi', () => {
   assert.equal(REPARTI.length, 41);
-  const FASCE = { ambulatorio: [120, 250], poliambulatorio: [250, 400], clinica: [350, 500], zona: [450, 650], regionale: [550, 800], policlinico: [700, 1000] };
+  const FASCE = { ambulatorio: [150, 250], poliambulatorio: [300, 420], clinica: [440, 580], zona: [560, 700], regionale: [680, 800], policlinico: [780, 860] };
   for (const r of REPARTI) {
     const [da, a] = FASCE[r.stadio];
     assert.ok(r.costo >= da && r.costo <= a, `${r.id} ${r.costo} fuori da ${da}-${a}`);
