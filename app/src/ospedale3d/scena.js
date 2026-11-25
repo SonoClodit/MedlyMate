@@ -1,0 +1,284 @@
+// L'ospedale in 3D (Three.js, caricato solo nella schermata Ospedale). Tutto è costruito in codice con forme
+// semplici, come un plastico sul telo verde della sala operatoria, illuminato dall'alto come da una scialitica.
+// Lo stato arriva da src/core/ospedale.js (statoOspedale): stadio, reparti, facciata. Le parti nuove crescono.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { REPARTI } from '@core/ospedale.js';
+
+const FACCIATE = {
+  acciaio: { colore: '#DCE6E4', metallo: 0.15, ruvido: 0.55 },
+  mattone: { colore: '#B9694A', metallo: 0, ruvido: 0.9 },
+  pietra: { colore: '#D9CDB5', metallo: 0, ruvido: 0.85 },
+  vetro: { colore: '#A7D3DD', metallo: 0.35, ruvido: 0.2 },
+};
+const TELO = '#14403E';
+const TETTO = '#F4FBF8';
+
+// Facciata con le finestre: una texture sola, ripetuta per piano e per modulo.
+function texturaFinestre() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#7FA8A3'; g.fillRect(14, 18, 36, 26);
+  g.fillStyle = '#B9DCD6'; g.fillRect(14, 18, 36, 8);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+// Le parti dell'edificio come dati: { chiave, x, z, w, d, piani, colore?, tetto? }. Unità: un modulo = 1.
+export function parti({ indiceStadio = 0, reparti = [] }) {
+  const out = [];
+  const piani = Math.min(6, 2 + indiceStadio);
+  out.push({ chiave: 'corpo', x: 0, z: 0, w: 4, d: 3, piani, tipo: 'edificio' });
+  if (indiceStadio >= 1) out.push({ chiave: 'ala-ovest', x: -3.6, z: 0.4, w: 3, d: 2.4, piani: 2, tipo: 'edificio' });
+  if (indiceStadio >= 2) out.push({ chiave: 'ala-est', x: 3.6, z: 0.4, w: 3, d: 2.4, piani: 3, tipo: 'edificio' });
+  if (indiceStadio >= 3) out.push({ chiave: 'ingresso', x: 0, z: 2.6, w: 2.4, d: 1.4, piani: 1, tipo: 'edificio', tetto: '#E5484D' });
+  if (indiceStadio >= 4) out.push({ chiave: 'torre', x: -1.2, z: -2.6, w: 2.2, d: 2, piani: piani + 2, tipo: 'edificio' });
+  if (indiceStadio >= 5) out.push({ chiave: 'aule', x: 2.6, z: -2.8, w: 2.6, d: 1.8, piani: 2, tipo: 'edificio' });
+  // un padiglione per ogni reparto, attorno al corpo, con il tetto del suo colore
+  const posti = [[-3.4, 3.2], [3.4, 3.2], [-5.6, -1.8], [5.6, -1.8], [-3.2, -3.6], [4.6, 2.9], [-5.8, 1.6], [5.8, 1.2], [0, -4.6], [-4.8, 3.9]];
+  let n = 0;
+  for (const id of reparti) {
+    const r = REPARTI.find((x) => x.id === id);
+    if (!r) continue;
+    if (id === 'giardino') { out.push({ chiave: 'giardino', tipo: 'giardino' }); continue; }
+    if (id === 'eliporto') { out.push({ chiave: 'eliporto', tipo: 'eliporto', y: piani }); continue; }
+    const [x, z] = posti[n % posti.length];
+    n += 1;
+    out.push({ chiave: `reparto-${id}`, x, z, w: 1.8, d: 1.5, piani: 1, tipo: 'edificio', tetto: r.colore });
+  }
+  return out;
+}
+
+export function creaScena(contenitore, { ridotto = false } = {}) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  contenitore.appendChild(renderer.domElement);
+  renderer.domElement.style.touchAction = 'pan-y';
+
+  const scena = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
+  camera.position.set(14, 12, 16);
+
+  // luce della scialitica: un faro dall'alto, morbido, più una luce d'ambiente verde acqua
+  scena.add(new THREE.HemisphereLight('#E8FFF8', '#0B2524', 1.1));
+  const faro = new THREE.SpotLight('#FFFFFF', 260, 60, Math.PI / 5, 0.6, 1.6);
+  faro.position.set(3, 22, 6);
+  faro.castShadow = true;
+  faro.shadow.mapSize.set(1024, 1024);
+  faro.shadow.bias = -0.0004;
+  faro.shadow.radius = 4;
+  scena.add(faro);
+  const riempimento = new THREE.DirectionalLight('#BFEFE2', 0.5);
+  riempimento.position.set(-10, 8, -6);
+  scena.add(riempimento);
+
+  // il telo: un disco verde petrolio con il bordo più chiaro
+  const telo = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 0.3, 64), new THREE.MeshStandardMaterial({ color: TELO, roughness: 0.95 }));
+  telo.position.y = -0.15;
+  telo.receiveShadow = true;
+  scena.add(telo);
+  const bordo = new THREE.Mesh(new THREE.TorusGeometry(11, 0.08, 8, 96), new THREE.MeshStandardMaterial({ color: '#2BA392', roughness: 0.6 }));
+  bordo.rotation.x = Math.PI / 2;
+  scena.add(bordo);
+
+  const controlli = new OrbitControls(camera, renderer.domElement);
+  controlli.enablePan = false;
+  controlli.enableDamping = true;
+  controlli.dampingFactor = 0.08;
+  controlli.minDistance = 14;
+  controlli.maxDistance = 34;
+  controlli.minPolarAngle = Math.PI / 6;
+  controlli.maxPolarAngle = Math.PI / 2.4;
+  controlli.target.set(0, 1.6, 0);
+  controlli.autoRotate = !ridotto;
+  controlli.autoRotateSpeed = 0.6;
+  // dopo un tocco la rotazione automatica si ferma per un po'
+  let ripresa = null;
+  controlli.addEventListener('start', () => { controlli.autoRotate = false; clearTimeout(ripresa); });
+  controlli.addEventListener('end', () => { if (!ridotto) ripresa = setTimeout(() => { controlli.autoRotate = true; }, 4000); });
+
+  const finestre = texturaFinestre();
+  const gruppo = new THREE.Group();
+  scena.add(gruppo);
+  const oggetti = new Map(); // chiave → { obj, nascita }
+  let facciata = FACCIATE.acciaio;
+
+  const materialeFacciata = (piani, w) => {
+    const t = finestre.clone();
+    t.needsUpdate = true;
+    t.repeat.set(Math.max(1, Math.round(w * 1.4)), piani);
+    return new THREE.MeshStandardMaterial({ color: facciata.colore, map: t, metalness: facciata.metallo, roughness: facciata.ruvido });
+  };
+
+  function edificio(p) {
+    const h = p.piani * 0.9;
+    const g = new THREE.Group();
+    const lato = materialeFacciata(p.piani, p.w);
+    const fronte = materialeFacciata(p.piani, p.d);
+    const tetto = new THREE.MeshStandardMaterial({ color: p.tetto ?? TETTO, roughness: 0.7 });
+    const corpo = new THREE.Mesh(new THREE.BoxGeometry(p.w, h, p.d), [fronte, fronte, tetto, tetto, lato, lato]);
+    corpo.position.y = h / 2;
+    corpo.castShadow = true; corpo.receiveShadow = true;
+    g.add(corpo);
+    // cornicione: una lastra sottile sul tetto, del colore del reparto se c'è
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.12, 0.12, p.d + 0.12), new THREE.MeshStandardMaterial({ color: p.tetto ?? '#C9D8D5', roughness: 0.5 }));
+    cornice.position.y = h + 0.06;
+    cornice.castShadow = true;
+    g.add(cornice);
+    // insegna sul corpo principale: croce menta luminosa sulla facciata
+    if (p.chiave === 'corpo') {
+      const mat = new THREE.MeshStandardMaterial({ color: '#36D995', emissive: '#36D995', emissiveIntensity: 0.9 });
+      const croce = new THREE.Group();
+      croce.add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.28, 0.08), mat), new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.9, 0.08), mat));
+      croce.position.set(0, h - 0.55, p.d / 2 + 0.05);
+      g.add(croce);
+    }
+    g.position.set(p.x, 0, p.z);
+    return g;
+  }
+
+  function giardino() {
+    const g = new THREE.Group();
+    const verde = new THREE.MeshStandardMaterial({ color: '#4FB477', roughness: 0.8 });
+    const tronco = new THREE.MeshStandardMaterial({ color: '#7A5A3C', roughness: 0.9 });
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + 0.3;
+      const r = 8.4 + (i % 2) * 0.9;
+      const albero = new THREE.Group();
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.5, 6), tronco);
+      t.position.y = 0.25;
+      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 0), verde);
+      c.position.y = 0.85;
+      c.castShadow = true; t.castShadow = true;
+      albero.add(t, c);
+      albero.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+      g.add(albero);
+    }
+    return g;
+  }
+
+  function eliporto(p) {
+    const g = new THREE.Group();
+    const piatto = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.08, 32), new THREE.MeshStandardMaterial({ color: '#3B4A48', roughness: 0.8 }));
+    const segno = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.05, 6, 40), new THREE.MeshStandardMaterial({ color: '#F0B94A', emissive: '#6B4400', emissiveIntensity: 0.4 }));
+    segno.rotation.x = Math.PI / 2;
+    segno.position.y = 0.06;
+    g.add(piatto, segno);
+    g.position.set(0, p.y * 0.9 + 0.18, 0);
+    return g;
+  }
+
+  function aggiorna(stato) {
+    facciata = FACCIATE[stato.facciata] ?? FACCIATE.acciaio;
+    const nuove = parti(stato);
+    const chiavi = new Set(nuove.map((p) => `${p.chiave}|${p.piani ?? ''}|${stato.facciata}`));
+    for (const [k, v] of oggetti) {
+      if (!chiavi.has(k)) { gruppo.remove(v.obj); oggetti.delete(k); }
+    }
+    const prima = oggetti.size === 0;
+    for (const p of nuove) {
+      const k = `${p.chiave}|${p.piani ?? ''}|${stato.facciata}`;
+      if (oggetti.has(k)) continue;
+      const obj = p.tipo === 'giardino' ? giardino() : p.tipo === 'eliporto' ? eliporto(p) : edificio(p);
+      gruppo.add(obj);
+      // le parti nuove crescono dal telo (non al primo disegno, non con "riduci movimento")
+      oggetti.set(k, { obj, nascita: prima || ridotto ? -Infinity : performance.now() });
+      if (!(prima || ridotto)) obj.scale.set(1, 0.001, 1);
+    }
+    inquadra();
+    disegna();
+  }
+
+  // la distanza della camera segue la grandezza dell'ospedale, mantenendo l'angolo scelto dallo studente
+  let raggioPrima = 0;
+  function inquadra() {
+    const box = new THREE.Box3();
+    for (const [k, { obj }] of oggetti) { if (k.startsWith('giardino')) continue; const s = obj.scale.y; obj.scale.y = 1; box.expandByObject(obj); obj.scale.y = s; }
+    if (box.isEmpty()) return;
+    const sfera = box.getBoundingSphere(new THREE.Sphere());
+    const raggio = Math.max(3.5, sfera.radius);
+    if (Math.abs(raggio - raggioPrima) < 0.2) return;
+    raggioPrima = raggio;
+    const distanza = Math.min(42, Math.max(24, raggio * 2.2 + 16));
+    controlli.minDistance = distanza * 0.7;
+    controlli.maxDistance = distanza * 1.4;
+    controlli.target.set(0, Math.min(3.2, sfera.center.y * 0.8 + 0.6), 0);
+    const dir = camera.position.clone().sub(controlli.target).normalize();
+    camera.position.copy(controlli.target).addScaledVector(dir, distanza);
+    controlli.update();
+  }
+
+  const CRESCITA_MS = 900;
+  const esce = (t) => 1 - (1 - t) ** 3;
+  function anima(ora) {
+    let ancora = false;
+    for (const { obj, nascita } of oggetti.values()) {
+      if (nascita === -Infinity) continue;
+      const t = Math.min(1, (ora - nascita) / CRESCITA_MS);
+      obj.scale.y = Math.max(0.001, esce(t));
+      if (t < 1) ancora = true;
+    }
+    return ancora;
+  }
+
+  let attivo = true;
+  let inVista = true;
+  function giro(ora) {
+    const crescita = anima(ora ?? performance.now());
+    const muove = controlli.update();
+    renderer.render(scena, camera);
+    // il ciclo gira solo quando serve: rotazione automatica, smorzamento o crescita
+    if (attivo && inVista && (controlli.autoRotate || muove || crescita)) renderer.setAnimationLoop(giro);
+    else renderer.setAnimationLoop(null);
+  }
+  const disegna = () => { if (attivo) renderer.setAnimationLoop(giro); };
+  controlli.addEventListener('change', disegna);
+  controlli.addEventListener('start', disegna);
+
+  const misura = () => {
+    const { width, height } = contenitore.getBoundingClientRect();
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    disegna();
+  };
+  const ro = new ResizeObserver(misura);
+  ro.observe(contenitore);
+  const io = new IntersectionObserver(([e]) => { inVista = e.isIntersecting; if (inVista) disegna(); });
+  io.observe(contenitore);
+  const visibile = () => { attivo = document.visibilityState === 'visible'; if (attivo) disegna(); };
+  document.addEventListener('visibilitychange', visibile);
+  misura();
+
+  return {
+    aggiorna,
+    distruggi() {
+      attivo = false;
+      renderer.setAnimationLoop(null);
+      clearTimeout(ripresa);
+      ro.disconnect(); io.disconnect();
+      document.removeEventListener('visibilitychange', visibile);
+      controlli.dispose();
+      scena.traverse((o) => {
+        o.geometry?.dispose?.();
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m?.map?.dispose?.(); m?.dispose?.(); });
+      });
+      finestre.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    },
+  };
+}
