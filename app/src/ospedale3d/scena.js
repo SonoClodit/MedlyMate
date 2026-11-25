@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { REPARTI } from '@core/ospedale.js';
 import { modelloReparto, modelloGiardino, modelloEliporto, modelloPerAnteprima } from './reparti.js';
+import { zoccolo, parapetto, impianti, pensilina, targa, vialetti } from './dettagli.js';
 
 const FACCIATE = {
   acciaio: { colore: '#DCE6E4', metallo: 0.15, ruvido: 0.55 },
@@ -49,10 +50,10 @@ export function postiReparti(n) {
 }
 
 // Le parti dell'edificio come dati: { chiave, x, z, w, d, piani, colore?, tetto? }. Unità: un modulo = 1.
-export function parti({ indiceStadio = 0, reparti = [] }) {
+export function parti({ indiceStadio = 0, reparti = [], nome = 'Il mio ospedale' }) {
   const out = [];
   const piani = Math.min(6, 2 + indiceStadio);
-  out.push({ chiave: 'corpo', x: 0, z: 0, w: 4, d: 3, piani, tipo: 'edificio' });
+  out.push({ chiave: 'corpo', x: 0, z: 0, w: 4, d: 3, piani, tipo: 'edificio', nome });
   if (indiceStadio >= 1) out.push({ chiave: 'ala-ovest', x: -3.6, z: 0.4, w: 3, d: 2.4, piani: 2, tipo: 'edificio' });
   if (indiceStadio >= 2) out.push({ chiave: 'ala-est', x: 3.6, z: 0.4, w: 3, d: 2.4, piani: 3, tipo: 'edificio' });
   if (indiceStadio >= 3) out.push({ chiave: 'ingresso', x: 0, z: 2.6, w: 2.4, d: 1.4, piani: 1, tipo: 'edificio', tetto: '#E5484D' });
@@ -67,6 +68,7 @@ export function parti({ indiceStadio = 0, reparti = [] }) {
   if (reparti.includes('giardino')) out.push({ chiave: `giardino-${telo.toFixed(1)}`, tipo: 'giardino', raggio: telo - 1.3 });
   if (reparti.includes('eliporto')) out.push({ chiave: 'eliporto', tipo: 'eliporto', y: piani });
   out.telo = telo;
+  out.anelli = [...new Set(posti.map(([x, z]) => Math.round(Math.hypot(x, z) * 10) / 10))].map((r) => r - 1.35);
   return out;
 }
 
@@ -151,8 +153,16 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     cornice.position.y = h + 0.06;
     cornice.castShadow = true;
     g.add(cornice);
-    // insegna sul corpo principale: croce menta luminosa sulla facciata
+    // dettagli: zoccolo, parapetto, impianti sul tetto
+    g.add(zoccolo(p.w, p.d), parapetto(p.w, p.d, h + 0.12));
+    if (!p.tetto) g.add(impianti(p.w, p.d, h + 0.12, p.w * 7 + p.d * 3 + p.piani));
+    // insegna sul corpo principale: croce menta luminosa sulla facciata, pensilina e targa con il nome
     if (p.chiave === 'corpo') {
+      const ingresso = pensilina(1.9);
+      ingresso.position.set(0, 0, p.d / 2);
+      const nome = targa(p.nome ?? 'Il mio ospedale', { larghezza: 2.2, altezza: 0.3 });
+      nome.position.set(0, 1.05, p.d / 2 + 0.06);
+      g.add(ingresso, nome);
       const mat = new THREE.MeshStandardMaterial({ color: '#36D995', emissive: '#36D995', emissiveIntensity: 0.9 });
       const croce = new THREE.Group();
       croce.add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.28, 0.08), mat), new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.9, 0.08), mat));
@@ -170,6 +180,8 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     return g;
   }
 
+  let viali = null;
+  let vialiFirma = '';
   function aggiorna(stato) {
     facciata = FACCIATE[stato.facciata] ?? FACCIATE.acciaio;
     const nuove = parti(stato);
@@ -177,7 +189,15 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     const scalaTelo = (nuove.telo ?? 11) / 11;
     telo.scale.set(scalaTelo, 1, scalaTelo);
     bordo.scale.set(scalaTelo, scalaTelo, 1);
-    const chiavi = new Set(nuove.map((p) => `${p.chiave}|${p.piani ?? ''}|${stato.facciata}`));
+    // vialetti con lampioni davanti agli anelli di padiglioni (si rifanno solo se cambiano gli anelli)
+    const firmaViali = (nuove.anelli ?? []).join(',');
+    if (firmaViali !== vialiFirma) {
+      if (viali) { scena.remove(viali); viali.traverse((o) => o.geometry?.dispose?.()); }
+      viali = (nuove.anelli ?? []).length ? vialetti(nuove.anelli) : null;
+      if (viali) scena.add(viali);
+      vialiFirma = firmaViali;
+    }
+    const chiavi = new Set(nuove.map((p) => `${p.chiave}|${p.piani ?? ''}|${stato.facciata}|${p.nome ?? ''}`));
     // un cambio di facciata non è un pezzo nuovo: si anima solo ciò che prima non c'era o ha cambiato piani
     const pianiPrima = new Map([...oggetti.keys()].map((k) => { const [c, pi] = k.split('|'); return [c, pi]; }));
     for (const [k, v] of oggetti) {
@@ -185,7 +205,7 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     }
     const prima = oggetti.size === 0;
     for (const p of nuove) {
-      const k = `${p.chiave}|${p.piani ?? ''}|${stato.facciata}`;
+      const k = `${p.chiave}|${p.piani ?? ''}|${stato.facciata}|${p.nome ?? ''}`;
       if (oggetti.has(k)) continue;
       let obj;
       if (p.tipo === 'reparto') { obj = modelloReparto(p.id); obj.position.set(p.x, 0, p.z); obj.rotation.y = Math.atan2(p.x, p.z) * 0.15; }

@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { REPARTI } from '@core/ospedale.js';
 import { SEGNI } from './segni.js';
 import { PITTOGRAMMI, inchiostro } from '../componenti/pittogrammi.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { zoccolo, targa } from './dettagli.js';
 
 const mat = (colore, extra = {}) => new THREE.MeshStandardMaterial({ color: colore, roughness: 0.55, ...extra });
 const ombre = (m) => { m.castShadow = true; m.receiveShadow = true; return m; };
@@ -184,17 +186,22 @@ export function modelloReparto(id) {
   const colore = r?.colore ?? '#2BA392';
   const g = new THREE.Group();
   const h = 1.1;
-  const corpo = ombre(new THREE.Mesh(new THREE.BoxGeometry(1.8, h, 1.5), mat(chiaro(colore, 0.55), { roughness: 0.7 })));
+  const corpo = ombre(new THREE.Mesh(new RoundedBoxGeometry(1.8, h, 1.5, 2, 0.05), mat(chiaro(colore, 0.55), { roughness: 0.7 })));
   corpo.position.y = h / 2;
   const tetto = ombre(new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.14, 1.62), mat(colore)));
   tetto.position.y = h + 0.07;
-  const fascia = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.12, 1.52), mat(colore, { emissive: colore, emissiveIntensity: 0.55 }));
-  fascia.position.y = h * 0.62;
+  const fascia = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.1, 1.52), mat(colore, { emissive: colore, emissiveIntensity: 0.55 }));
+  fascia.position.y = h * 0.42;
   const porta = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.55, 0.04), mat('#173B3A'));
   porta.position.set(0, 0.28, 0.76);
+  // pensilina sulla porta e targa con il nome del reparto, nel suo colore
+  const tettoia = ombre(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.05, 0.32), mat(colore)));
+  tettoia.position.set(0, 0.62, 0.9);
+  const nome = targa(r?.nome ?? id, { fondo: colore, inchiostro: inchiostro(colore), larghezza: 1.5, altezza: 0.2 });
+  nome.position.set(0, 0.86, 0.77);
   const s = segno(id, colore);
   s.position.y = h + 0.14;
-  g.add(corpo, tetto, fascia, porta, s);
+  g.add(zoccolo(1.8, 1.5), corpo, tetto, fascia, porta, tettoia, nome, s);
   const b = badgeReparto(id);
   if (b) { b.position.set(0, h + 1.65, 0); g.add(b); }
   return g;
