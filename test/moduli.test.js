@@ -137,3 +137,22 @@ test('nomeLeggibile: ogni modulo di un gruppo con la maiuscola', () => {
   assert.equal(nomeLeggibile('Anatomia umana + Neuroanatomia'), 'Anatomia umana + Neuroanatomia');
   assert.equal(nomeLeggibile('C.I. ANATOMIA UMANA'), 'C.I. Anatomia umana');
 });
+
+test('moduli TAF F: pesano 3 ore per CFU, uniti o separati il totale è lo stesso', () => {
+  const pianiF = [{ corso: 'odontoiatria', anno: 6, nome: 'TERAPIA 1', cfu: 10, tipo: 'misto', semestre: 1,
+    moduli: [{ nome: 'Clinica 1', cfu: 2 }, { nome: 'Estetica', cfu: 1 }, { nome: 'Clinica 1 – tirocinio', cfu: 7, taf: 'F' }] }];
+  const atteso = (3 * 15 + 7 * 3) * 60;
+  for (const g of [undefined, [['Clinica 1', 'Clinica 1 – tirocinio'], ['Estetica']], [['Clinica 1', 'Estetica', 'Clinica 1 – tirocinio']]]) {
+    const e = esamiDelPiano({ piani: pianiF, corso: 'odontoiatria', anno: 6, appelli: {}, moduli: g ? { 'TERAPIA 1': g } : {} });
+    assert.equal(e.reduce((t, x) => t + x.fabbisognoMin, 0), atteso);
+  }
+  const sep = esamiDelPiano({ piani: pianiF, corso: 'odontoiatria', anno: 6, appelli: {}, moduli: {} });
+  assert.equal(sep.find((x) => x.nome === 'Clinica 1 – tirocinio').fabbisognoMin, 7 * 3 * 60);
+  assert.equal(sep.find((x) => x.nome === 'Clinica 1 – tirocinio').cfuPratici, 7);
+});
+
+test('piano ufficiale: i moduli TAF F sono tirocini e laboratori', () => {
+  const f = pianiVeri.flatMap((e) => (e.moduli ?? []).filter((m) => m.taf === 'F'));
+  assert.equal(f.length, 16);
+  assert.ok(f.every((m) => / – tirocinio$/.test(m.nome) || /^Laboratorio: approccio ragionato/.test(m.nome)));
+});

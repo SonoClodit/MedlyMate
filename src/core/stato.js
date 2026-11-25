@@ -4,7 +4,7 @@
 import { fabbisognoMin } from './carico.js';
 import { costruisciPiano } from './piano.js';
 import { idBlocco } from './oggi.js';
-import { SEP_MODULO, gruppiModuli, idGruppo, nomeGruppo, cfuGruppo, moduliDaId } from './moduli.js';
+import { SEP_MODULO, gruppiModuli, idGruppo, nomeGruppo, cfuGruppo, cfuPraticiGruppo, moduliDaId } from './moduli.js';
 
 // Moduli dal piano di studi ufficiale, uniti dallo studente quando si fanno lo stesso giorno (src/core/moduli.js).
 // Ogni gruppo diventa un esame a sé, con i suoi CFU: la somma è sempre quella dell'insegnamento.
@@ -25,8 +25,8 @@ export function esamiDelPiano({ piani, corso, anno, appelli = {}, moduli = {} })
     .filter((e) => e.corso === corso && e.anno === anno)
     .flatMap((e) => {
       const gruppi = gruppiModuli(e, moduli[e.nome], appelli);
-      if (!gruppi || gruppi.length === 1) return [conAppelli({ id: e.nome, nome: e.nome, cfu: e.cfu, tipo: e.tipo, gruppo: null }, appelli)];
-      return gruppi.map((g) => conAppelli({ id: idGruppo(e, g), nome: nomeGruppo(e, g), cfu: cfuGruppo(e, g), tipo: e.tipo, gruppo: e.nome, moduli: g,
+      if (!gruppi || gruppi.length === 1) return [conAppelli({ id: e.nome, nome: e.nome, cfu: e.cfu, cfuPratici: cfuPraticiGruppo(e), tipo: e.tipo, gruppo: null }, appelli)];
+      return gruppi.map((g) => conAppelli({ id: idGruppo(e, g), nome: nomeGruppo(e, g), cfu: cfuGruppo(e, g), cfuPratici: cfuPraticiGruppo(e, g), tipo: e.tipo, gruppo: e.nome, moduli: g,
         cfuModuli: Object.fromEntries(e.moduli.filter((m) => g.includes(m.nome)).map((m) => [m.nome, m.cfu])) }, appelli));
     });
 }

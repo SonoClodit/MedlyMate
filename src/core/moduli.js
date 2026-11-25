@@ -41,6 +41,7 @@ export function nomeGruppo(esame, gruppo) {
   return gruppo.length === nomiDi(esame).length ? esame.nome : gruppo.join(SEP_GRUPPO);
 }
 
+export const cfuPraticiGruppo = (esame, gruppo) => (esame.moduli ?? []).filter((m) => m.taf === 'F' && (!gruppo || gruppo.includes(m.nome))).reduce((t, m) => t + m.cfu, 0);
 export const cfuGruppo = (esame, gruppo) => esame.moduli.filter((m) => gruppo.includes(m.nome)).reduce((t, m) => t + m.cfu, 0);
 
 // Unisce i gruppi agli indici dati; il risultato resta nell'ordine del piano di studi.

@@ -24,3 +24,12 @@ test('fabbisogno in minuti', () => {
   assert.equal(fabbisognoMin({ cfu: 4, tipo: 'pratico' }), 4 * ORE_PER_CFU * 60);
   assert.equal(fabbisognoMin({ cfu: 4, tipo: 'pratico', fattore: 2, registri: [{ previste: 10, effettive: 15 }] }), 4 * 15 * 60 * 3);
 });
+
+import { ORE_PER_CFU_PRATICO } from '../src/core/carico.js';
+test('moduli pratici (TAF F: tirocini e laboratori): 3 ore per CFU invece di 15', () => {
+  assert.equal(ORE_PER_CFU_PRATICO, 3);
+  assert.equal(fabbisognoMin({ cfu: 10, cfuPratici: 7, tipo: 'misto' }), (3 * 15 + 7 * 3) * 60);
+  assert.equal(fabbisognoMin({ cfu: 1, cfuPratici: 1, tipo: 'misto' }), 3 * 60, 'mai zero');
+  assert.equal(fabbisognoMin({ cfu: 4, tipo: 'pratico' }), 4 * 15 * 60, 'senza moduli pratici non cambia nulla');
+  assert.equal(fabbisognoMin({ cfu: 10, cfuPratici: 7, tipo: 'misto', fattore: 2 }), (3 * 15 + 7 * 3) * 60 * 2, 'il fattore vale per tutto');
+});

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import piani from '@dati-piani';
 import { formatoDurata, dataLunga, nomeLeggibile } from '@core/testi.js';
 import { aggiungiAppello, scegliAppello, togliAppello } from '@core/appelli.js';
-import { gruppiModuli, idGruppo, cfuGruppo, unisciModuli, separaGruppo, appelliDopoUnione } from '@core/moduli.js';
+import { gruppiModuli, idGruppo, cfuGruppo, cfuPraticiGruppo, unisciModuli, separaGruppo, appelliDopoUnione } from '@core/moduli.js';
 import { semestreDi, periodiDaCorsi } from '@core/semestri.js';
 import { Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
 import { Esito } from '../componenti/moduli.jsx';
@@ -67,7 +67,7 @@ function Appelli({ e, chiave, oggi }) {
   );
 }
 
-function Scheda({ e, chiave, oggi, sotto = false, titolo }) {
+function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0 }) {
   const Titolo = sotto ? 'h3' : 'h2';
   const coperto = e.fabbisognoMin > 0 && e.fattiMin >= e.fabbisognoMin;
   const conData = e.stato === 'in-linea' || e.stato === 'a-rischio';
@@ -79,6 +79,11 @@ function Scheda({ e, chiave, oggi, sotto = false, titolo }) {
           <p className="text-dettaglio font-semibold text-testo-3 numeri">
             {cfu(e.cfu)} CFU · {ore(e.fabbisognoMin)} di studio stimate{conData ? ` · esame il ${dataLunga(e.data)}, ${quando(e.giorniMancanti)}` : ''}
           </p>
+          {pratici > 0 && (
+            <p className="text-dettaglio text-testo-3">
+              {pratici === e.cfu ? 'Tirocinio o laboratorio: carico ridotto, è soprattutto pratica.' : `Comprende ${cfu(pratici)} CFU di tirocinio o laboratorio, con carico ridotto: è soprattutto pratica.`}
+            </p>
+          )}
         </div>
         {coperto ? <Sigillo size={40} className="-my-1 shrink-0" />
           : e.stato === 'a-rischio' ? <Badge tono="recupero">A rischio</Badge>
@@ -218,7 +223,7 @@ export function Esami({ d, oggi }) {
                       </p>
                     </div>
                     {g.moduli.map((m) => [m, g.parti.find((e) => e.id === idGruppo(g.esame, m))]).filter(([, e]) => e).map(([m, e]) => (
-                      <Scheda key={e.id} e={e} chiave={chiave} oggi={oggi} sotto titolo={e.gruppo ? m.join(' + ') : 'Tutti i moduli insieme'} />
+                      <Scheda key={e.id} e={e} chiave={chiave} oggi={oggi} sotto titolo={e.gruppo ? m.join(' + ') : 'Tutti i moduli insieme'} pratici={cfuPraticiGruppo(g.esame, m)} />
                     ))}
                     <UnisciModuli key={JSON.stringify(g.moduli)} esame={g.esame} gruppi={g.moduli} chiave={chiave} />
                   </article>
@@ -229,7 +234,7 @@ export function Esami({ d, oggi }) {
         );
       })}
       <p className="max-w-[66ch] text-dettaglio text-testo-3">
-        Gli esami sono quelli del piano di studi 2025/26 di UniTS. Semestri e moduli sono quelli del piano ufficiale. Le ore di studio sono una stima di 15 ore per CFU, da tarare.
+        Gli esami sono quelli del piano di studi 2025/26 di UniTS. Semestri e moduli sono quelli del piano ufficiale. Le ore di studio sono una stima di 15 ore per CFU (3 per tirocini e laboratori), da tarare.
       </p>
     </div>
   );
