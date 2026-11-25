@@ -121,6 +121,7 @@ export function insegna(nome) {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   const faccia = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.55 });
+  faccia.userData.usaEGetta = true; // fatta per questo nome: si butta quando l'insegna cambia
   const gruppo = new THREE.Group();
   const pali = 0.38;
   const telaio = ombre(new THREE.Mesh(new THREE.BoxGeometry(d.larghezza + 0.1, d.altezza + 0.1, 0.1), M.colonna));

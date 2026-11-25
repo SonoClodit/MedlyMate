@@ -75,7 +75,7 @@ export function parti({ indiceStadio = 0, reparti = [], nome = 'Il mio ospedale'
   return out;
 }
 
-export function creaScena(contenitore, { ridotto = false } = {}) {
+export function creaScena(contenitore, { ridotto = false, vicino = false } = {}) { // vicino: anteprime del nome, inquadratura stretta
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
@@ -139,7 +139,9 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     const t = finestre.clone();
     t.needsUpdate = true;
     t.repeat.set(Math.max(1, Math.round(w * 1.4)), piani);
-    return new THREE.MeshStandardMaterial({ color: facciata.colore, map: t, metalness: facciata.metallo, roughness: facciata.ruvido });
+    const m = new THREE.MeshStandardMaterial({ color: facciata.colore, map: t, metalness: facciata.metallo, roughness: facciata.ruvido });
+    m.userData.usaEGetta = true;
+    return m;
   };
 
   function edificio(p) {
@@ -219,7 +221,16 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     // un cambio di facciata non è un pezzo nuovo: si anima solo ciò che prima non c'era o ha cambiato piani
     const pianiPrima = new Map([...oggetti.keys()].map((k) => { const [c, pi] = k.split('|'); return [c, pi]; }));
     for (const [k, v] of oggetti) {
-      if (!chiavi.has(k)) { gruppo.remove(v.obj); oggetti.delete(k); }
+      if (!chiavi.has(k)) {
+        gruppo.remove(v.obj); oggetti.delete(k);
+        // libera la memoria della GPU: geometrie e i materiali fatti per quel pezzo (insegna, facciate)
+        v.obj.traverse((x) => {
+          x.geometry?.dispose?.();
+          for (const m of Array.isArray(x.material) ? x.material : x.material ? [x.material] : []) {
+            if (m.userData?.usaEGetta) { m.map?.dispose?.(); m.dispose(); }
+          }
+        });
+      }
     }
     const prima = oggetti.size === 0;
     for (const p of nuove) {
@@ -266,7 +277,7 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     const chiave = raggio * forma;
     if (Math.abs(chiave - raggioPrima) < 0.2) return;
     raggioPrima = chiave;
-    const distanza = Math.min(52, Math.max(24, raggio * 2.2 + 16) * forma);
+    const distanza = vicino ? Math.min(40, Math.max(13, raggio * 1.9 + 7) * Math.min(forma, 1.3)) : Math.min(52, Math.max(24, raggio * 2.2 + 16) * forma);
     controlli.minDistance = distanza * 0.7;
     controlli.maxDistance = distanza * 1.3;
     controlli.target.set(0, Math.min(3.2, sfera.center.y * 0.8 + 0.6), 0);
@@ -275,9 +286,9 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     controlli.update();
   }
 
-  const CRESCITA_MS = 900;
-  const ARRIVO_MS = 1100;
-  const LAMPO_MS = 900;
+  const CRESCITA_MS = 1150;
+  const ARRIVO_MS = 1350;
+  const LAMPO_MS = 1100;
   const esce = (t) => 1 - (1 - t) ** 3;
   let lampo = null; // { inizio, originali: Map(materiale → { colore, intensita }) }
   const bianco = new THREE.Color('#ffffff');
@@ -302,7 +313,7 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
         else if (!v.attaccato) { v.attaccato = ora; iniziaLampo(ora); }
         // all'attacco una breve schiacciata, sempre sopra il telo
         if (v.attaccato) {
-          const s2 = Math.min(1, (ora - v.attaccato) / 320);
+          const s2 = Math.min(1, (ora - v.attaccato) / 420);
           obj.scale.set(1 + 0.08 * Math.sin(Math.PI * s2), 1 - 0.14 * Math.sin(Math.PI * s2), 1 + 0.08 * Math.sin(Math.PI * s2));
           if (s2 < 1) ancora = true;
         }

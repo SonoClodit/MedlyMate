@@ -96,7 +96,7 @@ function TastoFocus({ laterale = false, attiva = false }) {
   return (
     <a href="#focus" id="tasto-focus" aria-label={attiva ? 'Torna a Focus, sessione in corso' : 'Focus'}
       className="relative mx-0.5 flex h-14 flex-col items-center justify-end gap-0.5 pb-1.5 text-[0.7rem] font-bold text-azione no-underline">
-      <span className="focus-premi absolute -top-[36px] left-1/2 grid h-[58px] w-[58px] -translate-x-1/2 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#6EF0B8,#1FB87A_70%)] text-[#05231A] shadow-[0_0_0_5px_var(--fondo),0_14px_28px_-10px_rgba(31,184,122,0.8)]">
+      <span className="focus-premi absolute -top-[28px] left-1/2 grid h-[58px] w-[58px] -translate-x-1/2 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#6EF0B8,#1FB87A_70%)] text-[#05231A] shadow-[0_0_0_5px_var(--fondo),0_14px_28px_-10px_rgba(31,184,122,0.8)]">
         <Icona nome="focus" size={28} />
         {attiva && <span className="absolute right-0.5 top-0.5 h-3.5 w-3.5 rounded-full bg-moneta shadow-[0_0_0_3px_var(--fondo)] focus-respiro" aria-hidden="true" />}
       </span>
@@ -287,7 +287,7 @@ function AppPrincipale({ onEsci }) {
         </div>
         <AnimatePresence mode="wait" initial={false}>
           <motion.main key={inFocus ? ultima.current : vista} id="contenuto" tabIndex={-1}
-            initial={ridotto ? schermata.ridotto : schermata.iniziale} animate={ridotto ? schermata.ridotto : schermata.visibile} exit={{ opacity: 0, transition: { duration: 0.12 } }}
+            initial={ridotto ? schermata.ridotto : schermata.iniziale} animate={ridotto ? schermata.ridotto : schermata.visibile} exit={{ opacity: 0, transition: { duration: 0.16 } }}
             className="gutter mx-auto w-full max-w-[1080px] pb-[calc(120px+env(safe-area-inset-bottom))] outline-none desktop:pt-8 desktop:pb-16">
             {(inFocus ? ultima.current : vista) === 'amici' && gioco ? (
               <Amici giocatore={giocatore} percorso={percorso} />

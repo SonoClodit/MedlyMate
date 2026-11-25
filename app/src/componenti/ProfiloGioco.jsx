@@ -66,7 +66,7 @@ export function ProfiloGioco({ profilo, punti = 0, livello = 1, onFatto, testoSa
   const [inCorso, setInCorso] = useState(false);
   const controllo = useControlloNome(nomeUtente, profilo?.nome_utente);
   const mOsp = nomeOspedale.trim() ? moderaNome(nomeOspedale, 'ospedale') : { ok: false, errore: null };
-  const stato = { ...statoOspedale(ospedale), facciata, nome: nomeOspedale };
+  const stato = { ...statoOspedale(ospedale), facciata, nome: nomeOspedale.trim() || 'Il tuo ospedale' }; // l'insegna 3D segue quello che si scrive
 
   const salva = async () => {
     setErrore(null);
@@ -87,7 +87,7 @@ export function ProfiloGioco({ profilo, punti = 0, livello = 1, onFatto, testoSa
     <form id={idForm} className="grid gap-5" onSubmit={(e) => { e.preventDefault(); salva(); }} noValidate>
       <div className="relative isolate h-[190px] overflow-hidden rounded-riga bg-scena-fondo text-luce" aria-hidden="true">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_50%_0%,var(--scena-alto)_0%,var(--scena-fondo)_65%)]" />
-        <Suspense fallback={null}><Ospedale3D stato={stato} etichetta="Anteprima del tuo ospedale" /></Suspense>
+        <Suspense fallback={null}><Ospedale3D vicino stato={stato} etichetta="Anteprima del tuo ospedale" /></Suspense>
         <p className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-scena-fondo/90 to-transparent px-4 pb-3 pt-8 font-display text-[1.05rem] font-bold">{nomeOspedale.trim() || 'Il tuo ospedale'}</p>
       </div>
 

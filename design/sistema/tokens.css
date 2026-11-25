@@ -87,11 +87,11 @@
 
   /* Movimento */
   --curva-uscita: cubic-bezier(0.23, 1, 0.32, 1);
-  --d-pressione: 120ms;
-  --d-comparsa: 220ms;
-  --d-schermata: 280ms;
-  --d-progresso: 600ms;
-  --d-sigillo: 700ms;
+  --d-pressione: 140ms;
+  --d-comparsa: 280ms;
+  --d-schermata: 360ms;
+  --d-progresso: 750ms;
+  --d-sigillo: 850ms;
   --d-focus: 450ms;
 }
 

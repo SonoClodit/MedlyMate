@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { creaScena } from './scena.js';
 
-export default function Ospedale3D({ stato, etichetta, className = '' }) {
+export default function Ospedale3D({ stato, etichetta, className = '', vicino = false }) {
   const box = useRef(null);
   const scena = useRef(null);
   const ridotto = useReducedMotion();
@@ -12,14 +12,14 @@ export default function Ospedale3D({ stato, etichetta, className = '' }) {
 
   useEffect(() => {
     try {
-      scena.current = creaScena(box.current, { ridotto });
+      scena.current = creaScena(box.current, { ridotto, vicino });
     } catch {
       setErrore(true);
     }
     return () => { scena.current?.distruggi(); scena.current = null; };
-  }, [ridotto]);
+  }, [ridotto, vicino]);
 
-  const firma = JSON.stringify({ i: stato.indiceStadio, r: stato.reparti, f: stato.facciata });
+  const firma = JSON.stringify({ i: stato.indiceStadio, r: stato.reparti, f: stato.facciata, n: stato.nome }); // il nome: l'insegna si aggiorna mentre si scrive
   useEffect(() => { scena.current?.aggiorna(stato); }, [firma, ridotto]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

@@ -1,21 +1,22 @@
 // Token di movimento per motion/react (Motion per React, gratuito). Stessi valori di tokens.css.
+// 25/11/2026: tutto un po' più lento e morbido (circa +25%), tranne il passaggio a Focus e la luce di Focus.
 // Con "riduci movimento" usare useReducedMotion() e le varianti `ridotto`.
 
 export const curvaUscita = [0.23, 1, 0.32, 1];
 
 export const durate = {
-  pressione: 0.12,
-  comparsa: 0.22,
-  schermata: 0.28,
-  progresso: 0.6,
-  sigillo: 0.7,
+  pressione: 0.14,
+  comparsa: 0.28,
+  schermata: 0.36,
+  progresso: 0.75,
+  sigillo: 0.85,
   focus: 0.45,
 };
 
 // Molle per gesti e fogli trascinabili (fisica, non durata fissa).
 export const molle = {
-  foglio: { type: 'spring', stiffness: 420, damping: 40, mass: 1 },
-  tasto: { type: 'spring', stiffness: 600, damping: 32 },
+  foglio: { type: 'spring', stiffness: 300, damping: 36, mass: 1 },
+  tasto: { type: 'spring', stiffness: 460, damping: 30 },
 };
 
 // Pressione dei pulsanti: piccola, rapida, mai su un'azione ripetuta di continuo.
@@ -25,7 +26,7 @@ export const pressione = { scale: 0.97, transition: { duration: durate.pressione
 export const schermata = {
   iniziale: { opacity: 0, y: 8 },
   visibile: { opacity: 1, y: 0, transition: { duration: durate.schermata, ease: curvaUscita } },
-  ridotto: { opacity: 1, y: 0, transition: { duration: 0.12 } },
+  ridotto: { opacity: 1, y: 0, transition: { duration: 0.14 } },
 };
 
 // Sigillo: il monogramma MM impresso quando le ore di un esame sono coperte o la giornata è completa.

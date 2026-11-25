@@ -69,7 +69,7 @@ function Turno({ d, oggi, oraMin, onAvvia, onCheckin }) {
       </div>
       <div className="grid gap-1.5">
         <div className="h-3 overflow-hidden rounded-full bg-traccia" role="progressbar" aria-label="Studio di oggi" aria-valuemin={0} aria-valuemax={d.pianificatoOggi} aria-valuenow={d.registratoOggi}>
-          <motion.div className="h-full rounded-full bg-grafica" initial={false} animate={{ width: `${Math.max(quota * 100, quota ? 3 : 0)}%` }} transition={{ duration: 0.6, ease: curvaUscita }} />
+          <motion.div className="h-full rounded-full bg-grafica" initial={false} animate={{ width: `${Math.max(quota * 100, quota ? 3 : 0)}%` }} transition={{ duration: 0.75, ease: curvaUscita }} />
         </div>
         <p className="text-dettaglio font-semibold text-testo-3 numeri">{ore(d.registratoOggi)} di {ore(d.pianificatoOggi)} · {d.g.daFare.filter((x) => x.fatto).length} di {d.g.daFare.length} sessioni</p>
       </div>
@@ -137,6 +137,9 @@ function Costruisci({ o, onChiudi, onFatto }) {
   // l'anteprima 3D mostra il reparto scelto (all'inizio il primo che si può costruire, o il primo non ancora fatto)
   const [scelto, setScelto] = useState(() => (reparti.find((x) => x.stato === 'pronto') ?? reparti.find((x) => x.stato !== 'fatto') ?? reparti[0])?.id);
   const inVista = reparti.find((x) => x.id === scelto);
+  // personalizzando nome o facciata l'anteprima mostra tutto l'ospedale, con l'insegna che cambia mentre si scrive
+  const TUTTO = '__ospedale';
+  const anteprimaOspedale = { ...o.stato, nome: nome.trim() || 'Il tuo ospedale' };
   const Voce = ({ x }) => {
     const pronta = x.stato === 'pronto';
     const selezionabile = x.tipo === 'reparto';
@@ -170,17 +173,26 @@ function Costruisci({ o, onChiudi, onFatto }) {
   return (
     <Foglio titolo="Costruisci" onChiudi={onChiudi}>
       <p className="flex items-center gap-2 text-[0.95rem] text-testo-2">Hai <Moneta size={22} /><b className="font-display text-[1.1rem] text-moneta-testo numeri">{o.saldo.toLocaleString('it-IT')}</b> MedlyPoints da spendere.</p>
-      {inVista && (
+      {(inVista || scelto === TUTTO) && (
         <div className="sticky -top-5 z-10 -mx-5 bg-superficie px-5 pb-2 pt-5">
         <figure className="relative isolate m-0 h-[210px] overflow-hidden rounded-scheda bg-scena-fondo shadow-[0_12px_24px_-14px_rgba(0,0,0,0.6)]">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(110%_80%_at_50%_0%,var(--scena-alto)_0%,var(--scena-fondo)_65%)]" />
-          <Suspense fallback={null}><Anteprima3D reparto={inVista.id} etichetta={`Anteprima 3D: ${inVista.nome}`} /></Suspense>
+          {scelto === TUTTO
+            ? <Suspense fallback={null}><Ospedale3D vicino stato={anteprimaOspedale} etichetta={`Anteprima: ${anteprimaOspedale.nome}`} /></Suspense>
+            : <Suspense fallback={null}><Anteprima3D reparto={inVista.id} etichetta={`Anteprima 3D: ${inVista.nome}`} /></Suspense>}
+          {scelto === TUTTO ? (
+            <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-gradient-to-t from-[#071717]/85 to-transparent p-3 pt-8 text-luce">
+              <span className="truncate font-bold">Il tuo ospedale</span>
+              <span className="shrink-0 text-dettaglio font-semibold text-[#B6CEC7]">L’insegna cambia mentre scrivi</span>
+            </figcaption>
+          ) : (
           <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-gradient-to-t from-[#071717]/85 to-transparent p-3 pt-8 text-luce">
             <span className="inline-flex items-center gap-2 font-bold"><span className="h-3 w-3 rounded-full" style={{ background: inVista.colore }} aria-hidden="true" />{inVista.nome}</span>
             {inVista.stato === 'fatto'
               ? <span className="inline-flex items-center gap-1 rounded-full bg-grafica px-2.5 py-1 text-[0.8rem] font-bold text-su-azione"><Icona nome="spunta" size={14} />Nel tuo ospedale</span>
               : <span className="inline-flex items-center gap-1 font-display font-bold text-moneta"><Moneta size={18} />{inVista.costo.toLocaleString('it-IT')}</span>}
           </figcaption>
+          )}
         </figure>
         </div>
       )}
@@ -210,7 +222,7 @@ function Costruisci({ o, onChiudi, onFatto }) {
         <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Personalizza</h3>
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); cambia({ nome }); }}>
           <label className="grid min-w-0 flex-1 gap-1 text-[0.9rem]">Nome dell’ospedale
-            <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={40} autoComplete="off"
+            <input value={nome} onChange={(e) => setNome(e.target.value)} onFocus={() => setScelto(TUTTO)} maxLength={40} autoComplete="off"
               className="h-11 rounded-campo bg-superficie px-3 text-testo bordo-sottile outline-none focus:shadow-[inset_0_0_0_2px_var(--grafica)]" />
           </label>
           <Pulsante type="submit" variante="secondario" className="!h-11">Salva</Pulsante>
@@ -219,7 +231,7 @@ function Costruisci({ o, onChiudi, onFatto }) {
           <legend className="mb-2 text-[0.9rem]">Facciata</legend>
           <div className="flex flex-wrap gap-2">
             {FACCIATE.map((f) => (
-              <button key={f} type="button" aria-pressed={o.stato.facciata === f} onClick={() => cambia({ facciata: f })}
+              <button key={f} type="button" aria-pressed={o.stato.facciata === f} onClick={() => { cambia({ facciata: f }); setScelto(TUTTO); }}
                 className={`inline-flex h-11 items-center gap-2 rounded-full pl-1.5 pr-4 text-[0.9rem] font-semibold ${o.stato.facciata === f ? 'bg-azione text-su-azione' : 'bordo-sottile text-testo-2'}`}>
                 <span className="h-8 w-8 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)]" style={{ background: COLORI_FACCIATE[f] }} aria-hidden="true" />{NOMI_FACCIATE[f]}
               </button>
@@ -230,7 +242,7 @@ function Costruisci({ o, onChiudi, onFatto }) {
       <p className="text-dettaglio text-testo-3">I MedlyPoints si guadagnano studiando: sessioni completate, Focus, giorni di studio, timbri ed esami pronti. Le ore inserite a mano non valgono monete.</p>
       <AnimatePresence>
         {daConfermare && (
-          <motion.div role="alertdialog" aria-labelledby="conferma-acquisto" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} transition={{ duration: 0.22, ease: curvaUscita }}
+          <motion.div role="alertdialog" aria-labelledby="conferma-acquisto" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} transition={{ duration: 0.28, ease: curvaUscita }}
             className="sticky bottom-0 z-20 -mx-1 grid gap-3 rounded-scheda bg-superficie p-4 shadow-[0_-12px_30px_-12px_rgba(0,0,0,0.45),inset_0_0_0_2px_var(--grafica)]">
             <p id="conferma-acquisto" className="font-bold">
               Costruire {daConfermare.nome.toLowerCase()} per <span className="inline-flex items-center gap-1 whitespace-nowrap align-middle text-moneta-testo"><Moneta size={18} />{daConfermare.costo.toLocaleString('it-IT')} MedlyPoints</span>?
@@ -276,7 +288,7 @@ export function Ospedale({ d, oggi, oraMin, percorso, giocatore, onAvvia, onChec
       <AnimatePresence>{negozio && <Costruisci o={o} onChiudi={chiudi} onFatto={fatto} />}</AnimatePresence>
       <AnimatePresence>
         {avviso && (
-          <motion.p role="status" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.24, ease: curvaUscita }}
+          <motion.p role="status" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: curvaUscita }}
             className="fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[420px] items-center gap-3 rounded-full bg-superficie px-4 py-3 font-bold shadow-scheda desktop:bottom-8">
             <Icona nome="costruisci" size={20} className="text-grafica" />{avviso}
           </motion.p>

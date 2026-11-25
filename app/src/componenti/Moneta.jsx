@@ -29,7 +29,7 @@ export function Contatore({ valore, className = '' }) {
   const prima = useRef(valore);
   useEffect(() => {
     if (ridotto || prima.current === valore) { setMostrato(valore); prima.current = valore; return undefined; }
-    const c = animate(prima.current, valore, { duration: 0.9, ease: curvaUscita, onUpdate: setMostrato });
+    const c = animate(prima.current, valore, { duration: 1.1, ease: curvaUscita, onUpdate: setMostrato });
     prima.current = valore;
     return () => c.stop();
   }, [valore, ridotto]);

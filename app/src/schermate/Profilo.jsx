@@ -299,7 +299,7 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
   // #profilo-percorso (dal link in Oggi): si apre direttamente sulla sezione del percorso
   useEffect(() => {
     if (location.hash !== '#profilo-percorso') return undefined;
-    const t = setTimeout(() => document.getElementById('profilo-percorso')?.scrollIntoView({ block: 'start' }), 320); // dopo l'entrata della schermata
+    const t = setTimeout(() => document.getElementById('profilo-percorso')?.scrollIntoView({ block: 'start' }), 400); // dopo l'entrata della schermata
     return () => clearTimeout(t);
   }, []);
   const etichetta = `${imp.corso === 'odontoiatria' ? 'Odontoiatria' : 'Medicina'} · ${imp.anno}° anno`;

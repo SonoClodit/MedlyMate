@@ -165,7 +165,7 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia }) {
         <div className="grid min-w-0 flex-1 gap-1.5">
           <h2 id="giornata-titolo" className="text-sezione font-[650]">Il turno</h2>
           <div className="h-2.5 overflow-hidden rounded-full bg-traccia" role="progressbar" aria-label="Studio registrato oggi" aria-valuemin={0} aria-valuemax={pianificatoOggi} aria-valuenow={registratoOggi}>
-            <div className="h-full rounded-full bg-grafica transition-[width] duration-700" style={{ width: `${quota * 100}%` }} />
+            <div className="h-full rounded-full bg-grafica transition-[width] duration-[900ms]" style={{ width: `${quota * 100}%` }} />
           </div>
           <p className="text-dettaglio font-semibold text-testo-3 numeri">{ore(registratoOggi)} di {ore(pianificatoOggi)} · {fatti} di {g.daFare.length} sessioni</p>
         </div>
