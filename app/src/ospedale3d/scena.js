@@ -376,6 +376,7 @@ export function creaAnteprima(contenitore, { ridotto = false } = {}) {
     mostra(id) {
       if (modello) { scena.remove(modello); modello.traverse((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); }
       modello = modelloPerAnteprima(id);
+      modello.traverse((o) => { if (o.isSprite) o.visible = false; }); // il badge è già nell'elenco
       modello.rotation.y = -0.5;
       scena.add(modello);
       renderer.render(scena, camera);

@@ -15,6 +15,7 @@ import { Moneta, Contatore } from '../componenti/Moneta.jsx';
 import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 import { prossimaAttivita } from './Oggi.jsx';
 import { RigaCheckin } from '../componenti/Checkin.jsx';
+import { PITTOGRAMMI, inchiostro } from '../componenti/pittogrammi.js';
 
 const Ospedale3D = lazy(() => import('../ospedale3d/Ospedale3D.jsx'));
 const Anteprima3D = lazy(() => import('../ospedale3d/Anteprima3D.jsx'));
@@ -145,7 +146,11 @@ function Costruisci({ o, onChiudi, onFatto }) {
         <button type="button" disabled={!selezionabile} onClick={() => { setScelto(x.id); setDaConfermare(null); }} aria-pressed={selezionabile ? scelto === x.id : undefined}
           aria-label={selezionabile ? `Guarda ${x.nome} in 3D` : undefined}
           className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-[12px] p-1 text-left disabled:cursor-default">
-          <span className="h-9 w-9 shrink-0 rounded-[10px]" style={{ background: x.colore ?? 'var(--camice)' }} aria-hidden="true" />
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px]" style={{ background: x.colore ?? 'var(--camice)' }} aria-hidden="true">
+            {x.tipo === 'reparto' && PITTOGRAMMI[x.id]
+              ? <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={inchiostro(x.colore)} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={PITTOGRAMMI[x.id]} /></svg>
+              : <Icona nome="ospedale" size={22} className="text-white" />}
+          </span>
           <span className="grid min-w-0 flex-1">
             <span className="font-bold">{x.nome}</span>
             <span className={`text-dettaglio ${x.stato === 'fatto' ? 'inline-flex items-center gap-1 font-semibold text-azione' : 'text-testo-3'}`}>
@@ -181,16 +186,27 @@ function Costruisci({ o, onChiudi, onFatto }) {
         </div>
       )}
       <Esito esito={esito} />
-      {prossimo && (
-        <section className="grid gap-2">
-          <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Prossimo stadio</h3>
-          <ul className="m-0 grid list-none p-0"><Voce x={prossimo} /></ul>
-        </section>
-      )}
-      <section className="grid gap-2">
-        <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Reparti</h3>
-        <ul className="m-0 grid list-none gap-2 p-0">{reparti.map((x) => <Voce key={x.id} x={x} />)}</ul>
-      </section>
+      {/* un gruppo per stadio: chi è sbloccato, che cosa serve per il prossimo, i suoi reparti */}
+      {STADI.map((st, i) => {
+        const delGruppo = reparti.filter((x) => x.stadio === st.id);
+        const sbloccato = i <= o.stato.indiceStadio;
+        const eProssimo = prossimo?.id === st.id;
+        const costruiti = delGruppo.filter((x) => x.stato === 'fatto').length;
+        return (
+          <section key={st.id} aria-labelledby={`grp-${st.id}`} className={`grid gap-2 ${!sbloccato && !eProssimo ? 'opacity-70' : ''}`}>
+            <div className="flex items-baseline justify-between gap-3 border-b border-linea pb-1.5">
+              <h3 id={`grp-${st.id}`} className="font-sans text-[1rem] font-bold tracking-normal">{st.nome}</h3>
+              <span className={`text-dettaglio font-semibold ${sbloccato ? 'text-azione' : 'text-testo-3'}`}>
+                {sbloccato ? `Sbloccato · ${costruiti} di ${delGruppo.length} costruiti` : eProssimo ? 'Il prossimo stadio' : `Livello ${st.livello}`}
+              </span>
+            </div>
+            <ul className="m-0 grid list-none gap-2 p-0">
+              {eProssimo && <Voce x={prossimo} />}
+              {delGruppo.map((x) => <Voce key={x.id} x={x} />)}
+            </ul>
+          </section>
+        );
+      })}
       <section className="grid gap-3">
         <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Personalizza</h3>
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); cambia({ nome }); }}>

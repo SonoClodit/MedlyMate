@@ -9,9 +9,11 @@ export const SEGNI = {
     ['cilindro', { rt: 0.07, rb: 0.07, h: 0.45 }, [0, 0.15, 0], [0, 0, 0], 'T', false],
     ['sfera', { r: 0.13 }, [0, 0.78, 0], [0, 0, 0], 'C', true],
   ],
-  dermatologia: [
-    ['icosaedro', { r: 0.43 }, [0, 0.47, 0], [0, 0, 0], 'C', true],
-    ['sfera', { r: 0.17 }, [0, 0.5, 0.35], [0, 0, 0], 'T', true],
+  dermatologia: [ // un cerotto: striscia con il tampone al centro
+    ['box', { l: 1.0, a: 0.08, p: 0.34 }, [0, 0.3, 0], [0, 0, 18], 'C', true],
+    ['box', { l: 0.34, a: 0.1, p: 0.3 }, [0, 0.31, 0], [0, 0, 18], 'T', false],
+    ['sfera', { r: 0.03 }, [-0.32, 0.43, 0.08], [0, 0, 0], 'S', false],
+    ['sfera', { r: 0.03 }, [0.32, 0.2, 0.08], [0, 0, 0], 'S', false],
   ],
   oculistica: [
     ['sfera', { r: 0.38 }, [0, 0.48, 0], [0, 0, 0], '#F4FBF8', false],
@@ -50,10 +52,10 @@ export const SEGNI = {
     ['box', { l: 0.55, a: 0.1, p: 0.16 }, [0, 0.12, 0], [0, 0, 0], 'T', false],
     ['cilindro', { rt: 0.07, rb: 0.07, h: 0.42 }, [0.2, 0.3, 0], [0, 0, 0], 'C', false],
   ],
-  ginecologia: [
-    ['sfera', { r: 0.22 }, [0, 0.57, 0], [0, 0, 0], 'C', true],
-    ['cilindro', { rt: 0.09, rb: 0.09, h: 0.36 }, [-0.29, 0.76, 0], [0, 0, -55], 'T', false],
-    ['cilindro', { rt: 0.09, rb: 0.09, h: 0.36 }, [0.29, 0.76, 0], [0, 0, 55], 'T', false],
+  ginecologia: [ // il simbolo ♀ in piedi
+    ['toro', { r: 0.26, s: 0.07 }, [0, 0.72, 0], [0, 0, 0], 'C', true],
+    ['box', { l: 0.12, a: 0.42, p: 0.12 }, [0, 0.25, 0], [0, 0, 0], 'C', true],
+    ['box', { l: 0.4, a: 0.1, p: 0.12 }, [0, 0.24, 0], [0, 0, 0], 'T', true],
   ],
   pneumologia: [
     ['sfera', { r: 0.24 }, [-0.22, 0.42, 0], [0, 0, 0], 'T', true],
@@ -118,9 +120,9 @@ export const SEGNI = {
     ['sfera', { r: 0.19 }, [0, 0.12, 0.3], [0, 0, 0], 'T', true],
   ],
   'medicina-trasfusionale': [
-    ['box', { l: 0.55, a: 0.65, p: 0.17 }, [0, 0.4, 0], [0, 0, 0], 'T', false],
-    ['cilindro', { rt: 0.09, rb: 0.09, h: 0.22 }, [0, 0.83, 0], [0, 0, 0], 'C', true],
-    ['sfera', { r: 0.16 }, [0, 0.4, 0.12], [0, 0, 0], 'C', true],
+    ['box', { l: 0.55, a: 0.65, p: 0.17 }, [0, 0.4, 0], [0, 0, 0], 'C', true],
+    ['cilindro', { rt: 0.04, rb: 0.04, h: 0.3 }, [0, 0.86, 0], [0, 0, 0], 'T', false],
+    ['sfera', { r: 0.14 }, [0, 0.38, 0.12], [0, 0, 0], '#F4FBF8', false],
   ],
   'rianimazione-anestesia': [
     ['box', { l: 0.85, a: 0.65, p: 0.14 }, [0, 0.48, 0], [0, 0, 0], 'C', true],

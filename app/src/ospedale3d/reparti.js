@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { REPARTI } from '@core/ospedale.js';
 import { SEGNI } from './segni.js';
+import { PITTOGRAMMI, inchiostro } from '../componenti/pittogrammi.js';
 
 const mat = (colore, extra = {}) => new THREE.MeshStandardMaterial({ color: colore, roughness: 0.55, ...extra });
 const ombre = (m) => { m.castShadow = true; m.receiveShadow = true; return m; };
@@ -150,6 +151,32 @@ function segno(id, colore) {
   return g;
 }
 
+// Badge sopra il padiglione: il pittogramma del reparto in un cerchio del suo colore, sempre rivolto a chi guarda
+// (lo stesso segno dell'elenco del negozio). Una texture per reparto, riusata.
+const badge = new Map();
+export function badgeReparto(id) {
+  const r = REPARTI.find((x) => x.id === id);
+  if (!r || !PITTOGRAMMI[id]) return null;
+  if (!badge.has(id)) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = r.colore;
+    g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fill();
+    g.lineWidth = 6; g.strokeStyle = '#F4FBF8'; g.stroke();
+    g.save(); g.translate(28, 28); g.scale(3, 3);
+    g.strokeStyle = inchiostro(r.colore); g.lineWidth = 1.9; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.stroke(new Path2D(PITTOGRAMMI[id]));
+    g.restore();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    badge.set(id, new THREE.SpriteMaterial({ map: t, depthWrite: false }));
+  }
+  const s = new THREE.Sprite(badge.get(id));
+  s.scale.set(0.8, 0.8, 1);
+  return s;
+}
+
 // Padiglione del reparto: facciata nel suo colore (chiaro), tetto e fascia luminosa nel suo colore, segno sopra.
 // Larghezza 1.8, profondità 1.5, appoggiato a y = 0. Non prende la facciata dell'ospedale: si distingue.
 export function modelloReparto(id) {
@@ -168,6 +195,8 @@ export function modelloReparto(id) {
   const s = segno(id, colore);
   s.position.y = h + 0.14;
   g.add(corpo, tetto, fascia, porta, s);
+  const b = badgeReparto(id);
+  if (b) { b.position.set(0, h + 1.65, 0); g.add(b); }
   return g;
 }
 
