@@ -116,7 +116,9 @@ function Percorso({ p }) {
 function Costruisci({ o, onChiudi, onFatto }) {
   const [esito, setEsito] = useState(null);
   const [nome, setNome] = useState(o.stato.nome);
+  const [daConfermare, setDaConfermare] = useState(null); // la voce da comprare, in attesa di conferma
   const compra = (x) => {
+    setDaConfermare(null);
     const r = acquista(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), { tipo: x.tipo, id: x.id }, o.conto, new Date().toISOString());
     if (r.errore) { setEsito({ errore: r.errore }); return; }
     // prima si chiude il negozio, poi il pezzo arriva sull'ospedale (così si vede scendere e attaccarsi)
@@ -140,17 +142,20 @@ function Costruisci({ o, onChiudi, onFatto }) {
     const selezionabile = x.tipo === 'reparto';
     return (
       <li className={`flex items-center gap-3 rounded-riga p-2 ${x.stato === 'fatto' ? 'bg-tenue' : 'bordo-sottile'} ${selezionabile && scelto === x.id ? 'shadow-[inset_0_0_0_2px_var(--grafica)]' : ''}`}>
-        <button type="button" disabled={!selezionabile} onClick={() => setScelto(x.id)} aria-pressed={selezionabile ? scelto === x.id : undefined}
+        <button type="button" disabled={!selezionabile} onClick={() => { setScelto(x.id); setDaConfermare(null); }} aria-pressed={selezionabile ? scelto === x.id : undefined}
           aria-label={selezionabile ? `Guarda ${x.nome} in 3D` : undefined}
           className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-[12px] p-1 text-left disabled:cursor-default">
           <span className="h-9 w-9 shrink-0 rounded-[10px]" style={{ background: x.colore ?? 'var(--camice)' }} aria-hidden="true" />
           <span className="grid min-w-0 flex-1">
             <span className="font-bold">{x.nome}</span>
-            <span className="text-dettaglio text-testo-3">{x.stato === 'fatto' ? 'Costruito' : x.stato === 'pronto' ? (x.descrizione ?? 'Puoi costruirlo') : x.motivo}</span>
+            <span className={`text-dettaglio ${x.stato === 'fatto' ? 'inline-flex items-center gap-1 font-semibold text-azione' : 'text-testo-3'}`}>
+              {x.stato === 'fatto' ? <><Icona nome="spunta" size={14} />Nel tuo ospedale</> : x.stato === 'pronto' ? (x.descrizione ?? 'Puoi costruirlo') : x.motivo}
+            </span>
+            {selezionabile && scelto === x.id && <span className="text-[0.72rem] font-bold text-grafica">In anteprima</span>}
           </span>
         </button>
         {x.stato !== 'fatto' && (
-          <Pulsante variante={pronta ? 'principale' : 'secondario'} disabled={!pronta} onClick={() => compra(x)} className="!h-11 shrink-0 !px-3.5"
+          <Pulsante variante={pronta ? 'principale' : 'secondario'} disabled={!pronta} onClick={() => { setDaConfermare(x); if (x.tipo === 'reparto') setScelto(x.id); }} className="!h-11 shrink-0 !px-3.5"
             aria-label={`Costruisci ${x.nome} per ${x.costo} MedlyPoints`}>
             <Moneta size={18} /><span className="numeri">{x.costo.toLocaleString('it-IT')}</span>
           </Pulsante>
@@ -162,14 +167,18 @@ function Costruisci({ o, onChiudi, onFatto }) {
     <Foglio titolo="Costruisci" onChiudi={onChiudi}>
       <p className="flex items-center gap-2 text-[0.95rem] text-testo-2">Hai <Moneta size={22} /><b className="font-display text-[1.1rem] text-moneta-testo numeri">{o.saldo.toLocaleString('it-IT')}</b> MedlyPoints da spendere.</p>
       {inVista && (
-        <figure className="relative isolate m-0 h-[210px] overflow-hidden rounded-scheda bg-scena-fondo">
+        <div className="sticky -top-5 z-10 -mx-5 bg-superficie px-5 pb-2 pt-5">
+        <figure className="relative isolate m-0 h-[210px] overflow-hidden rounded-scheda bg-scena-fondo shadow-[0_12px_24px_-14px_rgba(0,0,0,0.6)]">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(110%_80%_at_50%_0%,var(--scena-alto)_0%,var(--scena-fondo)_65%)]" />
           <Suspense fallback={null}><Anteprima3D reparto={inVista.id} etichetta={`Anteprima 3D: ${inVista.nome}`} /></Suspense>
           <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-gradient-to-t from-[#071717]/85 to-transparent p-3 pt-8 text-luce">
             <span className="inline-flex items-center gap-2 font-bold"><span className="h-3 w-3 rounded-full" style={{ background: inVista.colore }} aria-hidden="true" />{inVista.nome}</span>
-            <span className="inline-flex items-center gap-1 font-display font-bold text-moneta"><Moneta size={18} />{inVista.costo.toLocaleString('it-IT')}</span>
+            {inVista.stato === 'fatto'
+              ? <span className="inline-flex items-center gap-1 rounded-full bg-grafica px-2.5 py-1 text-[0.8rem] font-bold text-su-azione"><Icona nome="spunta" size={14} />Nel tuo ospedale</span>
+              : <span className="inline-flex items-center gap-1 font-display font-bold text-moneta"><Moneta size={18} />{inVista.costo.toLocaleString('it-IT')}</span>}
           </figcaption>
         </figure>
+        </div>
       )}
       <Esito esito={esito} />
       {prossimo && (
@@ -204,6 +213,21 @@ function Costruisci({ o, onChiudi, onFatto }) {
         </fieldset>
       </section>
       <p className="text-dettaglio text-testo-3">I MedlyPoints si guadagnano studiando: sessioni completate, Focus, giorni di studio, timbri ed esami pronti. Le ore inserite a mano non valgono monete.</p>
+      <AnimatePresence>
+        {daConfermare && (
+          <motion.div role="alertdialog" aria-labelledby="conferma-acquisto" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} transition={{ duration: 0.22, ease: curvaUscita }}
+            className="sticky bottom-0 z-20 -mx-1 grid gap-3 rounded-scheda bg-superficie p-4 shadow-[0_-12px_30px_-12px_rgba(0,0,0,0.45),inset_0_0_0_2px_var(--grafica)]">
+            <p id="conferma-acquisto" className="font-bold">
+              Costruire {daConfermare.nome.toLowerCase()} per <span className="inline-flex items-center gap-1 whitespace-nowrap align-middle text-moneta-testo"><Moneta size={18} />{daConfermare.costo.toLocaleString('it-IT')} MedlyPoints</span>?
+            </p>
+            <p className="text-dettaglio text-testo-3 numeri">Te ne resteranno {(o.saldo - daConfermare.costo).toLocaleString('it-IT')}. Gli acquisti restano per sempre nel tuo ospedale.</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Pulsante variante="secondario" onClick={() => setDaConfermare(null)}>Annulla</Pulsante>
+              <Pulsante onClick={() => compra(daConfermare)}><Icona nome="costruisci" size={18} />Costruisci</Pulsante>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </Foglio>
   );
 }

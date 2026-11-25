@@ -52,10 +52,15 @@ export function impostaGiaStudiato(fatti, esameId, ore, oggi) {
 // Check-in del mattino: quanta energia ha lo studente (1–5) e quante ore vuole studiare oggi. Le ore
 // sostituiscono quelle abituali di oggi (minutiLiberi), l'energia sceglie la lunghezza delle sessioni
 // (collocaStudio). Si può cambiare durante la giornata; il piano si ricalcola subito.
-const FATTORE_ENERGIA = { 1: 0.5, 2: 0.75, 3: 1, 4: 1, 5: 1.25 };
+// Batteria: ogni livello ha una fascia di ore e un valore proposto. Scegliendo il livello le ore vanno al valore
+// proposto; cambiando le ore fuori dalla fascia, la batteria passa al livello che le contiene.
+const FASCE_ENERGIA = { 1: [0, 1.5], 2: [2, 3], 3: [3.5, 5], 4: [5.5, 7], 5: [7.5, 16] };
+const ORE_ENERGIA = { 1: 1, 2: 2.5, 3: 4, 4: 6, 5: 8 };
 const SESSIONE_ENERGIA = { 1: 45, 2: 45, 3: 60, 4: 90, 5: 90 };
 export const sessioneDaEnergia = (energia) => SESSIONE_ENERGIA[energia] ?? 90;
-export const oreProposte = (energia, oreAbituali) => Math.min(16, Math.round((oreAbituali * (FATTORE_ENERGIA[energia] ?? 1)) * 2) / 2);
+export const intervalloEnergia = (energia) => FASCE_ENERGIA[energia];
+export const oreDaEnergia = (energia) => ORE_ENERGIA[energia];
+export const energiaDaOre = (ore) => Number(Object.keys(FASCE_ENERGIA).find((n) => ore <= FASCE_ENERGIA[n][1]) ?? 5);
 export const serveCheckin = (perGiorno = {}, oggi) => !perGiorno[oggi]?.checkin;
 
 export function impostaCheckin(giorno, { energia, ore }) {

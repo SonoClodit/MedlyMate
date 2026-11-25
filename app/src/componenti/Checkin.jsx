@@ -3,7 +3,7 @@
 // primo accesso del giorno e si può cambiare durante la giornata.
 import { useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { impostaCheckin, oreProposte, sessioneDaEnergia, modificaGiorno } from '@core/giorno.js';
+import { impostaCheckin, intervalloEnergia, oreDaEnergia, energiaDaOre, sessioneDaEnergia, modificaGiorno } from '@core/giorno.js';
 import { weekdayOf } from '@core/dates.js';
 import { formatoDurata } from '@core/testi.js';
 import { molle } from '@sistema/movimento.js';
@@ -22,6 +22,8 @@ export const LIVELLI_ENERGIA = [
 ];
 
 // La batteria: 5 tacche, si tocca o si trascina; con la tastiera è un gruppo di scelte (frecce).
+const fascia = (n) => { const [da, a] = intervalloEnergia(n); return n === 5 ? `${formatoDurata(da * 60)} e oltre` : da === 0 ? `fino a ${formatoDurata(a * 60)}` : `${formatoDurata(da * 60)}–${formatoDurata(a * 60)}`; };
+
 function Batteria({ valore, onCambia }) {
   const ridotto = useReducedMotion();
   const box = useRef(null);
@@ -32,7 +34,8 @@ function Batteria({ valore, onCambia }) {
   };
   const trascina = (e) => { if (e.buttons || e.type === 'pointerdown') onCambia(daPunto(e.clientX)); };
   return (
-    <div className="grid justify-items-center gap-3">
+    <div className="grid justify-items-center gap-2">
+      <p className="text-[0.88rem] font-semibold text-testo-2">Tocca una tacca o trascina il dito</p>
       <div className="flex items-center gap-1.5">
         <div ref={box} role="radiogroup" aria-label="Energia di oggi" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); trascina(e); }} onPointerMove={trascina}
           className="grid h-24 w-[min(78vw,300px)] touch-none select-none grid-cols-5 gap-1.5 rounded-[22px] p-2 shadow-[inset_0_0_0_3px_var(--testo-3)]">
@@ -44,7 +47,7 @@ function Batteria({ valore, onCambia }) {
                   if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); onCambia(Math.min(5, valore + 1)); }
                   if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); onCambia(Math.max(1, valore - 1)); }
                 }}
-                className="relative overflow-hidden rounded-[12px] bg-traccia focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grafica">
+                className={`relative overflow-hidden rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grafica ${pieno ? 'bg-traccia' : 'border-2 border-dashed border-testo-3/50 hover:border-testo-2'}`}>
                 <motion.span aria-hidden="true" className="absolute inset-0 rounded-[12px]"
                   initial={false} animate={{ opacity: pieno ? 1 : 0, scaleY: pieno ? 1 : 0.3, backgroundColor: livello.colore }}
                   transition={ridotto ? { duration: 0 } : { ...molle.tasto, delay: pieno ? (l.n - 1) * 0.04 : 0 }} style={{ originY: 1 }} />
@@ -54,8 +57,12 @@ function Batteria({ valore, onCambia }) {
         </div>
         <span aria-hidden="true" className="h-9 w-2.5 rounded-r-md bg-testo-3" />
       </div>
-      <motion.p key={valore} initial={ridotto ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="font-display text-[1.5rem] font-bold" style={{ color: livello.colore }}>
-        {livello.nome}
+      <div aria-hidden="true" className="grid w-[min(78vw,300px)] grid-cols-5 gap-1.5 pr-4 text-center text-[0.75rem] font-bold text-testo-3 numeri">
+        {LIVELLI_ENERGIA.map((l) => <span key={l.n} className={l.n === valore ? 'text-testo' : ''}>{l.n}</span>)}
+      </div>
+      <motion.p key={valore} initial={ridotto ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="grid justify-items-center">
+        <span className="font-display text-[1.5rem] font-bold" style={{ color: livello.colore }}>{livello.nome}</span>
+        <span className="text-dettaglio font-semibold text-testo-3">di solito {fascia(valore)} di studio</span>
       </motion.p>
     </div>
   );
@@ -64,11 +71,12 @@ function Batteria({ valore, onCambia }) {
 export function FoglioCheckin({ d, oggi, onChiudi }) {
   const fatto = d.imp.perGiorno?.[oggi]?.checkin;
   const abituali = d.imp.oreStudio?.[weekdayOf(oggi)] ?? 4;
-  const [energia, setEnergia] = useState(fatto?.energia ?? 3);
-  const [ore, setOre] = useState(fatto?.ore ?? oreProposte(3, abituali === 24 ? 8 : abituali));
-  const [toccate, setToccate] = useState(Boolean(fatto));
+  // si parte dalle ore abituali di oggi, con la batteria sul livello che le contiene
+  const iniziali = fatto?.ore ?? Math.min(16, abituali === 24 ? 8 : abituali);
+  const [energia, setEnergia] = useState(fatto?.energia ?? energiaDaOre(iniziali));
+  const [ore, setOre] = useState(iniziali);
   const [esito, setEsito] = useState(null);
-  const cambiaEnergia = (n) => { setEnergia(n); if (!toccate) setOre(oreProposte(n, abituali === 24 ? 8 : abituali)); };
+  const cambiaEnergia = (n) => { setEnergia(n); setOre(oreDaEnergia(n)); };
   const salva = () => {
     let errore = null;
     const imp = leggi(CHIAVI.impostazioni, {});
@@ -77,7 +85,13 @@ export function FoglioCheckin({ d, oggi, onChiudi }) {
     scrivi(CHIAVI.impostazioni, { ...imp, perGiorno });
     onChiudi();
   };
-  const passo = (delta) => { setToccate(true); setOre((x) => Math.min(16, Math.max(0, x + delta))); };
+  // + e −: le ore restano tue; se escono dalla fascia della batteria, la batteria cambia livello
+  const passo = (delta) => {
+    const nuove = Math.min(16, Math.max(0, ore + delta));
+    setOre(nuove);
+    const [da, a] = intervalloEnergia(energia);
+    if (nuove < da || nuove > a) setEnergia(energiaDaOre(nuove));
+  };
   return (
     <Foglio titolo={fatto ? 'Com’è la giornata?' : 'Come stai oggi?'} onChiudi={onChiudi}>
       <p className="text-[0.95rem] text-testo-2">Dimmi quanta energia hai e quanto vuoi studiare: il turno di oggi si adatta subito, il resto passa ai prossimi giorni.</p>

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { REPARTI } from '@core/ospedale.js';
-import { modelloReparto } from './reparti.js';
+import { modelloReparto, modelloGiardino, modelloEliporto, modelloPerAnteprima } from './reparti.js';
 
 const FACCIATE = {
   acciaio: { colore: '#DCE6E4', metallo: 0.15, ruvido: 0.55 },
@@ -148,34 +148,10 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     return g;
   }
 
-  function giardino() {
-    const g = new THREE.Group();
-    const verde = new THREE.MeshStandardMaterial({ color: '#4FB477', roughness: 0.8 });
-    const tronco = new THREE.MeshStandardMaterial({ color: '#7A5A3C', roughness: 0.9 });
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2 + 0.3;
-      const r = 8.4 + (i % 2) * 0.9;
-      const albero = new THREE.Group();
-      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.5, 6), tronco);
-      t.position.y = 0.25;
-      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 0), verde);
-      c.position.y = 0.85;
-      c.castShadow = true; t.castShadow = true;
-      albero.add(t, c);
-      albero.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
-      g.add(albero);
-    }
-    return g;
-  }
-
+  const giardino = () => modelloGiardino();
   function eliporto(p) {
-    const g = new THREE.Group();
-    const piatto = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.08, 32), new THREE.MeshStandardMaterial({ color: '#3B4A48', roughness: 0.8 }));
-    const segno = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.05, 6, 40), new THREE.MeshStandardMaterial({ color: '#F0B94A', emissive: '#6B4400', emissiveIntensity: 0.4 }));
-    segno.rotation.x = Math.PI / 2;
-    segno.position.y = 0.06;
-    g.add(piatto, segno);
-    g.position.set(0, p.y * 0.9 + 0.18, 0);
+    const g = modelloEliporto();
+    g.position.set(0, p.y * 0.9 + 0.12, 0);
     return g;
   }
 
@@ -380,7 +356,7 @@ export function creaAnteprima(contenitore, { ridotto = false } = {}) {
   return {
     mostra(id) {
       if (modello) { scena.remove(modello); modello.traverse((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); }
-      modello = modelloReparto(id);
+      modello = modelloPerAnteprima(id);
       modello.rotation.y = -0.5;
       scena.add(modello);
       renderer.render(scena, camera);

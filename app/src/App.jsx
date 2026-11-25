@@ -87,12 +87,13 @@ function TastoFocus({ laterale = false, attiva = false }) {
       </a>
     );
   }
+  // il cerchio sta sopra la barra; l'etichetta "Focus" è allineata alle altre, lontana dal bordo
   return (
     <a href="#focus" id="tasto-focus" aria-label={attiva ? 'Torna a Focus, sessione in corso' : 'Focus'}
-      className="relative -mt-7 grid justify-items-center gap-1 text-[0.7rem] font-bold text-azione no-underline">
-      <span className="focus-premi grid h-16 w-16 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#6EF0B8,#1FB87A_70%)] text-[#05231A] shadow-[0_0_0_5px_var(--fondo),0_14px_28px_-10px_rgba(31,184,122,0.8)]">
-        <Icona nome="focus" size={30} />
-        {attiva && <span className="absolute right-1 top-1 h-3.5 w-3.5 rounded-full bg-moneta shadow-[0_0_0_3px_var(--fondo)] focus-respiro" aria-hidden="true" />}
+      className="relative mx-0.5 flex h-14 flex-col items-center justify-end gap-0.5 pb-1.5 text-[0.7rem] font-bold text-azione no-underline">
+      <span className="focus-premi absolute -top-[36px] left-1/2 grid h-[58px] w-[58px] -translate-x-1/2 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#6EF0B8,#1FB87A_70%)] text-[#05231A] shadow-[0_0_0_5px_var(--fondo),0_14px_28px_-10px_rgba(31,184,122,0.8)]">
+        <Icona nome="focus" size={28} />
+        {attiva && <span className="absolute right-0.5 top-0.5 h-3.5 w-3.5 rounded-full bg-moneta shadow-[0_0_0_3px_var(--fondo)] focus-respiro" aria-hidden="true" />}
       </span>
       Focus
     </a>
@@ -106,7 +107,7 @@ function Navigazione({ vista, gioco = true, saldo = null, focusAttiva = false })
       <nav aria-label="Principale" className="vetro bordo-sottile fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-[68px] max-w-[460px] items-center rounded-[28px] px-1.5 shadow-scheda desktop:hidden" style={{ gridTemplateColumns: `repeat(${viste.length}, minmax(0, 1fr))` }}>
         {viste.map((v) => (v.id === 'focus' ? <TastoFocus key="focus" attiva={focusAttiva} /> : (
           <a key={v.id} href={`#${v.id}`} aria-current={vista === v.id ? 'page' : undefined}
-            className={`mx-0.5 grid h-14 place-content-center justify-items-center gap-0.5 rounded-[20px] text-[0.7rem] font-bold no-underline transition-colors ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-3'}`}>
+            className={`mx-0.5 flex h-14 flex-col items-center justify-end gap-0.5 rounded-[20px] pb-1.5 text-[0.7rem] font-bold no-underline transition-colors ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-3'}`}>
             <Icona nome={v.icona} size={22} />{v.nome}
           </a>
         )))}
@@ -134,9 +135,12 @@ function Navigazione({ vista, gioco = true, saldo = null, focusAttiva = false })
 function origineFocus() {
   const el = [document.getElementById('tasto-focus'), document.getElementById('tasto-focus-laterale'), document.getElementById('pillola-focus')]
     .find((x) => x && x.getBoundingClientRect().width > 0);
-  if (!el) return { x: '50%', y: '100%' };
+  if (!el) return { px: innerWidth / 2, py: innerHeight };
   const r = el.getBoundingClientRect();
-  return { x: `${Math.round(r.left + r.width / 2)}px`, y: `${Math.round(r.top + r.height / 2)}px` };
+  // sul tasto della barra il centro è il cerchio rialzato
+  const cerchio = el.id === 'tasto-focus' ? el.querySelector('span')?.getBoundingClientRect() : null;
+  const q = cerchio ?? r;
+  return { px: q.left + q.width / 2, py: q.top + q.height / 2 };
 }
 
 function PassaggioFocus({ children }) {
@@ -147,15 +151,25 @@ function PassaggioFocus({ children }) {
     document.documentElement.style.overflow = 'hidden';
     return () => { document.documentElement.style.overflow = prima; };
   }, []);
-  const chiuso = `circle(0px at ${o.x} ${o.y})`;
-  const aperto = `circle(150vmax at ${o.x} ${o.y})`;
+  // un cerchio vero che si allarga (transform: fluido anche su telefono), poi il contenuto in dissolvenza
+  const raggio = Math.hypot(Math.max(o.px, innerWidth - o.px), Math.max(o.py, innerHeight - o.py));
+  const curva = [0.65, 0, 0.35, 1];
+  if (ridotto) {
+    return (
+      <motion.div className="fixed inset-0 z-40 overflow-y-auto bg-focus-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+        {children}
+      </motion.div>
+    );
+  }
   return (
-    <motion.div className="fixed inset-0 z-40 overflow-y-auto bg-focus-fondo"
-      initial={ridotto ? { opacity: 0 } : { clipPath: chiuso }}
-      animate={ridotto ? { opacity: 1 } : { clipPath: aperto, transitionEnd: { clipPath: 'none' } }}
-      exit={ridotto ? { opacity: 0 } : { clipPath: chiuso, transition: { duration: 0.42, ease: [0.4, 0, 0.2, 1] } }}
-      transition={{ duration: ridotto ? 0.2 : 0.6, ease: curvaUscita }}>
-      {children}
+    <motion.div className="fixed inset-0 z-40" initial="chiuso" animate="aperto" exit="chiuso">
+      <motion.span aria-hidden="true" className="pointer-events-none absolute rounded-full bg-focus-fondo"
+        style={{ left: o.px - raggio, top: o.py - raggio, width: raggio * 2, height: raggio * 2 }}
+        variants={{ chiuso: { scale: 0, transition: { duration: 0.55, ease: curva, delay: 0.12 } }, aperto: { scale: 1, transition: { duration: 0.8, ease: curva } } }} />
+      <motion.div className="absolute inset-0 overflow-y-auto"
+        variants={{ chiuso: { opacity: 0, transition: { duration: 0.18 } }, aperto: { opacity: 1, transition: { duration: 0.35, delay: 0.5 } } }}>
+        {children}
+      </motion.div>
     </motion.div>
   );
 }

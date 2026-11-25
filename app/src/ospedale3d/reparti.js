@@ -136,3 +136,93 @@ export function modelloReparto(id) {
   g.add(corpo, tetto, fascia, porta, s);
   return g;
 }
+
+// Giardino: alberi di forme e altezze diverse attorno al telo, aiuole fiorite e una fontana davanti.
+export function modelloGiardino({ raggio = 8.6, anteprima = false } = {}) {
+  const g = new THREE.Group();
+  const foglie = ['#4FB477', '#3E9E63', '#6CC48F', '#2F8A56'].map((c) => mat(c, { roughness: 0.8 }));
+  const tronco = mat('#7A5A3C', { roughness: 0.9 });
+  const albero = (i, scala) => {
+    const a = new THREE.Group();
+    const t = ombre(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.55, 6), tronco));
+    t.position.y = 0.27;
+    a.add(t);
+    if (i % 3 === 0) { // conifera
+      [0, 1, 2].forEach((k) => { const c = ombre(new THREE.Mesh(new THREE.ConeGeometry(0.5 - k * 0.12, 0.6, 8), foglie[(i + k) % 4])); c.position.y = 0.7 + k * 0.32; a.add(c); });
+    } else { // chioma tonda
+      [[0, 0.95, 0, 0.5], [0.25, 0.8, 0.1, 0.35], [-0.22, 0.85, -0.12, 0.33]].forEach(([x, y, z, r], k) => {
+        const c = ombre(new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), foglie[(i + k) % 4])); c.position.set(x, y, z); a.add(c);
+      });
+    }
+    a.scale.setScalar(scala);
+    return a;
+  };
+  const n = anteprima ? 5 : 12;
+  for (let i = 0; i < n; i++) {
+    const ang = (i / n) * Math.PI * 2 + 0.2;
+    const r = anteprima ? 1.35 : raggio + (i % 2) * 0.8;
+    const a = albero(i, anteprima ? 0.75 : 0.85 + ((i * 37) % 5) * 0.08);
+    a.position.set(Math.cos(ang) * r, 0, Math.sin(ang) * r);
+    g.add(a);
+  }
+  // aiuole fiorite
+  const fiori = ['#F25F8C', '#F2B33D', '#FFFFFF', '#9B6CF0'];
+  const aiuole = anteprima ? [[-0.6, 0.55]] : [[-2.6, 6.8], [2.6, 6.8], [-7.2, -3.2], [7.2, -3.6]];
+  aiuole.forEach(([x, z], k) => {
+    const terra = ombre(new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, 0.6), mat('#6B4A33', { roughness: 1 })));
+    terra.position.set(x, 0.06, z);
+    g.add(terra);
+    for (let f = 0; f < 7; f++) {
+      const fiore = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), mat(fiori[(f + k) % 4], { roughness: 0.5 }));
+      fiore.position.set(x - 0.55 + f * 0.18, 0.18, z + ((f % 2) - 0.5) * 0.25);
+      g.add(fiore);
+    }
+  });
+  // fontana
+  const fontana = new THREE.Group();
+  const vasca = ombre(new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.75, 0.22, 24), mat('#DCE6E4', { roughness: 0.6 })));
+  vasca.position.y = 0.11;
+  const acqua = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.04, 24), mat('#5AC8D8', { roughness: 0.1, metalness: 0.2, emissive: '#1C6E78', emissiveIntensity: 0.4 }));
+  acqua.position.y = 0.2;
+  const colonna = ombre(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.5, 10), mat('#DCE6E4')));
+  colonna.position.y = 0.42;
+  const zampillo = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), mat('#BFF3F8', { transparent: true, opacity: 0.85, emissive: '#5AC8D8', emissiveIntensity: 0.5 }));
+  zampillo.position.y = 0.72;
+  fontana.add(vasca, acqua, colonna, zampillo);
+  fontana.position.set(anteprima ? 0.45 : 0, 0, anteprima ? -0.2 : 6.2);
+  g.add(fontana);
+  return g;
+}
+
+// Eliporto: piattaforma scura con la H bianca, il cerchio giallo e le luci ai bordi.
+export function modelloEliporto() {
+  const g = new THREE.Group();
+  const piatto = ombre(new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.3, 0.12, 32), mat('#2E3B3A', { roughness: 0.85 })));
+  piatto.position.y = 0.06;
+  const cerchio = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.05, 6, 48), mat('#F0B94A', { emissive: '#8A5A00', emissiveIntensity: 0.5 }));
+  cerchio.rotation.x = Math.PI / 2;
+  cerchio.position.y = 0.13;
+  const bianco = mat('#F7F8F5', { emissive: '#F7F8F5', emissiveIntensity: 0.25 });
+  const acca = new THREE.Group();
+  const gamba = new THREE.BoxGeometry(0.14, 0.03, 0.9);
+  const l = new THREE.Mesh(gamba, bianco); l.position.x = -0.28;
+  const r = new THREE.Mesh(gamba, bianco); r.position.x = 0.28;
+  const ponte = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.03, 0.14), bianco);
+  acca.add(l, r, ponte);
+  acca.position.y = 0.135;
+  g.add(piatto, cerchio, acca);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const luce = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), mat('#7FF0C0', { emissive: '#36D995', emissiveIntensity: 1.2 }));
+    luce.position.set(Math.cos(a) * 1.18, 0.14, Math.sin(a) * 1.18);
+    g.add(luce);
+  }
+  return g;
+}
+
+// Il modello giusto per il negozio: reparti, giardino ed eliporto.
+export function modelloPerAnteprima(id) {
+  if (id === 'giardino') return modelloGiardino({ anteprima: true });
+  if (id === 'eliporto') { const e = modelloEliporto(); e.position.y = 0.05; return e; }
+  return modelloReparto(id);
+}

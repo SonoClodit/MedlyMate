@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { impostaCheckin, serveCheckin, oreProposte, sessioneDaEnergia, modificaGiorno } from '../src/core/giorno.js';
+import { impostaCheckin, serveCheckin, intervalloEnergia, oreDaEnergia, energiaDaOre, sessioneDaEnergia, modificaGiorno } from '../src/core/giorno.js';
 import { minutiLiberi, opzioniDel } from '../src/core/occupazioni.js';
 import { collocaStudio } from '../src/core/oggi.js';
 import { costruisciStato } from '../src/core/stato.js';
@@ -25,14 +25,28 @@ test('serveCheckin: solo se oggi non c’è ancora', () => {
   assert.equal(serveCheckin(pg, '2026-11-26'), true, 'il giorno dopo si richiede');
 });
 
-test('oreProposte: dalle ore abituali secondo l’energia, a mezz’ore', () => {
-  assert.equal(oreProposte(1, 4), 2);
-  assert.equal(oreProposte(2, 4), 3);
-  assert.equal(oreProposte(3, 4), 4);
-  assert.equal(oreProposte(4, 4), 4);
-  assert.equal(oreProposte(5, 4), 5);
-  assert.equal(oreProposte(5, 15), 16, 'mai oltre 16');
-  assert.equal(oreProposte(2, 3.5), 2.5);
+test('batteria: ogni livello ha una fascia di ore e un valore proposto', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map(intervalloEnergia), [[0, 1.5], [2, 3], [3.5, 5], [5.5, 7], [7.5, 16]]);
+  assert.deepEqual([1, 2, 3, 4, 5].map(oreDaEnergia), [1, 2.5, 4, 6, 8]);
+  for (const n of [1, 2, 3, 4, 5]) {
+    const [da, a] = intervalloEnergia(n);
+    assert.ok(oreDaEnergia(n) >= da && oreDaEnergia(n) <= a);
+  }
+});
+
+test('energiaDaOre: le ore fuori dalla fascia spostano la batteria sul livello giusto', () => {
+  assert.equal(energiaDaOre(0), 1);
+  assert.equal(energiaDaOre(1.5), 1);
+  assert.equal(energiaDaOre(2), 2);
+  assert.equal(energiaDaOre(3), 2);
+  assert.equal(energiaDaOre(3.5), 3);
+  assert.equal(energiaDaOre(5), 3);
+  assert.equal(energiaDaOre(5.5), 4);
+  assert.equal(energiaDaOre(7), 4);
+  assert.equal(energiaDaOre(7.5), 5);
+  assert.equal(energiaDaOre(16), 5);
+  // dentro la fascia la batteria resta quella scelta
+  for (let o = 0; o <= 16; o += 0.5) { const n = energiaDaOre(o); const [da, a] = intervalloEnergia(n); assert.ok(o >= da && o <= a, String(o)); }
 });
 
 test('sessioneDaEnergia: sessioni più corte con poca energia', () => {
