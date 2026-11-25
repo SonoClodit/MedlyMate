@@ -270,17 +270,18 @@ const GRUPPI = [
   ['grp-app', 'App e account', 'Aspetto, app sulla Home, account'],
 ];
 
-function Gruppo({ id, titolo, sotto, children }) {
+function Gruppo({ id, titolo, sotto, icona, children }) {
   return (
-    <details id={id} className="group grid scroll-mt-20">
-      <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 rounded-scheda bg-superficie px-4 shadow-scheda tablet:px-5 group-open:rounded-b-none">
-        <span className="grid">
-          <span className="text-sezione font-[650]">{titolo}</span>
-          <span className="text-dettaglio text-testo-3">{sotto}</span>
+    <details id={id} className="group scroll-mt-20 overflow-hidden rounded-scheda bg-superficie shadow-[0_1px_2px_rgba(13,36,36,0.06),0_14px_32px_-18px_rgba(13,52,50,0.35),inset_0_0_0_1px_var(--linea)]">
+      <summary className="flex min-h-[76px] cursor-pointer list-none items-center gap-4 px-5 py-4 tablet:px-6">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-tenue text-azione" aria-hidden="true"><Icona nome={icona} size={22} /></span>
+        <span className="grid min-w-0 flex-1 gap-0.5">
+          <span className="text-sezione font-[650] leading-tight">{titolo}</span>
+          <span className="text-dettaglio leading-snug text-testo-3">{sotto}</span>
         </span>
         <Icona nome="freccia" size={18} className="shrink-0 rotate-90 text-testo-3 transition-transform group-open:-rotate-90" />
       </summary>
-      <div className="grid gap-4 rounded-b-scheda bg-superficie-2/40 p-3 pt-4 tablet:p-4 desktop:grid-cols-2 desktop:items-start">{children}</div>
+      <div className="grid gap-4 border-t border-linea bg-superficie-2/50 p-3 tablet:p-4 desktop:grid-cols-2 desktop:items-start">{children}</div>
     </details>
   );
 }
@@ -322,7 +323,7 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
         ))}
       </nav>
       {percorso && <SezionePercorso p={percorso} oggi={oggi} onAttiva={(v) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), gamification: v })} />}
-      <Gruppo id="grp-studio" titolo={GRUPPI[0][1]} sotto={`${GRUPPI[0][2]} · al massimo ${formatoDurata(ORDINE_GIORNI.reduce((t, g) => t + (imp.oreStudio[g] === 24 ? 0 : imp.oreStudio[g] ?? 0), 0) * 60)} a settimana`}>
+      <Gruppo id="grp-studio" icona="planner" titolo={GRUPPI[0][1]} sotto={`${GRUPPI[0][2]} · al massimo ${formatoDurata(ORDINE_GIORNI.reduce((t, g) => t + (imp.oreStudio[g] === 24 ? 0 : imp.oreStudio[g] ?? 0), 0) * 60)} a settimana`}>
         <Sezione id="sez-giornata" titolo="Giornata e ore di studio"><PassoOre imp={imp} inProfilo /></Sezione>
         <div className="grid gap-4">
           <Impegni imp={imp} />
@@ -330,13 +331,13 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
           <Tirocini imp={imp} />
         </div>
       </Gruppo>
-      <Gruppo id="grp-corso" titolo={GRUPPI[1][1]} sotto={`${etichetta} · ${GRUPPI[1][2]}`}>
+      <Gruppo id="grp-corso" icona="oggi" titolo={GRUPPI[1][1]} sotto={`${etichetta} · ${GRUPPI[1][2]}`}>
         <Sezione id="sez-corso" titolo="Corso e anno" descrizione="Cambiando corso o anno cambiano gli esami; gli appelli già inseriti restano salvati per quel corso e anno.">
           <PassoCorso imp={imp} />
         </Sezione>
         <Lezioni imp={imp} />
       </Gruppo>
-      <Gruppo id="grp-app" titolo={GRUPPI[2][1]} sotto={GRUPPI[2][2]}>
+      <Gruppo id="grp-app" icona="profilo" titolo={GRUPPI[2][1]} sotto={GRUPPI[2][2]}>
         <div className="grid gap-4">
           <Aspetto />
           <Sezione id="sez-home" titolo="App sulla schermata Home"

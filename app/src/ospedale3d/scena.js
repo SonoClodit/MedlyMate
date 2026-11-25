@@ -53,11 +53,12 @@ export function postiReparti(n) {
 export function parti({ indiceStadio = 0, reparti = [], nome = 'Il mio ospedale' }) {
   const out = [];
   const piani = Math.min(6, 2 + indiceStadio);
-  out.push({ chiave: 'corpo', x: 0, z: 0, w: 4, d: 3, piani, tipo: 'edificio', nome });
+  out.push({ chiave: 'corpo', x: 0, z: 0, w: 4, d: 3, piani, tipo: 'edificio', nome, senzaImpianti: reparti.includes('eliporto') && indiceStadio < 4 });
   if (indiceStadio >= 1) out.push({ chiave: 'ala-ovest', x: -3.6, z: 0.4, w: 3, d: 2.4, piani: 2, tipo: 'edificio' });
   if (indiceStadio >= 2) out.push({ chiave: 'ala-est', x: 3.6, z: 0.4, w: 3, d: 2.4, piani: 3, tipo: 'edificio' });
   if (indiceStadio >= 3) out.push({ chiave: 'ingresso', x: 0, z: 2.6, w: 2.4, d: 1.4, piani: 1, tipo: 'edificio', tetto: '#E5484D' });
-  if (indiceStadio >= 4) out.push({ chiave: 'torre', x: -1.2, z: -2.6, w: 2.2, d: 2, piani: piani + 2, tipo: 'edificio' });
+  const conEliporto = reparti.includes('eliporto');
+  if (indiceStadio >= 4) out.push({ chiave: 'torre', x: -1.2, z: -2.6, w: 2.2, d: 2, piani: piani + 2, tipo: 'edificio', senzaImpianti: conEliporto });
   if (indiceStadio >= 5) out.push({ chiave: 'aule', x: 2.6, z: -2.8, w: 2.6, d: 1.8, piani: 2, tipo: 'edificio' });
   // un padiglione per ogni reparto, su anelli attorno al corpo (davanti resta libero per la fontana)
   const reparti3d = reparti.filter((id) => REPARTI.some((x) => x.id === id) && id !== 'giardino' && id !== 'eliporto');
@@ -66,7 +67,8 @@ export function parti({ indiceStadio = 0, reparti = [], nome = 'Il mio ospedale'
   const anello = posti.length ? Math.max(...posti.map(([x, z]) => Math.hypot(x, z))) : 0;
   const telo = Math.max(11, anello + 3);
   if (reparti.includes('giardino')) out.push({ chiave: `giardino-${telo.toFixed(1)}`, tipo: 'giardino', raggio: telo - 1.3 });
-  if (reparti.includes('eliporto')) out.push({ chiave: 'eliporto', tipo: 'eliporto', y: piani });
+  // l'eliporto sta sul punto più alto: la torre (o il corpo, se la torre non c'è ancora)
+  if (conEliporto) out.push(indiceStadio >= 4 ? { chiave: 'eliporto', tipo: 'eliporto', x: -1.2, z: -2.6, y: piani + 2 } : { chiave: 'eliporto', tipo: 'eliporto', x: 0, z: 0, y: piani });
   out.telo = telo;
   out.anelli = [...new Set(posti.map(([x, z]) => Math.round(Math.hypot(x, z) * 10) / 10))].map((r) => r - 1.35);
   return out;
@@ -155,7 +157,7 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     g.add(cornice);
     // dettagli: zoccolo, parapetto, impianti sul tetto
     g.add(zoccolo(p.w, p.d), parapetto(p.w, p.d, h + 0.12));
-    if (!p.tetto) g.add(impianti(p.w, p.d, h + 0.12, p.w * 7 + p.d * 3 + p.piani));
+    if (!p.tetto && !p.senzaImpianti) g.add(impianti(p.w, p.d, h + 0.12, p.w * 7 + p.d * 3 + p.piani));
     // insegna sul corpo principale: croce menta luminosa sulla facciata, pensilina e targa con il nome
     if (p.chiave === 'corpo') {
       const ingresso = pensilina(1.9);
@@ -176,7 +178,8 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
   const giardino = (p) => modelloGiardino({ raggio: p.raggio });
   function eliporto(p) {
     const g = modelloEliporto();
-    g.position.set(0, p.y * 0.9 + 0.12, 0);
+    g.position.set(p.x ?? 0, p.y * 0.9 + 0.12, p.z ?? 0);
+    g.scale.setScalar(0.78); // sta dentro il tetto della torre (2,2 × 2)
     return g;
   }
 
@@ -197,7 +200,7 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
       if (viali) scena.add(viali);
       vialiFirma = firmaViali;
     }
-    const chiavi = new Set(nuove.map((p) => `${p.chiave}|${p.piani ?? ''}|${stato.facciata}|${p.nome ?? ''}`));
+    const chiavi = new Set(nuove.map((p) => `${p.chiave}|${p.piani ?? ''}|${stato.facciata}|${p.nome ?? ''}|${p.senzaImpianti ? 1 : 0}`));
     // un cambio di facciata non è un pezzo nuovo: si anima solo ciò che prima non c'era o ha cambiato piani
     const pianiPrima = new Map([...oggetti.keys()].map((k) => { const [c, pi] = k.split('|'); return [c, pi]; }));
     for (const [k, v] of oggetti) {
@@ -205,7 +208,7 @@ export function creaScena(contenitore, { ridotto = false } = {}) {
     }
     const prima = oggetti.size === 0;
     for (const p of nuove) {
-      const k = `${p.chiave}|${p.piani ?? ''}|${stato.facciata}|${p.nome ?? ''}`;
+      const k = `${p.chiave}|${p.piani ?? ''}|${stato.facciata}|${p.nome ?? ''}|${p.senzaImpianti ? 1 : 0}`;
       if (oggetti.has(k)) continue;
       let obj;
       if (p.tipo === 'reparto') { obj = modelloReparto(p.id); obj.position.set(p.x, 0, p.z); obj.rotation.y = Math.atan2(p.x, p.z) * 0.15; }
