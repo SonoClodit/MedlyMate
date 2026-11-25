@@ -22,7 +22,7 @@ const nuovoId = (p) => `${p}${Date.now().toString(36)}`;
 
 function Sezione({ id, titolo, descrizione, children }) {
   return (
-    <section aria-labelledby={id} className="grid scroll-mt-20 gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+    <section aria-labelledby={id} className="grid scroll-mt-20 gap-3 px-5 py-5 tablet:px-6"> {/* dentro la scheda del gruppo: niente scheda nella scheda, solo separatori */}
       <div className="grid gap-1">
         <h2 id={id} tabIndex={-1} className="text-sezione font-[650] outline-none">{titolo}</h2>
         {descrizione && <p className="text-[0.92rem] text-testo-2">{descrizione}</p>}
@@ -282,7 +282,7 @@ function Gruppo({ id, titolo, sotto, icona, children }) {
         </span>
         <Icona nome="freccia" size={18} className="shrink-0 rotate-90 text-testo-3 transition-transform group-open:-rotate-90" />
       </summary>
-      <div className="grid gap-4 border-t border-linea bg-superficie-2/50 p-3 tablet:p-4 desktop:grid-cols-2 desktop:items-start">{children}</div>
+      <div className="grid divide-y divide-linea border-t border-linea [&>*]:border-linea">{children}</div>
     </details>
   );
 }
@@ -339,7 +339,7 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
         <Lezioni imp={imp} />
       </Gruppo>
       <Gruppo id="grp-app" icona="profilo" titolo={GRUPPI[2][1]} sotto={GRUPPI[2][2]}>
-        <div className="grid gap-4">
+        <div className="grid divide-y divide-linea">
           <Aspetto />
           <Sezione id="sez-home" titolo="App sulla schermata Home"
             descrizione={installata ? 'Stai usando MedlyMate dalla schermata Home.' : 'Aggiunta alla Home si apre a tutto schermo come un’app e funziona anche senza rete.'}>

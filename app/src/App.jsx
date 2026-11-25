@@ -86,7 +86,7 @@ function Marchio() {
 function TastoFocus({ laterale = false, attiva = false }) {
   if (laterale) {
     return (
-      <a href="#focus" id="tasto-focus-laterale" className="focus-premi mb-4 flex h-14 items-center gap-3 rounded-full bg-azione px-5 text-[1.05rem] font-bold text-su-azione no-underline shadow-[0_14px_30px_-14px_var(--grafica)]">
+      <a href="#focus" id="tasto-focus-laterale" className="focus-premi mb-4 flex h-14 items-center gap-3 rounded-full bg-azione px-5 text-[1.05rem] font-bold text-su-azione no-underline shadow-[0_14px_30px_-14px_var(--ombra-azione)]">
         <Icona nome="focus" size={24} />{attiva ? 'Torna a Focus' : 'Focus'}
         {attiva && <span className="ml-auto h-2.5 w-2.5 rounded-full bg-su-azione focus-respiro" aria-hidden="true" />}
       </a>
@@ -96,7 +96,7 @@ function TastoFocus({ laterale = false, attiva = false }) {
   return (
     <a href="#focus" id="tasto-focus" aria-label={attiva ? 'Torna a Focus, sessione in corso' : 'Focus'}
       className="relative mx-0.5 flex h-14 flex-col items-center justify-end gap-0.5 pb-1.5 text-[0.7rem] font-bold text-azione no-underline">
-      <span className="focus-premi absolute -top-[28px] left-1/2 grid h-[58px] w-[58px] -translate-x-1/2 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#6EF0B8,#1FB87A_70%)] text-[#05231A] shadow-[0_0_0_5px_var(--fondo),0_14px_28px_-10px_rgba(31,184,122,0.8)]">
+      <span className="focus-premi absolute -top-[28px] left-1/2 grid h-[58px] w-[58px] -translate-x-1/2 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#6EF0B8,#1FB87A_70%)] text-[#05231A] shadow-[0_0_0_5px_var(--fondo),0_14px_28px_-10px_var(--ombra-azione)]">
         <Icona nome="focus" size={28} />
         {attiva && <span className="absolute right-0.5 top-0.5 h-3.5 w-3.5 rounded-full bg-moneta shadow-[0_0_0_3px_var(--fondo)] focus-respiro" aria-hidden="true" />}
       </span>

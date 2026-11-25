@@ -65,7 +65,7 @@ function Turno({ d, oggi, oraMin, onAvvia, onCheckin }) {
     <section aria-labelledby="turno-titolo" className="grid gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="turno-titolo" className="text-sezione font-[650]">Turno di oggi</h2>
-        <a href="#oggi" className="text-[0.88rem] font-semibold">Tutta la giornata</a>
+        <a href="#oggi" className="-my-2 inline-flex min-h-11 items-center text-[0.88rem] font-semibold">Tutta la giornata</a>
       </div>
       <div className="grid gap-1.5">
         <div className="h-3 overflow-hidden rounded-full bg-traccia" role="progressbar" aria-label="Studio di oggi" aria-valuemin={0} aria-valuemax={d.pianificatoOggi} aria-valuenow={d.registratoOggi}>
@@ -204,7 +204,7 @@ function Costruisci({ o, onChiudi, onFatto }) {
         const eProssimo = prossimo?.id === st.id;
         const costruiti = delGruppo.filter((x) => x.stato === 'fatto').length;
         return (
-          <section key={st.id} aria-labelledby={`grp-${st.id}`} className={`grid gap-2 ${!sbloccato && !eProssimo ? 'opacity-70' : ''}`}>
+          <section key={st.id} aria-labelledby={`grp-${st.id}`} className="grid gap-2">
             <div className="flex items-baseline justify-between gap-3 border-b border-linea pb-1.5">
               <h3 id={`grp-${st.id}`} className="font-sans text-[1rem] font-bold tracking-normal">{st.nome}</h3>
               <span className={`text-dettaglio font-semibold ${sbloccato ? 'text-azione' : 'text-testo-3'}`}>

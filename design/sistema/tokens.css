@@ -32,6 +32,7 @@
   --impegno: #687C74;
   --sigillo: #8F6200;          /* oro scuro: sigillo e timbri */
   --ombra: 0 1px 2px rgba(13, 36, 36, 0.06), 0 12px 30px -16px rgba(13, 52, 50, 0.28);
+  --ombra-azione: rgba(11, 107, 92, 0.55); /* sotto il tasto Focus: nel chiaro un verde, nel buio un'ombra scura */
   --vetro: rgba(255, 255, 255, 0.74);
   --moneta: #F0B94A;          /* MedlyPoints */
   --moneta-scura: #6B4400;
@@ -114,6 +115,7 @@
   --impegno: #86A39C;
   --sigillo: #F0B94A;         /* oro */
   --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.75);
+  --ombra-azione: rgba(0, 0, 0, 0.6);
   --vetro: rgba(18, 48, 47, 0.74);
   --moneta-testo: #F0B94A;
   color-scheme: dark;
@@ -139,6 +141,7 @@
     --impegno: #86A39C;
     --sigillo: #F0B94A;         /* oro */
     --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.75);
+  --ombra-azione: rgba(0, 0, 0, 0.6);
     --vetro: rgba(18, 48, 47, 0.74);
     --moneta-testo: #F0B94A;
     color-scheme: dark;
@@ -169,6 +172,7 @@
   --impegno: #86A39C;
   --sigillo: #F0B94A;         /* oro */
   --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.75);
+  --ombra-azione: rgba(0, 0, 0, 0.6);
   --vetro: rgba(18, 48, 47, 0.74);
   --moneta-testo: #F0B94A;
   color-scheme: dark;

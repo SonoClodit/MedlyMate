@@ -61,7 +61,7 @@ function Batteria({ valore, onCambia }) {
         {LIVELLI_ENERGIA.map((l) => <span key={l.n} className={l.n === valore ? 'text-testo' : ''}>{l.n}</span>)}
       </div>
       <motion.p key={valore} initial={ridotto ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="grid justify-items-center">
-        <span className="font-display text-[1.5rem] font-bold" style={{ color: livello.colore }}>{livello.nome}</span>
+        <span className="inline-flex items-center gap-2 font-display text-[1.5rem] font-bold text-testo"><span className="h-3 w-3 rounded-full" style={{ background: livello.colore }} aria-hidden="true" />{livello.nome}</span>
         <span className="text-dettaglio font-semibold text-testo-3">di solito {fascia(valore)} di studio</span>
       </motion.p>
     </div>

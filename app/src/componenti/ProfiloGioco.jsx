@@ -59,8 +59,9 @@ function useControlloNome(nome, mio) {
 export function ProfiloGioco({ profilo, punti = 0, livello = 1, onFatto, testoSalva = 'Salva', conRimanda = false, testoRimanda = 'Più tardi', idForm, senzaPulsanti = false }) {
   const ospedale = leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE);
   const [nomeUtente, setNomeUtente] = useState(profilo?.nome_utente ?? '');
-  const [nomeOspedale, setNomeOspedale] = useState(profilo?.nome_ospedale ?? (ospedale.nome === OSPEDALE_INIZIALE.nome ? '' : ospedale.nome));
-  const [facciata, setFacciata] = useState(profilo?.facciata ?? ospedale.facciata ?? 'acciaio');
+  const base = statoOspedale(ospedale); // con i valori iniziali se nei dati salvati manca qualcosa
+  const [nomeOspedale, setNomeOspedale] = useState(profilo?.nome_ospedale ?? (base.nome === OSPEDALE_INIZIALE.nome ? '' : base.nome));
+  const [facciata, setFacciata] = useState(profilo?.facciata ?? base.facciata);
   const [inClassifica, setInClassifica] = useState(profilo?.in_classifica ?? false);
   const [errore, setErrore] = useState(null);
   const [inCorso, setInCorso] = useState(false);

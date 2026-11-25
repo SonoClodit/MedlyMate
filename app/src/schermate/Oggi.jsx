@@ -271,7 +271,8 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
         {d.conAppelli && <PastiAbituali d={d} oggi={oggi} oraMin={oraMin} />}
         {d.conAppelli && <OggiCambia d={d} oggi={oggi} oraMin={oraMin} />}
       </div>
-      {d.conAppelli && <Libretto esami={d.esami} percorso={percorso} />}
+      {/* colonna destra corta: su tablet e computer resta in vista mentre il turno scorre */}
+      {d.conAppelli && <div className="tablet:sticky tablet:top-6"><Libretto esami={d.esami} percorso={percorso} /></div>}
       {cambio.foglio(d, oggi)}
     </div>
   );

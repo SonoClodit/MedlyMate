@@ -6,7 +6,7 @@ import { formatoDurata, orario } from '@core/testi.js';
 import { Pulsante } from '../componenti/base.jsx';
 import { Icona } from '../componenti/Icona.jsx';
 
-function MiniBarra({ g, inizio, fine, etichetta }) {
+function MiniBarra({ g, inizio, fine, etichetta, passato = false }) { // passato: solo la barra si attenua, il testo resta leggibile
   const span = Math.max(60, fine - inizio);
   const x = (m) => `${((Math.max(inizio, m) - inizio) / span) * 100}%`;
   const w = (a, b) => `${((Math.min(fine, b) - Math.max(inizio, a)) / span) * 100}%`;
@@ -15,7 +15,7 @@ function MiniBarra({ g, inizio, fine, etichetta }) {
     ...g.daFare.map((a) => ({ ...a, colore: a.tipo === 'recupero' ? 'bg-recupero' : a.fatto ? 'bg-grafica' : 'bg-da-fare' })),
   ].filter((s) => s.aMin > inizio && s.daMin < fine);
   return (
-    <div className="relative h-2.5 rounded-full bg-traccia" role="img" aria-label={etichetta}>
+    <div className={`relative h-2.5 rounded-full bg-traccia ${passato ? 'opacity-60' : ''}`} role="img" aria-label={etichetta}>
       {segni.map((s, i) => <span key={i} className={`absolute top-0 h-full rounded-full ${s.colore}`} style={{ left: x(s.daMin), width: `max(4px, calc(${w(s.daMin, s.aMin)} - 2px))` }} />)}
     </div>
   );
@@ -60,13 +60,13 @@ export function Settimana({ d, oggi }) {
             else if (g.studioMin) parti.push(`${formatoDurata(g.studioMin)} di studio${g.recuperoMin ? `, di cui ${formatoDurata(g.recuperoMin)} di recupero` : ''}`);
             else parti.push('niente studio');
             return (
-              <li key={g.data} className={`grid grid-cols-[52px_minmax(0,1fr)] items-center gap-x-3 py-2.5 ${g.passato ? 'opacity-60' : ''}`}>
+              <li key={g.data} className={`grid grid-cols-[52px_minmax(0,1fr)] items-center gap-x-3 py-2.5`}>
                 <div className={`grid h-12 place-content-center justify-items-center rounded-2xl leading-none ${g.oggi ? 'bg-azione text-su-azione' : ''}`}>
                   <span className={`text-[0.7rem] font-bold ${g.oggi ? '' : 'text-testo-3'}`}>{g.breve}</span>
                   <span className="font-display text-[1.15rem] font-semibold numeri">{g.numero}</span>
                 </div>
                 <div className="grid min-w-0 gap-1.5">
-                  <MiniBarra g={g} inizio={inizio} fine={fine} etichetta={`${g.giorno} ${g.numero}: ${parti.join(', ')}`} />
+                  <MiniBarra g={g} passato={g.passato} inizio={inizio} fine={fine} etichetta={`${g.giorno} ${g.numero}: ${parti.join(', ')}`} />
                   <p className="text-dettaglio text-testo-2 numeri">{g.oggi && <b className="text-testo">Oggi · </b>}{parti.join(' · ')}</p>
                 </div>
               </li>
