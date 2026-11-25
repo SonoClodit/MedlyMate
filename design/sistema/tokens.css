@@ -148,3 +148,28 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --d-comparsa: 120ms; --d-schermata: 120ms; --d-progresso: 0ms; --d-sigillo: 0ms; --d-focus: 150ms; }
 }
+
+/* Sala operatoria al buio in entrambi i temi: accesso e configurazione iniziale (come la scena e Focus). */
+.sempre-scuro {
+  --fondo: #0B2223;           /* telo di notte */
+  --superficie: #12302F;
+  --superficie-2: #183C3B;
+  --traccia: #1E4644;
+  --testo: #EEF7F3;
+  --testo-2: #B6CEC7;
+  --testo-3: #97B3AB;
+  --linea: rgba(214, 245, 236, 0.11);
+  --azione: #36D995;          /* Bright Emerald */
+  --su-azione: #062018;
+  --grafica: #36D995;
+  --da-fare: rgba(43, 163, 146, 0.5);
+  --tenue: rgba(54, 217, 149, 0.13);
+  --recupero: #F2957B;
+  --lezione: #94BCE4;
+  --impegno: #86A39C;
+  --sigillo: #F0B94A;         /* oro */
+  --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.75);
+  --vetro: rgba(18, 48, 47, 0.74);
+  --moneta-testo: #F0B94A;
+  color-scheme: dark;
+}

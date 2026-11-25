@@ -13,40 +13,47 @@ const TESTI = {
   recupera: { titolo: 'Password dimenticata', invio: 'Mandami il link', password: null },
 };
 
-// Il segno del prodotto: un ospedale d'esempio che gira sul telo, solo da tablet in su (il 3D si carica solo lì).
+// Accesso nella sala operatoria: pagina sempre scura, luce della scialitica in alto, un ospedale d'esempio che
+// gira sul telo (il 3D si carica a parte), il modulo in una scheda d'acciaio scuro.
 const Ospedale3D = lazy(() => import('../ospedale3d/Ospedale3D.jsx'));
 const ESEMPIO = { indiceStadio: 3, reparti: ['laboratorio', 'giardino', 'radiologia', 'odontoiatria', 'sala-operatoria', 'pronto-soccorso'], facciata: 'acciaio' };
 
-function OspedaleEsempio() {
-  const [mostra] = useState(() => matchMedia('(min-width: 768px)').matches);
-  if (!mostra) return null;
+function Scena() {
   return (
-    <figure className="relative m-0 h-[300px] overflow-hidden rounded-scheda bg-scena-fondo shadow-scheda">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_75%_at_50%_0%,var(--scena-alto)_0%,var(--scena-fondo)_60%,#071717_100%)]" />
-      <Suspense fallback={null}><Ospedale3D stato={ESEMPIO} etichetta="Esempio: un ospedale di zona con sei reparti" /></Suspense>
-      <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-gradient-to-t from-[#071717]/85 to-transparent p-4 pt-10 text-[#B6CEC7]">
-        <span className="text-dettaglio font-semibold">Esempio · ospedale di zona, 6 reparti</span>
-        <span className="inline-flex items-center gap-1.5 font-display font-bold text-moneta"><Moneta size={22} />+10 a sessione</span>
+    <figure className="m-0 grid gap-2">
+      <div className="relative h-[30dvh] min-h-[200px] tablet:h-[44dvh] tablet:min-h-[320px]">
+        <Suspense fallback={null}><Ospedale3D stato={ESEMPIO} etichetta="Esempio: un ospedale di zona con sei reparti" /></Suspense>
+      </div>
+      <figcaption className="flex justify-center">
+        <span className="inline-flex items-center gap-2 rounded-full bg-black/35 px-3 py-1.5 text-dettaglio font-semibold text-testo-2">
+          <Moneta size={20} />Ogni sessione di studio fa crescere il tuo ospedale
+        </span>
       </figcaption>
     </figure>
   );
 }
 
-function Guscio({ children, conEsempio = false }) {
+function Guscio({ children }) {
   return (
-    <main className="gutter mx-auto grid min-h-dvh w-full max-w-[1080px] content-center gap-8 py-10 tablet:grid-cols-2 tablet:items-center tablet:gap-12">
-      <header className="grid gap-5">
-        <span className="inline-flex items-center gap-2 text-testo">
-          <Monogramma size={32} className="text-grafica" />
-          <span className="text-[1.05rem] font-semibold tracking-[0.06em]">MEDLY<span className="text-grafica">MATE</span></span>
-        </span>
-        <h1 className="text-[clamp(1.9rem,5vw,2.8rem)] font-[650] leading-[1.08]">Studia, guadagna, costruisci il tuo ospedale</h1>
-        <p className="max-w-[46ch] text-testo-2">Il piano di studio per Medicina e Odontoiatria a Trieste: quanto studiare ogni giorno, sessioni Focus, e MedlyPoints per far crescere il tuo ospedale da ambulatorio a policlinico.</p>
-        {conEsempio && <div className="hidden tablet:block"><OspedaleEsempio /></div>}
-      </header>
-      {children}
-      <p className="text-center text-dettaglio text-testo-3 tablet:col-span-2">MedlyMate · ideato e sviluppato da Alfonso De Rosa</p>
-    </main>
+    <div className="sempre-scuro relative isolate min-h-dvh overflow-hidden bg-fondo text-testo">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_70%_at_50%_0%,var(--scena-alto)_0%,var(--fondo)_62%)]" />
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[-120px] -z-10 h-[340px] w-[520px] -translate-x-1/2">
+        <div className="h-full w-full rounded-full bg-[radial-gradient(closest-side,rgba(244,251,248,0.45),rgba(244,251,248,0)_72%)] focus-respiro" />
+      </div>
+      <main className="gutter mx-auto grid min-h-dvh w-full max-w-[1120px] content-center gap-6 py-8 tablet:grid-cols-[minmax(0,1.15fr)_minmax(340px,1fr)] tablet:items-center tablet:gap-12">
+        <header className="grid gap-4">
+          <span className="inline-flex items-center gap-2">
+            <Monogramma size={32} className="text-grafica" />
+            <span className="text-[1.05rem] font-semibold tracking-[0.06em]">MEDLY<span className="text-grafica">MATE</span></span>
+          </span>
+          <h1 className="text-[clamp(2rem,6vw,3.2rem)] font-[700] leading-[1.04] tracking-[-0.025em]">Studia, guadagna, costruisci il tuo ospedale</h1>
+          <p className="max-w-[46ch] text-testo-2">Il piano di studio per Medicina e Odontoiatria a Trieste. Sessioni Focus, MedlyPoints e un ospedale che cresce da ambulatorio a policlinico.</p>
+          <Scena />
+        </header>
+        {children}
+        <p className="text-center text-dettaglio text-testo-3 tablet:col-span-2">MedlyMate · ideato e sviluppato da Alfonso De Rosa</p>
+      </main>
+    </div>
   );
 }
 
@@ -80,8 +87,8 @@ export function Accesso({ esitoIniziale, onEntrato }) {
   const vai = (m) => { setModo(m); setEsito(null); };
 
   return (
-    <Guscio conEsempio>
-      <section aria-labelledby="titolo-accesso" className="grid gap-4 rounded-scheda bg-superficie p-5 shadow-scheda tablet:p-7">
+    <Guscio>
+      <section aria-labelledby="titolo-accesso" className="grid gap-4 rounded-scheda bg-superficie p-5 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.8),inset_0_0_0_1px_var(--linea)] tablet:p-7">
         <h2 id="titolo-accesso" className="text-sezione font-[650]">{t.titolo}</h2>
         {modo === 'recupera' && <p className="text-[0.95rem] text-testo-2">Ti mandiamo un’email con il link per sceglierne una nuova.</p>}
         {modo === 'registrati' && <p className="text-[0.95rem] text-testo-2">Almeno 8 caratteri. Dopo ti arriva un’email per confermare l’indirizzo.</p>}
@@ -117,7 +124,7 @@ export function NuovaPassword({ onFatto }) {
   };
   return (
     <Guscio>
-      <section aria-labelledby="titolo-nuova" className="grid gap-4 rounded-scheda bg-superficie p-5 shadow-scheda tablet:p-7">
+      <section aria-labelledby="titolo-nuova" className="grid gap-4 rounded-scheda bg-superficie p-5 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.8),inset_0_0_0_1px_var(--linea)] tablet:p-7">
         <h2 id="titolo-nuova" className="text-sezione font-[650]">Scegli una nuova password</h2>
         <form onSubmit={invia} noValidate className="grid gap-4">
           <Campo etichetta="Nuova password" type="password" autoComplete="new-password" minLength={8} value={password}
