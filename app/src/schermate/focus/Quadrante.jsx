@@ -1,5 +1,6 @@
-// Il quadrante di Focus: 60 tacche che si accendono con il progresso, un arco con la testa luminosa e il tempo
-// di studio al centro. Il tempo viene sempre dai timestamp (tempi() di src/core/focus.js), ridisegnato ogni secondo.
+// Il quadrante di Focus è una lampada scialitica: 12 lampade in corona che si accendono una dopo l'altra con il
+// progresso (quella in corso per gradi), un arco con la testa luminosa e il tempo di studio al centro.
+// In pausa la luce si abbassa. Il tempo viene sempre dai timestamp (tempi() di src/core/focus.js), ridisegnato ogni secondo.
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { tempi, statoCiclo, pausaInCorsoMs } from '@core/focus.js';
@@ -8,7 +9,8 @@ import { curvaUscita } from '@sistema/movimento.js';
 import { useOrologio } from '../../dati/tempo.js';
 import { cronometro } from './parti.jsx';
 
-const R_TACCHE = 186;
+const R_LAMPADE = 182;
+const LAMPADE = 12;
 const R_ARCO = 164;
 const C = 2 * Math.PI * R_ARCO;
 
@@ -31,7 +33,6 @@ export function Quadrante({ sessione }) {
   const l = letturaQuadrante(sessione, ora);
   const inPausa = sessione.stato === 'pausa';
   const pausaOra = pausaInCorsoMs(sessione, ora);
-  const accese = Math.round(l.quota * 60);
   const colore = inPausa ? 'var(--focus-testo-2)' : 'var(--focus-accento)';
   const testa = l.quota * 2 * Math.PI - Math.PI / 2;
 
@@ -55,15 +56,20 @@ export function Quadrante({ sessione }) {
         <defs>
           <filter id="bagliore" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" /></filter>
         </defs>
-        {Array.from({ length: 60 }, (_, i) => {
-          const a = (i / 60) * 2 * Math.PI - Math.PI / 2;
-          const lungo = i % 5 === 0;
-          const r1 = R_TACCHE - (lungo ? 12 : 6);
-          const accesa = i < accese;
+        <filter id="luce-lampada" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5" /></filter>
+        {Array.from({ length: LAMPADE }, (_, i) => {
+          const a = (i / LAMPADE) * 2 * Math.PI - Math.PI / 2;
+          const x = 200 + R_LAMPADE * Math.cos(a);
+          const y = 200 + R_LAMPADE * Math.sin(a);
+          const accesa = Math.max(0, Math.min(1, l.quota * LAMPADE - i));
+          const forza = inPausa ? accesa * 0.35 : accesa;
           return (
-            <line key={i} x1={200 + r1 * Math.cos(a)} y1={200 + r1 * Math.sin(a)} x2={200 + R_TACCHE * Math.cos(a)} y2={200 + R_TACCHE * Math.sin(a)}
-              stroke={accesa ? colore : 'var(--focus-traccia)'} strokeWidth={lungo ? 2.4 : 1.6} strokeLinecap="round"
-              style={{ opacity: accesa ? (inPausa ? 0.5 : 0.95) : 1, transition: 'stroke 500ms ease, opacity 500ms ease' }} />
+            <g key={i}>
+              <circle cx={x} cy={y} r="12" fill="var(--focus-elevata)" stroke="var(--focus-linea)" strokeWidth="1.5" />
+              <circle cx={x} cy={y} r="18" fill={inPausa ? 'var(--focus-testo-2)' : '#E9FFF7'} filter="url(#luce-lampada)" style={{ opacity: forza * 0.55, transition: 'opacity 900ms ease' }} />
+              <circle cx={x} cy={y} r="9" fill={inPausa ? 'var(--focus-testo-2)' : '#F4FBF8'} style={{ opacity: forza, transition: 'opacity 900ms ease, fill 500ms ease' }} />
+              <circle cx={x} cy={y} r="4" fill={inPausa ? 'var(--focus-testo-2)' : 'var(--focus-accento-2)'} style={{ opacity: forza, transition: 'opacity 900ms ease' }} />
+            </g>
           );
         })}
         <circle cx="200" cy="200" r={R_ARCO} fill="none" stroke="var(--focus-traccia)" strokeWidth="3" />

@@ -26,9 +26,8 @@ export function perche(a, esami) {
 function Testa({ g, oraMin }) {
   return (
     <header className="grid gap-1 pt-2">
-      <p className="text-dettaglio font-semibold text-testo-3">{g.giorno} {g.titolo}</p>
       <h1 className="text-titolo font-[650] leading-tight">{saluto(oraMin)}</h1>
-      {g.frase && <p className="max-w-[60ch] text-[0.95rem] text-testo-2">{g.frase}</p>}
+      <p className="max-w-[60ch] text-[0.95rem] text-testo-2"><span className="font-semibold text-testo">{g.giorno} {g.titolo}.</span> {g.frase}</p>
     </header>
   );
 }

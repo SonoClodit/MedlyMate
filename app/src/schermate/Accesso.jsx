@@ -1,7 +1,8 @@
 // Prima dell'app: accesso, iscrizione, password dimenticata, nuova password dal link dell'email.
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { validaCredenziali } from '@core/account.js';
-import { Pulsante, BarraTreParti, Sigillo } from '../componenti/base.jsx';
+import { Pulsante } from '../componenti/base.jsx';
+import { Moneta } from '../componenti/Moneta.jsx';
 import { Campo, Esito } from '../componenti/moduli.jsx';
 import { Monogramma } from '../componenti/Icona.jsx';
 import { account } from '../dati/sincronia.js';
@@ -12,19 +13,22 @@ const TESTI = {
   recupera: { titolo: 'Password dimenticata', invio: 'Mandami il link', password: null },
 };
 
-// Il segno del prodotto: tre righe del libretto che si riempiono, una già con il sigillo (illustrazione).
-function LibrettoEsempio() {
-  const righe = [['Anatomia', 1, 0], ['Fisiologia', 0.55, 0.3], ['Biochimica', 0.2, 0.6]];
+// Il segno del prodotto: un ospedale d'esempio che gira sul telo, solo da tablet in su (il 3D si carica solo lì).
+const Ospedale3D = lazy(() => import('../ospedale3d/Ospedale3D.jsx'));
+const ESEMPIO = { indiceStadio: 3, reparti: ['laboratorio', 'giardino', 'radiologia', 'odontoiatria', 'sala-operatoria', 'pronto-soccorso'], facciata: 'acciaio' };
+
+function OspedaleEsempio() {
+  const [mostra] = useState(() => matchMedia('(min-width: 768px)').matches);
+  if (!mostra) return null;
   return (
-    <div className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda" aria-hidden="true">
-      {righe.map(([nome, f, p]) => (
-        <div key={nome} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5">
-          <span className="text-[0.9rem] font-bold">{nome}</span>
-          {f === 1 ? <Sigillo size={30} className="-my-2" /> : <span className="text-dettaglio font-semibold text-testo-3 numeri">{Math.round(f * 100)}%</span>}
-          <div className="col-span-2"><BarraTreParti fatto={f} pianificato={p} fabbisogno={1} etichetta="" /></div>
-        </div>
-      ))}
-    </div>
+    <figure className="relative m-0 h-[300px] overflow-hidden rounded-scheda bg-scena-fondo shadow-scheda">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_75%_at_50%_0%,var(--scena-alto)_0%,var(--scena-fondo)_60%,#071717_100%)]" />
+      <Suspense fallback={null}><Ospedale3D stato={ESEMPIO} etichetta="Esempio: un ospedale di zona con sei reparti" /></Suspense>
+      <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-gradient-to-t from-[#071717]/85 to-transparent p-4 pt-10 text-[#B6CEC7]">
+        <span className="text-dettaglio font-semibold">Esempio · ospedale di zona, 6 reparti</span>
+        <span className="inline-flex items-center gap-1.5 font-display font-bold text-moneta"><Moneta size={22} />+10 a sessione</span>
+      </figcaption>
+    </figure>
   );
 }
 
@@ -36,9 +40,9 @@ function Guscio({ children, conEsempio = false }) {
           <Monogramma size={32} className="text-grafica" />
           <span className="text-[1.05rem] font-semibold tracking-[0.06em]">MEDLY<span className="text-grafica">MATE</span></span>
         </span>
-        <h1 className="text-[clamp(1.9rem,5vw,2.8rem)] font-[650] leading-[1.08]">Dal calendario delle lezioni alla data dell’esame</h1>
-        <p className="max-w-[46ch] text-testo-2">Il piano di studio per Medicina e Odontoiatria a Trieste: quanto studiare ogni giorno, e cosa recuperare.</p>
-        {conEsempio && <div className="hidden max-w-[380px] tablet:block"><LibrettoEsempio /></div>}
+        <h1 className="text-[clamp(1.9rem,5vw,2.8rem)] font-[650] leading-[1.08]">Studia, guadagna, costruisci il tuo ospedale</h1>
+        <p className="max-w-[46ch] text-testo-2">Il piano di studio per Medicina e Odontoiatria a Trieste: quanto studiare ogni giorno, sessioni Focus, e MedlyPoints per far crescere il tuo ospedale da ambulatorio a policlinico.</p>
+        {conEsempio && <div className="hidden tablet:block"><OspedaleEsempio /></div>}
       </header>
       {children}
       <p className="text-center text-dettaglio text-testo-3 tablet:col-span-2">MedlyMate · ideato e sviluppato da Alfonso De Rosa</p>
