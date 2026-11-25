@@ -4,24 +4,11 @@
 import { fabbisognoMin } from './carico.js';
 import { costruisciPiano } from './piano.js';
 import { idBlocco } from './oggi.js';
+import { SEP_MODULO, gruppiModuli, idGruppo, nomeGruppo, cfuGruppo, moduliDaId } from './moduli.js';
 
-// Un esame si può dividere in moduli con esami in date diverse: ogni modulo diventa un esame a sé,
-// con i suoi CFU. La somma dei CFU dei moduli deve essere quella dell'esame, così il carico totale non cambia.
-export const SEP_MODULO = ' › ';
-export const idModulo = (esame, modulo) => `${esame}${SEP_MODULO}${modulo.trim()}`;
-const fmtCfu = (n) => String(n).replace('.', ',');
-
-export function validaModuli(esame, moduli) {
-  if (!Array.isArray(moduli) || moduli.length < 2) return 'Servono almeno due moduli';
-  if (moduli.some((m) => !String(m.nome ?? '').trim())) return 'Ogni modulo deve avere un nome';
-  const nomi = moduli.map((m) => m.nome.trim().toLowerCase());
-  if (new Set(nomi).size !== nomi.length) return 'Due moduli hanno lo stesso nome';
-  if (moduli.some((m) => !(Number(m.cfu) >= 0.5))) return 'Ogni modulo deve avere almeno 0,5 CFU';
-  if (moduli.some((m) => !Number.isInteger(Number(m.cfu) * 2))) return 'I CFU vanno indicati a passi di 0,5';
-  const somma = moduli.reduce((t, m) => t + Number(m.cfu), 0);
-  if (somma !== esame.cfu) return `I CFU dei moduli fanno ${fmtCfu(somma)}, ma l’esame ne ha ${fmtCfu(esame.cfu)}`;
-  return null;
-}
+// Moduli dal piano di studi ufficiale, uniti dallo studente quando si fanno lo stesso giorno (src/core/moduli.js).
+// Ogni gruppo diventa un esame a sé, con i suoi CFU: la somma è sempre quella dell'insegnamento.
+export { SEP_MODULO, idModulo } from './moduli.js';
 
 function conAppelli(base, appelli) {
   const mie = appelli[base.id] ?? {};
@@ -31,22 +18,22 @@ function conAppelli(base, appelli) {
   return { ...e, fabbisognoMin: fabbisognoMin(e) };
 }
 
-// appelli: { [id esame o modulo]: { appelli: ['AAAA-MM-GG', …], scelto: 'AAAA-MM-GG' | null } }
-// moduli: { [nome esame]: [{ nome, cfu }, …] } (ignorati se non validi)
+// appelli: { [id esame o gruppo]: { appelli: ['AAAA-MM-GG', …], scelto: 'AAAA-MM-GG' | null } }
+// moduli: { [nome esame]: [[nome modulo, …], …] } (scelte non valide: moduli separati, vedi gruppiModuli)
 export function esamiDelPiano({ piani, corso, anno, appelli = {}, moduli = {} }) {
   return piani
     .filter((e) => e.corso === corso && e.anno === anno)
     .flatMap((e) => {
-      const mod = moduli[e.nome];
-      if (mod && validaModuli(e, mod) === null) {
-        return mod.map((m) => conAppelli({ id: idModulo(e.nome, m.nome), nome: m.nome.trim(), cfu: Number(m.cfu), tipo: e.tipo, gruppo: e.nome }, appelli));
-      }
-      return [conAppelli({ id: e.nome, nome: e.nome, cfu: e.cfu, tipo: e.tipo, gruppo: null }, appelli)];
+      const gruppi = gruppiModuli(e, moduli[e.nome], appelli);
+      if (!gruppi || gruppi.length === 1) return [conAppelli({ id: e.nome, nome: e.nome, cfu: e.cfu, tipo: e.tipo, gruppo: null }, appelli)];
+      return gruppi.map((g) => conAppelli({ id: idGruppo(e, g), nome: nomeGruppo(e, g), cfu: cfuGruppo(e, g), tipo: e.tipo, gruppo: e.nome, moduli: g,
+        cfuModuli: Object.fromEntries(e.moduli.filter((m) => g.includes(m.nome)).map((m) => [m.nome, m.cfu])) }, appelli));
     });
 }
 
-// Le ore già fatte sono registrate con l'esame com'era quando sono state spuntate. Se poi l'esame è stato
-// diviso in moduli (o riunito), si ripartiscono per CFU (o si risommano). Il totale non cambia mai.
+// Le ore già fatte sono registrate con l'esame com'era quando sono state spuntate. Se poi i moduli sono stati
+// uniti o separati, vanno ai gruppi che contengono quei moduli (o a tutto l'insegnamento), per CFU.
+// Il totale non cambia mai.
 export function ripartisciFatti(somme, esami) {
   const ids = new Set(esami.map((e) => e.id));
   const out = {};
@@ -55,17 +42,28 @@ export function ripartisciFatti(somme, esami) {
     if (ids.has(id)) { aggiungi(id, minuti); continue; }
     const gruppo = id.includes(SEP_MODULO) ? id.split(SEP_MODULO)[0] : id;
     if (ids.has(gruppo)) { aggiungi(gruppo, minuti); continue; }
-    const parti = esami.filter((e) => e.gruppo === gruppo);
-    if (!parti.length) { aggiungi(id, minuti); continue; } // esame di un altro corso o anno: resta com'è
-    const tot = parti.reduce((t, e) => t + e.cfu, 0);
+    const tutte = esami.filter((e) => e.gruppo === gruppo);
+    if (!tutte.length) { aggiungi(id, minuti); continue; } // esame di un altro corso o anno: resta com'è
+    const nomi = moduliDaId(id);
+    const toccate = nomi ? tutte.filter((e) => e.moduli?.some((n) => nomi.includes(n))) : [];
+    const parti = toccate.length ? toccate : tutte;
+    // peso = CFU dei moduli in comune (tutto il gruppo se l'id era dell'insegnamento intero o sconosciuto)
+    const peso = (e) => (toccate.length ? cfuDi(e, nomi) : e.cfu);
+    const tot = parti.reduce((t, e) => t + peso(e), 0);
     let dato = 0;
     parti.forEach((e, i) => {
-      const quota = i === parti.length - 1 ? minuti - dato : Math.floor((minuti * e.cfu) / tot);
+      const quota = i === parti.length - 1 ? minuti - dato : Math.floor((minuti * peso(e)) / tot);
       dato += quota;
       aggiungi(e.id, quota);
     });
   }
   return out;
+}
+
+// CFU dei moduli di un gruppo che compaiono anche in `nomi`
+function cfuDi(e, nomi) {
+  const comuni = e.moduli.filter((n) => nomi.includes(n));
+  return comuni.reduce((t, n) => t + (e.cfuModuli?.[n] ?? 0), 0);
 }
 
 // fatti: { [id blocco]: { esameId, minuti, data } } con data = giorno in cui è stato spuntato

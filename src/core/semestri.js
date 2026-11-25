@@ -1,5 +1,5 @@
-// In che semestre cade un esame, per ordinare la schermata Esami.
-// Ordine delle regole: scelta dello studente; lezioni pubblicate su Agenda Web solo nel 1° semestre = 1°
+// In che semestre cade un esame, per ordinare la schermata Esami: 1, 2 o 'annuale'.
+// Vale quello del piano di studi ufficiale 2025/26 (campo `semestre` di piani.json). Solo se manca: lezioni pubblicate su Agenda Web solo nel 1° semestre = 1°
 // (anche per i corsi integrati, guardando anche i moduli); tutto il resto (annuali, 2° semestre, nessuna lezione) = 2°.
 // I nomi del piano di studi e di Agenda Web non sono sempre scritti uguali: si confrontano normalizzati.
 
@@ -37,9 +37,9 @@ export function periodiDaCorsi(corsi, anno) {
   return out;
 }
 
-export function semestreDi(esame, periodi, scelta) {
-  if (scelta === 1 || scelta === 2) return scelta;
-  const nomi = [esame.nome, ...(esame.moduli ?? [])].map(nomeConfrontabile).filter(Boolean);
+export function semestreDi(esame, periodi = new Map()) {
+  if (esame.semestre === 1 || esame.semestre === 2 || esame.semestre === 'annuale') return esame.semestre;
+  const nomi = [esame.nome, ...(esame.moduli ?? []).map((m) => m.nome ?? m)].map(nomeConfrontabile).filter(Boolean);
   // stesso nome, oppure lo stesso seguito dal numero di una parte ("ANATOMIA PATOLOGICA 1")
   const corrisponde = (k, n) => k === n || (k.startsWith(`${n} `) && /^\d+$/.test(k.slice(n.length + 1)));
   const trovati = new Set();

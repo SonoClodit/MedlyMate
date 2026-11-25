@@ -38,19 +38,3 @@ export function togliAppello(tutti, esameId, data) {
   const e = tutti[esameId] ?? vuoto;
   return { ...tutti, [esameId]: { appelli: e.appelli.filter((d) => d !== data), scelto: e.scelto === data ? null : e.scelto } };
 }
-
-// Righe dell'editor dei moduli → moduli da validare con validaModuli (src/core/stato.js).
-export function leggiModuli(righe) {
-  return righe
-    .map((r) => ({ nome: String(r.nome ?? '').trim(), cfuTesto: String(r.cfu ?? '').trim().replace(',', '.') }))
-    .filter((r) => r.nome || r.cfuTesto !== '')
-    .map((r) => ({ nome: r.nome, cfu: r.cfuTesto === '' ? NaN : Number(r.cfuTesto) }));
-}
-
-// Righe dell'editor dei moduli: quelle scritte, nell'ordine, più una sola vuota in fondo (almeno due righe).
-export function righeModuli(righe = []) {
-  const scritte = righe.filter((r) => String(r.nome ?? '').trim() || String(r.cfu ?? '').trim());
-  const out = [...scritte, { nome: '', cfu: '' }];
-  while (out.length < 2) out.push({ nome: '', cfu: '' });
-  return out;
-}

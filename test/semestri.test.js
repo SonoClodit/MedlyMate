@@ -16,15 +16,13 @@ test('periodiDaCorsi: per ogni insegnamento i semestri in cui ha lezioni', () =>
   assert.deepEqual([...periodi.get('ISTOLOGIA')].sort(), [1, 2]);
 });
 
-test('semestreDi: scelta dello studente, poi regole', () => {
+test('semestreDi: senza il dato del piano, regole dagli orari', () => {
   assert.equal(semestreDi({ nome: 'BIOLOGIA' }, periodi), 1);
   assert.equal(semestreDi({ nome: 'BIOCHIMICA' }, periodi), 2);
   assert.equal(semestreDi({ nome: 'ISTOLOGIA' }, periodi), 2, 'annuale = 2° semestre');
   assert.equal(semestreDi({ nome: 'STATISTICA MEDICA' }, periodi), 2, 'senza lezioni pubblicate = 2° semestre');
   assert.equal(semestreDi({ nome: 'C.I. ANATOMIA UMANA', moduli: ['Neuroanatomia'] }, new Map([['NEUROANATOMIA', new Set([1])]])), 1, 'corso integrato con lezioni solo nel 1° semestre = 1°');
   assert.equal(semestreDi({ nome: 'C.I. FISIOLOGIA' }, new Map([['FISIOLOGIA', new Set([1, 2])]])), 2, 'corso integrato con lezioni nei due semestri = annuale');
-  assert.equal(semestreDi({ nome: 'BIOLOGIA' }, periodi, 2), 2, 'la scelta dello studente vince');
-  assert.equal(semestreDi({ nome: 'BIOCHIMICA' }, periodi, 1), 1);
 });
 
 test('semestreDi: nomi scritti in modo diverso tra piano di studi e Agenda Web (errore segnalato a Odontoiatria 2° anno)', () => {
@@ -47,4 +45,22 @@ test('semestreDi: numeri di parte, apostrofi, accenti e note tra parentesi', () 
   assert.equal(semestreDi({ nome: 'ANATOMIA PATOLOGICA' }, p), 1);
   assert.equal(semestreDi({ nome: 'FARMACOLOGIA E FARMACOVIGILANZA' }, p), 1);
   assert.equal(semestreDi({ nome: "SANITA' PUBBLICA" }, p), 1);
+});
+
+test('semestreDi: vale quello del piano di studi ufficiale (1, 2 o annuale), anche se gli orari dicono altro', () => {
+  assert.equal(semestreDi({ nome: 'BIOCHIMICA', semestre: 1 }, periodi), 1);
+  assert.equal(semestreDi({ nome: 'BIOLOGIA', semestre: 2 }, periodi), 2);
+  assert.equal(semestreDi({ nome: 'ISTOLOGIA', semestre: 'annuale' }, periodi), 'annuale');
+});
+
+import pianiVeri from '../src/data/piani.json' with { type: 'json' };
+test('piano ufficiale 2025/26: semestri segnalati (Odontoiatria 2° anno) e corsi integrati', () => {
+  const s = (corso, anno, nome) => semestreDi(pianiVeri.find((e) => e.corso === corso && e.anno === anno && e.nome === nome), new Map());
+  assert.equal(s('odontoiatria', 2, 'C.I. ANATOMIA UMANA'), 1);
+  assert.equal(s('odontoiatria', 2, 'IGIENE GENERALE ED APPLICATA'), 1);
+  assert.equal(s('odontoiatria', 2, 'MATERIALI DENTARI E TECNOLOGIE PROTESICHE'), 'annuale');
+  assert.equal(s('odontoiatria', 4, 'C.I. DISCIPLINE ODONTOSTOMATOLOGICHE 2'), 1);
+  assert.equal(s('medicina', 2, 'C.I. FISIOLOGIA'), 'annuale');
+  assert.equal(s('medicina', 3, 'C.I. SEMEIOTICA E MEDICINA DI LABORATORIO'), 1);
+  assert.equal(s('medicina', 6, 'MEDICINA SIMULATA E DI PRECISIONE'), 2);
 });

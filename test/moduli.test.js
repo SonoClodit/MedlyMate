@@ -1,78 +1,139 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validaModuli, idModulo, esamiDelPiano, ripartisciFatti, costruisciStato } from '../src/core/stato.js';
+import { idModulo, esamiDelPiano, ripartisciFatti, costruisciStato } from '../src/core/stato.js';
+import { gruppiModuli, idGruppo, unisciModuli, separaGruppo, appelliDopoUnione } from '../src/core/moduli.js';
 import { fabbisognoMin } from '../src/core/carico.js';
+import pianiVeri from '../src/data/piani.json' with { type: 'json' };
 
-const piani = [
-  { corso: 'medicina', anno: 2, nome: 'C.I. ANATOMIA UMANA', cfu: 13, tipo: 'mnemonico', moduli: ['Neuroanatomia', 'Anatomia umana', 'Anatomia di superficie e topografica'] },
-  { corso: 'medicina', anno: 2, nome: 'IMMUNOLOGIA', cfu: 5, tipo: 'misto' },
-];
+// I moduli vengono dal piano di studi ufficiale; lo studente può solo unire quelli che si fanno lo stesso giorno.
 const ANA = 'C.I. ANATOMIA UMANA';
-const moduli = { [ANA]: [{ nome: 'Neuroanatomia', cfu: 5 }, { nome: 'Anatomia umana', cfu: 6 }, { nome: 'Anatomia di superficie e topografica', cfu: 2 }] };
+const piani = [
+  { corso: 'medicina', anno: 2, nome: ANA, cfu: 13, tipo: 'mnemonico', semestre: 1,
+    moduli: [{ nome: 'Anatomia umana', cfu: 8 }, { nome: 'Anatomia di superficie', cfu: 2 }, { nome: 'Neuroanatomia', cfu: 3 }] },
+  { corso: 'medicina', anno: 2, nome: 'IMMUNOLOGIA', cfu: 5, tipo: 'misto', semestre: 2 },
+];
+const esame = piani[0];
 const oggi = '2026-11-24';
 const liberi = () => 240;
+const N = (...x) => idModulo(ANA, x.join(' + '));
 
-test('validaModuli: la somma dei CFU deve tornare, messaggi chiari', () => {
-  assert.equal(validaModuli({ cfu: 13 }, moduli[ANA]), null);
-  assert.equal(validaModuli({ cfu: 13 }, [{ nome: 'A', cfu: 5 }, { nome: 'B', cfu: 6 }]), 'I CFU dei moduli fanno 11, ma l’esame ne ha 13');
-  assert.equal(validaModuli({ cfu: 13 }, [{ nome: 'A', cfu: 13 }]), 'Servono almeno due moduli');
-  assert.equal(validaModuli({ cfu: 13 }, [{ nome: 'A', cfu: 7 }, { nome: ' ', cfu: 6 }]), 'Ogni modulo deve avere un nome');
-  assert.equal(validaModuli({ cfu: 13 }, [{ nome: 'A', cfu: 7 }, { nome: 'a', cfu: 6 }]), 'Due moduli hanno lo stesso nome');
-  assert.equal(validaModuli({ cfu: 13 }, [{ nome: 'A', cfu: 13 }, { nome: 'B', cfu: 0 }]), 'Ogni modulo deve avere almeno 0,5 CFU');
-  assert.equal(validaModuli({ cfu: 13 }, [{ nome: 'A', cfu: 12.5 }, { nome: 'B', cfu: 0.5 }]), null);
-  assert.equal(validaModuli({ cfu: 13 }, [{ nome: 'A', cfu: 12.3 }, { nome: 'B', cfu: 0.7 }]), 'I CFU vanno indicati a passi di 0,5');
+test('piano ufficiale: ogni insegnamento con moduli ha la somma dei CFU uguale a quella dell’esame', () => {
+  for (const e of pianiVeri.filter((x) => x.moduli)) {
+    assert.ok(e.moduli.length >= 2, e.nome);
+    assert.equal(e.moduli.reduce((t, m) => t + m.cfu, 0), e.cfu, `${e.corso} ${e.anno} ${e.nome}`);
+    assert.equal(new Set(e.moduli.map((m) => m.nome)).size, e.moduli.length, `nomi ripetuti in ${e.nome}`);
+  }
+  for (const e of pianiVeri) assert.ok([1, 2, 'annuale'].includes(e.semestre), `semestre di ${e.corso} ${e.anno} ${e.nome}`);
 });
 
-test('esamiDelPiano con moduli: un esame per modulo, stesso tipo, fabbisogno dai suoi CFU', () => {
-  const e = esamiDelPiano({ piani, corso: 'medicina', anno: 2, appelli: {}, moduli });
-  assert.deepEqual(e.map((x) => [x.id, x.nome, x.cfu, x.gruppo]), [
-    [idModulo(ANA, 'Neuroanatomia'), 'Neuroanatomia', 5, ANA],
-    [idModulo(ANA, 'Anatomia umana'), 'Anatomia umana', 6, ANA],
-    [idModulo(ANA, 'Anatomia di superficie e topografica'), 'Anatomia di superficie e topografica', 2, ANA],
-    ['IMMUNOLOGIA', 'IMMUNOLOGIA', 5, null],
+test('gruppiModuli: senza scelte ogni modulo è un esame a sé', () => {
+  assert.deepEqual(gruppiModuli(esame, undefined), [['Anatomia umana'], ['Anatomia di superficie'], ['Neuroanatomia']]);
+  assert.deepEqual(gruppiModuli(piani[1], undefined), null, 'senza moduli: nessun gruppo');
+});
+
+test('gruppiModuli: chi aveva già un appello per l’esame intero lo ritrova unito (nessun appello perso)', () => {
+  const appelli = { [ANA]: { appelli: ['2027-01-12'], scelto: '2027-01-12' } };
+  assert.deepEqual(gruppiModuli(esame, undefined, appelli), [['Anatomia umana', 'Anatomia di superficie', 'Neuroanatomia']]);
+});
+
+test('gruppiModuli: scelte salvate valide; quelle vecchie o incomplete tornano ai moduli separati', () => {
+  const g = [['Anatomia umana', 'Neuroanatomia'], ['Anatomia di superficie']];
+  assert.deepEqual(gruppiModuli(esame, g), g);
+  const separati = [['Anatomia umana'], ['Anatomia di superficie'], ['Neuroanatomia']];
+  assert.deepEqual(gruppiModuli(esame, [{ nome: 'A', cfu: 5 }, { nome: 'B', cfu: 8 }]), separati, 'formato vecchio con nomi scritti a mano');
+  assert.deepEqual(gruppiModuli(esame, [['Anatomia umana']]), separati, 'manca un modulo');
+  assert.deepEqual(gruppiModuli(esame, [['Anatomia umana', 'Neuroanatomia'], ['Neuroanatomia', 'Anatomia di superficie']]), separati, 'un modulo due volte');
+  assert.deepEqual(gruppiModuli(esame, [['Anatomia umana'], ['Anatomia di superficie'], ['Neuroanatomia'], ['Inventato']]), separati, 'modulo che non esiste');
+});
+
+test('unisciModuli e separaGruppo', () => {
+  const sep = gruppiModuli(esame, undefined);
+  assert.deepEqual(unisciModuli(sep, [0, 2]), [['Anatomia umana', 'Neuroanatomia'], ['Anatomia di superficie']]);
+  assert.deepEqual(unisciModuli(sep, [2, 1]), [['Anatomia umana'], ['Anatomia di superficie', 'Neuroanatomia']], 'in ordine di piano');
+  assert.deepEqual(unisciModuli(sep, [1]), sep, 'con un solo gruppo non cambia nulla');
+  const uniti = unisciModuli(sep, [0, 1, 2]);
+  assert.deepEqual(uniti, [['Anatomia umana', 'Anatomia di superficie', 'Neuroanatomia']]);
+  assert.deepEqual(separaGruppo(uniti, 0), sep);
+  assert.deepEqual(separaGruppo([['Anatomia umana', 'Neuroanatomia'], ['Anatomia di superficie']], 0), [['Anatomia umana'], ['Neuroanatomia'], ['Anatomia di superficie']]);
+});
+
+test('idGruppo: tutti i moduli insieme = l’esame intero, come prima', () => {
+  assert.equal(idGruppo(esame, ['Anatomia umana', 'Anatomia di superficie', 'Neuroanatomia']), ANA);
+  assert.equal(idGruppo(esame, ['Neuroanatomia']), idModulo(ANA, 'Neuroanatomia'));
+  assert.equal(idGruppo(esame, ['Anatomia umana', 'Neuroanatomia']), N('Anatomia umana', 'Neuroanatomia'));
+});
+
+test('esamiDelPiano: un esame per gruppo, CFU sommati, il fabbisogno totale non cambia mai', () => {
+  const tot = fabbisognoMin({ cfu: 13, tipo: 'mnemonico' });
+  for (const g of [undefined, [['Anatomia umana', 'Neuroanatomia'], ['Anatomia di superficie']], [['Anatomia umana', 'Anatomia di superficie', 'Neuroanatomia']]]) {
+    const e = esamiDelPiano({ piani, corso: 'medicina', anno: 2, appelli: {}, moduli: g ? { [ANA]: g } : {} });
+    const parti = e.filter((x) => x.id !== 'IMMUNOLOGIA');
+    assert.equal(parti.reduce((t, x) => t + x.cfu, 0), 13);
+    assert.equal(parti.reduce((t, x) => t + x.fabbisognoMin, 0), tot);
+    assert.ok(parti.every((x) => x.tipo === 'mnemonico'));
+  }
+  const e = esamiDelPiano({ piani, corso: 'medicina', anno: 2, appelli: {}, moduli: { [ANA]: [['Anatomia umana', 'Neuroanatomia'], ['Anatomia di superficie']] } });
+  assert.deepEqual(e.map((x) => [x.id, x.nome, x.cfu, x.gruppo, x.moduli]), [
+    [N('Anatomia umana', 'Neuroanatomia'), 'Anatomia umana + Neuroanatomia', 11, ANA, ['Anatomia umana', 'Neuroanatomia']],
+    [idModulo(ANA, 'Anatomia di superficie'), 'Anatomia di superficie', 2, ANA, ['Anatomia di superficie']],
+    ['IMMUNOLOGIA', 'IMMUNOLOGIA', 5, null, undefined],
   ]);
-  assert.ok(e.slice(0, 3).every((x) => x.tipo === 'mnemonico'));
-  // la somma dei moduli è esattamente il fabbisogno dell'esame intero
-  const somma = e.slice(0, 3).reduce((t, x) => t + x.fabbisognoMin, 0);
-  assert.equal(somma, fabbisognoMin({ cfu: 13, tipo: 'mnemonico' }));
+  const interi = esamiDelPiano({ piani, corso: 'medicina', anno: 2, appelli: {}, moduli: { [ANA]: [['Anatomia umana', 'Anatomia di superficie', 'Neuroanatomia']] } });
+  assert.deepEqual([interi[0].id, interi[0].nome, interi[0].cfu, interi[0].gruppo], [ANA, ANA, 13, null]);
 });
 
-test('esamiDelPiano: moduli non validi vengono ignorati (esame intero)', () => {
-  const sbagliati = { [ANA]: [{ nome: 'A', cfu: 5 }, { nome: 'B', cfu: 5 }] };
-  const e = esamiDelPiano({ piani, corso: 'medicina', anno: 2, appelli: {}, moduli: sbagliati });
-  assert.equal(e[0].id, ANA);
-  assert.equal(e[0].cfu, 13);
-});
-
-test('appelli dei moduli: ognuno i suoi', () => {
+test('appelli: ogni gruppo i suoi; unendo, il gruppo nuovo eredita il primo appello già inserito', () => {
   const appelli = { [idModulo(ANA, 'Neuroanatomia')]: { appelli: ['2027-01-12'], scelto: '2027-01-12' } };
-  const e = esamiDelPiano({ piani, corso: 'medicina', anno: 2, appelli, moduli });
-  assert.equal(e[0].data, '2027-01-12');
-  assert.equal(e[1].data, null);
+  const e = esamiDelPiano({ piani, corso: 'medicina', anno: 2, appelli, moduli: {} });
+  assert.equal(e.find((x) => x.id === idModulo(ANA, 'Neuroanatomia')).data, '2027-01-12');
+  assert.equal(e.find((x) => x.id === idModulo(ANA, 'Anatomia umana')).data, null);
+  const vecchi = [idModulo(ANA, 'Anatomia umana'), idModulo(ANA, 'Neuroanatomia')];
+  const dopo = appelliDopoUnione(appelli, vecchi, N('Anatomia umana', 'Neuroanatomia'));
+  assert.deepEqual(dopo[N('Anatomia umana', 'Neuroanatomia')], { appelli: ['2027-01-12'], scelto: '2027-01-12' });
+  assert.ok(dopo[idModulo(ANA, 'Neuroanatomia')], 'quelli vecchi restano: separando di nuovo si ritrovano');
+  const giaSuo = { ...appelli, [ANA]: { appelli: ['2027-03-01'], scelto: null } };
+  assert.deepEqual(appelliDopoUnione(giaSuo, vecchi, ANA)[ANA], { appelli: ['2027-03-01'], scelto: null }, 'se il gruppo ha già appelli non si toccano');
 });
 
-test('ripartisciFatti: ore dell’esame intero divise tra i moduli per CFU, e viceversa; il totale non cambia', () => {
-  const esami = esamiDelPiano({ piani, corso: 'medicina', anno: 2, appelli: {}, moduli });
-  const r = ripartisciFatti({ [ANA]: 1300, IMMUNOLOGIA: 60 }, esami);
-  assert.deepEqual(r, { [idModulo(ANA, 'Neuroanatomia')]: 500, [idModulo(ANA, 'Anatomia umana')]: 600, [idModulo(ANA, 'Anatomia di superficie e topografica')]: 200, IMMUNOLOGIA: 60 });
-  // resti: nessun minuto perso
-  const r2 = ripartisciFatti({ [ANA]: 100 }, esami);
-  assert.equal(Object.values(r2).reduce((t, x) => t + x, 0), 100);
-  // riuniti: i minuti dei moduli tornano all'esame intero
-  const interi = esamiDelPiano({ piani, corso: 'medicina', anno: 2, appelli: {} });
-  assert.deepEqual(ripartisciFatti({ [idModulo(ANA, 'Neuroanatomia')]: 90, [idModulo(ANA, 'Anatomia umana')]: 30 }, interi), { [ANA]: 120 });
+test('ripartisciFatti: le ore seguono i moduli quando si uniscono o si separano; il totale non cambia', () => {
+  const separati = esamiDelPiano({ piani, corso: 'medicina', anno: 2, appelli: {}, moduli: {} });
+  // esame intero → moduli separati, per CFU
+  assert.deepEqual(ripartisciFatti({ [ANA]: 1300, IMMUNOLOGIA: 60 }, separati), {
+    [idModulo(ANA, 'Anatomia umana')]: 800, [idModulo(ANA, 'Anatomia di superficie')]: 200, [idModulo(ANA, 'Neuroanatomia')]: 300, IMMUNOLOGIA: 60,
+  });
+  const r = ripartisciFatti({ [ANA]: 101 }, separati);
+  assert.equal(Object.values(r).reduce((t, x) => t + x, 0), 101, 'resti: nessun minuto perso');
+  // gruppo unito → solo ai moduli di quel gruppo
+  assert.deepEqual(ripartisciFatti({ [N('Anatomia umana', 'Neuroanatomia')]: 110 }, separati), {
+    [idModulo(ANA, 'Anatomia umana')]: 80, [idModulo(ANA, 'Neuroanatomia')]: 30,
+  });
+  // modulo separato → al gruppo che ora lo contiene
+  const uniti = esamiDelPiano({ piani, corso: 'medicina', anno: 2, appelli: {}, moduli: { [ANA]: [['Anatomia umana', 'Neuroanatomia'], ['Anatomia di superficie']] } });
+  assert.deepEqual(ripartisciFatti({ [idModulo(ANA, 'Neuroanatomia')]: 90, [idModulo(ANA, 'Anatomia di superficie')]: 30 }, uniti), {
+    [N('Anatomia umana', 'Neuroanatomia')]: 90, [idModulo(ANA, 'Anatomia di superficie')]: 30,
+  });
+  // tutto unito → all'esame intero
+  const interi = esamiDelPiano({ piani, corso: 'medicina', anno: 2, appelli: {}, moduli: { [ANA]: [['Anatomia umana', 'Anatomia di superficie', 'Neuroanatomia']] } });
+  assert.deepEqual(ripartisciFatti({ [idModulo(ANA, 'Neuroanatomia')]: 90, [N('Anatomia umana', 'Anatomia di superficie')]: 30 }, interi), { [ANA]: 120 });
+  // moduli scritti a mano con la versione precedente: le ore restano sull'insegnamento, divise per CFU
+  const r2 = ripartisciFatti({ [idModulo(ANA, 'Parte scritta a mano')]: 130 }, separati);
+  assert.equal(Object.values(r2).reduce((t, x) => t + x, 0), 130);
 });
 
-test('costruisciStato con moduli: quantità giuste per ogni modulo nel piano', () => {
-  const appelli = {
-    [idModulo(ANA, 'Neuroanatomia')]: { appelli: ['2027-01-12'], scelto: '2027-01-12' },
-    [idModulo(ANA, 'Anatomia umana')]: { appelli: ['2027-02-15'], scelto: '2027-02-15' },
-  };
+test('costruisciStato con moduli: quantità giuste per ogni gruppo nel piano', () => {
+  const g = [['Anatomia umana', 'Neuroanatomia'], ['Anatomia di superficie']];
+  const uno = N('Anatomia umana', 'Neuroanatomia');
+  const appelli = { [uno]: { appelli: ['2027-01-12'], scelto: '2027-01-12' } };
   const fatti = { x: { esameId: ANA, minuti: 1300, data: '2026-11-20' } };
-  const s = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, moduli, liberi, fatti, pianoPrecedente: null });
-  const neuro = idModulo(ANA, 'Neuroanatomia');
-  assert.equal(s.fattiMin[neuro], 500);
-  const pianificati = s.piano.blocchi.filter((b) => b.esameId === neuro).reduce((t, b) => t + b.minuti, 0);
-  assert.equal(pianificati + 500, fabbisognoMin({ cfu: 5, tipo: 'mnemonico' }));
-  assert.ok(!s.piano.blocchi.some((b) => b.esameId === idModulo(ANA, 'Anatomia di superficie e topografica')), 'senza data non entra');
+  const s = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, moduli: { [ANA]: g }, liberi, fatti, pianoPrecedente: null });
+  assert.equal(s.fattiMin[uno], 1100);
+  const pianificati = s.piano.blocchi.filter((b) => b.esameId === uno).reduce((t, b) => t + b.minuti, 0);
+  assert.equal(pianificati + 1100, fabbisognoMin({ cfu: 11, tipo: 'mnemonico' }));
+  assert.ok(!s.piano.blocchi.some((b) => b.esameId === idModulo(ANA, 'Anatomia di superficie')), 'senza data non entra');
+});
+
+import { nomeLeggibile } from '../src/core/testi.js';
+test('nomeLeggibile: ogni modulo di un gruppo con la maiuscola', () => {
+  assert.equal(nomeLeggibile('Anatomia umana + Neuroanatomia'), 'Anatomia umana + Neuroanatomia');
+  assert.equal(nomeLeggibile('C.I. ANATOMIA UMANA'), 'C.I. Anatomia umana');
 });

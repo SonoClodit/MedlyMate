@@ -10,7 +10,7 @@ export function nomiNoti(piani, corso, anno) {
   for (const e of piani.filter((x) => x.corso === corso && x.anno === anno)) {
     nomi.add(e.nome.toUpperCase());
     nomi.add(e.nome.replace(/^C\.I\.\s+/i, '').toUpperCase());
-    for (const m of e.moduli ?? []) nomi.add(m.toUpperCase());
+    for (const m of e.moduli ?? []) nomi.add(String(m.nome ?? m).toUpperCase());
   }
   return [...nomi];
 }

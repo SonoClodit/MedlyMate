@@ -1,10 +1,11 @@
 // Esami nel Planner: per ogni insegnamento del proprio anno le ore (fatto, nel piano, mancante), gli appelli
-// con il verdetto di fattibilità, la scelta di quale dare, il semestre e la divisione in moduli.
+// con il verdetto di fattibilità e la scelta di quale dare. Semestre e moduli vengono dal piano di studi ufficiale:
+// lo studente può solo unire i moduli che si fanno lo stesso giorno (o separarli di nuovo).
 import { useState } from 'react';
 import piani from '@dati-piani';
 import { formatoDurata, dataLunga, nomeLeggibile } from '@core/testi.js';
-import { aggiungiAppello, scegliAppello, togliAppello, leggiModuli, righeModuli } from '@core/appelli.js';
-import { validaModuli } from '@core/stato.js';
+import { aggiungiAppello, scegliAppello, togliAppello } from '@core/appelli.js';
+import { gruppiModuli, idGruppo, cfuGruppo, unisciModuli, separaGruppo, appelliDopoUnione } from '@core/moduli.js';
 import { semestreDi, periodiDaCorsi } from '@core/semestri.js';
 import { Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
 import { Esito } from '../componenti/moduli.jsx';
@@ -66,7 +67,7 @@ function Appelli({ e, chiave, oggi }) {
   );
 }
 
-function Scheda({ e, chiave, oggi, sotto = false, piede }) {
+function Scheda({ e, chiave, oggi, sotto = false, titolo }) {
   const Titolo = sotto ? 'h3' : 'h2';
   const coperto = e.fabbisognoMin > 0 && e.fattiMin >= e.fabbisognoMin;
   const conData = e.stato === 'in-linea' || e.stato === 'a-rischio';
@@ -74,7 +75,7 @@ function Scheda({ e, chiave, oggi, sotto = false, piede }) {
     <article className={`grid gap-3 ${sotto ? 'border-t border-linea pt-4' : 'rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5'}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="grid min-w-0 gap-0.5">
-          <Titolo className={`${sotto ? 'font-sans text-[1rem] font-bold tracking-normal' : 'text-sezione font-[650]'} leading-snug`}>{e.nome}</Titolo>
+          <Titolo className={`${sotto ? 'font-sans text-[1rem] font-bold tracking-normal' : 'text-sezione font-[650]'} leading-snug`}>{titolo ?? e.nome}</Titolo>
           <p className="text-dettaglio font-semibold text-testo-3 numeri">
             {cfu(e.cfu)} CFU · {ore(e.fabbisognoMin)} di studio stimate{conData ? ` · esame il ${dataLunga(e.data)}, ${quando(e.giorniMancanti)}` : ''}
           </p>
@@ -99,92 +100,83 @@ function Scheda({ e, chiave, oggi, sotto = false, piede }) {
         <p className="text-[0.92rem] text-testo-2">{e.appelli.length ? 'Scegli l’appello che vuoi dare: l’esame entra nel piano.' : 'Aggiungi la data di un appello per metterlo nel piano.'}</p>
       )}
       <Appelli e={e} chiave={chiave} oggi={oggi} />
-      {piede}
     </article>
   );
 }
 
-function Moduli({ esame, attuali, chiave }) {
-  // Le righe scritte più una sola vuota in fondo: scrivendo nell'ultima ne compare un'altra (righeModuli).
-  const iniziali = righeModuli(attuali?.length ? attuali.map((m) => ({ nome: m.nome, cfu: cfu(m.cfu) }))
-    : (esame.moduli ?? []).map((nome) => ({ nome, cfu: '' })));
-  const [righe, setRighe] = useState(iniziali);
+// Moduli che si fanno lo stesso giorno: si selezionano e si uniscono in un solo appello. Nessun modulo si aggiunge
+// o si toglie: sono quelli del piano di studi. Unendo o separando, gli appelli già inseriti passano al gruppo nuovo.
+function UnisciModuli({ esame, gruppi, chiave }) {
+  const [scelti, setScelti] = useState([]);
   const [esito, setEsito] = useState(null);
-  const cambia = (i, campo, v) => setRighe((r) => {
-    const nuove = r.map((x, j) => (j === i ? { ...x, [campo]: v } : x));
-    return nuove.at(-1).nome || nuove.at(-1).cfu ? [...nuove, { nome: '', cfu: '' }] : nuove;
-  });
-  const togli = (i) => { setRighe((r) => righeModuli(r.filter((_, j) => j !== i))); setEsito(null); };
-  const salva = (ev) => {
-    ev.preventDefault();
-    const moduli = leggiModuli(righe);
-    const errore = validaModuli(esame, moduli);
-    if (errore) { setEsito({ errore }); return; }
+  const appelliDi = () => leggi(CHIAVI.appelli, {})[chiave] ?? {};
+  const salva = (nuovi, appelli, messaggio) => {
     const tutti = leggi(CHIAVI.moduli, {});
-    scrivi(CHIAVI.moduli, { ...tutti, [chiave]: { ...(tutti[chiave] ?? {}), [esame.nome]: moduli } });
-    setEsito({ ok: `${moduli.length} moduli salvati: ognuno ha ora i suoi appelli` });
+    salvaAppelli(chiave, appelli);
+    scrivi(CHIAVI.moduli, { ...tutti, [chiave]: { ...(tutti[chiave] ?? {}), [esame.nome]: nuovi } });
+    setScelti([]);
+    setEsito({ ok: messaggio });
   };
-  const riunisci = () => {
-    const tutti = leggi(CHIAVI.moduli, {});
-    const { [esame.nome]: _tolto, ...resto } = tutti[chiave] ?? {};
-    scrivi(CHIAVI.moduli, { ...tutti, [chiave]: resto });
+  const unisci = (indici) => {
+    const nuovi = unisciModuli(gruppi, indici);
+    const unito = nuovi[Math.min(...indici)];
+    const app = appelliDopoUnione(appelliDi(), indici.map((i) => idGruppo(esame, gruppi[i])), idGruppo(esame, unito));
+    salva(nuovi, app, nuovi.length === 1 ? 'Tutti i moduli in un solo esame' : `${unito.length} moduli uniti: un solo appello`);
   };
-  const base = esame.nome.replace(/[^a-z0-9]+/gi, '-');
-  return (
-    <form onSubmit={salva} noValidate className="grid gap-2">
-      <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">{attuali ? 'Moduli: modifica o riunisci' : 'Esame in più parti? Dividilo in moduli'}</h3>
-      <p className="text-dettaglio text-testo-3">Ogni modulo avrà i suoi appelli e il suo carico di studio. I CFU devono fare in tutto {cfu(esame.cfu)}, come l’esame intero.</p>
-      <div className="grid grid-cols-[minmax(0,1fr)_68px_44px] items-center gap-2">
-        <span className="text-dettaglio font-semibold text-testo-3" aria-hidden="true">Modulo</span>
-        <span className="text-dettaglio font-semibold text-testo-3" aria-hidden="true">CFU</span>
-        <span />
-        {righe.map((r, i) => [
-          <input key={`n${i}`} id={`mod-${base}-nome-${i}`} value={r.nome} onChange={(ev) => cambia(i, 'nome', ev.target.value)} autoComplete="off"
-            placeholder="Nome del modulo" aria-label={`Nome del modulo ${i + 1}`} className={`${CAMPO} min-w-0`} />,
-          <input key={`c${i}`} id={`mod-${base}-cfu-${i}`} value={r.cfu} onChange={(ev) => cambia(i, 'cfu', ev.target.value)} inputMode="decimal"
-            placeholder="0" aria-label={`CFU del modulo ${i + 1}`} className={`${CAMPO} min-w-0 numeri`} />,
-          r.nome || r.cfu
-            ? <button key={`t${i}`} type="button" onClick={() => togli(i)} aria-label={`Togli il modulo ${r.nome || i + 1}`}
-                className="grid h-11 w-11 place-items-center rounded-full text-testo-3 hover:text-recupero"><Icona nome="chiudi" size={16} /></button>
-            : <span key={`t${i}`} />,
-        ])}
-      </div>
-      <Esito esito={esito} />
-      <div className="flex flex-wrap gap-2">
-        <Pulsante type="submit" className="!h-11">Salva i moduli</Pulsante>
-        {attuali && <Pulsante variante="testo" onClick={riunisci}>Riunisci in un solo esame</Pulsante>}
-      </div>
-    </form>
-  );
-}
-
-function Personalizza({ esame, semestre, attuali, chiave, imp }) {
+  const separa = (i) => {
+    const nuovi = separaGruppo(gruppi, i);
+    const vecchio = idGruppo(esame, gruppi[i]);
+    const app = gruppi[i].reduce((a, n) => appelliDopoUnione(a, [vecchio], idGruppo(esame, [n])), appelliDi());
+    salva(nuovi, app, 'Moduli separati: ognuno ha i suoi appelli');
+  };
+  const cambia = (i) => { setScelti((x) => (x.includes(i) ? x.filter((j) => j !== i) : [...x, i])); setEsito(null); };
   return (
     <details className="group rounded-riga bordo-sottile">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-3 text-[0.9rem] font-semibold text-testo-2">
-        Personalizza: semestre e moduli
+        Moduli nello stesso giorno? Uniscili
         <Icona nome="freccia" size={16} className="rotate-90 transition-transform group-open:-rotate-90" />
       </summary>
-      <div className="grid gap-5 border-t border-linea p-3">
-        <label className="flex items-center justify-between gap-3 text-[0.9rem]">
-          Semestre
-          <select value={semestre} className={CAMPO}
-            onChange={(ev) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), semestri: { ...(imp.semestri ?? {}), [esame.nome]: Number(ev.target.value) } })}>
-            <option value={1}>1° semestre</option>
-            <option value={2}>2° semestre o annuale</option>
-          </select>
-        </label>
-        <Moduli key={JSON.stringify(attuali ?? null)} esame={esame} attuali={attuali} chiave={chiave} />
+      <div className="grid gap-3 border-t border-linea p-3">
+        <p className="text-dettaglio text-testo-3">I moduli sono quelli del piano di studi. Seleziona quelli che hanno l’esame lo stesso giorno e uniscili: avranno un solo appello. Il carico di studio totale non cambia.</p>
+        <ul className="m-0 grid list-none gap-1.5 p-0">
+          {gruppi.map((g, i) => {
+            const on = scelti.includes(i);
+            const nome = g.join(' + ');
+            return (
+              <li key={nome} className="flex items-center gap-2">
+                <button type="button" onClick={() => cambia(i)} aria-pressed={on}
+                  className={`flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-riga px-3 py-2 text-left text-[0.9rem] ${on ? 'bg-tenue' : 'bordo-sottile'}`}>
+                  <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-[6px] ${on ? 'bg-grafica text-[#fff]' : 'shadow-[inset_0_0_0_1.5px_var(--testo-3)]'}`} aria-hidden="true">
+                    {on && <Icona nome="spunta" size={14} />}
+                  </span>
+                  <span className="min-w-0 flex-1">{nome}</span>
+                  <span className="shrink-0 text-dettaglio font-semibold text-testo-3 numeri">{cfu(cfuGruppo(esame, g))} CFU</span>
+                </button>
+                {g.length > 1 && <Pulsante variante="testo" className="!h-11 !px-3 !text-[0.85rem]" aria-label={`Separa ${nome}`} onClick={() => separa(i)}>Separa</Pulsante>}
+              </li>
+            );
+          })}
+        </ul>
+        <Esito esito={esito} />
+        <div className="flex flex-wrap gap-2">
+          <Pulsante className="!h-11" disabled={scelti.length < 2} onClick={() => unisci(scelti)}>
+            {scelti.length < 2 ? 'Seleziona almeno due moduli' : `Unisci ${scelti.length} moduli: stesso giorno`}
+          </Pulsante>
+          {gruppi.length > 1 && <Pulsante variante="testo" className="!h-11" onClick={() => unisci(gruppi.map((_, i) => i))}>Tutti in un solo esame</Pulsante>}
+        </div>
       </div>
     </details>
   );
 }
+
+const SEMESTRI = [[1, '1° semestre'], [2, '2° semestre'], ['annuale', 'Annuali']];
 
 export function Esami({ d, oggi }) {
   const { imp, chiave, esami } = d;
   const delCorso = piani.filter((e) => e.corso === imp.corso && e.anno === imp.anno);
   const moduliSalvati = leggi(CHIAVI.moduli, {})[chiave] ?? {};
   const periodi = periodiDaCorsi(leggi(CHIAVI.corsi, null)?.corsi ?? [], imp.anno);
+  const appelliSalvati = leggi(CHIAVI.appelli, {})[chiave] ?? {};
 
   const inPiano = esami.filter((e) => e.stato === 'in-linea' || e.stato === 'a-rischio');
   const aRischio = inPiano.filter((e) => e.stato === 'a-rischio').length;
@@ -195,11 +187,10 @@ export function Esami({ d, oggi }) {
     if (senza) frase += ` ${senza} ${senza === 1 ? 'è' : 'sono'} ancora senza data.`;
   }
 
-  // Un gruppo per insegnamento (esame unico o diviso in moduli), poi per semestre.
+  // Un gruppo per insegnamento (esame unico o moduli), poi per semestre.
   const gruppi = delCorso.map((esame) => {
     const parti = esami.filter((e) => (e.gruppo ?? e.id) === esame.nome);
-    const attuali = moduliSalvati[esame.nome] && validaModuli(esame, moduliSalvati[esame.nome]) === null ? moduliSalvati[esame.nome] : null;
-    return { esame, parti, attuali, semestre: semestreDi(esame, periodi, imp.semestri?.[esame.nome]) };
+    return { esame, parti, moduli: gruppiModuli(esame, moduliSalvati[esame.nome], appelliSalvati), semestre: semestreDi(esame, periodi) };
   }).filter((g) => g.parti.length);
   const primaData = (g) => g.parti.map((e) => e.data).filter(Boolean).sort()[0] ?? '9999';
   gruppi.sort((a, b) => primaData(a).localeCompare(primaData(b)) || a.esame.nome.localeCompare(b.esame.nome));
@@ -207,24 +198,29 @@ export function Esami({ d, oggi }) {
   return (
     <div className="grid gap-6">
       <p className="max-w-[60ch] text-[0.95rem] text-testo-2">{frase}</p>
-      {[1, 2].map((n) => {
+      {SEMESTRI.map(([n, titolo]) => {
         const del = gruppi.filter((g) => g.semestre === n);
         if (!del.length) return null;
         return (
           <section key={n} aria-labelledby={`semestre-${n}`} className="grid gap-3">
-            <h2 id={`semestre-${n}`} className="text-sezione font-[650]">{n === 1 ? '1° semestre' : '2° semestre e annuali'}</h2>
+            <h2 id={`semestre-${n}`} className="text-sezione font-[650]">{titolo}</h2>
             <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start">
               {del.map((g) => {
-                const piede = <Personalizza esame={g.esame} semestre={g.semestre} attuali={g.attuali} chiave={chiave} imp={imp} />;
-                if (g.parti.length === 1 && !g.parti[0].gruppo) return <Scheda key={g.esame.nome} e={g.parti[0]} chiave={chiave} oggi={oggi} piede={piede} />;
+                if (!g.moduli) return <Scheda key={g.esame.nome} e={g.parti[0]} chiave={chiave} oggi={oggi} />;
+                const n = g.esame.moduli.length;
+                const esamiN = g.moduli.length;
                 return (
                   <article key={g.esame.nome} className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
                     <div className="grid gap-0.5">
                       <h2 className="text-sezione font-[650] leading-snug">{nomeLeggibile(g.esame.nome)}</h2>
-                      <p className="text-dettaglio font-semibold text-testo-3 numeri">{cfu(g.esame.cfu)} CFU · {g.parti.length} moduli con esami separati</p>
+                      <p className="text-dettaglio font-semibold text-testo-3 numeri">
+                        {cfu(g.esame.cfu)} CFU · {n} moduli {esamiN === 1 ? 'in un solo esame' : esamiN === n ? 'con esami separati' : `in ${esamiN} esami`}
+                      </p>
                     </div>
-                    {g.parti.map((e) => <Scheda key={e.id} e={e} chiave={chiave} oggi={oggi} sotto />)}
-                    {piede}
+                    {g.moduli.map((m) => [m, g.parti.find((e) => e.id === idGruppo(g.esame, m))]).filter(([, e]) => e).map(([m, e]) => (
+                      <Scheda key={e.id} e={e} chiave={chiave} oggi={oggi} sotto titolo={e.gruppo ? m.join(' + ') : 'Tutti i moduli insieme'} />
+                    ))}
+                    <UnisciModuli key={JSON.stringify(g.moduli)} esame={g.esame} gruppi={g.moduli} chiave={chiave} />
                   </article>
                 );
               })}
@@ -233,7 +229,7 @@ export function Esami({ d, oggi }) {
         );
       })}
       <p className="max-w-[66ch] text-dettaglio text-testo-3">
-        Gli esami sono quelli del piano di studi 2025/26 di UniTS. Le ore di studio sono una stima di 15 ore per CFU, da tarare. Il semestre è ricavato dagli orari pubblicati: se è sbagliato, cambialo da “Personalizza”.
+        Gli esami sono quelli del piano di studi 2025/26 di UniTS. Semestri e moduli sono quelli del piano ufficiale. Le ore di studio sono una stima di 15 ore per CFU, da tarare.
       </p>
     </div>
   );

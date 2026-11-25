@@ -4,77 +4,150 @@
   "anno": 1,
   "nome": "BIOLOGIA",
   "cfu": 6,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 1
  },
  {
   "corso": "medicina",
   "anno": 1,
   "nome": "FISICA",
   "cfu": 6,
-  "tipo": "pratico"
+  "tipo": "pratico",
+  "semestre": 1
  },
  {
   "corso": "medicina",
   "anno": 1,
   "nome": "CHIMICA E PROPEDEUTICA BIOCHIMICA",
   "cfu": 6,
-  "tipo": "pratico"
+  "tipo": "pratico",
+  "semestre": 1
  },
  {
   "corso": "medicina",
   "anno": 1,
   "nome": "GENETICA MEDICA E BIOLOGIA MOLECOLARE",
   "cfu": 7,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Genetica medica",
+    "cfu": 4
+   },
+   {
+    "nome": "Biologia molecolare 1",
+    "cfu": 2
+   },
+   {
+    "nome": "Biologia molecolare 2",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 1,
   "nome": "STATISTICA MEDICA",
   "cfu": 1,
-  "tipo": "pratico"
+  "tipo": "pratico",
+  "semestre": 2
  },
  {
   "corso": "medicina",
   "anno": 1,
   "nome": "BIOCHIMICA",
   "cfu": 7,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Biochimica",
+    "cfu": 6
+   },
+   {
+    "nome": "Scienze tecniche e dietetiche applicate",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 1,
   "nome": "ISTOLOGIA ED EMBRIOLOGIA",
   "cfu": 8,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Istologia ed embriologia",
+    "cfu": 7
+   },
+   {
+    "nome": "Struttura microscopica degli organi",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 1,
   "nome": "SCIENZE UMANE",
   "cfu": 3,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Comunicazione in medicina",
+    "cfu": 1
+   },
+   {
+    "nome": "Salute e sicurezza negli ambienti di lavoro",
+    "cfu": 1
+   },
+   {
+    "nome": "Storia della medicina",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 1,
   "nome": "ANATOMIA DELL'APPARATO LOCOMOTORE",
   "cfu": 3,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Anatomia dell’apparato locomotore 1",
+    "cfu": 1
+   },
+   {
+    "nome": "Anatomia dell’apparato locomotore 2",
+    "cfu": 1
+   },
+   {
+    "nome": "Anatomia dell’apparato locomotore 3",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 1,
   "nome": "LINGUA INGLESE – LIVELLO B2",
   "cfu": 3,
-  "tipo": "pratico"
+  "tipo": "pratico",
+  "semestre": 2
  },
  {
   "corso": "medicina",
   "anno": 1,
   "nome": "INGLESE MEDICO E COMMUNICATION SKILLS",
   "cfu": 2,
-  "tipo": "pratico"
+  "tipo": "pratico",
+  "semestre": 2
  },
  {
   "corso": "medicina",
@@ -82,13 +155,23 @@
   "nome": "C.I. ANATOMIA UMANA",
   "cfu": 13,
   "tipo": "mnemonico",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Anatomia umana",
+    "cfu": 8
+   },
+   {
+    "nome": "Anatomia di superficie e topografica ad interesse medico-chirurgico",
+    "cfu": 2
+   },
+   {
+    "nome": "Neuroanatomia",
+    "cfu": 3
+   }
+  ],
   "modalita": "Orale, una prova per modulo (≥18 in ciascuna), voti validi 1 anno",
   "oreDidattica": 156,
-  "moduli": [
-   "Neuroanatomia",
-   "Anatomia umana",
-   "Anatomia di superficie e topografica"
-  ],
   "verificato": "scheda UniTS 2026-11-24"
  },
  {
@@ -97,6 +180,7 @@
   "nome": "IMMUNOLOGIA",
   "cfu": 5,
   "tipo": "misto",
+  "semestre": 2,
   "modalita": "Quiz 33 domande in 33 min, min 18 (la scheda indica anche orale: da verificare)",
   "oreDidattica": 60,
   "verificato": "scheda UniTS 2026-11-24"
@@ -107,6 +191,7 @@
   "nome": "MICROBIOLOGIA",
   "cfu": 7,
   "tipo": "mnemonico",
+  "semestre": 2,
   "modalita": "Scritto 90 min: 24 quiz + 2 domande aperte",
   "oreDidattica": 84,
   "verificato": "scheda UniTS 2026-11-24"
@@ -117,6 +202,17 @@
   "nome": "PATOLOGIA E FISIOPATOLOGIA",
   "cfu": 9,
   "tipo": "misto",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Patologia generale",
+    "cfu": 8
+   },
+   {
+    "nome": "Patologia clinica",
+    "cfu": 1
+   }
+  ],
   "modalita": "Scritto (24 quiz, -0,2 per errore, min 14) + orale breve",
   "oreDidattica": 108,
   "richiede": [
@@ -132,13 +228,23 @@
   "nome": "C.I. FISIOLOGIA",
   "cfu": 12,
   "tipo": "misto",
+  "semestre": "annuale",
+  "moduli": [
+   {
+    "nome": "Fisiologia",
+    "cfu": 9
+   },
+   {
+    "nome": "Fisiologia d’organo e apparato 1",
+    "cfu": 2
+   },
+   {
+    "nome": "Fisiologia d’organo e apparato 2",
+    "cfu": 1
+   }
+  ],
   "modalita": "Orale",
   "oreDidattica": 144.5,
-  "moduli": [
-   "Fisiologia",
-   "Fisiologia d'organo e apparato 1",
-   "Fisiologia d'organo e apparato 2"
-  ],
   "verificato": "scheda UniTS 2026-11-24"
  },
  {
@@ -147,6 +253,17 @@
   "nome": "MEDICINA BASATA SULLE PROVE DI EVIDENZA 2° ANNO",
   "cfu": 2,
   "tipo": "mnemonico",
+  "semestre": "annuale",
+  "moduli": [
+   {
+    "nome": "Biologia molecolare negli studi medici",
+    "cfu": 1
+   },
+   {
+    "nome": "Progettazione e messa a punto dei farmaci",
+    "cfu": 1
+   }
+  ],
   "modalita": "Scritto 15 quiz in 60 min, sufficienza in entrambi i moduli",
   "oreDidattica": 24.5,
   "verificato": "scheda UniTS 2026-11-24"
@@ -156,398 +273,1221 @@
   "anno": 3,
   "nome": "C.I. SEMEIOTICA E MEDICINA DI LABORATORIO",
   "cfu": 12,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Semeiotica e metodologia chirurgica",
+    "cfu": 3
+   },
+   {
+    "nome": "Semeiotica e metodologia clinica",
+    "cfu": 5
+   },
+   {
+    "nome": "Biochimica clinica",
+    "cfu": 4
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 3,
   "nome": "FARMACOLOGIA E FARMACOVIGILANZA",
   "cfu": 6,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 1
  },
  {
   "corso": "medicina",
   "anno": 3,
   "nome": "FISIOPATOLOGIA E PATOLOGIA INTEGRATA MEDICA",
   "cfu": 18,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": "annuale",
+  "moduli": [
+   {
+    "nome": "Endocrinologia",
+    "cfu": 2
+   },
+   {
+    "nome": "Immuno reumatologia",
+    "cfu": 2
+   },
+   {
+    "nome": "Malattie del sangue",
+    "cfu": 2
+   },
+   {
+    "nome": "Malattie apparato cardiovascolare 1",
+    "cfu": 2
+   },
+   {
+    "nome": "Malattie infettive",
+    "cfu": 2
+   },
+   {
+    "nome": "Malattie apparato cardiovascolare 2",
+    "cfu": 1
+   },
+   {
+    "nome": "Diabetologia",
+    "cfu": 1
+   },
+   {
+    "nome": "Nefrologia",
+    "cfu": 2
+   },
+   {
+    "nome": "Malattie apparato respiratorio 1",
+    "cfu": 1
+   },
+   {
+    "nome": "Gastroenterologia",
+    "cfu": 2
+   },
+   {
+    "nome": "Malattie apparato respiratorio 2",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 3,
   "nome": "FISIOPATOLOGIA E PATOLOGIA INTEGRATA CHIRURGICA",
   "cfu": 7,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": "annuale",
+  "moduli": [
+   {
+    "nome": "Chirurgia generale",
+    "cfu": 6
+   },
+   {
+    "nome": "Chirurgia toracica",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 3,
   "nome": "MEDICINA BASATA SULLE PROVE DI EVIDENZA 3° ANNO",
   "cfu": 3,
-  "tipo": "pratico"
+  "tipo": "pratico",
+  "semestre": "annuale",
+  "moduli": [
+   {
+    "nome": "Meeting interdisciplinari e paziente simulato per la guida alla gestione delle malattie 1",
+    "cfu": 1
+   },
+   {
+    "nome": "Uso della letteratura scientifica nella medicina clinica",
+    "cfu": 1
+   },
+   {
+    "nome": "Laboratorio: approccio ragionato su caso clinico multidisciplinare",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 4,
   "nome": "DISCIPLINE TECNICO-SCIENTIFICHE DI SUPPORTO ALLA MEDICINA",
   "cfu": 3,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Sistemi informatici avanzati in medicina",
+    "cfu": 1
+   },
+   {
+    "nome": "Intelligenza artificiale e modelli computazionali in medicina",
+    "cfu": 1
+   },
+   {
+    "nome": "Statistica medica avanzata applicata alla medicina di precisione",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 4,
   "nome": "MALATTIE DEL SISTEMA NERVOSO E PSICHIATRIA",
   "cfu": 8,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Malattie del sistema nervoso",
+    "cfu": 4
+   },
+   {
+    "nome": "Psichiatria e psicologia clinica",
+    "cfu": 3
+   },
+   {
+    "nome": "Neuropsichiatria infantile",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 4,
   "nome": "C.I. DIAGNOSTICA PER IMMAGINI",
   "cfu": 8,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Radiologia 1",
+    "cfu": 2
+   },
+   {
+    "nome": "Neuro radiologia",
+    "cfu": 1
+   },
+   {
+    "nome": "Radiologia 2",
+    "cfu": 2
+   },
+   {
+    "nome": "Radiologia 3",
+    "cfu": 1
+   },
+   {
+    "nome": "Angiologia e diagnostica ultrasonografica",
+    "cfu": 1
+   },
+   {
+    "nome": "Radioprotezione del paziente nell’esposizione medica",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 4,
   "nome": "IGIENE E MEDICINA PREVENTIVA",
   "cfu": 4,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Igiene ed elementi di sanità pubblica",
+    "cfu": 1
+   },
+   {
+    "nome": "Igiene e medicina preventiva",
+    "cfu": 2
+   },
+   {
+    "nome": "Impatto dei cambiamenti climatici sulla salute",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 4,
   "nome": "SANITA' PUBBLICA E MANAGEMENT SANITARIO",
   "cfu": 10,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Medicina del lavoro",
+    "cfu": 4
+   },
+   {
+    "nome": "Medicina legale e bioetica",
+    "cfu": 5
+   },
+   {
+    "nome": "Organizzazione aziendale e management sanitario",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 4,
   "nome": "ANATOMIA PATOLOGICA",
   "cfu": 10,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": "annuale",
+  "moduli": [
+   {
+    "nome": "Anatomia patologica 1",
+    "cfu": 5
+   },
+   {
+    "nome": "Anatomia patologica 2",
+    "cfu": 5
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 4,
   "nome": "MEDICINA BASATA SULLE PROVE DI EVIDENZA 4° ANNO",
   "cfu": 4,
-  "tipo": "pratico"
+  "tipo": "pratico",
+  "semestre": "annuale",
+  "moduli": [
+   {
+    "nome": "Meeting interdisciplinari e paziente simulato per la guida alla gestione delle malattie 2",
+    "cfu": 1
+   },
+   {
+    "nome": "Uso della letteratura scientifica nella medicina clinica",
+    "cfu": 1
+   },
+   {
+    "nome": "Elettrocardiografia",
+    "cfu": 1
+   },
+   {
+    "nome": "Laboratorio: approccio ragionato su caso clinico multidisciplinare",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 5,
   "nome": "OFTALMOLOGIA E OTORINOLARINGOIATRIA",
   "cfu": 7,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Oftalmologia",
+    "cfu": 3
+   },
+   {
+    "nome": "Otorinolaringoiatria 1",
+    "cfu": 2
+   },
+   {
+    "nome": "Otorinolaringoiatria 2",
+    "cfu": 1
+   },
+   {
+    "nome": "Malattie odontoiatriche",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 5,
   "nome": "ORTOPEDIA E RIABILITAZIONE",
   "cfu": 4,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Malattie apparato locomotore",
+    "cfu": 3
+   },
+   {
+    "nome": "Riabilitazione",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 5,
   "nome": "MEDICINA INTERNA",
   "cfu": 18,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": "annuale",
+  "moduli": [
+   {
+    "nome": "Medicina interna",
+    "cfu": 6
+   },
+   {
+    "nome": "Nutrizione clinica",
+    "cfu": 1
+   },
+   {
+    "nome": "Terapia medica",
+    "cfu": 1
+   },
+   {
+    "nome": "Farmacologia clinica applicata",
+    "cfu": 1
+   },
+   {
+    "nome": "Appropriatezza diagnostica e prescrittiva e comunicazione medico-paziente",
+    "cfu": 1
+   },
+   {
+    "nome": "Cure simultanee e palliative",
+    "cfu": 2
+   },
+   {
+    "nome": "Geriatria",
+    "cfu": 1
+   },
+   {
+    "nome": "Genetica medica 1",
+    "cfu": 2
+   },
+   {
+    "nome": "Genetica medica 2",
+    "cfu": 1
+   },
+   {
+    "nome": "Malattie cutanee e veneree",
+    "cfu": 2
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 5,
   "nome": "CHIRURGIA GENERALE E ONCOLOGIA",
   "cfu": 11,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": "annuale",
+  "moduli": [
+   {
+    "nome": "Chirurgia generale 1",
+    "cfu": 4
+   },
+   {
+    "nome": "Oncologia",
+    "cfu": 1
+   },
+   {
+    "nome": "Radioterapia",
+    "cfu": 1
+   },
+   {
+    "nome": "Chirurgia generale 2",
+    "cfu": 3
+   },
+   {
+    "nome": "Chirurgia plastica",
+    "cfu": 2
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 5,
   "nome": "MEDICINA BASATA SULLE PROVE DI EVIDENZA 5° ANNO",
   "cfu": 3,
-  "tipo": "pratico"
+  "tipo": "pratico",
+  "semestre": "annuale",
+  "moduli": [
+   {
+    "nome": "Medicina basata sulle prove di evidenza",
+    "cfu": 2
+   },
+   {
+    "nome": "Laboratorio: approccio ragionato su caso clinico multidisciplinare",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 6,
   "nome": "EMERGENZE MEDICO CHIRURGICHE",
   "cfu": 9,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Malattie dell’apparato cardiovascolare",
+    "cfu": 1
+   },
+   {
+    "nome": "Medicina d’urgenza",
+    "cfu": 1
+   },
+   {
+    "nome": "Medicina clinica",
+    "cfu": 1
+   },
+   {
+    "nome": "Traumatologia",
+    "cfu": 1
+   },
+   {
+    "nome": "Chirurgia d’urgenza",
+    "cfu": 1
+   },
+   {
+    "nome": "Terapia e clinica delle malattie dell’apparato respiratorio",
+    "cfu": 1
+   },
+   {
+    "nome": "Malattie infettive",
+    "cfu": 1
+   },
+   {
+    "nome": "Chirurgia vascolare",
+    "cfu": 1
+   },
+   {
+    "nome": "Trattamento delle malattie ed emergenze gastro-enterologiche",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 6,
   "nome": "GINECOLOGIA E OSTETRICIA",
   "cfu": 5,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Ginecologia e ostetricia",
+    "cfu": 3
+   },
+   {
+    "nome": "Medicina perinatale",
+    "cfu": 1
+   },
+   {
+    "nome": "Oncologia ginecologica",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 6,
   "nome": "PEDIATRIA",
   "cfu": 5,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 1
  },
  {
   "corso": "medicina",
   "anno": 6,
   "nome": "UROLOGIA",
   "cfu": 3,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 1
  },
  {
   "corso": "medicina",
   "anno": 6,
   "nome": "MEDICINA SIMULATA E DI PRECISIONE",
   "cfu": 5,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Malattie dell’apparato cardiovascolare",
+    "cfu": 1
+   },
+   {
+    "nome": "Malattie dell’apparato respiratorio",
+    "cfu": 1
+   },
+   {
+    "nome": "Oncologia medica",
+    "cfu": 1
+   },
+   {
+    "nome": "Malattie del sangue",
+    "cfu": 1
+   },
+   {
+    "nome": "Chirurgia di precisione",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "medicina",
   "anno": 6,
   "nome": "MEDICINA BASATA SULLE PROVE DI EVIDENZA 6° ANNO",
   "cfu": 6,
-  "tipo": "pratico"
+  "tipo": "pratico",
+  "semestre": "annuale",
+  "moduli": [
+   {
+    "nome": "Didattica interattiva di approccio al paziente",
+    "cfu": 2
+   },
+   {
+    "nome": "La professione del MMG – aspetti organizzativi",
+    "cfu": 2
+   },
+   {
+    "nome": "Medicina trasfusionale",
+    "cfu": 1
+   },
+   {
+    "nome": "Laboratorio: approccio ragionato su caso clinico multidisciplinare",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 1,
   "nome": "BIOLOGIA",
   "cfu": 6,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 1
  },
  {
   "corso": "odontoiatria",
   "anno": 1,
   "nome": "FISICA",
   "cfu": 6,
-  "tipo": "pratico"
+  "tipo": "pratico",
+  "semestre": 1
  },
  {
   "corso": "odontoiatria",
   "anno": 1,
   "nome": "CHIMICA E PROPEDEUTICA BIOCHIMICA",
   "cfu": 6,
-  "tipo": "pratico"
+  "tipo": "pratico",
+  "semestre": 1
  },
  {
   "corso": "odontoiatria",
   "anno": 1,
   "nome": "BIOLOGIA MOLECOLARE E GENETICA MEDICA",
   "cfu": 7,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Genetica medica",
+    "cfu": 4
+   },
+   {
+    "nome": "Biologia molecolare 1",
+    "cfu": 2
+   },
+   {
+    "nome": "Biologia molecolare 2",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 1,
   "nome": "BIOCHIMICA",
   "cfu": 6,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 2
  },
  {
   "corso": "odontoiatria",
   "anno": 1,
   "nome": "C.I. ISTOLOGIA",
   "cfu": 12,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Istologia",
+    "cfu": 7
+   },
+   {
+    "nome": "Struttura microscopica degli organi",
+    "cfu": 1
+   },
+   {
+    "nome": "Principi di immunologia e immunologia del cavo orale",
+    "cfu": 3
+   },
+   {
+    "nome": "Istologia del cavo orale",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 1,
   "nome": "C.I. SCIENZE COMPORTAMENTALI E METODOLOGIA SCIENTIFICA",
   "cfu": 8,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Interazione medico paziente",
+    "cfu": 1
+   },
+   {
+    "nome": "Corso sicurezza",
+    "cfu": 1
+   },
+   {
+    "nome": "Storia della medicina e odontoiatria",
+    "cfu": 1
+   },
+   {
+    "nome": "Medicina del lavoro e sicurezza negli ambienti di lavoro",
+    "cfu": 2
+   },
+   {
+    "nome": "Bioetica",
+    "cfu": 2
+   },
+   {
+    "nome": "Statistica medica",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 1,
   "nome": "LINGUA INGLESE – LIVELLO B2",
   "cfu": 3,
-  "tipo": "pratico"
+  "tipo": "pratico",
+  "semestre": 2
  },
  {
   "corso": "odontoiatria",
   "anno": 1,
   "nome": "INGLESE MEDICO",
   "cfu": 2,
-  "tipo": "pratico"
+  "tipo": "pratico",
+  "semestre": 2
  },
  {
   "corso": "odontoiatria",
   "anno": 2,
   "nome": "C.I. ANATOMIA UMANA",
   "cfu": 13,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Anatomia umana",
+    "cfu": 8
+   },
+   {
+    "nome": "Anatomia dentaria",
+    "cfu": 1
+   },
+   {
+    "nome": "Anatomia dentaria – tirocinio",
+    "cfu": 1
+   },
+   {
+    "nome": "Neuroanatomia",
+    "cfu": 3
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 2,
   "nome": "FISIOLOGIA",
   "cfu": 9,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 1
  },
  {
   "corso": "odontoiatria",
   "anno": 2,
   "nome": "IGIENE GENERALE ED APPLICATA",
   "cfu": 6,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 1
  },
  {
   "corso": "odontoiatria",
   "anno": 2,
   "nome": "MICROBIOLOGIA CLINICA",
   "cfu": 7,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 2
  },
  {
   "corso": "odontoiatria",
   "anno": 2,
   "nome": "PATOLOGIA E FISIOPATOLOGIA",
   "cfu": 10,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Patologia generale",
+    "cfu": 8
+   },
+   {
+    "nome": "Patologia clinica",
+    "cfu": 1
+   },
+   {
+    "nome": "Biochimica clinica",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 2,
   "nome": "ANATOMIA PATOLOGICA",
   "cfu": 5,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 2
  },
  {
   "corso": "odontoiatria",
   "anno": 2,
   "nome": "MATERIALI DENTARI E TECNOLOGIE PROTESICHE",
   "cfu": 9,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": "annuale",
+  "moduli": [
+   {
+    "nome": "Materiali dentari 1",
+    "cfu": 3
+   },
+   {
+    "nome": "Materiali dentari 2",
+    "cfu": 2
+   },
+   {
+    "nome": "Tecnologie protesiche e di laboratorio",
+    "cfu": 2
+   },
+   {
+    "nome": "Materiali dentari 2 – tirocinio",
+    "cfu": 1
+   },
+   {
+    "nome": "Tecnologie protesiche e di laboratorio – tirocinio",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 3,
   "nome": "C.I. PRINCIPI DI ODONTOIATRIA",
   "cfu": 7,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Igiene dentale",
+    "cfu": 2
+   },
+   {
+    "nome": "Odontoiatria preventiva e di comunità",
+    "cfu": 3
+   },
+   {
+    "nome": "Propedeutica clinica",
+    "cfu": 1
+   },
+   {
+    "nome": "Radiologia odontoiatrica",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 3,
   "nome": "C.I. ANESTESIOLOGIA E FARMACOLOGIA",
   "cfu": 11,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Anestesiologia e trattamento dell’emergenza",
+    "cfu": 5
+   },
+   {
+    "nome": "Farmacologia",
+    "cfu": 6
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 3,
   "nome": "DIAGNOSTICA PER IMMAGINI E RADIOTERAPIA",
   "cfu": 7,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Radiodiagnostica",
+    "cfu": 1
+   },
+   {
+    "nome": "Radioterapia",
+    "cfu": 1
+   },
+   {
+    "nome": "Radioprotezione del paziente nell’esposizione medica",
+    "cfu": 1
+   },
+   {
+    "nome": "Diagnostica per immagini",
+    "cfu": 4
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 3,
   "nome": "ODONTOIATRIA CONSERVATIVA",
   "cfu": 5,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Odontoiatria conservativa 1",
+    "cfu": 4
+   },
+   {
+    "nome": "Anestesia locale odontostomatologica",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 3,
   "nome": "C.I. SCIENZE MEDICHE E CHIRURGICHE",
   "cfu": 13,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Medicina interna",
+    "cfu": 4
+   },
+   {
+    "nome": "Chirurgia generale",
+    "cfu": 3
+   },
+   {
+    "nome": "Oncologia",
+    "cfu": 2
+   },
+   {
+    "nome": "Ematologia",
+    "cfu": 2
+   },
+   {
+    "nome": "Cardiologia",
+    "cfu": 2
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 3,
   "nome": "C.I. NEUROLOGIA E PSICHIATRIA",
   "cfu": 6,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Neurologia",
+    "cfu": 3
+   },
+   {
+    "nome": "Psichiatria",
+    "cfu": 3
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 4,
   "nome": "C.I. DISCIPLINE ODONTOSTOMATOLOGICHE 1",
   "cfu": 12,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Odontoiatria conservativa 2",
+    "cfu": 3
+   },
+   {
+    "nome": "Endodonzia 1",
+    "cfu": 3
+   },
+   {
+    "nome": "Protesi 1",
+    "cfu": 6
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 4,
   "nome": "C.I. DISCIPLINE ODONTOSTOMATOLOGICHE CHIRURGICHE 1",
   "cfu": 8,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Chirurgia orale 1",
+    "cfu": 4
+   },
+   {
+    "nome": "Parodontologia 1",
+    "cfu": 4
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 4,
   "nome": "C.I. MEDICINA ORALE",
   "cfu": 12,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Patologia speciale odontostomatologica",
+    "cfu": 6
+   },
+   {
+    "nome": "Malattie infettive",
+    "cfu": 3
+   },
+   {
+    "nome": "Dermatologia",
+    "cfu": 3
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 4,
   "nome": "C.I. DISCIPLINE ODONTOSTOMATOLOGICHE 2",
   "cfu": 10,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Parodontologia 2",
+    "cfu": 4
+   },
+   {
+    "nome": "Endodonzia 2",
+    "cfu": 3
+   },
+   {
+    "nome": "Protesi 2",
+    "cfu": 3
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 5,
   "nome": "PATOLOGIA PEDIATRICA E SPECIALE",
   "cfu": 11,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Odontoiatria per pazienti special needs",
+    "cfu": 2
+   },
+   {
+    "nome": "Pediatria",
+    "cfu": 3
+   },
+   {
+    "nome": "Odontoiatria pediatrica",
+    "cfu": 4
+   },
+   {
+    "nome": "Odontoiatria pediatrica – tirocinio",
+    "cfu": 2
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 5,
   "nome": "PATOLOGIA E TERAPIA MAXILLO-FACCIALE",
   "cfu": 14,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Chirurgia maxillo facciale",
+    "cfu": 3
+   },
+   {
+    "nome": "Otorinolaringoiatria",
+    "cfu": 3
+   },
+   {
+    "nome": "Chirurgia plastica",
+    "cfu": 3
+   },
+   {
+    "nome": "Chirurgia orale 2",
+    "cfu": 4
+   },
+   {
+    "nome": "Chirurgia orale 2 – tirocinio",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 5,
   "nome": "MEDICINA LEGALE",
   "cfu": 3,
-  "tipo": "mnemonico"
+  "tipo": "mnemonico",
+  "semestre": 1
  },
  {
   "corso": "odontoiatria",
   "anno": 5,
   "nome": "ORTOGNATODONZIA",
   "cfu": 12,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": "annuale",
+  "moduli": [
+   {
+    "nome": "Ortodonzia",
+    "cfu": 6
+   },
+   {
+    "nome": "Ortodonzia – tirocinio",
+    "cfu": 2
+   },
+   {
+    "nome": "Gnatologia",
+    "cfu": 3
+   },
+   {
+    "nome": "Gnatologia – tirocinio",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 5,
   "nome": "C.I. DISCIPLINE ODONTOSTOMATOLOGICHE CHIRURGICHE 2",
   "cfu": 10,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Protesi 3",
+    "cfu": 2
+   },
+   {
+    "nome": "Protesi 3 – tirocinio",
+    "cfu": 1
+   },
+   {
+    "nome": "Implantologia",
+    "cfu": 3
+   },
+   {
+    "nome": "Implantologia – tirocinio",
+    "cfu": 1
+   },
+   {
+    "nome": "Chirurgia orale 3",
+    "cfu": 2
+   },
+   {
+    "nome": "Chirurgia orale 3 – tirocinio",
+    "cfu": 1
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 5,
   "nome": "STATISTICA E INFORMATICA",
   "cfu": 7,
-  "tipo": "pratico"
+  "tipo": "pratico",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Statistica medica",
+    "cfu": 2
+   },
+   {
+    "nome": "Informatica",
+    "cfu": 3
+   },
+   {
+    "nome": "Intelligenza artificiale applicata all’odontoiatria",
+    "cfu": 2
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 6,
   "nome": "TERAPIA ODONTOSTOMATOLOGICA 1",
   "cfu": 10,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 1,
+  "moduli": [
+   {
+    "nome": "Clinica odontostomatologica 1",
+    "cfu": 2
+   },
+   {
+    "nome": "Medicina estetica orofacciale",
+    "cfu": 1
+   },
+   {
+    "nome": "Clinica odontostomatologica 1 – tirocinio",
+    "cfu": 7
+   }
+  ]
  },
  {
   "corso": "odontoiatria",
   "anno": 6,
   "nome": "TERAPIA ODONTOSTOMATOLOGICA 2",
   "cfu": 10,
-  "tipo": "misto"
+  "tipo": "misto",
+  "semestre": 2,
+  "moduli": [
+   {
+    "nome": "Avviamento alla professione",
+    "cfu": 2
+   },
+   {
+    "nome": "Clinica odontostomatologica 2",
+    "cfu": 1
+   },
+   {
+    "nome": "Clinica odontostomatologica 2 – tirocinio",
+    "cfu": 7
+   }
+  ]
  }
 ]

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aggiungiAppello, scegliAppello, togliAppello, leggiModuli } from '../src/core/appelli.js';
+import { aggiungiAppello, scegliAppello, togliAppello } from '../src/core/appelli.js';
 
 const oggi = '2026-11-24';
 
@@ -44,23 +44,4 @@ test('togliAppello: toglie la data, e la scelta se era quella', () => {
   const prima = { IMMUNOLOGIA: { appelli: ['2027-01-15', '2027-02-10'], scelto: '2027-01-15' } };
   assert.deepEqual(togliAppello(prima, 'IMMUNOLOGIA', '2027-01-15').IMMUNOLOGIA, { appelli: ['2027-02-10'], scelto: null });
   assert.deepEqual(togliAppello(prima, 'IMMUNOLOGIA', '2027-02-10').IMMUNOLOGIA, { appelli: ['2027-01-15'], scelto: '2027-01-15' });
-});
-
-test('leggiModuli: righe del modulo → moduli, virgola decimale, righe vuote saltate', () => {
-  const righe = [{ nome: ' Neuroanatomia ', cfu: '4' }, { nome: 'Splancnologia', cfu: '4,5' }, { nome: '', cfu: '' }, { nome: 'Senza cfu', cfu: '' }];
-  const m = leggiModuli(righe);
-  assert.deepEqual(m.slice(0, 2), [{ nome: 'Neuroanatomia', cfu: 4 }, { nome: 'Splancnologia', cfu: 4.5 }]);
-  assert.equal(m.length, 3);
-  assert.ok(Number.isNaN(m[2].cfu));
-});
-
-import { righeModuli } from '../src/core/appelli.js';
-
-test('righeModuli: almeno due righe e sempre una sola vuota in fondo', () => {
-  assert.deepEqual(righeModuli([]), [{ nome: '', cfu: '' }, { nome: '', cfu: '' }]);
-  assert.deepEqual(righeModuli([{ nome: 'A', cfu: '4' }]), [{ nome: 'A', cfu: '4' }, { nome: '', cfu: '' }]);
-  assert.deepEqual(righeModuli([{ nome: 'A', cfu: '' }, { nome: 'B', cfu: '' }]), [{ nome: 'A', cfu: '' }, { nome: 'B', cfu: '' }, { nome: '', cfu: '' }]);
-  // vuote in mezzo o in fondo: restano solo quelle scritte, più una vuota
-  assert.deepEqual(righeModuli([{ nome: 'A', cfu: '' }, { nome: '', cfu: '' }, { nome: 'C', cfu: '2' }, { nome: '', cfu: '' }, { nome: ' ', cfu: '' }]),
-    [{ nome: 'A', cfu: '' }, { nome: 'C', cfu: '2' }, { nome: '', cfu: '' }]);
 });

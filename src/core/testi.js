@@ -18,7 +18,7 @@ export const orario = (min) => `${due(Math.floor(min / 60))}:${due(min % 60)}`;
 export function nomeLeggibile(nome) {
   const basso = nome.trim().toLowerCase();
   const m = basso.match(/^(c\.i\.\s+)?(.*)$/);
-  const corpo = m[2].charAt(0).toUpperCase() + m[2].slice(1);
+  const corpo = m[2].split(' + ').map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(' + ');
   return (m[1] ? 'C.I. ' : '') + corpo;
 }
 
