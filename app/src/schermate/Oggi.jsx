@@ -7,6 +7,7 @@ import { Icona } from '../componenti/Icona.jsx';
 import { cambiaFatto } from '../dati/useGiornata.js';
 import { OggiCambia, PastiAbituali, useCambiaMateria } from './Ritocchi.jsx';
 import { Timbri } from '../componenti/Percorso.jsx';
+import { RigaCheckin } from '../componenti/Checkin.jsx';
 
 const saluto = (min) => (min < 13 * 60 ? 'Buongiorno' : min < 18 * 60 ? 'Buon pomeriggio' : 'Buonasera');
 const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
@@ -254,7 +255,7 @@ function Vuoto({ lezioniScaricate }) {
   );
 }
 
-export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = null }) {
+export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = null, onCheckin }) {
   const a = prossimaAttivita(d.g, oraMin);
   const nomeEsame = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id);
   const avvia = (x) => onAvvia({ esameId: x.esameId, argomento: x.etichetta, bloccoId: x.id, nome: nomeEsame(x.esameId), minuti: x.minuti });
@@ -265,6 +266,7 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
       <div className="grid gap-4">
         {!d.conAppelli ? <Vuoto lezioniScaricate={d.lezioniScaricate} /> : a && <Prossima a={a} esami={d.esami} onAvvia={avvia} inCorso={inCorso} />}
         <Avvisi avvisi={d.g.avvisi} />
+        {d.conAppelli && <RigaCheckin d={d} oggi={oggi} onApri={onCheckin} />}
         {(d.g.daFare.length > 0 || d.g.lezioni.length > 0) && <Giornata d={d} oggi={oggi} oraMin={oraMin} onAvvia={avvia} onCambia={cambio.apri} />}
         {d.conAppelli && <PastiAbituali d={d} oggi={oggi} oraMin={oraMin} />}
         {d.conAppelli && <OggiCambia d={d} oggi={oggi} oraMin={oraMin} />}

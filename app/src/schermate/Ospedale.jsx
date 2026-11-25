@@ -14,6 +14,7 @@ import { Foglio } from '../componenti/Foglio.jsx';
 import { Moneta, Contatore } from '../componenti/Moneta.jsx';
 import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 import { prossimaAttivita } from './Oggi.jsx';
+import { RigaCheckin } from '../componenti/Checkin.jsx';
 
 const Ospedale3D = lazy(() => import('../ospedale3d/Ospedale3D.jsx'));
 const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
@@ -56,7 +57,7 @@ function Scena({ o, luce, onCostruisci, pronti }) {
 }
 
 // Il turno di oggi: prossima sessione, quanto vale, avvio in un tocco.
-function Turno({ d, oraMin, onAvvia }) {
+function Turno({ d, oggi, oraMin, onAvvia, onCheckin }) {
   const a = prossimaAttivita(d.g, oraMin);
   const quota = d.pianificatoOggi ? Math.min(1, d.registratoOggi / d.pianificatoOggi) : 0;
   return (
@@ -71,6 +72,7 @@ function Turno({ d, oraMin, onAvvia }) {
         </div>
         <p className="text-dettaglio font-semibold text-testo-3 numeri">{ore(d.registratoOggi)} di {ore(d.pianificatoOggi)} · {d.g.daFare.filter((x) => x.fatto).length} di {d.g.daFare.length} sessioni</p>
       </div>
+      <RigaCheckin d={d} oggi={oggi} onApri={onCheckin} />
       {a ? (
         <div className="grid gap-3 rounded-riga bg-superficie-2 p-3.5">
           <div className="flex items-start justify-between gap-3">
@@ -186,7 +188,7 @@ function Costruisci({ o, onChiudi, onFatto }) {
   );
 }
 
-export function Ospedale({ d, oggi, oraMin, percorso, onAvvia }) {
+export function Ospedale({ d, oggi, oraMin, percorso, onAvvia, onCheckin }) {
   const ridotto = useReducedMotion();
   const o = useOspedale(percorso);
   const [negozio, setNegozio] = useState(() => location.hash === '#ospedale-costruisci');
@@ -201,7 +203,7 @@ export function Ospedale({ d, oggi, oraMin, percorso, onAvvia }) {
       <h1 className="sr-only">Il tuo ospedale</h1>
       <Scena o={o} luce={luce} onCostruisci={apri} pronti={pronti} />
       <div className="grid gap-4">
-        <Turno d={d} oraMin={oraMin} onAvvia={onAvvia} />
+        <Turno d={d} oggi={oggi} oraMin={oraMin} onAvvia={onAvvia} onCheckin={onCheckin} />
         {percorso.attivo && <Percorso p={percorso} />}
       </div>
       <AnimatePresence>{negozio && <Costruisci o={o} onChiudi={chiudi} onFatto={fatto} />}</AnimatePresence>

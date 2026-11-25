@@ -12,6 +12,8 @@ import { usePercorso } from './dati/percorso.js';
 import { FestaPercorso } from './componenti/Percorso.jsx';
 import { Saldo } from './componenti/Moneta.jsx';
 import { Ospedale, useOspedale } from './schermate/Ospedale.jsx';
+import { FoglioCheckin } from './componenti/Checkin.jsx';
+import { serveCheckin } from '@core/giorno.js';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
 import { Icona, Monogramma } from './componenti/Icona.jsx';
 import { Oggi } from './schermate/Oggi.jsx';
@@ -161,6 +163,15 @@ function AppPrincipale({ onEsci }) {
   // da solo, poco dopo l'arrivo in Oggi; poi solo promemoria discreti in Oggi (regole in src/core/installa.js).
   const proposta = usaProposta({ configurato: Boolean(d.imp.configurato), oggi });
   const [foglioHome, setFoglioHome] = useState(null); // null | 'proposta' | 'profilo'
+  // Check-in del mattino: si apre da solo la prima volta nel giorno (dopo la configurazione e con un appello),
+  // prima delle 22; poi si cambia dal turno.
+  const [checkin, setCheckin] = useState(false);
+  const daChiedere = Boolean(d.imp.configurato) && d.conAppelli && oraMin < 22 * 60 && serveCheckin(d.imp.perGiorno, oggi);
+  useEffect(() => {
+    if (!daChiedere || vista === 'focus' || foglioHome) return undefined;
+    const t = setTimeout(() => setCheckin(true), 600);
+    return () => clearTimeout(t);
+  }, [daChiedere, vista, foglioHome]);
   useEffect(() => {
     if (proposta.proposta !== 'primo' || vista !== 'oggi' || foglioHome) return undefined;
     const t = setTimeout(() => setFoglioHome('proposta'), 1200);
@@ -196,11 +207,11 @@ function AppPrincipale({ onEsci }) {
             initial={ridotto ? schermata.ridotto : schermata.iniziale} animate={ridotto ? schermata.ridotto : schermata.visibile} exit={{ opacity: 0, transition: { duration: 0.12 } }}
             className="gutter mx-auto w-full max-w-[1080px] pb-[calc(120px+env(safe-area-inset-bottom))] outline-none desktop:pt-8 desktop:pb-16">
             {vista === 'ospedale' && gioco ? (
-              <Ospedale d={d} oggi={oggi} oraMin={oraMin} percorso={percorso} onAvvia={(a) => avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti })} />
+              <Ospedale d={d} oggi={oggi} oraMin={oraMin} percorso={percorso} onCheckin={() => setCheckin(true)} onAvvia={(a) => avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti })} />
             ) : vista === 'oggi' || vista === 'ospedale' ? (
               <div className="grid gap-4">
                 {proposta.proposta === 'promemoria' && <div className="pt-2"><PromemoriaInstalla oggi={oggi} onApri={() => setFoglioHome('proposta')} /></div>}
-                <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} percorso={percorso} />
+                <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} percorso={percorso} onCheckin={() => setCheckin(true)} />
               </div>
             ) : vista === 'profilo' ? <Profilo onEsci={onEsci} installata={proposta.installata} onIstruzioniHome={() => setFoglioHome('profilo')} percorso={percorso} oggi={oggi} /> : <Planner d={d} oggi={oggi} />}
           </motion.main>
@@ -208,6 +219,7 @@ function AppPrincipale({ onEsci }) {
       </div>
       {f.sessione && <PillolaFocus sessione={f.sessione} nomeDi={nomeDi} />}
       <FestaPercorso p={percorso} nomeDi={nomeDi} />
+      <AnimatePresence>{checkin && !foglioHome && <FoglioCheckin d={d} oggi={oggi} onChiudi={() => setCheckin(false)} />}</AnimatePresence>
       <AnimatePresence>{foglioHome && <FoglioInstalla oggi={oggi} conScelte={foglioHome === 'proposta'} onChiudi={() => setFoglioHome(null)} />}</AnimatePresence>
     </div>
   );
