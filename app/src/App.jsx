@@ -26,7 +26,7 @@ import { FoglioRiepilogo, riepilogoDaAprire } from './componenti/RiepilogoSettim
 import { serveCheckin } from '@core/giorno.js';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
 import { Icona, Monogramma } from './componenti/Icona.jsx';
-import { Oggi } from './schermate/Oggi.jsx';
+import { Oggi, prossimaAttivita } from './schermate/Oggi.jsx';
 import { Pulsante } from './componenti/base.jsx';
 import { Focus } from './schermate/focus/index.jsx';
 import { cronometro } from './schermate/focus/parti.jsx';
@@ -307,6 +307,14 @@ function AppPrincipale({ onEsci }) {
     location.hash = '#focus';
   };
 
+  useEffect(() => {
+    if (!AZIONE || azioneFatta || !d.imp.configurato) return;
+    azioneFatta = true;
+    const a = AZIONE === 'avvia' && !f.sessione ? prossimaAttivita(d.g, oraMin) : null;
+    if (a && !a.fatto) avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti });
+    else location.hash = '#focus';
+  }, [d.imp.configurato]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Focus si apre sopra l'app: l'app resta sotto, ferma dove era. L'ultima pagina diversa da Focus è quella a cui si torna.
   const inFocus = vista === 'focus';
   // Classifica e amici è una sotto-pagina dell'Ospedale: ci si entra scorrendo da destra e si torna da sinistra
@@ -396,6 +404,18 @@ function AppPrincipale({ onEsci }) {
   const q = new URLSearchParams(location.search); q.delete('invito');
   history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}${location.hash}`);
 })();
+
+// Scorciatoia (Siri, Comandi rapidi, tenendo premuta l'icona su Android): ?azione=avvia avvia la prossima sessione
+// in Focus, ?azione=focus apre Focus. Si legge una volta e si toglie dall'indirizzo.
+const AZIONE = (() => {
+  const q = new URLSearchParams(location.search);
+  const a = q.get('azione');
+  if (!a) return null;
+  q.delete('azione');
+  history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}${location.hash}`);
+  return ['avvia', 'focus'].includes(a) ? a : null;
+})();
+let azioneFatta = false;
 
 export default function App() {
   const [fase, setFase] = useState('caricamento');

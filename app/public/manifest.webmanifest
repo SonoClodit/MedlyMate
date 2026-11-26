@@ -42,5 +42,44 @@
       "type": "image/png",
       "purpose": "monochrome"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Avvia Focus",
+      "short_name": "Focus",
+      "description": "Avvia la prossima sessione di studio",
+      "url": "/?azione=avvia",
+      "icons": [
+        {
+          "src": "/icone/v2/icona-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Il turno di oggi",
+      "short_name": "Turno",
+      "url": "/#oggi",
+      "icons": [
+        {
+          "src": "/icone/v2/icona-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Piano",
+      "short_name": "Piano",
+      "url": "/#planner",
+      "icons": [
+        {
+          "src": "/icone/v2/icona-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
