@@ -20,25 +20,6 @@ const fine = (m) => (m === 1440 ? '24:00' : orario(m));
 const salva = (cambi) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), ...cambi });
 const nuovoId = (p) => `${p}${Date.now().toString(36)}`;
 
-// Avviare Focus con Siri o dai Comandi rapidi: il link ?azione=avvia apre MedlyMate e fa partire la prossima sessione.
-function Scorciatoia() {
-  const link = `${location.origin}/?azione=avvia`;
-  const [copiato, setCopiato] = useState(false);
-  const copia = async () => { try { await navigator.clipboard.writeText(link); setCopiato(true); setTimeout(() => setCopiato(false), 2200); } catch { /* si copia a mano */ } };
-  return (
-    <Sezione id="sez-scorciatoia" titolo="Avvia Focus con Siri" descrizione="Un link che apre MedlyMate e fa partire subito la prossima sessione del turno.">
-      <ol className="m-0 grid list-decimal gap-1 pl-5 text-[0.92rem] text-testo-2">
-        <li>Copia il link qui sotto.</li>
-        <li>Apri l’app Comandi, tocca + e aggiungi l’azione “Apri URL” con il link.</li>
-        <li>Chiama il comando “Studia con MedlyMate”: poi basta dire “Ehi Siri, studia con MedlyMate”.</li>
-      </ol>
-      <p className="break-all rounded-riga bg-superficie-2 px-3 py-2 text-dettaglio text-testo-2 selezionabile">{link}</p>
-      <div><Pulsante variante="secondario" onClick={copia} aria-live="polite">{copiato ? <><Icona nome="spunta" size={18} />Link copiato</> : 'Copia il link'}</Pulsante></div>
-      <p className="text-dettaglio text-testo-3">Su iPhone e iPad il comando apre MedlyMate in Safari: lì serve aver fatto l’accesso. Su Android tieni premuta l’icona di MedlyMate e scegli “Avvia Focus”.</p>
-    </Sezione>
-  );
-}
-
 function Sezione({ id, titolo, descrizione, children }) {
   return (
     <section aria-labelledby={id} className="grid scroll-mt-20 gap-3 px-5 py-5 tablet:px-6"> {/* dentro la scheda del gruppo: niente scheda nella scheda, solo separatori */}
@@ -318,7 +299,7 @@ function Informazioni() {
 const GRUPPI = [
   ['grp-studio', 'Il tuo studio', 'Giornata e ore, impegni, sessione d’esami, tirocini'],
   ['grp-corso', 'Corso e lezioni', 'Corso, anno e lezioni da orari.units.it'],
-  ['grp-app', 'App e account', 'Aspetto, app sulla Home, Siri, account'],
+  ['grp-app', 'App e account', 'Aspetto, app sulla Home, account'],
 ];
 
 function Gruppo({ id, titolo, sotto, icona, children }) {
@@ -395,7 +376,6 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
             descrizione={installata ? 'Stai usando MedlyMate dalla schermata Home.' : 'Aggiunta alla Home si apre a tutto schermo come un’app e funziona anche senza rete.'}>
             {!installata && <div><Pulsante variante="secondario" onClick={onIstruzioniHome}><Icona nome="aggiungiHome" size={18} />Come aggiungerla</Pulsante></div>}
           </Sezione>
-          <Scorciatoia />
         </div>
         <Account onEsci={onEsci} />
       </Gruppo>
