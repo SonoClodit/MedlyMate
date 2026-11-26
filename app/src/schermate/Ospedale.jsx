@@ -135,7 +135,9 @@ function Costruisci({ o, onChiudi, onFatto }) {
     setEsito({ ok: campi.nome ? 'Nome salvato' : 'Facciata cambiata' });
   };
   const prossimo = o.stato.prossimo; // { livello, reparti, mancaLivello, mancanoReparti } o null
-  const reparti = o.negozio.filter((x) => x.tipo === 'reparto');
+  // per stadio e, dentro lo stadio, dal più economico: l'anteprima iniziale è il primo della lista
+  const ordine = (x) => STADI.findIndex((st) => st.id === x.stadio);
+  const reparti = o.negozio.filter((x) => x.tipo === 'reparto').sort((a, b) => ordine(a) - ordine(b) || a.costo - b.costo || a.nome.localeCompare(b.nome, 'it'));
   // l'anteprima 3D mostra il reparto scelto (all'inizio il primo che si può costruire, o il primo non ancora fatto)
   const [scelto, setScelto] = useState(() => (reparti.find((x) => x.stato === 'pronto') ?? reparti.find((x) => x.stato !== 'fatto') ?? reparti[0])?.id);
   const inVista = reparti.find((x) => x.id === scelto);
