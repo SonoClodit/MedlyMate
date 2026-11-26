@@ -8,7 +8,7 @@ import { STADI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponib
 import { PUNTI } from '@core/traguardi.js';
 import { formatoDurata, orario } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
-import { Pulsante } from '../componenti/base.jsx';
+import { Pulsante, PulsanteSalva } from '../componenti/base.jsx';
 import { Esito } from '../componenti/moduli.jsx';
 import { Icona } from '../componenti/Icona.jsx';
 import { Foglio } from '../componenti/Foglio.jsx';
@@ -116,6 +116,7 @@ function Percorso({ p }) {
 function Costruisci({ o, onChiudi, onFatto }) {
   const [esito, setEsito] = useState(null);
   const [nome, setNome] = useState(o.stato.nome);
+  const [erroreNome, setErroreNome] = useState(null); // sotto il campo, dove lo si vede
   const [daConfermare, setDaConfermare] = useState(null); // la voce da comprare, in attesa di conferma
   const compra = (x) => {
     setDaConfermare(null);
@@ -130,9 +131,10 @@ function Costruisci({ o, onChiudi, onFatto }) {
   };
   const cambia = (campi) => {
     const r = personalizza(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), campi);
-    if (r.errore) { setEsito({ errore: r.errore }); return; }
+    if (r.errore) { if (campi.nome !== undefined) setErroreNome(r.errore); else setEsito({ errore: r.errore }); return false; }
     scrivi(CHIAVI.ospedale, r.ospedale);
-    setEsito({ ok: campi.nome ? 'Nome salvato' : 'Facciata cambiata' });
+    if (campi.nome !== undefined) { setErroreNome(null); setNome(r.ospedale.nome); } else setEsito(null);
+    return true;
   };
   const prossimo = o.stato.prossimo; // { livello, reparti, mancaLivello, mancanoReparti } o null
   // per stadio e, dentro lo stadio, dal più economico: l'anteprima iniziale è il primo della lista
@@ -230,12 +232,18 @@ function Costruisci({ o, onChiudi, onFatto }) {
       })}
       <section className="grid gap-3">
         <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Personalizza</h3>
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); cambia({ nome }); }}>
-          <label className="grid min-w-0 flex-1 gap-1 text-[0.9rem]">Nome dell’ospedale
-            <input value={nome} onChange={(e) => setNome(e.target.value)} onFocus={() => setScelto(TUTTO)} maxLength={40} autoComplete="off"
-              className="h-11 rounded-campo bg-superficie px-3 text-testo bordo-sottile outline-none focus:shadow-[inset_0_0_0_2px_var(--grafica)]" />
-          </label>
-          <Pulsante type="submit" variante="secondario" className="!h-11">Salva</Pulsante>
+        <form className="grid gap-1.5" onSubmit={(e) => e.preventDefault()} noValidate>
+          <div className="flex items-end gap-2">
+            <label className="grid min-w-0 flex-1 gap-1 text-[0.9rem]">Nome dell’ospedale
+              <input value={nome} onChange={(e) => { setNome(e.target.value); setErroreNome(null); }} onFocus={() => setScelto(TUTTO)} maxLength={40} autoComplete="off"
+                aria-invalid={erroreNome ? true : undefined} aria-describedby="errore-nome-ospedale"
+                className={`h-11 rounded-campo bg-superficie px-3 text-testo outline-none ${erroreNome ? 'shadow-[inset_0_0_0_2px_var(--recupero)]' : 'bordo-sottile focus:shadow-[inset_0_0_0_2px_var(--grafica)]'}`} />
+            </label>
+            <PulsanteSalva salva={() => cambia({ nome })} className="!h-11" />
+          </div>
+          <p id="errore-nome-ospedale" role="alert" className="min-h-[1.25rem] text-dettaglio font-semibold text-recupero">
+            {erroreNome && <span className="inline-flex items-center gap-1.5"><Icona nome="avviso" size={15} />{erroreNome}</span>}
+          </p>
         </form>
         <fieldset className="m-0 grid gap-2 border-0 p-0">
           <legend className="mb-2 text-[0.9rem]">Facciata</legend>

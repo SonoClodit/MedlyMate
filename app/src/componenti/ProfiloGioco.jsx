@@ -2,6 +2,7 @@
 // Usato come ultimo passo della configurazione, come foglio una volta sola per chi c'era già, e da "Classifica e amici".
 // I nomi passano dalla moderazione (src/core/moderazione.js) qui e di nuovo nel database.
 import { lazy, Suspense, useEffect, useId, useState } from 'react';
+import { motion } from 'motion/react';
 import { moderaNome } from '@core/moderazione.js';
 import { profiloPubblico } from '@core/gioco.js';
 import { FACCIATE, OSPEDALE_INIZIALE, personalizza, statoOspedale } from '@core/ospedale.js';
@@ -65,6 +66,7 @@ export function ProfiloGioco({ profilo, punti = 0, livello = 1, onFatto, testoSa
   const [inClassifica, setInClassifica] = useState(profilo?.in_classifica ?? false);
   const [errore, setErrore] = useState(null);
   const [inCorso, setInCorso] = useState(false);
+  const [salvato, setSalvato] = useState(false);
   const controllo = useControlloNome(nomeUtente, profilo?.nome_utente);
   const mOsp = nomeOspedale.trim() ? moderaNome(nomeOspedale, 'ospedale') : { ok: false, errore: null };
   const stato = { ...statoOspedale(ospedale, livello), facciata, nome: nomeOspedale.trim() || 'Il tuo ospedale' }; // l'insegna 3D segue quello che si scrive
@@ -81,7 +83,9 @@ export function ProfiloGioco({ profilo, punti = 0, livello = 1, onFatto, testoSa
     setInCorso(false);
     if (!esito.ok) { setErrore(esito.errore); return; }
     scrivi(CHIAVI.ospedale, r.ospedale);
-    onFatto?.();
+    if (senzaPulsanti) { onFatto?.(); return; } // configurazione: si passa subito oltre
+    setSalvato(true); // conferma sul pulsante, poi si chiude
+    setTimeout(() => onFatto?.(), 900);
   };
 
   return (
@@ -122,7 +126,15 @@ export function ProfiloGioco({ profilo, punti = 0, livello = 1, onFatto, testoSa
       {errore && <p role="alert" className="text-[0.92rem] font-semibold text-recupero">{errore}</p>}
       {!senzaPulsanti && <div className={`grid gap-2 ${conRimanda ? 'grid-cols-[auto_1fr]' : ''}`}>
         {conRimanda && <Pulsante variante="testo" onClick={() => { rimandaProfilo(); onFatto?.(); }}>{testoRimanda}</Pulsante>}
-        <Pulsante type="submit" disabled={inCorso}>{inCorso ? 'Salvo…' : testoSalva}</Pulsante>
+        <Pulsante type="submit" disabled={inCorso || salvato} className={`transition-colors duration-300 ${salvato ? '!bg-grafica' : ''}`} aria-live="polite">
+          {salvato
+            ? <motion.span className="inline-flex items-center gap-1.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.26 }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.4, delay: 0.08 }} />
+                </svg>Salvato
+              </motion.span>
+            : inCorso ? 'Salvo…' : testoSalva}
+        </Pulsante>
       </div>}
     </form>
   );

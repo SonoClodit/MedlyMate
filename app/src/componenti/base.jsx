@@ -1,5 +1,6 @@
 // Componenti di base del sistema "Libretto": scheda, pulsanti, anello, barra in tre parti, sigillo.
-import { motion, useReducedMotion } from 'motion/react';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { pressione, durate, curvaUscita, sigillo as varSigillo } from '@sistema/movimento.js';
 import { PERCORSO_MM } from './Icona.jsx';
 
@@ -22,6 +23,45 @@ export function Pulsante({ variante = 'principale', className = '', children, ..
     <motion.button type="button" whileTap={ridotto ? undefined : { scale: pressione.scale }} transition={pressione.transition}
       className={`inline-flex h-12 min-w-11 items-center justify-center gap-2 rounded-full text-[0.95rem] whitespace-nowrap disabled:opacity-50 ${stili} ${className}`} {...resto}>
       {children}
+    </motion.button>
+  );
+}
+
+// Pulsante Salva con conferma: se il salvataggio riesce diventa verde con la spunta ("Salvato") per un attimo,
+// poi torna com'era. Se non riesce non si anima: l'errore lo mostra chi lo usa, vicino al campo.
+// salva() ritorna true se è andato a buon fine (anche una Promise).
+export function PulsanteSalva({ salva, testo = 'Salva', className = '', ...resto }) {
+  const ridotto = useReducedMotion();
+  const [fatto, setFatto] = useState(false);
+  const [inCorso, setInCorso] = useState(false);
+  useEffect(() => { if (!fatto) return undefined; const t = setTimeout(() => setFatto(false), 1800); return () => clearTimeout(t); }, [fatto]);
+  const premi = async (e) => {
+    e?.preventDefault?.();
+    if (inCorso) return;
+    setInCorso(true);
+    const ok = await salva();
+    setInCorso(false);
+    if (ok) setFatto(true);
+  };
+  return (
+    <motion.button type="submit" onClick={premi} disabled={inCorso} aria-live="polite"
+      whileTap={ridotto ? undefined : { scale: pressione.scale }} transition={pressione.transition}
+      animate={fatto && !ridotto ? { scale: [1, 1.06, 1] } : { scale: 1 }}
+      className={`relative inline-flex h-12 min-w-24 items-center justify-center gap-2 overflow-hidden rounded-full px-4 text-[0.95rem] font-semibold whitespace-nowrap transition-colors duration-300 ${fatto ? 'bg-grafica text-su-azione' : 'bordo-sottile text-testo-2'} ${className}`} {...resto}>
+      <AnimatePresence mode="wait" initial={false}>
+        {fatto ? (
+          <motion.span key="ok" className="inline-flex items-center gap-1.5" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.28, ease: curvaUscita }}>
+            <motion.svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={ridotto ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.4, ease: curvaUscita, delay: 0.08 }} />
+            </motion.svg>
+            Salvato
+          </motion.span>
+        ) : (
+          <motion.span key="riposo" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.22, ease: curvaUscita }}>
+            {inCorso ? 'Salvo…' : testo}
+          </motion.span>
+        )}
+      </AnimatePresence>
     </motion.button>
   );
 }
