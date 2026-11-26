@@ -17,6 +17,7 @@ import { Moneta, Contatore } from '../componenti/Moneta.jsx';
 import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 import { prossimaAttivita } from './Oggi.jsx';
 import { RigaCheckin } from '../componenti/Checkin.jsx';
+import { ModalitaEsame } from '../componenti/ModalitaEsame.jsx';
 import { InvitiStudio, ChiStudia } from '../componenti/Insieme.jsx';
 import { PITTOGRAMMI, inchiostro } from '../componenti/pittogrammi.js';
 
@@ -294,6 +295,7 @@ export function Ospedale({ d, oggi, oraMin, percorso, giocatore, insieme, onAvvi
       <h1 className="sr-only">Il tuo ospedale</h1>
       <Scena o={o} luce={luce} onCostruisci={apri} pronti={pronti} />
       <div className="grid gap-4">
+        {d.conAppelli && <ModalitaEsame d={d} oggi={oggi} />}
         {insieme && <InvitiStudio inviti={insieme.inviti} onScarta={insieme.scarta} />}
         {insieme && <ChiStudia amici={insieme.amici} />}
         <Turno d={d} oggi={oggi} oraMin={oraMin} onAvvia={onAvvia} onCheckin={onCheckin} />

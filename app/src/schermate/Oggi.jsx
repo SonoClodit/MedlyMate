@@ -8,6 +8,7 @@ import { cambiaFatto } from '../dati/useGiornata.js';
 import { OggiCambia, PastiAbituali, useCambiaMateria } from './Ritocchi.jsx';
 import { Timbri } from '../componenti/Percorso.jsx';
 import { RigaCheckin } from '../componenti/Checkin.jsx';
+import { ModalitaEsame } from '../componenti/ModalitaEsame.jsx';
 
 const saluto = (min) => (min < 13 * 60 ? 'Buongiorno' : min < 18 * 60 ? 'Buon pomeriggio' : 'Buonasera');
 const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
@@ -265,6 +266,7 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
       <div className="grid gap-4 tablet:col-span-2"><Testa g={d.g} oraMin={oraMin} /></div>
       <div className="grid gap-4">
         {!d.conAppelli ? <Vuoto lezioniScaricate={d.lezioniScaricate} /> : a && <Prossima a={a} esami={d.esami} onAvvia={avvia} inCorso={inCorso} />}
+        {d.conAppelli && <ModalitaEsame d={d} oggi={oggi} />}
         <Avvisi avvisi={d.g.avvisi} />
         {d.conAppelli && <RigaCheckin d={d} oggi={oggi} onApri={onCheckin} />}
         {(d.g.daFare.length > 0 || d.g.lezioni.length > 0) && <Giornata d={d} oggi={oggi} oraMin={oraMin} onAvvia={avvia} onCambia={cambio.apri} />}
