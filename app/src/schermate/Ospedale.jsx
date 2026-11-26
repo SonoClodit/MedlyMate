@@ -4,7 +4,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NOMI_FACCIATE, COLORI_FACCIATE } from '../componenti/ProfiloGioco.jsx';
-import { STADI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponibili, OSPEDALE_INIZIALE } from '@core/ospedale.js';
+import { STADI, SPECIALI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponibili, verificaSpeciale, costruisciSpeciale, OSPEDALE_INIZIALE } from '@core/ospedale.js';
 import { PUNTI } from '@core/traguardi.js';
 import { censura } from '@core/moderazione.js';
 import { formatoDurata, orario } from '@core/testi.js';
@@ -116,7 +116,7 @@ function Percorso({ p }) {
 }
 
 // Il negozio: prossimo stadio, reparti, personalizzazione. Ogni voce dice perché si può o non si può comprare.
-function Costruisci({ o, onChiudi, onFatto }) {
+function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita }) {
   const [esito, setEsito] = useState(null);
   const [nome, setNome] = useState(o.stato.nome);
   const [erroreNome, setErroreNome] = useState(null); // sotto il campo, dove lo si vede
@@ -142,16 +142,24 @@ function Costruisci({ o, onChiudi, onFatto }) {
   const prossimo = o.stato.prossimo; // { livello, reparti, mancaLivello, mancanoReparti } o null
   // per stadio e, dentro lo stadio, dal più economico: l'anteprima iniziale è il primo della lista
   const ordine = (x) => STADI.findIndex((st) => st.id === x.stadio);
+  const speciali = SPECIALI.map((x) => { const v = verificaSpeciale(o.dati, x.id, sessioniInsieme); return { ...x, tipo: 'speciale', stato: v.stato, motivo: v.errore }; });
+  const costruisciInsieme = (x) => {
+    const r = costruisciSpeciale(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), x.id, sessioniInsieme, new Date().toISOString());
+    if (r.errore) { setEsito({ errore: r.errore }); return; }
+    setTimeout(() => scrivi(CHIAVI.ospedale, r.ospedale), 420);
+    onFatto(`${x.nome} costruita studiando con gli amici`);
+    onChiudi();
+  };
   const reparti = o.negozio.filter((x) => x.tipo === 'reparto').sort((a, b) => ordine(a) - ordine(b) || a.costo - b.costo || a.nome.localeCompare(b.nome, 'it'));
   // l'anteprima 3D mostra il reparto scelto (all'inizio il primo che si può costruire, o il primo non ancora fatto)
   const [scelto, setScelto] = useState(() => (reparti.find((x) => x.stato === 'pronto') ?? reparti.find((x) => x.stato !== 'fatto') ?? reparti[0])?.id);
-  const inVista = reparti.find((x) => x.id === scelto);
+  const inVista = reparti.find((x) => x.id === scelto) ?? speciali.find((x) => x.id === scelto);
   // personalizzando nome o facciata l'anteprima mostra tutto l'ospedale, con l'insegna che cambia mentre si scrive
   const TUTTO = '__ospedale';
   const anteprimaOspedale = { ...o.stato, nome: censura(nome.trim()) || 'Il tuo ospedale' }; // sull'insegna le parolacce escono censurate
   const Voce = ({ x }) => {
     const pronta = x.stato === 'pronto';
-    const selezionabile = x.tipo === 'reparto';
+    const selezionabile = x.tipo === 'reparto' || x.tipo === 'speciale';
     return (
       <li className={`flex items-center gap-3 rounded-riga p-2 ${x.stato === 'fatto' ? 'bg-tenue' : 'bordo-sottile'} ${selezionabile && scelto === x.id ? 'shadow-[inset_0_0_0_2px_var(--grafica)]' : ''}`}>
         <button type="button" disabled={!selezionabile} onClick={() => { setScelto(x.id); setDaConfermare(null); }} aria-pressed={selezionabile ? scelto === x.id : undefined}
@@ -160,7 +168,7 @@ function Costruisci({ o, onChiudi, onFatto }) {
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px]" style={{ background: x.colore ?? 'var(--camice)' }} aria-hidden="true">
             {x.tipo === 'reparto' && PITTOGRAMMI[x.id]
               ? <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={inchiostro(x.colore)} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={PITTOGRAMMI[x.id]} /></svg>
-              : <Icona nome="ospedale" size={22} className="text-white" />}
+              : <Icona nome={x.tipo === 'speciale' ? 'amici' : 'ospedale'} size={22} className={x.tipo === 'speciale' ? 'text-[#0B2223]' : 'text-white'} />}
           </span>
           <span className="grid min-w-0 flex-1">
             <span className="font-bold">{x.nome}</span>
@@ -170,7 +178,12 @@ function Costruisci({ o, onChiudi, onFatto }) {
             {selezionabile && scelto === x.id && <span className="text-[0.72rem] font-bold text-grafica">In anteprima</span>}
           </span>
         </button>
-        {x.stato !== 'fatto' && (
+        {x.stato !== 'fatto' && x.tipo === 'speciale' && (
+          pronta
+            ? <Pulsante onClick={() => costruisciInsieme(x)} className="!h-11 shrink-0 !px-3.5"><Icona nome="costruisci" size={18} />Costruisci</Pulsante>
+            : <span className="shrink-0 rounded-full bg-superficie-2 px-3 py-1.5 text-dettaglio font-bold text-testo-2 numeri" aria-label={`${Math.min(sessioniInsieme, x.insieme)} di ${x.insieme} sessioni insieme`}>{Math.min(sessioniInsieme, x.insieme)}/{x.insieme}</span>
+        )}
+        {x.stato !== 'fatto' && x.tipo !== 'speciale' && (
           <Pulsante variante={pronta ? 'principale' : 'secondario'} disabled={!pronta} onClick={() => { setDaConfermare(x); if (x.tipo === 'reparto') setScelto(x.id); }} className="!h-11 shrink-0 !px-3.5"
             aria-label={`Costruisci ${x.nome} per ${x.costo} MedlyPoints`}>
             <Moneta size={18} /><span className="numeri">{x.costo.toLocaleString('it-IT')}</span>
@@ -199,7 +212,9 @@ function Costruisci({ o, onChiudi, onFatto }) {
             <span className="inline-flex items-center gap-2 font-bold"><span className="h-3 w-3 rounded-full" style={{ background: inVista.colore }} aria-hidden="true" />{inVista.nome}</span>
             {inVista.stato === 'fatto'
               ? <span className="inline-flex items-center gap-1 rounded-full bg-grafica px-2.5 py-1 text-[0.8rem] font-bold text-su-azione"><Icona nome="spunta" size={14} />Nel tuo ospedale</span>
-              : <span className="inline-flex items-center gap-1 font-display font-bold text-moneta"><Moneta size={18} />{inVista.costo.toLocaleString('it-IT')}</span>}
+              : inVista.tipo === 'speciale'
+                ? <span className="inline-flex items-center gap-1 text-[0.85rem] font-bold text-moneta"><Icona nome="amici" size={16} />{inVista.insieme} sessioni insieme</span>
+                : <span className="inline-flex items-center gap-1 font-display font-bold text-moneta"><Moneta size={18} />{inVista.costo.toLocaleString('it-IT')}</span>}
           </figcaption>
           )}
         </figure>
@@ -233,6 +248,19 @@ function Costruisci({ o, onChiudi, onFatto }) {
           </section>
         );
       })}
+      <section aria-labelledby="grp-speciali" className="grid gap-2">
+        <div className="flex items-baseline justify-between gap-3 border-b border-linea pb-1.5">
+          <h3 id="grp-speciali" className="font-sans text-[1rem] font-bold tracking-normal">Con gli amici</h3>
+          <span className="text-dettaglio font-semibold text-testo-3 numeri">{sessioniInsieme} {sessioniInsieme === 1 ? 'sessione' : 'sessioni'} insieme</span>
+        </div>
+        <p className="flex items-start gap-2 rounded-riga bg-tenue px-3 py-2.5 text-[0.9rem] text-testo">
+          <Icona nome="amici" size={18} className="mt-0.5 shrink-0 text-azione" />
+          <span>Questi non si comprano: si costruiscono studiando in Focus mentre studia anche un amico, almeno 25 minuti insieme a sessione.{onInvita && <> <button type="button" onClick={onInvita} className="font-bold text-azione underline underline-offset-2">Invita un amico</button></>}</span>
+        </p>
+        <ul className="m-0 grid list-none gap-2 p-0">
+          {speciali.map((x) => <Voce key={x.id} x={x} />)}
+        </ul>
+      </section>
       <section className="grid gap-3">
         <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Personalizza</h3>
         <form className="grid gap-1.5" onSubmit={(e) => e.preventDefault()} noValidate>
@@ -319,7 +347,7 @@ export function Ospedale({ d, oggi, oraMin, percorso, giocatore, insieme, onAvvi
           </button>
         </div>
       </div>
-      <AnimatePresence>{negozio && <Costruisci o={o} onChiudi={chiudi} onFatto={fatto} />}</AnimatePresence>
+      <AnimatePresence>{negozio && <Costruisci o={o} onChiudi={chiudi} onFatto={fatto} sessioniInsieme={insieme?.sessioni ?? 0} onInvita={onInvita ? () => { chiudi(); onInvita(); } : undefined} />}</AnimatePresence>
       <AnimatePresence>
         {avviso && (
           <motion.p role="status" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: curvaUscita }}

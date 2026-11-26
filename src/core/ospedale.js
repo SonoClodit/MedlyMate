@@ -71,6 +71,15 @@ export const REPARTI = [
   R('aule-universitarie', 'Aule universitarie', 'policlinico', 870, '#D3BE69', 'Lezioni, seminari ed esami.'),
 ];
 
+// Reparti speciali: non si comprano, si costruiscono solo studiando insieme agli amici (sessioni Focus di almeno
+// 25 minuti sovrapposte per 25 minuti a quella di un amico, contate dal database: mie_sessioni_insieme).
+// Non contano per gli stadi né per il saldo; gli amici li vedono nel tuo ospedale.
+export const SPECIALI = [
+  { id: 'aula-studio-gruppo', nome: 'Aula studio di gruppo', insieme: 3, colore: '#5EC2F0', descrizione: 'Un tavolo grande per ripassare insieme.' },
+  { id: 'caffetteria', nome: 'Caffetteria degli specializzandi', insieme: 10, colore: '#E8A06A', descrizione: 'La pausa giusta tra una sessione e l’altra.' },
+  { id: 'sala-congressi', nome: 'Sala congressi', insieme: 25, colore: '#8FB3C4', descrizione: 'Un anfiteatro per i grandi casi clinici.' },
+];
+
 export const FACCIATE = ['acciaio', 'mattone', 'pietra', 'vetro'];
 export const OSPEDALE_INIZIALE = { acquisti: [], nome: 'Il mio ospedale', facciata: 'acciaio' };
 
@@ -82,13 +91,14 @@ const indice = (id) => STADI.findIndex((s) => s.id === id);
 export function statoOspedale(o = OSPEDALE_INIZIALE, livello = 1) {
   const acquisti = o?.acquisti ?? [];
   const reparti = acquisti.filter((a) => a.tipo === 'reparto').map((a) => a.voce);
+  const speciali = acquisti.filter((a) => a.tipo === 'speciale').map((a) => a.voce);
   const comprati = acquisti.filter((a) => a.tipo === 'stadio').map((a) => indice(a.voce)).filter((i) => i >= 0);
   let i = 0;
   while (i + 1 < STADI.length && livello >= STADI[i + 1].livello && reparti.length >= STADI[i + 1].reparti) i += 1;
   i = Math.max(i, ...comprati);
   const p = STADI[i + 1];
   return {
-    stadio: STADI[i].id, indiceStadio: i, reparti,
+    stadio: STADI[i].id, indiceStadio: i, reparti, speciali,
     spesi: acquisti.filter((a) => a.tipo === 'reparto').reduce((t, a) => t + (a.costo ?? 0), 0),
     nome: o?.nome ?? OSPEDALE_INIZIALE.nome, facciata: o?.facciata ?? OSPEDALE_INIZIALE.facciata,
     prossimo: p ? { ...p, mancaLivello: Math.max(0, p.livello - livello), mancanoReparti: Math.max(0, p.reparti - reparti.length) } : null,
@@ -116,6 +126,23 @@ export function acquista(o, cosa, conto, quando) {
   const base = o ?? OSPEDALE_INIZIALE;
   const acquisto = { id: `${cosa.tipo}:${cosa.id}`, tipo: cosa.tipo, voce: cosa.id, costo: v.voce.costo, quando };
   return { ospedale: { ...base, acquisti: [...(base.acquisti ?? []), acquisto] }, errore: null };
+}
+
+// Reparti speciali: pronti quando le sessioni insieme bastano
+export function verificaSpeciale(o, id, insieme = 0) {
+  const r = SPECIALI.find((x) => x.id === id);
+  if (!r) return { stato: 'sconosciuto', errore: 'Reparto sconosciuto' };
+  if (statoOspedale(o).speciali.includes(id)) return { stato: 'fatto', errore: 'Questo reparto c’è già', voce: r };
+  const manca = r.insieme - Math.max(0, insieme);
+  if (manca > 0) return { stato: 'insieme', errore: `Studia insieme a un amico ancora ${manca} ${manca === 1 ? 'sessione' : 'sessioni'}`, voce: r };
+  return { stato: 'pronto', errore: null, voce: r };
+}
+
+export function costruisciSpeciale(o, id, insieme, quando) {
+  const v = verificaSpeciale(o, id, insieme);
+  if (v.errore) return { ospedale: o, errore: v.errore };
+  const base = o ?? OSPEDALE_INIZIALE;
+  return { ospedale: { ...base, acquisti: [...(base.acquisti ?? []), { id: `speciale:${id}`, tipo: 'speciale', voce: id, costo: 0, quando }] }, errore: null };
 }
 
 // Il negozio: i reparti con il loro stato, nell'ordine del catalogo (gli stadi arrivano da soli).

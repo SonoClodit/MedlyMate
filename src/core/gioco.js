@@ -1,7 +1,7 @@
 // Il lato sociale del gioco: cosa vedono gli altri (classifica, amici) e come si legge l'ospedale di un amico.
 // Agli altri arrivano SOLO dati di gioco: nome utente, nome e aspetto dell'ospedale, stadio, reparti, punti, livello.
 // Mai esami, ore, appelli, lezioni o email (le regole RLS in supabase/gioco.sql fanno lo stesso dal database).
-import { STADI, REPARTI, FACCIATE, OSPEDALE_INIZIALE, statoOspedale } from './ospedale.js';
+import { STADI, REPARTI, SPECIALI, FACCIATE, OSPEDALE_INIZIALE, statoOspedale } from './ospedale.js';
 import { moderaNome } from './moderazione.js';
 
 export function profiloPubblico({ nomeUtente, ospedale, punti, livello, inClassifica = false }) {
@@ -12,7 +12,7 @@ export function profiloPubblico({ nomeUtente, ospedale, punti, livello, inClassi
     nome_ospedale: nome.ok ? nome.nome : OSPEDALE_INIZIALE.nome,
     facciata: FACCIATE.includes(s.facciata) ? s.facciata : OSPEDALE_INIZIALE.facciata,
     stadio: s.stadio,
-    reparti: s.reparti,
+    reparti: [...s.reparti, ...s.speciali],
     punti: Math.max(0, Math.floor(punti ?? 0)),
     livello: Math.max(1, Math.floor(livello ?? 1)),
     in_classifica: inClassifica === true,
@@ -26,6 +26,7 @@ export function statoDaProfilo(p) {
   return {
     stadio: STADI[i].id, indiceStadio: i,
     reparti: (p?.reparti ?? []).filter((r) => esistono.has(r)),
+    speciali: (p?.reparti ?? []).filter((r) => SPECIALI.some((x) => x.id === r)),
     nome: p?.nome_ospedale ?? OSPEDALE_INIZIALE.nome,
     facciata: FACCIATE.includes(p?.facciata) ? p.facciata : OSPEDALE_INIZIALE.facciata,
     spesi: 0,

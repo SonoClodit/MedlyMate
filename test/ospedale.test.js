@@ -29,7 +29,7 @@ test('catalogo: sei stadi in ordine di livello, reparti legati a uno stadio, pre
 
 test('statoOspedale: si parte da ambulatorio, lo stato si ricava dagli acquisti', () => {
   const s0 = statoOspedale(OSPEDALE_INIZIALE);
-  assert.deepEqual({ ...s0, prossimo: undefined }, { stadio: 'ambulatorio', indiceStadio: 0, reparti: [], spesi: 0, nome: 'Il mio ospedale', facciata: 'acciaio', prossimo: undefined });
+  assert.deepEqual({ ...s0, prossimo: undefined }, { stadio: 'ambulatorio', indiceStadio: 0, reparti: [], speciali: [], spesi: 0, nome: 'Il mio ospedale', facciata: 'acciaio', prossimo: undefined });
   assert.deepEqual(statoOspedale(undefined).stadio, 'ambulatorio');
 });
 

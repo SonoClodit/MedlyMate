@@ -3,7 +3,8 @@
 // Lo stato arriva da src/core/ospedale.js (statoOspedale): stadio, reparti, facciata. Le parti nuove crescono.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { REPARTI } from '@core/ospedale.js';
+import { REPARTI, SPECIALI } from '@core/ospedale.js';
+import { modelloSpeciale } from './speciali.js';
 import { modelloReparto, modelloGiardino, modelloEliporto, modelloPerAnteprima, animaAcqua } from './reparti.js';
 import { zoccolo, parapetto, impianti, pensilina, insegna, vialetti } from './dettagli.js';
 import { caricaAmbiente, alberiGiardino, arredi } from './ambiente.js';
@@ -51,7 +52,7 @@ export function postiReparti(n) {
 }
 
 // Le parti dell'edificio come dati: { chiave, x, z, w, d, piani, colore?, tetto? }. Unità: un modulo = 1.
-export function parti({ indiceStadio = 0, reparti = [], nome = 'Il mio ospedale' }) {
+export function parti({ indiceStadio = 0, reparti = [], speciali = [], nome = 'Il mio ospedale' }) {
   const out = [];
   const piani = Math.min(6, 2 + indiceStadio);
   out.push({ chiave: 'corpo', x: 0, z: 0, w: 4, d: 3, piani, tipo: 'edificio', nome, senzaImpianti: reparti.includes('eliporto') && indiceStadio < 4 });
@@ -63,8 +64,11 @@ export function parti({ indiceStadio = 0, reparti = [], nome = 'Il mio ospedale'
   if (indiceStadio >= 5) out.push({ chiave: 'aule', x: 2.6, z: -2.8, w: 2.6, d: 1.8, piani: 2, tipo: 'edificio' });
   // un padiglione per ogni reparto, su anelli attorno al corpo (davanti resta libero per la fontana)
   const reparti3d = reparti.filter((id) => REPARTI.some((x) => x.id === id) && id !== 'giardino' && id !== 'eliporto');
-  const posti = postiReparti(reparti3d.length);
+  // i reparti speciali (studio con gli amici) prendono i posti liberi dopo quelli normali
+  const speciali3d = speciali.filter((id) => SPECIALI.some((x) => x.id === id));
+  const posti = postiReparti(reparti3d.length + speciali3d.length);
   reparti3d.forEach((id, n) => { const [x, z] = posti[n]; out.push({ chiave: `reparto-${id}`, x, z, tipo: 'reparto', id }); });
+  speciali3d.forEach((id, n) => { const [x, z] = posti[reparti3d.length + n]; out.push({ chiave: `speciale-${id}-${x.toFixed(1)}-${z.toFixed(1)}`, x, z, tipo: 'speciale', id }); });
   const anello = posti.length ? Math.max(...posti.map(([x, z]) => Math.hypot(x, z))) : 0;
   const telo = Math.max(11, anello + 3);
   if (reparti.includes('giardino')) out.push({ chiave: `giardino-${telo.toFixed(1)}`, tipo: 'giardino', raggio: telo - 1.3 });
@@ -237,13 +241,16 @@ export function creaScena(contenitore, { ridotto = false, vicino = false } = {})
       const k = chiaveDi(p, stato);
       if (oggetti.has(k)) continue;
       let obj;
-      if (p.tipo === 'reparto') { obj = modelloReparto(p.id); obj.position.set(p.x, 0, p.z); obj.rotation.y = Math.atan2(p.x, p.z) * 0.15; }
+      if (p.tipo === 'reparto' || p.tipo === 'speciale') {
+        obj = p.tipo === 'reparto' ? modelloReparto(p.id) : modelloSpeciale(p.id);
+        obj.position.set(p.x, 0, p.z); obj.rotation.y = Math.atan2(p.x, p.z) * 0.15;
+      }
       else obj = p.tipo === 'giardino' ? giardino(p) : p.tipo === 'eliporto' ? eliporto(p) : edificio(p);
       gruppo.add(obj);
       // le parti nuove: i reparti arrivano dall'alto e si attaccano (poi l'ospedale lampeggia di bianco), il resto
       // cresce dal telo. Non al primo disegno, non con "riduci movimento".
       const anima = !(prima || ridotto) && (!pianiPrima.has(p.chiave) || pianiPrima.get(p.chiave) !== String(p.piani ?? ''));
-      const arrivo = anima && (p.tipo === 'reparto' || p.tipo === 'eliporto');
+      const arrivo = anima && (p.tipo === 'reparto' || p.tipo === 'speciale' || p.tipo === 'eliporto');
       oggetti.set(k, { obj, nascita: anima ? performance.now() : -Infinity, arrivo, yFinale: obj.position.y });
       if (arrivo) obj.position.y += 12;
       else if (anima) obj.scale.set(1, 0.001, 1);
@@ -441,7 +448,7 @@ export function creaAnteprima(contenitore, { ridotto = false } = {}) {
   return {
     mostra(id) {
       if (modello) { scena.remove(modello); modello.traverse((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); }
-      modello = modelloPerAnteprima(id);
+      modello = SPECIALI.some((x) => x.id === id) ? modelloSpeciale(id) : modelloPerAnteprima(id);
       modello.traverse((o) => { if (o.isSprite) o.visible = false; }); // il badge è già nell'elenco
       modello.rotation.y = -0.5;
       scena.add(modello);

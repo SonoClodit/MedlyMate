@@ -279,3 +279,8 @@ alter table public.giocatori add column stadio text not null default 'ambulatori
 --   solo da ieri a 400 giorni avanti.
 -- * appelli_amici(p_corso, p_anno): le date future degli amici (privato.mm_amici) dello stesso corso e anno, con i
 --   nomi utente di chi le ha inserite. Provato con tre utenti in una transazione annullata: chi non è amico non si vede.
+
+-- Migrazione 'gioco_sessioni_insieme' (2026-11-26): privato.sessioni_insieme(u) conta le mie sessioni Focus
+-- (almeno 25 minuti) sovrapposte per almeno 25 minuti a quella di un amico, con le regole del bonus;
+-- mie_sessioni_insieme() per l'app. Servono per i reparti speciali (src/core/ospedale.js, SPECIALI), che vanno
+-- nella colonna reparti del profilo pubblico come gli altri.

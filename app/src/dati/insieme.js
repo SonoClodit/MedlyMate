@@ -19,6 +19,7 @@ export function useStudioInsieme({ sessione, attivo, mostra }) {
   const [amici, setAmici] = useState([]); // [{ user_id, nome_utente, stato, inizio }]
   const [inviti, setInviti] = useState([]); // [{ id, da, nome_utente, creato }]
   const [bonus, setBonus] = useState(() => leggi(CHIAVI.giocatore, {})?.bonusInsieme ?? 0);
+  const [sessioni, setSessioni] = useState(() => leggi(CHIAVI.giocatore, {})?.sessioniInsieme ?? 0); // per i reparti speciali
   const ultima = useRef('');
 
   // la mia presenza: subito quando cambia (inizio, pausa, ripresa, fine) e ogni 30 s mentre la sessione è aperta
@@ -52,6 +53,11 @@ export function useStudioInsieme({ sessione, attivo, mostra }) {
         setBonus(b);
         scrivi(CHIAVI.giocatore, { ...leggi(CHIAVI.giocatore, {}), bonusInsieme: b });
       }).catch(() => {});
+      rpc('mie_sessioni_insieme').then((n) => {
+        if (!vivo || typeof n !== 'number') return;
+        setSessioni(n);
+        scrivi(CHIAVI.giocatore, { ...leggi(CHIAVI.giocatore, {}), sessioniInsieme: n });
+      }).catch(() => {});
     };
     leggiTutto();
     const t = setInterval(leggiTutto, OGNI_MS);
@@ -60,5 +66,5 @@ export function useStudioInsieme({ sessione, attivo, mostra }) {
   }, [attivo]);
 
   const scarta = (id) => { setInviti((l) => l.filter((x) => x.id !== id)); togliInvitoStudio(id).catch(() => {}); };
-  return { amici, inviti, bonus, scarta };
+  return { amici, inviti, bonus, sessioni, scarta };
 }
