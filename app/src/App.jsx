@@ -1,6 +1,6 @@
 // Guscio dell'app: Ospedale, Oggi, Planner, Focus (PRD, note di adozione 6 e 9). Navigazione a hash.
 // L'ospedale è la pagina iniziale; se lo studente spegne il gioco dal Profilo, si parte da Oggi.
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { nomeLeggibile } from '@core/testi.js';
 import { tempi } from '@core/focus.js';
@@ -12,7 +12,6 @@ import { usePercorso } from './dati/percorso.js';
 import { FestaPercorso } from './componenti/Percorso.jsx';
 import { Saldo } from './componenti/Moneta.jsx';
 import { Ospedale, useOspedale } from './schermate/Ospedale.jsx';
-import { Amici } from './schermate/Amici.jsx';
 import { ProfiloGioco } from './componenti/ProfiloGioco.jsx';
 import { Foglio } from './componenti/Foglio.jsx';
 import { useGiocatore, usaInvito, chiInvita } from './dati/gioco.js';
@@ -30,11 +29,6 @@ import { Oggi, prossimaAttivita } from './schermate/Oggi.jsx';
 import { Pulsante } from './componenti/base.jsx';
 import { Focus } from './schermate/focus/index.jsx';
 import { cronometro } from './schermate/focus/parti.jsx';
-import { Accesso, NuovaPassword } from './schermate/Accesso.jsx';
-import { Configurazione } from './schermate/Configurazione.jsx';
-import { Esami } from './schermate/Esami.jsx';
-import { Andamento } from './schermate/Andamento.jsx';
-import { Profilo } from './schermate/Profilo.jsx';
 import { Settimana } from './schermate/Settimana.jsx';
 import { FoglioInstalla, PromemoriaInstalla, usaProposta } from './componenti/Installa.jsx';
 import { account, entra, esci, ascoltaDispositivo } from './dati/sincronia.js';
@@ -42,6 +36,30 @@ import { aggiornaOrari, orariDaAggiornare } from './dati/orari.js';
 import { tokenDaHash } from '@core/account.js';
 import { serveConfigurazione } from '@core/sincronia.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
+
+// Schermate caricate a parte: non servono all'apertura. Si scaricano in anticipo quando l'app è ferma, così
+// aprirle resta immediato (e il service worker le tiene anche senza rete).
+const carica = {
+  amici: () => import('./schermate/Amici.jsx'),
+  accesso: () => import('./schermate/Accesso.jsx'),
+  configurazione: () => import('./schermate/Configurazione.jsx'),
+  esami: () => import('./schermate/Esami.jsx'),
+  andamento: () => import('./schermate/Andamento.jsx'),
+  profilo: () => import('./schermate/Profilo.jsx'),
+};
+const pigra = (chiave, nome) => lazy(() => carica[chiave]().then((m) => ({ default: m[nome] })));
+const Amici = pigra('amici', 'Amici');
+const Accesso = pigra('accesso', 'Accesso');
+const NuovaPassword = pigra('accesso', 'NuovaPassword');
+const Configurazione = pigra('configurazione', 'Configurazione');
+const Esami = pigra('esami', 'Esami');
+const Andamento = pigra('andamento', 'Andamento');
+const Profilo = pigra('profilo', 'Profilo');
+const Attesa = () => <div aria-busy="true" className="min-h-[50dvh]" />;
+const precarica = () => {
+  const vai = () => Object.values(carica).forEach((f) => f().catch(() => {}));
+  if ('requestIdleCallback' in window) requestIdleCallback(vai, { timeout: 4000 }); else setTimeout(vai, 2500);
+};
 
 // Navigazione: Ospedale, Turno, Focus al centro (grande, come il "+" delle app), Piano, Profilo.
 // Gli id restano quelli di sempre (#oggi, #planner) perché link e preferenze salvate continuino a funzionare.
@@ -217,7 +235,9 @@ function Planner({ d, oggi }) {
         </div>
       </header>
       <div role="tabpanel" id={`pannello-${scheda}`} aria-labelledby={`tab-${scheda}`}>
-        {scheda === 'settimana' ? <Settimana d={d} oggi={oggi} /> : scheda === 'esami' ? <Esami d={d} oggi={oggi} /> : <Andamento d={d} oggi={oggi} />}
+        <Suspense fallback={<Attesa />}>
+          {scheda === 'settimana' ? <Settimana d={d} oggi={oggi} /> : scheda === 'esami' ? <Esami d={d} oggi={oggi} /> : <Andamento d={d} oggi={oggi} />}
+        </Suspense>
       </div>
     </div>
   );
@@ -307,6 +327,7 @@ function AppPrincipale({ onEsci }) {
     location.hash = '#focus';
   };
 
+  useEffect(() => { precarica(); }, []);
   useEffect(() => {
     if (!AZIONE || azioneFatta || !d.imp.configurato) return;
     azioneFatta = true;
@@ -350,7 +371,7 @@ function AppPrincipale({ onEsci }) {
             initial="entra" animate="visibile" exit="esce"
             className="gutter mx-auto w-full max-w-[1080px] pb-[calc(120px+env(safe-area-inset-bottom))] outline-none desktop:pt-8 desktop:pb-16">
             {(inFocus ? ultima.current : vista) === 'amici' && gioco ? (
-              <Amici giocatore={giocatore} percorso={percorso} insieme={insieme} mostraStudio={d.imp.mostraStudio !== false} onInvita={() => setFoglioInvita(true)} />
+              <Suspense fallback={<Attesa />}><Amici giocatore={giocatore} percorso={percorso} insieme={insieme} mostraStudio={d.imp.mostraStudio !== false} onInvita={() => setFoglioInvita(true)} /></Suspense>
             ) : ['ospedale', 'amici'].includes(inFocus ? ultima.current : vista) && gioco ? (
               <Ospedale d={d} oggi={oggi} oraMin={oraMin} percorso={percorso} giocatore={giocatore} insieme={insieme} onInvita={() => setFoglioInvita(true)} onCheckin={() => setCheckin(true)} onAvvia={(a) => avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti })} />
             ) : ['oggi', 'ospedale'].includes(inFocus ? ultima.current : vista) ? (
@@ -358,7 +379,7 @@ function AppPrincipale({ onEsci }) {
                 {proposta.proposta === 'promemoria' && <div className="pt-2"><PromemoriaInstalla oggi={oggi} onApri={() => setFoglioHome('proposta')} /></div>}
                 <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} percorso={percorso} onCheckin={() => setCheckin(true)} />
               </div>
-            ) : (inFocus ? ultima.current : vista) === 'profilo' ? <Profilo onEsci={onEsci} installata={proposta.installata} onIstruzioniHome={() => setFoglioHome('profilo')} percorso={percorso} oggi={oggi} /> : <Planner d={d} oggi={oggi} />}
+            ) : (inFocus ? ultima.current : vista) === 'profilo' ? <Suspense fallback={<Attesa />}><Profilo onEsci={onEsci} installata={proposta.installata} onIstruzioniHome={() => setFoglioHome('profilo')} percorso={percorso} oggi={oggi} /></Suspense> : <Planner d={d} oggi={oggi} />}
           </motion.main>
         </AnimatePresence>
       </div>
@@ -469,8 +490,9 @@ export default function App() {
       </main>
     );
   }
-  if (fase === 'accesso') return <Accesso esitoIniziale={esitoAccesso} onEntrato={() => { setEsitoAccesso(null); dopoAccesso(); }} />;
-  if (fase === 'nuova-password') return <NuovaPassword onFatto={() => dopoAccesso()} />;
-  if (fase === 'configurazione') return <Configurazione onFinita={() => { location.hash = '#oggi'; setFase('app'); }} />;
+  const caricando = <main className="grid min-h-dvh place-items-center" aria-busy="true" aria-label="Caricamento"><Monogramma size={56} className="text-grafica" /></main>;
+  if (fase === 'accesso') return <Suspense fallback={caricando}><Accesso esitoIniziale={esitoAccesso} onEntrato={() => { setEsitoAccesso(null); dopoAccesso(); }} /></Suspense>;
+  if (fase === 'nuova-password') return <Suspense fallback={caricando}><NuovaPassword onFatto={() => dopoAccesso()} /></Suspense>;
+  if (fase === 'configurazione') return <Suspense fallback={caricando}><Configurazione onFinita={() => { location.hash = '#oggi'; setFase('app'); }} /></Suspense>;
   return <AppPrincipale onEsci={onEsci} />;
 }

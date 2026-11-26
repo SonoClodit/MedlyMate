@@ -60,7 +60,7 @@ App web installabile (PWA) per studenti di Medicina e Odontoiatria di UniTS Trie
 2. Prezzi dell'ospedale: tarati su simulazione (`taratura.js`); con i primi dati d'uso veri aggiornare `PROFILI` e i test.
 3. Taratura del carico: modulo Google anonimo per gli esami del 1° anno (`taratura/crea-modulo.gs`, piano in `taratura/README.md`), in attesa di risposte. Valori iniziali: 15 ore per CFU, 3 per i moduli di tirocinio e laboratorio (da aggiungere al questionario).
 4. PRD: programmi e argomenti, statistiche, gamification, materiali fatti (26/11/2026). Fase 2: PDF degli appunti che diventano flashcard e schemi con l'AI scelta dall'utente (nessuna API a pagamento).
-5. Peso del codice: il pacchetto JavaScript è circa 450 KB (circa 140 KB compresso); `piani.json` è incluso per intero.
+5. Peso del codice (26/11/2026): Amici, Esami, Andamento, Profilo, Configurazione e Accesso si caricano a parte (`pigra` in `App.jsx`) e si scaricano in anticipo quando l'app è ferma; all'apertura circa 210 KB compressi (React e Motion sono la parte più grande), Three.js a parte circa 185 KB. `piani.json` pesa 25 KB: non serve dividerlo. Modelli 3D 1,2 MB, caricati dopo il primo disegno: si possono comprimere con gltf-transform.
 
 ## Dati d'esempio
 Le schermate di design e le prove usano esami e date inventati. Non vanno copiati nell'app.
