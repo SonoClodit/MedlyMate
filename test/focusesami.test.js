@@ -27,16 +27,21 @@ test('semestre corrente: da agosto a febbraio il primo, da marzo a luglio il sec
   assert.equal(semestreCorrente('2027-08-01'), 1);
 });
 
-test('solo l’anno impostato, per periodo con il semestre in corso prima, poi per appello più vicino', () => {
+test('solo l’anno impostato: prima quelli con un appello (dal più vicino), poi 1° semestre, 2° semestre, annuali', () => {
   const r = esamiPerFocus({ esami, piani, corso: 'medicina', anno: 2, oggi: '2026-11-26' });
-  assert.deepEqual(r.map((e) => e.id), ['C.I. ANATOMIA UMANA › Neuroanatomia', 'C.I. FISIOLOGIA', 'MICROBIOLOGIA', 'IMMUNOLOGIA']);
-  assert.deepEqual(r.map((e) => e.periodo), ['1° semestre', 'Annuali', '2° semestre', '2° semestre']);
-  const marzo = esamiPerFocus({ esami, piani, corso: 'medicina', anno: 2, oggi: '2027-03-10' });
-  assert.equal(marzo[0].periodo, '2° semestre');
-  assert.equal(marzo[0].id, 'MICROBIOLOGIA', 'appello più vicino prima');
+  assert.deepEqual(r.map((e) => e.id), ['C.I. ANATOMIA UMANA › Neuroanatomia', 'MICROBIOLOGIA', 'IMMUNOLOGIA', 'C.I. FISIOLOGIA']);
+  assert.deepEqual(r.map((e) => e.periodo), ['Con appello', 'Con appello', 'Con appello', 'Annuali']);
+  const senza = esamiPerFocus({ esami: esami.map((e) => ({ ...e, data: null })), piani, corso: 'medicina', anno: 2, oggi: '2027-03-10' });
+  assert.deepEqual(senza.map((e) => e.periodo), ['1° semestre', '2° semestre', '2° semestre', 'Annuali'], 'ordine fisso dei periodi, anche a marzo');
+  assert.deepEqual(senza.map((e) => e.id).slice(1, 3), ['IMMUNOLOGIA', 'MICROBIOLOGIA'], 'dentro il periodo per nome');
+});
+
+test('ordinePeriodi: per le pagine con le sezioni', async () => {
+  const { PERIODI } = await import('../src/core/focusesami.js');
+  assert.deepEqual(PERIODI, ['Con appello', '1° semestre', '2° semestre', 'Annuali']);
 });
 
 test('gli esami superati spariscono (anche tutti i moduli di un esame superato)', () => {
   const r = esamiPerFocus({ esami, piani, corso: 'medicina', anno: 2, oggi: '2026-11-26', superati: ['IMMUNOLOGIA', 'C.I. ANATOMIA UMANA'] });
-  assert.deepEqual(r.map((e) => e.id), ['C.I. FISIOLOGIA', 'MICROBIOLOGIA']);
+  assert.deepEqual(r.map((e) => e.id), ['MICROBIOLOGIA', 'C.I. FISIOLOGIA']);
 });

@@ -57,7 +57,7 @@ export function SceltaAttivita({ titolo, d, storico, attuale, onScegli, onChiudi
   const { pianificate, recenti, tutti } = useMemo(() => attivitaDisponibili(d, storico), [d, storico]);
   const q = nomeConfrontabile(cerca);
   const filtra = (l) => (q ? l.filter((o) => nomeConfrontabile(`${o.nome} ${o.argomento}`).includes(q)) : l);
-  // gli esami per periodo (il semestre in corso prima); cercando, una sola lista di risultati
+  // gli esami per periodo (prima quelli con un appello, poi 1° semestre, 2° semestre, annuali); cercando, una sola lista
   const periodi = [...new Set(tutti.map((o) => o.periodo))];
   const sezioni = [['Pianificate oggi', filtra(pianificate)], ['Recenti', q ? [] : recenti],
     ...(q ? [['Risultati', filtra(tutti)]] : periodi.map((p) => [p, tutti.filter((o) => o.periodo === p)]))].filter(([, l]) => l.length);

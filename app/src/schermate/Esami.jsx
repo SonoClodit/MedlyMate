@@ -451,7 +451,8 @@ function UnisciModuli({ esame, gruppi, chiave }) {
   );
 }
 
-const SEMESTRI = [[1, '1° semestre'], [2, '2° semestre'], ['annuale', 'Annuali']];
+// In cima gli esami con un appello scelto (dal più vicino), tolti dal loro semestre; poi 1°, 2° semestre e annuali.
+const SEMESTRI = [['appello', 'Con appello'], [1, '1° semestre'], [2, '2° semestre'], ['annuale', 'Annuali']];
 
 export function Esami({ d, oggi }) {
   const percorso = usePercorso(d, oggi);
@@ -478,6 +479,7 @@ export function Esami({ d, oggi }) {
     return { esame, parti, moduli: gruppiModuli(esame, moduliSalvati[esame.nome], appelliSalvati), semestre: semestreDi(esame, periodi) };
   }).filter((g) => g.parti.length);
   const primaData = (g) => g.parti.map((e) => e.data).filter(Boolean).sort()[0] ?? '9999';
+  const conAppello = (g) => g.parti.some((e) => e.data);
   gruppi.sort((a, b) => primaData(a).localeCompare(primaData(b)) || a.esame.nome.localeCompare(b.esame.nome));
 
   return (
@@ -487,7 +489,7 @@ export function Esami({ d, oggi }) {
       {amici.attivo && <AppelliConAmici imp={imp} condividi={amici.condividi} />}
       <p className="max-w-[60ch] text-[0.95rem] text-testo-2">{frase}</p>
       {SEMESTRI.map(([n, titolo]) => {
-        const del = gruppi.filter((g) => g.semestre === n);
+        const del = gruppi.filter((g) => (n === 'appello' ? conAppello(g) : !conAppello(g) && g.semestre === n));
         if (!del.length) return null;
         return (
           <section key={n} aria-labelledby={`semestre-${n}`} className="grid gap-3">
