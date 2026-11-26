@@ -137,7 +137,7 @@ function Sessione({ imp }) {
         onTogli={(id) => { salva({ sessioni: imp.sessioni.filter((s) => s.id !== id) }); setEsito({ ok: 'Periodo di sessione tolto' }); }} etichettaTogli={(v) => `Togli la sessione ${v.titolo.toLowerCase()}`} />
       <Aggiungi titolo="Aggiungi un periodo di sessione" aperto={aperto} setAperto={setAperto}>
         <form onSubmit={aggiungi} noValidate className="grid gap-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2">
             <Campo etichetta="Dal" type="date" value={x.dal} onChange={(e) => setX({ ...x, dal: e.target.value })} />
             <Campo etichetta="Al" type="date" value={x.al} onChange={(e) => setX({ ...x, al: e.target.value })} />
           </div>
@@ -170,7 +170,7 @@ function Tirocini({ imp }) {
       <Aggiungi titolo="Aggiungi un tirocinio" aperto={aperto} setAperto={setAperto}>
         <form onSubmit={aggiungi} noValidate className="grid gap-3">
           <Campo etichetta="Reparto" value={x.reparto} onChange={(e) => setX({ ...x, reparto: e.target.value })} placeholder="Per esempio Cardiologia" autoComplete="off" />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2">
             <Campo etichetta="Dal" type="date" value={x.dal} onChange={(e) => setX({ ...x, dal: e.target.value })} />
             <Campo etichetta="Al" type="date" value={x.al} onChange={(e) => setX({ ...x, al: e.target.value })} />
           </div>
