@@ -5,6 +5,42 @@ import { settimana } from '@core/settimana.js';
 import { formatoDurata, orario } from '@core/testi.js';
 import { Pulsante } from '../componenti/base.jsx';
 import { Icona } from '../componenti/Icona.jsx';
+import { eventiCalendario, creaIcs } from '@core/ics.js';
+import { CHIAVI, leggi } from '../dati/archivio.js';
+
+// Le prossime due settimane di studio e gli appelli scelti in un file .ics: su iPhone e iPad si apre e si aggiunge
+// al Calendario. È una copia: se il piano cambia, si esporta di nuovo.
+function EsportaCalendario({ d, oggi }) {
+  const [esito, setEsito] = useState(null);
+  const esporta = async () => {
+    const { calcolo } = d;
+    const fatti = leggi(CHIAVI.fatti, {});
+    const giorni = [0, 7].flatMap((k) => settimana({ dataRif: addDays(oggi, k), oggi, occupazioni: calcolo.occupazioni, pianificati: calcolo.pianificati, esami: calcolo.esami, opzioni: calcolo.opzioni }).giorni)
+      .filter((g) => g.data >= oggi && g.data < addDays(oggi, 14))
+      .map((g) => ({ ...g, daFare: g.daFare.map((a) => ({ ...a, fatto: a.fatto || Boolean(fatti[a.id]) || Boolean(fatti[a.blocco]) })) }));
+    const eventi = eventiCalendario({ giorni, esami: calcolo.esami, oggi });
+    if (!eventi.length) { setEsito('Niente da esportare: nel piano non ci sono sessioni né appelli scelti.'); return; }
+    const file = new File([creaIcs(eventi)], 'medlymate-piano.ics', { type: 'text/calendar' });
+    try {
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Piano di studio MedlyMate' }); }
+      else {
+        const url = URL.createObjectURL(file);
+        const a = Object.assign(document.createElement('a'), { href: url, download: file.name });
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      }
+      setEsito(`${eventi.length} ${eventi.length === 1 ? 'evento pronto' : 'eventi pronti'}: aprilo e aggiungili al calendario.`);
+    } catch { /* condivisione chiusa dallo studente */ }
+  };
+  return (
+    <section aria-labelledby="titolo-calendario" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+      <h2 id="titolo-calendario" className="text-sezione font-[650]">Nel calendario del telefono</h2>
+      <p className="text-[0.92rem] text-testo-2">Le sessioni delle prossime due settimane e gli appelli scelti, da aggiungere al Calendario. È una copia: se il piano cambia, esporta di nuovo.</p>
+      <div><Pulsante variante="secondario" onClick={esporta}><Icona nome="condividi" size={18} />Esporta nel calendario</Pulsante></div>
+      {esito && <p role="status" className="text-dettaglio font-semibold text-testo-2">{esito}</p>}
+    </section>
+  );
+}
 
 function MiniBarra({ g, inizio, fine, etichetta, passato = false }) { // passato: solo la barra si attenua, il testo resta leggibile
   const span = Math.max(60, fine - inizio);
@@ -92,6 +128,7 @@ export function Settimana({ d, oggi }) {
           </ul>
         ) : <p className="text-[0.92rem] text-testo-3">Niente studio in questa settimana.</p>}
       </section>
+      <div className="desktop:col-start-2"><EsportaCalendario d={d} oggi={oggi} /></div>
     </div>
   );
 }
