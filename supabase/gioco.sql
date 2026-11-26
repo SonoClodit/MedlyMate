@@ -284,3 +284,7 @@ alter table public.giocatori add column stadio text not null default 'ambulatori
 -- (almeno 25 minuti) sovrapposte per almeno 25 minuti a quella di un amico, con le regole del bonus;
 -- mie_sessioni_insieme() per l'app. Servono per i reparti speciali (src/core/ospedale.js, SPECIALI), che vanno
 -- nella colonna reparti del profilo pubblico come gli altri.
+
+-- Migrazioni 'limite_push_iscrizioni' e 'indici_chiavi_esterne' (2026-11-26): al massimo 10 dispositivi iscritti
+-- alle notifiche per utente (privato.limite_push), indici sulle chiavi esterne e sugli appelli condivisi.
+-- Controllo completo in docs/sicurezza-database.md.
