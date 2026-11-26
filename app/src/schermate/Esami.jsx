@@ -8,11 +8,15 @@ import { aggiungiAppello, scegliAppello, togliAppello } from '@core/appelli.js';
 import { gruppiModuli, idGruppo, cfuGruppo, cfuPraticiGruppo, unisciModuli, separaGruppo, appelliDopoUnione } from '@core/moduli.js';
 import { semestreDi, periodiDaCorsi } from '@core/semestri.js';
 import { impostaGiaStudiato, giaStudiato } from '@core/giorno.js';
-import { segnaSuperato, togliSuperato, superatiDi } from '@core/superati.js';
+import { superatiDi } from '@core/superati.js';
+import { registraEsito, annullaEsito, dopoEsito, esitoDi, corona, media, VOTI } from '@core/esiti.js';
+import { Corona } from '../componenti/Corona.jsx';
 import { usePercorso } from '../dati/percorso.js';
 import { Timbri, LivelloEsame } from '../componenti/Percorso.jsx';
 import { Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
-import { Esito } from '../componenti/moduli.jsx';
+import { Esito, Scelta } from '../componenti/moduli.jsx';
+import { Foglio } from '../componenti/Foglio.jsx';
+import { AnimatePresence } from 'motion/react';
 import { Icona } from '../componenti/Icona.jsx';
 import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 
@@ -107,25 +111,159 @@ function GiaStudiato({ e, oggi }) {
   );
 }
 
-// "Ho superato l'esame": con una conferma sul posto, l'insegnamento esce dal piano, da Focus e dal libretto in corso
-function SegnaSuperato({ nome, chiave, oggi }) {
-  const [chiedi, setChiedi] = useState(false);
-  const imp = () => leggi(CHIAVI.impostazioni, {});
-  if (!chiedi) {
-    return <div><Pulsante variante="secondario" onClick={() => setChiedi(true)}><Icona nome="spunta" size={18} />Ho superato l’esame</Pulsante></div>;
-  }
+const virgola = (n) => String(n).replace('.', ',');
+const testoVoto = (x) => (x?.voto == null ? null : x.lode ? '30 e lode' : String(x.voto));
+const OPZIONI_VOTO = [{ valore: '', testo: 'Senza voto (idoneità)' }, ...VOTI.map((v) => ({ valore: String(v), testo: String(v) })), { valore: 'lode', testo: '30 e lode' }];
+const ESITI_TESTO = { superato: 'Superato', 'non-superato': 'Non superato', 'non-presentato': 'Non sono andato' };
+
+// Com'è andato l'appello: superato (con il voto, facoltativo e visibile solo allo studente), non superato o saltato.
+// Dal giorno dell'appello scelto; "soloSuperato" per chi l'ha già superato prima (bottone "Ho superato l'esame").
+function FormEsito({ id, nome, chiave, data, soloSuperato = false, onAnnulla }) {
+  const [esito, setEsito] = useState(soloSuperato ? 'superato' : null);
+  const [voto, setVoto] = useState('');
+  const [errore, setErrore] = useState(null);
+  const salva = () => {
+    const r = registraEsito(leggi(CHIAVI.impostazioni, {}), chiave, id, { data, esito, voto: voto === 'lode' ? 30 : voto || null, lode: voto === 'lode' });
+    if (r.errore) { setErrore(r.errore); return; }
+    scrivi(CHIAVI.impostazioni, r.imp);
+    const app = leggi(CHIAVI.appelli, {})[chiave] ?? {};
+    const dopo = dopoEsito(app, id, data, esito);
+    if (dopo !== app) salvaAppelli(chiave, dopo);
+  };
   return (
-    <div role="group" aria-label={`Conferma: ${nomeLeggibile(nome)} superato`} className="grid gap-2 rounded-riga bg-tenue p-3">
-      <p className="text-[0.92rem] text-testo">Togli <b>{nomeLeggibile(nome)}</b> dal piano? Le ore già studiate restano nei tuoi punti e nelle statistiche; se ti sbagli lo rimetti dalla fine di questa pagina.</p>
+    <div role="group" aria-label={soloSuperato ? `${nomeLeggibile(nome)} superato` : `Esito dell’appello del ${dataLunga(data)}`} className="grid gap-3 rounded-riga bg-tenue p-3">
+      <p className="text-[0.95rem] font-semibold text-testo">{soloSuperato ? <>Hai superato <b>{nomeLeggibile(nome)}</b>?</> : `Com’è andato l’appello del ${dataLunga(data)}?`}</p>
+      {!soloSuperato && (
+        <div role="radiogroup" aria-label="Esito" className="flex flex-wrap gap-2">
+          {Object.entries(ESITI_TESTO).map(([valore, testo]) => (
+            <button key={valore} type="button" role="radio" aria-checked={esito === valore} onClick={() => { setEsito(valore); setErrore(null); }}
+              className={`inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-[0.9rem] font-bold transition-colors ${esito === valore ? 'bg-azione text-su-azione' : 'bg-superficie text-testo-2 bordo-sottile'}`}>
+              {esito === valore && <Icona nome="spunta" size={16} />}{testo}
+            </button>
+          ))}
+        </div>
+      )}
+      {esito === 'superato' && (
+        <div className="grid gap-1">
+          <Scelta etichetta="Voto (facoltativo)" valore={voto} onCambia={setVoto} opzioni={OPZIONI_VOTO} />
+          <p className="text-dettaglio text-testo-3">Il voto lo vedi solo tu: non va nel profilo di gioco né in classifica. L’esame esce dal piano e la corona prende una foglia.</p>
+        </div>
+      )}
+      {esito && esito !== 'superato' && (
+        <p className="text-dettaglio text-testo-3">L’esame resta nel piano: scegli o aggiungi il prossimo appello e il piano ricalcola le ore. Le ore già studiate restano.</p>
+      )}
+      {errore && <p role="alert" className="text-dettaglio font-semibold text-recupero">{errore}</p>}
       <div className="flex flex-wrap gap-2">
-        <Pulsante onClick={() => scrivi(CHIAVI.impostazioni, segnaSuperato(imp(), chiave, nome, oggi))}><Icona nome="spunta" size={18} />Sì, l’ho superato</Pulsante>
-        <Pulsante variante="testo" onClick={() => setChiedi(false)}>Annulla</Pulsante>
+        <Pulsante disabled={!esito} onClick={salva}>{esito === 'superato' ? <><Icona nome="spunta" size={18} />Segna superato</> : 'Salva'}</Pulsante>
+        {onAnnulla && <Pulsante variante="testo" onClick={onAnnulla}>Annulla</Pulsante>}
       </div>
     </div>
   );
 }
 
-// Gli esami superati di questo corso e anno, con la data; si possono rimettere nel piano.
+// "Ho superato l'esame" per un esame già dato (anche prima di usare l'app): con il voto, se lo si vuole segnare
+function SegnaSuperato({ nome, chiave, oggi }) {
+  const [chiedi, setChiedi] = useState(false);
+  if (!chiedi) return <div><Pulsante variante="secondario" onClick={() => setChiedi(true)}><Icona nome="spunta" size={18} />Ho superato l’esame</Pulsante></div>;
+  return <FormEsito id={nome} nome={nome} chiave={chiave} data={oggi} soloSuperato onAnnulla={() => setChiedi(false)} />;
+}
+
+// Esami degli anni prima (la pagina mostra solo l'anno impostato): si segnano superati, con il voto se si vuole,
+// e la corona prende le loro foglie. La data dell'esame non serve: vale quella in cui si segna.
+function RigaAnnoPrima({ e, oggi }) {
+  const chiave = `${e.corso}|${e.anno}`;
+  const imp = leggi(CHIAVI.impostazioni, {});
+  const fatto = superatiDi(imp, chiave).includes(e.nome);
+  const [apri, setApri] = useState(false);
+  const [voto, setVoto] = useState('');
+  const voto0 = testoVoto(esitoDi(imp, chiave, e.nome));
+  const salva = () => {
+    const r = registraEsito(leggi(CHIAVI.impostazioni, {}), chiave, e.nome, { data: oggi, esito: 'superato', voto: voto === 'lode' ? 30 : voto || null, lode: voto === 'lode' });
+    if (!r.errore) { scrivi(CHIAVI.impostazioni, r.imp); setApri(false); setVoto(''); }
+  };
+  return (
+    <li className={`grid gap-2 rounded-riga p-2 pl-3 ${fatto ? 'bg-tenue' : 'bordo-sottile'}`}>
+      <div className="flex min-h-11 items-center gap-2">
+        <span className="grid min-w-0 flex-1">
+          <span className="text-[0.92rem] font-semibold leading-snug">{nomeLeggibile(e.nome)}</span>
+          <span className="text-dettaglio text-testo-3 numeri">{cfu(e.cfu)} CFU{fatto ? ` · superato${voto0 ? ` con ${voto0}` : ''}` : ''}</span>
+        </span>
+        {fatto
+          ? <Pulsante variante="testo" className="!h-11 !px-3 !text-[0.85rem]" aria-label={`Togli ${nomeLeggibile(e.nome)} dai superati`} onClick={() => scrivi(CHIAVI.impostazioni, annullaEsito(leggi(CHIAVI.impostazioni, {}), chiave, e.nome))}>Togli</Pulsante>
+          : !apri && <Pulsante variante="secondario" className="!h-11 !px-4 !text-[0.85rem]" aria-label={`Segna ${nomeLeggibile(e.nome)} superato`} onClick={() => setApri(true)}><Icona nome="spunta" size={16} />Superato</Pulsante>}
+      </div>
+      {apri && !fatto && (
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-[160px] flex-1"><Scelta etichetta="Voto (facoltativo)" valore={voto} onCambia={setVoto} opzioni={OPZIONI_VOTO} /></div>
+          <Pulsante className="!h-11" onClick={salva}>Salva</Pulsante>
+          <Pulsante variante="testo" className="!h-11" onClick={() => setApri(false)}>Annulla</Pulsante>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function FoglioAnniPrima({ imp, oggi, onChiudi }) {
+  const anni = [...new Set(piani.filter((e) => e.corso === imp.corso && e.anno < imp.anno).map((e) => e.anno))].sort();
+  return (
+    <Foglio titolo="Esami degli anni prima" onChiudi={onChiudi}>
+      <p className="text-[0.92rem] text-testo-2">Segna quelli che hai già superato: ognuno accende una foglia della corona. Il voto è facoltativo e lo vedi solo tu.</p>
+      {anni.map((a) => {
+        const del = piani.filter((e) => e.corso === imp.corso && e.anno === a);
+        const n = del.filter((e) => superatiDi(imp, `${imp.corso}|${a}`).includes(e.nome)).length;
+        return (
+          <section key={a} aria-labelledby={`anno-prima-${a}`} className="grid gap-2">
+            <h3 id={`anno-prima-${a}`} className="flex items-baseline justify-between gap-2 font-sans text-[1rem] font-bold">{a}° anno<span className="text-dettaglio font-semibold text-testo-3 numeri">{n} su {del.length}</span></h3>
+            <ul className="m-0 grid list-none gap-1.5 p-0">{del.map((e) => <RigaAnnoPrima key={e.nome} e={e} oggi={oggi} />)}</ul>
+          </section>
+        );
+      })}
+    </Foglio>
+  );
+}
+
+// Visualizzazione rapida: la corona che si riempie con gli esami superati di tutto il corso, e la media (privata)
+function CoronaEsami({ imp, oggi }) {
+  const [anniPrima, setAnniPrima] = useState(false);
+  const c = corona(imp, piani, imp.corso);
+  const prima = imp.anno > 1;
+  const primaSegnati = c.superati.some((x) => x.anno < imp.anno);
+  const m = media(imp, piani, imp.corso);
+  const n = c.superati.length;
+  if (!c.totale) return null;
+  return (
+    <section aria-labelledby="titolo-corona" className="grid gap-3 rounded-scheda bg-superficie p-3 pr-4 shadow-scheda tablet:p-5">
+      <div className="flex items-center gap-4 tablet:gap-6">
+      <Corona totale={c.totale} superati={n} size={132}>
+        <span className="font-display text-[2rem] font-semibold leading-none numeri">{n}</span>
+        <span className="text-dettaglio font-semibold text-testo-3 numeri">su {c.totale}</span>
+      </Corona>
+      <div className="grid min-w-0 flex-1 gap-1">
+        <h2 id="titolo-corona" className="text-[1.1rem] font-[650] leading-snug tablet:text-sezione">La tua corona d’alloro</h2>
+        <p className="text-[0.9rem] text-testo-2">
+          {n === 0 ? `Una foglia per ognuno dei ${c.totale} esami del corso: si accende d’oro quando lo superi.`
+            : n === c.totale ? 'Tutti gli esami del corso superati: la corona è completa.'
+            : `${n} ${n === 1 ? 'esame superato' : 'esami superati'} su ${c.totale}, una foglia d’oro per ognuno.`}
+        </p>
+        {m && (
+          <p className="text-[0.9rem] text-testo-2 numeri">
+            Media <b className="text-testo">{virgola(m.ponderata)}</b> · <span className="whitespace-nowrap">base <b className="text-testo">{virgola(m.base110)}</b>/110</span>
+            <span className="block text-dettaglio text-testo-3">Ponderata sui CFU, {m.conVoto} {m.conVoto === 1 ? 'voto' : 'voti'}. La vedi solo tu.</span>
+          </p>
+        )}
+      </div>
+      </div>
+      {prima && (
+          <div className="border-t border-linea pt-3"><Pulsante variante={primaSegnati ? 'testo' : 'secondario'} className="!h-11 w-full !px-4 !text-[0.88rem] tablet:w-auto" onClick={() => setAnniPrima(true)}>
+            {primaSegnati ? 'Esami degli anni prima' : <><Icona nome="piu" size={16} />Aggiungi gli esami degli anni prima</>}
+          </Pulsante></div>
+        )}
+      <AnimatePresence>{anniPrima && <FoglioAnniPrima imp={imp} oggi={oggi} onChiudi={() => setAnniPrima(false)} />}</AnimatePresence>
+    </section>
+  );
+}
+
+// Gli esami superati di questo corso e anno, con data e voto; si possono rimettere nel piano.
 function Superati({ chiave, imp }) {
   const elenco = superatiDi(imp, chiave);
   if (!elenco.length) return null;
@@ -135,14 +273,15 @@ function Superati({ chiave, imp }) {
       <ul className="m-0 grid list-none gap-2 p-0 desktop:grid-cols-2">
         {elenco.map((nome) => {
           const quando = imp.superatiQuando?.[`${chiave}|${nome}`];
+          const voto = testoVoto(esitoDi(imp, chiave, nome));
           return (
             <li key={nome} className="flex min-h-[64px] items-center gap-3 rounded-scheda bg-superficie p-3 pl-4 shadow-scheda">
               <Sigillo size={36} className="shrink-0" />
               <span className="grid min-w-0 flex-1">
                 <span className="font-bold leading-snug">{nomeLeggibile(nome)}</span>
-                {quando && <span className="text-dettaglio text-testo-3">Segnato il {dataLunga(quando)}</span>}
+                {(quando || voto) && <span className="text-dettaglio text-testo-3 numeri">{[quando && `Il ${dataLunga(quando)}`, voto && `voto ${voto}`].filter(Boolean).join(' · ')}</span>}
               </span>
-              <Pulsante variante="testo" onClick={() => scrivi(CHIAVI.impostazioni, togliSuperato(leggi(CHIAVI.impostazioni, {}), chiave, nome))}>Rimetti nel piano</Pulsante>
+              <Pulsante variante="testo" onClick={() => scrivi(CHIAVI.impostazioni, annullaEsito(leggi(CHIAVI.impostazioni, {}), chiave, nome))}>Rimetti nel piano</Pulsante>
             </li>
           );
         })}
@@ -155,6 +294,7 @@ function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0, percorso 
   const Titolo = sotto ? 'h3' : 'h2';
   const coperto = e.fabbisognoMin > 0 && e.fattiMin >= e.fabbisognoMin;
   const conData = e.stato === 'in-linea' || e.stato === 'a-rischio';
+  const ultimo = esitoDi(leggi(CHIAVI.impostazioni, {}), chiave, e.id);
   return (
     <article className={`grid gap-3 ${sotto ? 'border-t border-linea pt-4' : 'rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5'}`}>
       <div className="flex items-start justify-between gap-3">
@@ -175,7 +315,7 @@ function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0, percorso 
         {coperto ? <Sigillo size={40} className="-my-1 shrink-0" />
           : e.stato === 'a-rischio' ? <Badge tono="recupero">A rischio</Badge>
           : e.stato === 'in-linea' ? <Badge tono="verde">In linea</Badge>
-          : e.stato === 'passato' ? <Badge>Data passata</Badge> : null}
+          : e.stato === 'passato' ? <Badge tono="verde">Appello {e.giorniMancanti === 0 ? 'oggi' : 'passato'}</Badge> : null}
       </div>
       {conData && (
         <div className="grid gap-1.5">
@@ -191,9 +331,13 @@ function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0, percorso 
       {e.stato === 'senza-data' && (
         <p className="text-[0.92rem] text-testo-2">{e.appelli.length ? 'Scegli l’appello che vuoi dare: l’esame entra nel piano.' : 'Aggiungi la data di un appello per metterlo nel piano.'}</p>
       )}
-      <Appelli e={e} chiave={chiave} oggi={oggi} />
+      {e.stato === 'passato' && <FormEsito key={e.data} id={e.id} nome={e.id} chiave={chiave} data={e.data} />}
+      {ultimo && ultimo.esito !== 'superato' && e.stato !== 'passato' && (
+        <p className="text-dettaglio text-testo-3">Appello del {dataLunga(ultimo.data)}: {ultimo.esito === 'non-superato' ? 'non superato' : 'non sei andato'}.</p>
+      )}
+      {e.stato !== 'passato' && <Appelli e={e} chiave={chiave} oggi={oggi} />}
       <GiaStudiato e={e} oggi={oggi} />
-      {!sotto && <SegnaSuperato nome={e.gruppo ?? e.id} chiave={chiave} oggi={oggi} />}
+      {!sotto && e.stato !== 'passato' && <SegnaSuperato nome={e.gruppo ?? e.id} chiave={chiave} oggi={oggi} />}
     </article>
   );
 }
@@ -292,6 +436,7 @@ export function Esami({ d, oggi }) {
 
   return (
     <div className="grid gap-6">
+      <CoronaEsami imp={imp} oggi={oggi} />
       <p className="max-w-[60ch] text-[0.95rem] text-testo-2">{frase}</p>
       {SEMESTRI.map(([n, titolo]) => {
         const del = gruppi.filter((g) => g.semestre === n);
