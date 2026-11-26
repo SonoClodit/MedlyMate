@@ -69,3 +69,20 @@ export function moderaNome(testo, tipo) {
   if (!/^[\p{L}\p{N} '’.,&()-]+$/u.test(n)) return no('Usa lettere, numeri, spazi e la punteggiatura semplice');
   return { ok: true, errore: null, nome: n };
 }
+
+// Per le anteprime (l'insegna 3D mentre si scrive): le parole che non passano il filtro diventano iniziale,
+// asterischi e ultima lettera ("C***o"); il resto del nome resta com'è. Una bestemmia divisa in due parole
+// ("Porco Dio") si riconosce guardando le parole vicine e si censurano tutte e due.
+const maschera = (w) => (w.length <= 2 ? '*'.repeat(w.length) : w[0] + '*'.repeat(w.length - 2) + w[w.length - 1]);
+export function censura(testo) {
+  const pezzi = String(testo ?? '').split(/(\s+)/); // tiene gli spazi
+  const parole = pezzi.map((p, i) => ({ p, i })).filter((x) => x.p.trim());
+  const via = new Set();
+  for (const x of parole) if (volgare(x.p)) via.add(x.i);
+  // coppie: solo tra parole che da sole passano (così "del Cazzo" censura soltanto "Cazzo")
+  parole.forEach((x, k) => {
+    const y = parole[k + 1];
+    if (y && !via.has(x.i) && !via.has(y.i) && volgare(x.p + y.p)) { via.add(x.i); via.add(y.i); }
+  });
+  return pezzi.map((p, i) => (via.has(i) ? maschera(p) : p)).join('');
+}

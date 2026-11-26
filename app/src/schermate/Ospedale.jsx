@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NOMI_FACCIATE, COLORI_FACCIATE } from '../componenti/ProfiloGioco.jsx';
 import { STADI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponibili, OSPEDALE_INIZIALE } from '@core/ospedale.js';
 import { PUNTI } from '@core/traguardi.js';
+import { censura } from '@core/moderazione.js';
 import { formatoDurata, orario } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { Pulsante, PulsanteSalva } from '../componenti/base.jsx';
@@ -145,7 +146,7 @@ function Costruisci({ o, onChiudi, onFatto }) {
   const inVista = reparti.find((x) => x.id === scelto);
   // personalizzando nome o facciata l'anteprima mostra tutto l'ospedale, con l'insegna che cambia mentre si scrive
   const TUTTO = '__ospedale';
-  const anteprimaOspedale = { ...o.stato, nome: nome.trim() || 'Il tuo ospedale' };
+  const anteprimaOspedale = { ...o.stato, nome: censura(nome.trim()) || 'Il tuo ospedale' }; // sull'insegna le parolacce escono censurate
   const Voce = ({ x }) => {
     const pronta = x.stato === 'pronto';
     const selezionabile = x.tipo === 'reparto';

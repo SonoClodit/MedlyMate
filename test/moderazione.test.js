@@ -57,3 +57,14 @@ test('il database usa gli stessi elenchi dell’app', async () => {
   assert.deepEqual(elenco('VIETATE_OVUNQUE'), VIETATE_OVUNQUE);
   assert.deepEqual(elenco('VIETATE_INTERE'), VIETATE_INTERE);
 });
+
+test('censura: le parole che non passano diventano iniziale e asterischi, il resto resta', async () => {
+  const { censura } = await import('../src/core/moderazione.js');
+  assert.equal(censura('Ospedale del Cazzo'), 'Ospedale del C***o');
+  assert.equal(censura('C4zz0 Hospital'), 'C***0 Hospital');
+  assert.equal(censura('Porco Dio'), 'P***o D*o', 'bestemmia in due parole: si censurano tutte e due');
+  assert.equal(censura('Ospedale San Giusto'), 'Ospedale San Giusto');
+  assert.equal(censura('Montenegro'), 'Montenegro');
+  assert.equal(censura('vaffanculo a tutti'), 'v********o a tutti');
+  assert.equal(censura(''), '');
+});
