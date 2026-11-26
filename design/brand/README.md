@@ -36,7 +36,7 @@ Non usarle nell'app, come icona o nel manifest.
 
 ## Da finalizzare
 
-1. **Payoff**: proposto "IL TUO COPILOT PER MEDICINA". Da confermare (vedi note).
+1. **Payoff**: "Dal piano al camice" (scelto il 26/11/2026; "copilot" scartato perché marchio Microsoft). Accanto alla scritta e nelle descrizioni, mai dentro il logo.
 2. **Animazione** (1,5–2 s): compare MEDLYMATE → le lettere si avvicinano → le due M si fondono → compare il monogramma → riflesso Emerald/Mint → il logo si stabilizza.
 3. ~~Icone nell'app~~: fatte, in `app/public/` (24/11/2026).
 4. ~~Rapporto con l'interfaccia dell'app~~: deciso il 24/11/2026, design system "Libretto" in `design/sistema/` con la palette del PRD.

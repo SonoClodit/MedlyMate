@@ -265,7 +265,7 @@ function Informazioni() {
       <div className="flex items-center gap-3">
         <Monogramma size={40} className="shrink-0 text-grafica" />
         <div className="grid">
-          <h2 id="sez-informazioni" tabIndex={-1} className="text-sezione font-[650] outline-none">MedlyMate</h2>
+          <h2 id="sez-informazioni" tabIndex={-1} className="text-sezione font-[650] outline-none">MedlyMate <span className="font-sans text-[0.95rem] font-semibold text-testo-3">· Dal piano al camice</span></h2>
           <p className="text-[0.95rem] text-testo-2">Ideato e sviluppato da <b className="text-testo">{AUTORE}</b></p>
         </div>
       </div>

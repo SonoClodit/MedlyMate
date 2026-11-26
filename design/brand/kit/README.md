@@ -100,7 +100,7 @@ su fondo pieno Deep Green.
 
 ## Ancora aperto
 
-- Payoff ("copilot" è un marchio Microsoft): non incluso nei loghi.
+- Payoff "Dal piano al camice" (26/11/2026): accanto alla scritta, mai dentro i loghi.
 - Animazione del logo (1,5–2 s) e splash screen.
 - Icone nell'app (`icone/` alla radice, manifest, `sw.js`) e passaggio dell'interfaccia alla nuova palette.
 - Ricerca sui marchi prima dell'uso pubblico.

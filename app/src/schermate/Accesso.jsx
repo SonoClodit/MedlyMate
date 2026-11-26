@@ -46,6 +46,7 @@ function Guscio({ children }) {
           <span className="inline-flex items-center gap-2">
             <Monogramma size={32} className="text-grafica" />
             <span className="text-[1.05rem] font-semibold tracking-[0.06em]">MEDLY<span className="text-marchio">MATE</span></span>
+            <span className="ml-1 border-l border-linea pl-3 text-dettaglio font-semibold text-testo-3">Dal piano al camice</span>
           </span>
           <h1 className="text-[clamp(2rem,6vw,3.2rem)] font-[700] leading-[1.04] tracking-[-0.025em]">Studia, guadagna, costruisci il tuo ospedale</h1>
           <p className="max-w-[46ch] text-testo-2">Il piano di studio per Medicina e Odontoiatria a Trieste. Sessioni Focus, MedlyPoints e un ospedale che cresce da ambulatorio a policlinico.</p>
