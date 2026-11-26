@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-26T13:29:39.427764+00:00",
+  "generatedAt": "2026-11-26T14:45:58.051104+00:00",
   "title": "Design System: MedlyMate",
   "extensions": {
     "colorMeta": {
@@ -42,6 +42,11 @@
         "role": "neutral",
         "displayName": "Inchiostro sala",
         "darkTheme": "#EEF7F3"
+      },
+      "bordo-campo": {
+        "role": "neutral",
+        "displayName": "Bordo del campo",
+        "darkTheme": "#6A9089"
       }
     },
     "typographyMeta": {
@@ -150,9 +155,9 @@
       "name": "Campo",
       "kind": "input",
       "refersTo": "input",
-      "description": "Testo, date, orari.",
+      "description": "Testo, date, orari: fondo che si stacca dalla scheda e bordo ≥ 3:1.",
       "html": "<input class=\"ds-input\" placeholder=\"moodle2.units.it/…\">",
-      "css": ".ds-input{height:44px;padding:0 12px;border:0;border-radius:10px;background:var(--superficie,#fff);color:var(--testo,#0D2424);box-shadow:inset 0 0 0 1px rgba(23,28,25,.14);font:400 .95rem Manrope,system-ui,sans-serif}.ds-input:focus{outline:0;box-shadow:inset 0 0 0 2px var(--grafica,#128470)}"
+      "css": ".ds-input{height:48px;padding:0 14px;border:0;border-radius:10px;background:var(--campo,#EEF5F3);color:var(--testo,#0D2424);box-shadow:inset 0 0 0 1.5px var(--bordo-campo,#738B88);font:400 1rem Manrope,system-ui,sans-serif}.ds-input::placeholder{color:var(--testo-3,#4B6663)}.ds-input:focus{outline:0;box-shadow:inset 0 0 0 2px var(--grafica,#128470)}"
     },
     {
       "name": "Chip verde",
@@ -199,17 +204,15 @@
       }
     ],
     "dos": [
-      "Usare i token di design/sistema/tokens.css",
+      "Usare i token (--azione, --grafica, --campo…), mai la palette PRD",
       "Tenere scena e Focus scuri nei due temi",
-      "Bersagli di almeno 44 px",
+      "Bersagli ≥ 44 px, nome accessibile con il testo visibile",
       "Rispettare riduci movimento",
-      "Frasi intere in italiano con il perché"
+      "Dire il perché delle cose"
     ],
     "donts": [
-      "Emoji o maiuscolo spaziato sopra i titoli",
-      "Oro fuori dai premi",
-      "Rosso per lo studio",
-      "Colori di attività non controllati dai test",
+      "Emoji, o vetro fuori da navigazione e pillola Focus",
+      "Rosso per lo studio (recupero = mattone)",
       "Cambiare logo e icone del kit"
     ]
   }
