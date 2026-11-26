@@ -5,7 +5,7 @@ import { STADI, REPARTI, FACCIATE, OSPEDALE_INIZIALE, statoOspedale } from './os
 import { moderaNome } from './moderazione.js';
 
 export function profiloPubblico({ nomeUtente, ospedale, punti, livello, inClassifica = false }) {
-  const s = statoOspedale(ospedale);
+  const s = statoOspedale(ospedale, livello ?? 1);
   const nome = moderaNome(s.nome, 'ospedale');
   return {
     nome_utente: nomeUtente,

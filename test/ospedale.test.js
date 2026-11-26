@@ -13,9 +13,12 @@ test('catalogo: sei stadi in ordine di livello, reparti legati a uno stadio, pre
   assert.deepEqual(STADI.map((s) => s.id), ['ambulatorio', 'poliambulatorio', 'clinica', 'zona', 'regionale', 'policlinico']);
   for (let i = 1; i < STADI.length; i++) {
     assert.ok(STADI[i].livello > STADI[i - 1].livello);
-    assert.ok(STADI[i].costo > 0);
+    assert.ok(STADI[i].reparti > STADI[i - 1].reparti, 'servono sempre più reparti');
+    // i reparti richiesti si possono costruire con gli stadi già raggiunti
+    const costruibili = REPARTI.filter((r) => STADI.findIndex((x) => x.id === r.stadio) < i).length;
+    assert.ok(STADI[i].reparti <= costruibili, `${STADI[i].id}: ${STADI[i].reparti} reparti su ${costruibili} costruibili`);
   }
-  assert.equal(STADI[0].costo, 0);
+  assert.equal(STADI[0].reparti, 0);
   assert.ok(REPARTI.length >= 10);
   for (const r of REPARTI) {
     assert.ok(STADI.some((s) => s.id === r.stadio), r.id);
@@ -25,7 +28,8 @@ test('catalogo: sei stadi in ordine di livello, reparti legati a uno stadio, pre
 });
 
 test('statoOspedale: si parte da ambulatorio, lo stato si ricava dagli acquisti', () => {
-  assert.deepEqual(statoOspedale(OSPEDALE_INIZIALE), { stadio: 'ambulatorio', indiceStadio: 0, reparti: [], spesi: 0, nome: 'Il mio ospedale', facciata: 'acciaio' });
+  const s0 = statoOspedale(OSPEDALE_INIZIALE);
+  assert.deepEqual({ ...s0, prossimo: undefined }, { stadio: 'ambulatorio', indiceStadio: 0, reparti: [], spesi: 0, nome: 'Il mio ospedale', facciata: 'acciaio', prossimo: undefined });
   assert.deepEqual(statoOspedale(undefined).stadio, 'ambulatorio');
 });
 
@@ -49,15 +53,37 @@ test('acquista un reparto: controlla stadio e saldo, scala le monete', () => {
   assert.equal(acquista(OSPEDALE_INIZIALE, { tipo: 'reparto', id: 'inventato' }, ricco, quando).errore, 'Reparto sconosciuto');
 });
 
-test('acquista uno stadio: solo il prossimo, con il livello richiesto e le monete', () => {
+// Lo stadio non si compra: sale da solo quando ci sono il livello dello studente e i reparti costruiti.
+const costruisci = (ids) => ids.reduce((o, id) => acquista(o, { tipo: 'reparto', id }, { guadagnati: 1e6, livello: 99 }, quando).ospedale, OSPEDALE_INIZIALE);
+const dello = (stadio) => REPARTI.filter((r) => r.stadio === stadio).map((r) => r.id);
+
+test('lo stadio sale da solo con livello e reparti costruiti, non si compra', () => {
   const [, poli, clinica] = STADI;
-  assert.equal(acquista(OSPEDALE_INIZIALE, { tipo: 'stadio', id: clinica.id }, ricco, quando).errore, `Prima viene ${poli.conArticolo}`);
-  assert.equal(acquista(OSPEDALE_INIZIALE, { tipo: 'stadio', id: poli.id }, { guadagnati: 10_000, livello: poli.livello - 1 }, quando).errore, `Si sblocca al livello ${poli.livello}`);
-  const r = acquista(OSPEDALE_INIZIALE, { tipo: 'stadio', id: poli.id }, { guadagnati: poli.costo, livello: poli.livello }, quando);
-  assert.equal(r.errore, null);
-  assert.equal(statoOspedale(r.ospedale).stadio, poli.id);
-  assert.equal(statoOspedale(r.ospedale).indiceStadio, 1);
-  assert.equal(acquista(r.ospedale, { tipo: 'stadio', id: 'ambulatorio' }, ricco, quando).errore, 'Questo stadio c’è già');
+  const tre = costruisci(dello('ambulatorio').slice(0, poli.reparti));
+  assert.equal(statoOspedale(tre, poli.livello).stadio, 'poliambulatorio');
+  assert.equal(statoOspedale(tre, poli.livello - 1).stadio, 'ambulatorio', 'manca il livello');
+  const due = costruisci(dello('ambulatorio').slice(0, poli.reparti - 1));
+  assert.equal(statoOspedale(due, 99).stadio, 'ambulatorio', 'mancano i reparti');
+  // con livello alto e reparti per la clinica si arriva alla clinica, uno stadio alla volta
+  const tanti = costruisci([...dello('ambulatorio'), ...dello('poliambulatorio')].slice(0, clinica.reparti));
+  assert.equal(statoOspedale(tanti, 99).stadio, 'clinica');
+  assert.equal(acquista(OSPEDALE_INIZIALE, { tipo: 'stadio', id: 'poliambulatorio' }, ricco, quando).errore, 'Gli stadi non si comprano: arrivano con il livello e i reparti');
+});
+
+test('il prossimo stadio: che cosa manca, in chiaro', () => {
+  const p = statoOspedale(costruisci(dello('ambulatorio').slice(0, 1)), 2).prossimo;
+  assert.equal(p.id, 'poliambulatorio');
+  assert.equal(p.mancaLivello, 1);
+  assert.equal(p.mancanoReparti, 2);
+  assert.equal(statoOspedale(costruisci([...dello('ambulatorio'), ...dello('poliambulatorio'), ...dello('clinica'), ...dello('zona'), ...dello('regionale')]), 99).prossimo, null);
+});
+
+test('chi aveva già comprato uno stadio lo tiene e riprende i MedlyPoints spesi', () => {
+  const vecchio = { ...OSPEDALE_INIZIALE, acquisti: [{ id: 'stadio:poliambulatorio', tipo: 'stadio', voce: 'poliambulatorio', costo: 400, quando }] };
+  const s = statoOspedale(vecchio, 1);
+  assert.equal(s.stadio, 'poliambulatorio', 'non si torna indietro');
+  assert.equal(s.spesi, 0, 'gli stadi sono gratis: i punti tornano');
+  assert.equal(saldo(500, vecchio), 500);
 });
 
 test('saldo: guadagnati meno spesi, mai sotto zero (se si toglie una spunta dopo aver speso)', () => {
@@ -72,7 +98,7 @@ test('disponibili: cosa si può comprare ora e cosa manca per il resto', () => {
   const d = disponibili(OSPEDALE_INIZIALE, { guadagnati: 0, livello: 1 });
   const lab = REPARTI.find((r) => r.stadio === 'ambulatorio');
   assert.equal(d.find((x) => x.id === lab.id).stato, 'monete');
-  assert.equal(d.find((x) => x.tipo === 'stadio' && x.id === 'poliambulatorio').stato, 'livello');
+  assert.equal(d.some((x) => x.tipo === 'stadio'), false, 'nel negozio ci sono solo reparti');
   assert.equal(d.find((x) => x.tipo === 'reparto' && x.stadio === 'clinica').stato, 'stadio');
   const ok = disponibili(OSPEDALE_INIZIALE, { guadagnati: lab.costo, livello: 1 });
   assert.equal(ok.find((x) => x.id === lab.id).stato, 'pronto');
@@ -114,7 +140,7 @@ const dE = (a, b) => { const [p, q] = [lab(a), lab(b)]; return Math.hypot(p[0] -
 
 test('catalogo: 41 reparti, prezzi nelle fasce del loro stadio, descrizioni brevi', () => {
   assert.equal(REPARTI.length, 41);
-  const FASCE = { ambulatorio: [150, 250], poliambulatorio: [300, 420], clinica: [440, 580], zona: [560, 700], regionale: [680, 800], policlinico: [780, 860] };
+  const FASCE = { ambulatorio: [200, 270], poliambulatorio: [350, 500], clinica: [580, 680], zona: [660, 790], regionale: [860, 870], policlinico: [870, 870] };
   for (const r of REPARTI) {
     const [da, a] = FASCE[r.stadio];
     assert.ok(r.costo >= da && r.costo <= a, `${r.id} ${r.costo} fuori da ${da}-${a}`);

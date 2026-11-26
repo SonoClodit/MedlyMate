@@ -24,8 +24,8 @@ const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
 
 export function useOspedale(percorso) {
   const dati = leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE);
-  const stato = statoOspedale(dati);
   const conto = { guadagnati: percorso.punti.totale, livello: percorso.livello.livello };
+  const stato = statoOspedale(dati, conto.livello); // lo stadio sale da solo con livello e reparti
   return { dati, stato, conto, saldo: saldo(conto.guadagnati, dati), negozio: disponibili(dati, conto) };
 }
 
@@ -123,7 +123,9 @@ function Costruisci({ o, onChiudi, onFatto }) {
     if (r.errore) { setEsito({ errore: r.errore }); return; }
     // prima si chiude il negozio, poi il pezzo arriva sull'ospedale (così si vede scendere e attaccarsi)
     setTimeout(() => scrivi(CHIAVI.ospedale, r.ospedale), 420);
-    onFatto(x.tipo === 'stadio' ? `Il tuo ospedale è ora ${x.conArticolo.replace(/^(il|la|l’)\s?/, '')}` : `${x.nome} costruito`);
+    // se con questo reparto arriva lo stadio nuovo, lo si dice
+    const dopo = statoOspedale(r.ospedale, o.conto.livello);
+    onFatto(dopo.indiceStadio > o.stato.indiceStadio ? `${x.nome} costruito: ora è ${STADI[dopo.indiceStadio].conArticolo}` : `${x.nome} costruito`);
     onChiudi();
   };
   const cambia = (campi) => {
@@ -132,7 +134,7 @@ function Costruisci({ o, onChiudi, onFatto }) {
     scrivi(CHIAVI.ospedale, r.ospedale);
     setEsito({ ok: campi.nome ? 'Nome salvato' : 'Facciata cambiata' });
   };
-  const prossimo = o.negozio.find((x) => x.tipo === 'stadio' && x.stato !== 'fatto');
+  const prossimo = o.stato.prossimo; // { livello, reparti, mancaLivello, mancanoReparti } o null
   const reparti = o.negozio.filter((x) => x.tipo === 'reparto');
   // l'anteprima 3D mostra il reparto scelto (all'inizio il primo che si può costruire, o il primo non ancora fatto)
   const [scelto, setScelto] = useState(() => (reparti.find((x) => x.stato === 'pronto') ?? reparti.find((x) => x.stato !== 'fatto') ?? reparti[0])?.id);
@@ -203,16 +205,22 @@ function Costruisci({ o, onChiudi, onFatto }) {
         const sbloccato = i <= o.stato.indiceStadio;
         const eProssimo = prossimo?.id === st.id;
         const costruiti = delGruppo.filter((x) => x.stato === 'fatto').length;
+        const manca = eProssimo ? [prossimo.mancaLivello ? `livello ${prossimo.livello}` : null, prossimo.mancanoReparti ? `${prossimo.mancanoReparti} ${prossimo.mancanoReparti === 1 ? 'reparto' : 'reparti'} in più` : null].filter(Boolean).join(' e ') : '';
         return (
           <section key={st.id} aria-labelledby={`grp-${st.id}`} className="grid gap-2">
             <div className="flex items-baseline justify-between gap-3 border-b border-linea pb-1.5">
               <h3 id={`grp-${st.id}`} className="font-sans text-[1rem] font-bold tracking-normal">{st.nome}</h3>
               <span className={`text-dettaglio font-semibold ${sbloccato ? 'text-azione' : 'text-testo-3'}`}>
-                {sbloccato ? `Sbloccato · ${costruiti} di ${delGruppo.length} costruiti` : eProssimo ? 'Il prossimo stadio' : `Livello ${st.livello}`}
+                {sbloccato ? `Sbloccato · ${costruiti} di ${delGruppo.length} costruiti` : `Livello ${st.livello} · ${st.reparti} reparti`}
               </span>
             </div>
+            {eProssimo && (
+              <p className="flex items-start gap-2 rounded-riga bg-tenue px-3 py-2.5 text-[0.9rem] text-testo">
+                <Icona nome="costruisci" size={18} className="mt-0.5 shrink-0 text-azione" />
+                <span>Il tuo ospedale diventa {st.conArticolo} da solo, quando hai {manca}. Non si compra: lo fanno crescere lo studio e i reparti.</span>
+              </p>
+            )}
             <ul className="m-0 grid list-none gap-2 p-0">
-              {eProssimo && <Voce x={prossimo} />}
               {delGruppo.map((x) => <Voce key={x.id} x={x} />)}
             </ul>
           </section>

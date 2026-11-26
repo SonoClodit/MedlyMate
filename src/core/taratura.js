@@ -32,13 +32,9 @@ export function simula(perSettimana, { settimane = 200 } = {}) {
     guadagnati += perSettimana;
     const conto = { guadagnati, livello: 1 + Math.floor(guadagnati / PUNTI_PER_LIVELLO) };
     for (;;) {
-      const s = statoOspedale(o);
-      const prossimo = STADI[s.indiceStadio + 1];
-      if (prossimo && conto.livello >= prossimo.livello) {
-        const r = acquista(o, { tipo: 'stadio', id: prossimo.id }, conto, `s${w}`);
-        if (!r.errore) { o = r.ospedale; stadi[prossimo.id] = w; acquisti.push(w); continue; }
-        break; // mette da parte per lo stadio
-      }
+      // gli stadi arrivano da soli; lo studente compra il reparto più economico che può permettersi
+      const s = statoOspedale(o, conto.livello);
+      if (stadi[s.stadio] === undefined && s.indiceStadio > 0) stadi[s.stadio] = w;
       const liberi = REPARTI.filter((x) => STADI.findIndex((st) => st.id === x.stadio) <= s.indiceStadio && !s.reparti.includes(x.id))
         .sort((a, b) => a.costo - b.costo);
       const scelto = liberi.find((x) => x.costo <= saldo(guadagnati, o));
@@ -46,7 +42,8 @@ export function simula(perSettimana, { settimane = 200 } = {}) {
       o = acquista(o, { tipo: 'reparto', id: scelto.id }, conto, `s${w}`).ospedale;
       acquisti.push(w);
     }
-    const s = statoOspedale(o);
+    const s = statoOspedale(o, 1 + Math.floor(guadagnati / PUNTI_PER_LIVELLO));
+    if (stadi[s.stadio] === undefined && s.indiceStadio > 0) stadi[s.stadio] = w;
     if (!tutto && s.indiceStadio === STADI.length - 1 && s.reparti.length === REPARTI.length) { tutto = w; break; }
   }
   const attese = acquisti.map((w, i) => (i ? w - acquisti[i - 1] : w));

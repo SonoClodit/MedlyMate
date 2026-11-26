@@ -35,5 +35,5 @@ test('studente intenso: non finisce tutto prima della settimana 30', () => {
 
 test('nessuna voce costa più di 8 settimane di studio leggero', () => {
   const tetto = puntiSettimana(PROFILI.leggero) * 8;
-  for (const x of [...STADI, ...REPARTI]) assert.ok(x.costo <= tetto, `${x.id} costa ${x.costo}`);
+  for (const x of REPARTI) assert.ok(x.costo <= tetto, `${x.id} costa ${x.costo}`);
 });

@@ -2,19 +2,19 @@
 // MedlyPoints. Lo stato si ricava dalla lista degli acquisti (ogni voce si compra una volta sola), così due
 // dispositivi si uniscono per id senza perdere né raddoppiare nulla. Saldo = MedlyPoints guadagnati (src/core/
 // traguardi.js, punti) meno quelli spesi; il livello dello studente dipende solo dai guadagnati.
-// Prezzi e livelli tarati con src/core/taratura.js (test/taratura.test.js): uno studente regolare (circa 340 punti
-// a settimana) compra qualcosa almeno ogni 4 settimane, arriva al policlinico nel secondo semestre e finisce in circa
+// Prezzi dei reparti e soglie degli stadi tarati con src/core/taratura.js (test/taratura.test.js): uno studente regolare
+// (circa 340 punti a settimana) compra qualcosa almeno ogni 4 settimane, arriva al policlinico nel secondo semestre e finisce in circa
 // due anni; nessuna voce costa più di 8 settimane di studio leggero. Da rivedere con i dati veri d'uso.
 
 import { moderaNome } from './moderazione.js';
 
 export const STADI = [
-  { id: 'ambulatorio', nome: 'Ambulatorio', conArticolo: 'l’ambulatorio', livello: 1, costo: 0, descrizione: 'Un piano, una sala d’attesa' },
-  { id: 'poliambulatorio', nome: 'Poliambulatorio', conArticolo: 'il poliambulatorio', livello: 3, costo: 300, descrizione: 'Una seconda ala' },
-  { id: 'clinica', nome: 'Clinica', conArticolo: 'la clinica', livello: 8, costo: 550, descrizione: 'Sale e degenze' },
-  { id: 'zona', nome: 'Ospedale di zona', conArticolo: 'l’ospedale di zona', livello: 15, costo: 700, descrizione: 'Il pronto soccorso' },
-  { id: 'regionale', nome: 'Ospedale regionale', conArticolo: 'l’ospedale regionale', livello: 25, costo: 800, descrizione: 'Una torre di reparti' },
-  { id: 'policlinico', nome: 'Policlinico universitario', conArticolo: 'il policlinico universitario', livello: 40, costo: 850, descrizione: 'Eliporto e aule' },
+  { id: 'ambulatorio', nome: 'Ambulatorio', conArticolo: 'l’ambulatorio', livello: 1, reparti: 0, descrizione: 'Un piano, una sala d’attesa' },
+  { id: 'poliambulatorio', nome: 'Poliambulatorio', conArticolo: 'il poliambulatorio', livello: 3, reparti: 3, descrizione: 'Una seconda ala' },
+  { id: 'clinica', nome: 'Clinica', conArticolo: 'la clinica', livello: 8, reparti: 7, descrizione: 'Sale e degenze' },
+  { id: 'zona', nome: 'Ospedale di zona', conArticolo: 'l’ospedale di zona', livello: 15, reparti: 12, descrizione: 'Il pronto soccorso' },
+  { id: 'regionale', nome: 'Ospedale regionale', conArticolo: 'l’ospedale regionale', livello: 25, reparti: 18, descrizione: 'Una torre di reparti' },
+  { id: 'policlinico', nome: 'Policlinico universitario', conArticolo: 'il policlinico universitario', livello: 40, reparti: 22, descrizione: 'Eliporto e aule' },
 ];
 
 // colore = colore di reparto (segnaletica), usato sull'edificio 3D e nel negozio. Colori controllati in
@@ -23,52 +23,52 @@ export const STADI = [
 const R = (id, nome, stadio, costo, colore, descrizione) => ({ id, nome, stadio, costo, colore, descrizione });
 export const REPARTI = [
   // ambulatorio
-  R('laboratorio', 'Laboratorio analisi', 'ambulatorio', 210, '#9B6CF0', 'Esami del sangue e delle urine.'),
-  R('giardino', 'Giardino', 'ambulatorio', 170, '#6FCF7F', 'Alberi, aiuole e una fontana attorno all’ospedale.'),
-  R('medicina-generale', 'Medicina generale', 'ambulatorio', 210, '#B9E25A', 'Diagnosi e cura delle malattie più comuni.'),
-  R('dermatologia', 'Dermatologia', 'ambulatorio', 200, '#85C841', 'Diagnosi e cura delle malattie della pelle.'),
-  R('oculistica', 'Oculistica', 'ambulatorio', 230, '#9ED369', 'Diagnosi e cura delle malattie degli occhi.'),
-  R('igiene-orale', 'Igiene orale', 'ambulatorio', 170, '#D6EA86', 'Prevenzione e cura delle malattie della bocca.'),
+  R('laboratorio', 'Laboratorio analisi', 'ambulatorio', 250, '#9B6CF0', 'Esami del sangue e delle urine.'),
+  R('giardino', 'Giardino', 'ambulatorio', 200, '#6FCF7F', 'Alberi, aiuole e una fontana attorno all’ospedale.'),
+  R('medicina-generale', 'Medicina generale', 'ambulatorio', 250, '#B9E25A', 'Diagnosi e cura delle malattie più comuni.'),
+  R('dermatologia', 'Dermatologia', 'ambulatorio', 240, '#85C841', 'Diagnosi e cura delle malattie della pelle.'),
+  R('oculistica', 'Oculistica', 'ambulatorio', 270, '#9ED369', 'Diagnosi e cura delle malattie degli occhi.'),
+  R('igiene-orale', 'Igiene orale', 'ambulatorio', 200, '#D6EA86', 'Prevenzione e cura delle malattie della bocca.'),
   // poliambulatorio
-  R('radiologia', 'Radiologia', 'poliambulatorio', 340, '#4C8DF6', 'Radiografie, TAC e risonanze.'),
-  R('odontoiatria', 'Odontoiatria', 'poliambulatorio', 340, '#36D995', 'Cure dentali e chirurgia orale.'),
-  R('biblioteca', 'Biblioteca', 'poliambulatorio', 300, '#C9A27A', 'Libri e postazioni per studiare.'),
-  R('laboratorio-microbiologia', 'Microbiologia', 'poliambulatorio', 380, '#C790DF', 'Identifica batteri, virus e altri microrganismi.'),
-  R('farmacia-ospedaliera', 'Farmacia ospedaliera', 'poliambulatorio', 420, '#A486EA', 'Gestisce farmaci, dispositivi e terapie.'),
-  R('ortodonzia', 'Ortodonzia', 'poliambulatorio', 340, '#E086EA', 'Corregge l’allineamento dei denti e le malocclusioni.'),
-  R('endodonzia', 'Endodonzia', 'poliambulatorio', 360, '#A969D3', 'Cura la polpa del dente e i canali radicolari.'),
-  R('otorinolaringoiatria', 'Otorinolaringoiatria', 'poliambulatorio', 380, '#DF90C7', 'Orecchio, naso e gola.'),
+  R('radiologia', 'Radiologia', 'poliambulatorio', 400, '#4C8DF6', 'Radiografie, TAC e risonanze.'),
+  R('odontoiatria', 'Odontoiatria', 'poliambulatorio', 400, '#36D995', 'Cure dentali e chirurgia orale.'),
+  R('biblioteca', 'Biblioteca', 'poliambulatorio', 350, '#C9A27A', 'Libri e postazioni per studiare.'),
+  R('laboratorio-microbiologia', 'Microbiologia', 'poliambulatorio', 450, '#C790DF', 'Identifica batteri, virus e altri microrganismi.'),
+  R('farmacia-ospedaliera', 'Farmacia ospedaliera', 'poliambulatorio', 500, '#A486EA', 'Gestisce farmaci, dispositivi e terapie.'),
+  R('ortodonzia', 'Ortodonzia', 'poliambulatorio', 400, '#E086EA', 'Corregge l’allineamento dei denti e le malocclusioni.'),
+  R('endodonzia', 'Endodonzia', 'poliambulatorio', 420, '#A969D3', 'Cura la polpa del dente e i canali radicolari.'),
+  R('otorinolaringoiatria', 'Otorinolaringoiatria', 'poliambulatorio', 450, '#DF90C7', 'Orecchio, naso e gola.'),
   // clinica
-  R('sala-operatoria', 'Sala operatoria', 'clinica', 530, '#2BA392', 'Interventi chirurgici sotto la scialitica.'),
-  R('pediatria', 'Pediatria', 'clinica', 490, '#F08E4C', 'La salute di bambini e ragazzi.'),
-  R('anatomia-patologica', 'Anatomia patologica', 'clinica', 530, '#7369D3', 'Analizza tessuti e cellule per riconoscere le malattie.'),
-  R('ginecologia', 'Ginecologia', 'clinica', 490, '#D369A9', 'La salute dell’apparato riproduttivo femminile.'),
-  R('pneumologia', 'Pneumologia', 'clinica', 530, '#B95AE2', 'Diagnosi e cura delle malattie respiratorie.'),
-  R('chirurgia-maxillo-facciale', 'Chirurgia maxillo-facciale', 'clinica', 580, '#F47BD0', 'Chirurgia del volto e delle mascelle.'),
-  R('protesi-dentaria', 'Protesi dentaria', 'clinica', 490, '#C841BA', 'Protesi che ridanno funzione ed estetica ai denti.'),
-  R('nefrologia', 'Nefrologia', 'clinica', 530, '#C841A0', 'Malattie dei reni e dialisi.'),
+  R('sala-operatoria', 'Sala operatoria', 'clinica', 630, '#2BA392', 'Interventi chirurgici sotto la scialitica.'),
+  R('pediatria', 'Pediatria', 'clinica', 580, '#F08E4C', 'La salute di bambini e ragazzi.'),
+  R('anatomia-patologica', 'Anatomia patologica', 'clinica', 630, '#7369D3', 'Analizza tessuti e cellule per riconoscere le malattie.'),
+  R('ginecologia', 'Ginecologia', 'clinica', 580, '#D369A9', 'La salute dell’apparato riproduttivo femminile.'),
+  R('pneumologia', 'Pneumologia', 'clinica', 630, '#B95AE2', 'Diagnosi e cura delle malattie respiratorie.'),
+  R('chirurgia-maxillo-facciale', 'Chirurgia maxillo-facciale', 'clinica', 680, '#F47BD0', 'Chirurgia del volto e delle mascelle.'),
+  R('protesi-dentaria', 'Protesi dentaria', 'clinica', 580, '#C841BA', 'Protesi che ridanno funzione ed estetica ai denti.'),
+  R('nefrologia', 'Nefrologia', 'clinica', 630, '#C841A0', 'Malattie dei reni e dialisi.'),
   // ospedale di zona
-  R('pronto-soccorso', 'Pronto soccorso', 'zona', 630, '#E5484D', 'Le urgenze, a ogni ora.'),
-  R('cardiologia', 'Cardiologia', 'zona', 600, '#F25F8C', 'Cuore e circolazione.'),
-  R('neurologia', 'Neurologia', 'zona', 630, '#DF90A8', 'Diagnosi e cura delle malattie del sistema nervoso.'),
-  R('gastroenterologia', 'Gastroenterologia', 'zona', 600, '#E0F04C', 'Malattie dell’apparato digerente.'),
-  R('urologia', 'Urologia', 'zona', 600, '#9FF47B', 'Apparato urinario e genitale maschile.'),
-  R('medicina-nucleare', 'Medicina nucleare', 'zona', 670, '#AFF04C', 'Radiofarmaci per diagnosi e terapie mirate.'),
-  R('ematologia', 'Ematologia', 'zona', 630, '#F04CE0', 'Diagnosi e cura delle malattie del sangue.'),
-  R('mensa-ospedaliera', 'Mensa ospedaliera', 'zona', 560, '#C8C841', 'Pasti per pazienti e personale.'),
+  R('pronto-soccorso', 'Pronto soccorso', 'zona', 740, '#E5484D', 'Le urgenze, a ogni ora.'),
+  R('cardiologia', 'Cardiologia', 'zona', 710, '#F25F8C', 'Cuore e circolazione.'),
+  R('neurologia', 'Neurologia', 'zona', 740, '#DF90A8', 'Diagnosi e cura delle malattie del sistema nervoso.'),
+  R('gastroenterologia', 'Gastroenterologia', 'zona', 710, '#E0F04C', 'Malattie dell’apparato digerente.'),
+  R('urologia', 'Urologia', 'zona', 710, '#9FF47B', 'Apparato urinario e genitale maschile.'),
+  R('medicina-nucleare', 'Medicina nucleare', 'zona', 790, '#AFF04C', 'Radiofarmaci per diagnosi e terapie mirate.'),
+  R('ematologia', 'Ematologia', 'zona', 740, '#F04CE0', 'Diagnosi e cura delle malattie del sangue.'),
+  R('mensa-ospedaliera', 'Mensa ospedaliera', 'zona', 660, '#C8C841', 'Pasti per pazienti e personale.'),
   // ospedale regionale
-  R('terapia-intensiva', 'Terapia intensiva', 'regionale', 730, '#5AC8D8', 'Cure per i pazienti più gravi, giorno e notte.'),
-  R('chirurgia-vascolare', 'Chirurgia vascolare', 'regionale', 780, '#AF4CF0', 'Chirurgia dei vasi sanguigni.'),
-  R('oncologia', 'Oncologia', 'regionale', 800, '#C3ED1D', 'Diagnosi e cura dei tumori, insieme a più specialisti.'),
-  R('radioterapia', 'Radioterapia', 'regionale', 750, '#9090DF', 'Radiazioni mirate per curare i tumori.'),
-  R('medicina-trasfusionale', 'Medicina trasfusionale', 'regionale', 730, '#F04CBF', 'Donazioni, sangue ed emocomponenti.'),
-  R('rianimazione-anestesia', 'Anestesia e rianimazione', 'regionale', 800, '#4FC841', 'Anestesia, monitoraggio e supporto vitale.'),
+  R('terapia-intensiva', 'Terapia intensiva', 'regionale', 860, '#5AC8D8', 'Cure per i pazienti più gravi, giorno e notte.'),
+  R('chirurgia-vascolare', 'Chirurgia vascolare', 'regionale', 870, '#AF4CF0', 'Chirurgia dei vasi sanguigni.'),
+  R('oncologia', 'Oncologia', 'regionale', 870, '#C3ED1D', 'Diagnosi e cura dei tumori, insieme a più specialisti.'),
+  R('radioterapia', 'Radioterapia', 'regionale', 870, '#9090DF', 'Radiazioni mirate per curare i tumori.'),
+  R('medicina-trasfusionale', 'Medicina trasfusionale', 'regionale', 860, '#F04CBF', 'Donazioni, sangue ed emocomponenti.'),
+  R('rianimazione-anestesia', 'Anestesia e rianimazione', 'regionale', 870, '#4FC841', 'Anestesia, monitoraggio e supporto vitale.'),
   // policlinico universitario
-  R('eliporto', 'Eliporto', 'policlinico', 810, '#AEBFBC', 'Una piattaforma per l’elisoccorso sul tetto.'),
-  R('neurochirurgia', 'Neurochirurgia', 'policlinico', 830, '#C84185', 'Chirurgia del cervello e del midollo.'),
-  R('trapianti', 'Centro trapianti', 'policlinico', 860, '#F4E87B', 'Trapianti e cure prima e dopo l’intervento.'),
-  R('centro-simulazione', 'Centro di simulazione medica', 'policlinico', 820, '#4C6DF0', 'Scenari clinici simulati per studenti e medici.'),
-  R('aule-universitarie', 'Aule universitarie', 'policlinico', 780, '#D3BE69', 'Lezioni, seminari ed esami.'),
+  R('eliporto', 'Eliporto', 'policlinico', 870, '#AEBFBC', 'Una piattaforma per l’elisoccorso sul tetto.'),
+  R('neurochirurgia', 'Neurochirurgia', 'policlinico', 870, '#C84185', 'Chirurgia del cervello e del midollo.'),
+  R('trapianti', 'Centro trapianti', 'policlinico', 870, '#F4E87B', 'Trapianti e cure prima e dopo l’intervento.'),
+  R('centro-simulazione', 'Centro di simulazione medica', 'policlinico', 870, '#4C6DF0', 'Scenari clinici simulati per studenti e medici.'),
+  R('aule-universitarie', 'Aule universitarie', 'policlinico', 870, '#D3BE69', 'Lezioni, seminari ed esami.'),
 ];
 
 export const FACCIATE = ['acciaio', 'mattone', 'pietra', 'vetro'];
@@ -76,15 +76,22 @@ export const OSPEDALE_INIZIALE = { acquisti: [], nome: 'Il mio ospedale', faccia
 
 const indice = (id) => STADI.findIndex((s) => s.id === id);
 
-export function statoOspedale(o = OSPEDALE_INIZIALE) {
+// Lo stadio non si compra: è il più alto per cui lo studente ha sia il livello sia i reparti costruiti (sale uno
+// alla volta, non torna mai indietro). Chi aveva comprato uno stadio con la regola di prima lo tiene, e i
+// MedlyPoints spesi per gli stadi tornano nel saldo (spesi conta solo i reparti).
+export function statoOspedale(o = OSPEDALE_INIZIALE, livello = 1) {
   const acquisti = o?.acquisti ?? [];
-  const stadi = acquisti.filter((a) => a.tipo === 'stadio').map((a) => indice(a.voce)).filter((i) => i >= 0);
-  const i = Math.max(0, ...stadi);
+  const reparti = acquisti.filter((a) => a.tipo === 'reparto').map((a) => a.voce);
+  const comprati = acquisti.filter((a) => a.tipo === 'stadio').map((a) => indice(a.voce)).filter((i) => i >= 0);
+  let i = 0;
+  while (i + 1 < STADI.length && livello >= STADI[i + 1].livello && reparti.length >= STADI[i + 1].reparti) i += 1;
+  i = Math.max(i, ...comprati);
+  const p = STADI[i + 1];
   return {
-    stadio: STADI[i].id, indiceStadio: i,
-    reparti: acquisti.filter((a) => a.tipo === 'reparto').map((a) => a.voce),
-    spesi: acquisti.reduce((t, a) => t + (a.costo ?? 0), 0),
+    stadio: STADI[i].id, indiceStadio: i, reparti,
+    spesi: acquisti.filter((a) => a.tipo === 'reparto').reduce((t, a) => t + (a.costo ?? 0), 0),
     nome: o?.nome ?? OSPEDALE_INIZIALE.nome, facciata: o?.facciata ?? OSPEDALE_INIZIALE.facciata,
+    prossimo: p ? { ...p, mancaLivello: Math.max(0, p.livello - livello), mancanoReparti: Math.max(0, p.reparti - reparti.length) } : null,
   };
 }
 
@@ -92,18 +99,9 @@ export const saldo = (guadagnati, o) => Math.max(0, guadagnati - statoOspedale(o
 
 // Perché una voce si può o non si può comprare: 'pronto' | 'monete' | 'livello' | 'stadio' | 'ordine' | 'fatto'
 function verifica(o, { tipo, id }, { guadagnati, livello }) {
-  const s = statoOspedale(o);
+  const s = statoOspedale(o, livello);
   const soldi = saldo(guadagnati, o);
-  if (tipo === 'stadio') {
-    const x = STADI[indice(id)];
-    if (!x) return { stato: 'sconosciuto', errore: 'Stadio sconosciuto' };
-    const i = indice(id);
-    if (i <= s.indiceStadio) return { stato: 'fatto', errore: 'Questo stadio c’è già', voce: x };
-    if (i > s.indiceStadio + 1) return { stato: 'ordine', errore: `Prima viene ${STADI[s.indiceStadio + 1].conArticolo}`, voce: x };
-    if (livello < x.livello) return { stato: 'livello', errore: `Si sblocca al livello ${x.livello}`, voce: x };
-    if (soldi < x.costo) return { stato: 'monete', errore: `Ti mancano ${x.costo - soldi} MedlyPoints`, voce: x };
-    return { stato: 'pronto', errore: null, voce: x };
-  }
+  if (tipo === 'stadio') return { stato: 'sconosciuto', errore: 'Gli stadi non si comprano: arrivano con il livello e i reparti' };
   const r = REPARTI.find((x) => x.id === id);
   if (!r) return { stato: 'sconosciuto', errore: 'Reparto sconosciuto' };
   if (s.reparti.includes(id)) return { stato: 'fatto', errore: 'Questo reparto c’è già', voce: r };
@@ -120,10 +118,9 @@ export function acquista(o, cosa, conto, quando) {
   return { ospedale: { ...base, acquisti: [...(base.acquisti ?? []), acquisto] }, errore: null };
 }
 
-// Il negozio: ogni stadio e reparto con il suo stato, nell'ordine del catalogo.
+// Il negozio: i reparti con il loro stato, nell'ordine del catalogo (gli stadi arrivano da soli).
 export function disponibili(o, conto) {
   return [
-    ...STADI.slice(1).map((x) => ({ tipo: 'stadio', ...x, stato: verifica(o, { tipo: 'stadio', id: x.id }, conto).stato, motivo: verifica(o, { tipo: 'stadio', id: x.id }, conto).errore })),
     ...REPARTI.map((x) => ({ tipo: 'reparto', ...x, stato: verifica(o, { tipo: 'reparto', id: x.id }, conto).stato, motivo: verifica(o, { tipo: 'reparto', id: x.id }, conto).errore })),
   ];
 }
