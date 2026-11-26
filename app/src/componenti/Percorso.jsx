@@ -128,7 +128,7 @@ export function SezionePercorso({ p, oggi, onAttiva }) {
             <dl className="m-0 grid gap-1.5 border-t border-linea p-3 text-[0.88rem]">
               {p.punti.voci.map((v) => (
                 <div key={v.voce} className="flex justify-between gap-3">
-                  <dt className="text-testo-2">{v.voce} <span className="text-testo-3 numeri">× {v.quante}</span></dt>
+                  <dt className="text-testo-2">{v.voce} {v.quante !== null && <span className="text-testo-3 numeri">× {v.quante}</span>}</dt>
                   <dd className="m-0 font-bold numeri">{v.punti}</dd>
                 </div>
               ))}

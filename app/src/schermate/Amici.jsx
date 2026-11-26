@@ -7,6 +7,11 @@ import { curvaUscita } from '@sistema/movimento.js';
 import { esitoAmicizia, statoDaProfilo } from '@core/gioco.js';
 import { STADI } from '@core/ospedale.js';
 import { moderaNome } from '@core/moderazione.js';
+import { invitaAStudiare } from '../dati/insieme.js';
+import { statoAmico } from '@core/insieme.js';
+import { scrivi as scriviDato, leggi as leggiDato, CHIAVI } from '../dati/archivio.js';
+import { Spunta } from '../componenti/moduli.jsx';
+import { ChiStudia, InterruttoreNotifiche } from '../componenti/Insieme.jsx';
 import { chiediAmicizia, classifica, classificaSettimana, leMieAmicizie, mieiInvitati, profiloDi, rispondiAmicizia, segnala, togliAmicizia } from '../dati/gioco.js';
 import { traguardiSociali } from '@core/inviti.js';
 import { Pulsante } from '../componenti/base.jsx';
@@ -139,7 +144,19 @@ function AggiungiAmico({ onFatto }) {
   );
 }
 
-function Amicizie({ a, onVedi, onCambia }) {
+// Pulsante "Studia con me": invita un amico a una sessione (ognuno nel suo Focus); conferma breve sul posto
+function StudiaCon({ amico, nome }) {
+  const [esito, setEsito] = useState(null);
+  const invia = () => invitaAStudiare(amico).then((r) => setEsito(r === 'gia_invitato' ? 'Già invitato' : 'Invitato')).catch(() => setEsito('Riprova'));
+  return (
+    <Pulsante variante="secondario" onClick={invia} disabled={Boolean(esito)} className="!h-11 shrink-0 !px-3.5" aria-label={esito ? `${esito}: ${nome}` : `Invita ${nome} a studiare insieme`}>
+      {esito ? <><Icona nome="spunta" size={16} />{esito}</> : <><Icona nome="focus" size={16} />Studia con me</>}
+    </Pulsante>
+  );
+}
+
+function Amicizie({ a, onVedi, onCambia, presenze = [] }) {
+  const presenzaDi = new Map(presenze.map((x) => [x.user_id, statoAmico(x)]));
   const righe = a.dati ?? [];
   const ricevute = righe.filter((r) => r.stato === 'attesa' && r.verso === 'ricevuta');
   const inviate = righe.filter((r) => r.stato === 'attesa' && r.verso === 'inviata');
@@ -168,9 +185,15 @@ function Amicizie({ a, onVedi, onCambia }) {
         <ul className="grid gap-1.5" aria-label="I tuoi amici">
           {amici.map((r, i) => (
             <Riga key={r.user_id} i={i} className="flex min-h-[60px] items-center gap-3 rounded-riga bg-superficie-2 px-3 py-2">
-              <Iniziale nome={r.nome_utente} />
-              <span className="min-w-0 flex-1 truncate font-bold">{r.nome_utente ?? 'Nome in revisione'}</span>
-              <Pulsante variante="testo" onClick={() => onVedi(r.user_id)}><Icona nome="ospedale" size={18} />Ospedale</Pulsante>
+              <span className="relative shrink-0">
+                <Iniziale nome={r.nome_utente} />
+                {presenzaDi.get(r.user_id) && <span aria-hidden="true" className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full shadow-[0_0_0_2px_var(--superficie-2)] ${presenzaDi.get(r.user_id).inPausa ? 'bg-moneta' : 'bg-[#36D995]'}`} />}
+              </span>
+              <button type="button" onClick={() => onVedi(r.user_id)} className="grid min-h-11 min-w-0 flex-1 text-left" aria-label={`Vedi l’ospedale di ${r.nome_utente ?? 'questo amico'}`}>
+                <span className="truncate font-bold">{r.nome_utente ?? 'Nome in revisione'}</span>
+                <span className="truncate text-dettaglio text-testo-3">{presenzaDi.get(r.user_id)?.testo ?? 'Tocca per vedere il suo ospedale'}</span>
+              </button>
+              {r.nome_utente && <StudiaCon amico={r.user_id} nome={r.nome_utente} />}
             </Riga>
           ))}
         </ul>
@@ -309,7 +332,20 @@ function Testata({ p, settimana, onInvita, onModifica }) {
   );
 }
 
-export function Amici({ giocatore, percorso, onInvita }) {
+// Impostazioni dello studio insieme: visibilità agli amici (sincronizzata) e notifiche (su questo dispositivo)
+function QuandoStudi({ mostra, notifiche }) {
+  return (
+    <section aria-labelledby="titolo-quando-studi" className={SCHEDA}>
+      <h2 id="titolo-quando-studi" className="text-sezione font-[650]">Quando studi</h2>
+      <Spunta etichetta="Mostra ai tuoi amici quando sei in Focus (solo che studi e da quanto, mai l’esame)" checked={mostra}
+        onChange={(v) => scriviDato(CHIAVI.impostazioni, { ...leggiDato(CHIAVI.impostazioni, {}), mostraStudio: v })} />
+      {notifiche}
+      <p className="text-dettaglio text-testo-3">Se studiate insieme almeno 25 minuti, ognuno nel suo Focus, la sessione vale il 10% di punti in più.</p>
+    </section>
+  );
+}
+
+export function Amici({ giocatore, percorso, insieme, mostraStudio = true, notifiche = null, onInvita }) {
   const [versione, setVersione] = useState(0);
   const [vedi, setVedi] = useState(null);
   const [daSegnalare, setDaSegnalare] = useState(null);
@@ -339,8 +375,10 @@ export function Amici({ giocatore, percorso, onInvita }) {
         <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start">
           <Classifica amiciIds={amiciIds} onVedi={setVedi} onSegnala={setDaSegnalare} versione={versione} />
           <div className="grid gap-4">
-            <Amicizie a={a} onVedi={setVedi} onCambia={ricarica} />
+            {insieme && <ChiStudia amici={insieme.amici} conBonus={false} />}
+            <Amicizie a={a} onVedi={setVedi} onCambia={ricarica} presenze={insieme?.amici ?? []} />
             <TraguardiAmici amici={amiciIds.size} invitati={inv.dati ?? 0} />
+            <QuandoStudi mostra={mostraStudio} notifiche={mostraStudio ? <InterruttoreNotifiche /> : null} />
           </div>
         </div>
       )}

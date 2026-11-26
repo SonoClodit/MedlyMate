@@ -259,3 +259,15 @@ alter table public.giocatori add column stadio text not null default 'ambulatori
 --   usa_invito(codice): chi apre il link diventa subito amico di chi l'ha condiviso ('accettata', 'sei_tu',
 --   'gia_amici', 'non_trovato', 'troppe', 'senza_profilo'); conta gli usi per i traguardi.
 -- Testo completo nella migrazione del progetto Supabase.
+
+-- Migrazione 'gioco_studiare_insieme' (2026-11-26):
+-- * presenze (user_id, stato 'studio'|'pausa', inizio, aggiornato): la scrive solo il proprietario con aggiorna_presenza
+--   (null = sessione finita); gli amici la leggono; amici_in_studio() = amici con un segno di vita negli ultimi 2 minuti.
+--   Niente esame, niente durata delle pause: solo se studi o sei in pausa e da quando.
+-- * inviti_studio (da, a, creato): invita_a_studiare(amico) ('inviato', 'gia_invitato' entro 10 minuti, 'non_amico'),
+--   inviti_studio_per_me() = quelli degli ultimi 30 minuti.
+-- * privato.bonus_insieme(u, dal): per ogni sessione Focus di almeno 25 minuti sovrapposta per almeno 25 minuti a una
+--   sessione Focus di un amico, il 10% dei punti della sessione (15, +10 se ≥ 90 minuti) arrotondato per eccesso.
+--   Entra in punti_verificati (punti in classifica) e in classifica_settimana; mio_bonus_insieme() per l'app.
+-- * push_iscrizioni (endpoint, chiavi, user_id): solo il proprietario; avvisi_inviati (da, a, quando): solo il server,
+--   per non mandare più di un avviso ogni 30 minuti per coppia (funzione avvisa-amici).

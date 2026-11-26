@@ -50,3 +50,23 @@ self.addEventListener('fetch', (e) => {
     }
   })());
 });
+
+// Notifiche degli amici (funzione avvisa-amici): testo dal server, tocco che apre Focus.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { titolo: 'MedlyMate', testo: e.data?.text() ?? '' }; }
+  e.waitUntil(self.registration.showNotification(d.titolo ?? 'MedlyMate', {
+    body: d.testo ?? '', icon: '/icone/v2/icona-192.png', badge: '/icone/v2/icona-monochrome-192.png',
+    tag: 'amici-studio', renotify: false, data: { url: d.url ?? '/#focus' },
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url ?? '/', self.location.origin).href;
+  e.waitUntil((async () => {
+    const aperte = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const una = aperte.find((c) => new URL(c.url).origin === self.location.origin);
+    if (una) { await una.focus(); return una.navigate(url).catch(() => una); }
+    return self.clients.openWindow(url);
+  })());
+});

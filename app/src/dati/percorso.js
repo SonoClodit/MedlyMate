@@ -6,9 +6,10 @@ import { CHIAVI, leggi } from './archivio.js';
 
 export function usePercorso(d, oggi) {
   const sessioni = leggi(CHIAVI.sessioni, []);
+  const bonusInsieme = leggi(CHIAVI.giocatore, {})?.bonusInsieme ?? 0; // dal database (studio insieme agli amici)
   return useMemo(() => {
     const esami = progressoEsami(d.esami.filter((e) => e.fabbisognoMin > 0), d.fatti, oggi);
-    const p = punti({ fatti: d.fatti, sessioni, esami });
+    const p = punti({ fatti: d.fatti, sessioni, esami, bonusInsieme });
     const t = traguardi({ fatti: d.fatti, sessioni, esami });
     const perEsame = new Map(esami.map((e) => [e.id, { ...timbri(e), livello: livelloPreparazione(e), fattiMin: e.fattiMin }]));
     return {
@@ -24,5 +25,5 @@ export function usePercorso(d, oggi) {
         traguardi: t.filter((x) => x.ottenuto).map((x) => x.id),
       },
     };
-  }, [d, oggi, sessioni]);
+  }, [d, oggi, sessioni, bonusInsieme]);
 }

@@ -11,7 +11,7 @@ import { Attiva } from './Attiva.jsx';
 import { Riepilogo } from './Riepilogo.jsx';
 import { Avviso, Conferma, oraDi } from './parti.jsx';
 
-export function Focus({ f, d, nomeDi, onEsci }) {
+export function Focus({ f, d, nomeDi, onEsci, insieme = null }) {
   useVersioneDati();
   const ridotto = useReducedMotion();
   const storico = leggi(CHIAVI.sessioni, []);
@@ -38,7 +38,7 @@ export function Focus({ f, d, nomeDi, onEsci }) {
       </svg>
       <AnimatePresence mode="wait" initial={!ridotto}>
         <motion.div key={vista} className="relative" {...passaggio}>
-          {vista === 'casa' && <Casa d={d} storico={storico} onAvvia={(x) => { f.avvia(x); }} onEsci={onEsci} />}
+          {vista === 'casa' && <Casa d={d} storico={storico} insieme={insieme} onAvvia={(x) => { f.avvia(x); }} onEsci={onEsci} />}
           {vista === 'attiva' && <Attiva f={f} d={d} storico={storico} nomeDi={nomeDi} onEsci={onEsci} onCambiata={setAvviso} />}
           {vista === 'riepilogo' && <Riepilogo f={f} d={d} nomeDi={nomeDi} onFatto={setAvviso} />}
         </motion.div>

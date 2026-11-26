@@ -16,6 +16,7 @@ import { Amici } from './schermate/Amici.jsx';
 import { ProfiloGioco } from './componenti/ProfiloGioco.jsx';
 import { Foglio } from './componenti/Foglio.jsx';
 import { useGiocatore, usaInvito, chiInvita } from './dati/gioco.js';
+import { useStudioInsieme } from './dati/insieme.js';
 import { FoglioInvita } from './componenti/Invita.jsx';
 import { codiceDaIndirizzo } from '@core/inviti.js';
 import { esitoAmicizia } from '@core/gioco.js';
@@ -236,6 +237,8 @@ function AppPrincipale({ onEsci }) {
   // Profilo di gioco pubblico (classifica e amici): tenuto allineato a ospedale, punti e livello.
   const giocatore = useGiocatore({ ospedale: ospedale.dati, punti: percorso.punti.totale, livello: percorso.livello.livello, attivo: gioco });
   // Chi usava già l'app sceglie una volta nome utente, nome e facciata (si può rimandare).
+  // Studiare insieme: la mia presenza in Focus agli amici, chi di loro studia, gli inviti a studiare ricevuti
+  const insieme = useStudioInsieme({ sessione: f.sessione, attivo: gioco && Boolean(giocatore.profilo), mostra: d.imp.mostraStudio !== false });
   const [foglioGioco, setFoglioGioco] = useState(false);
   const [foglioInvita, setFoglioInvita] = useState(false);
   const [avviso, setAvviso] = useState(null); // messaggio breve in basso
@@ -324,9 +327,9 @@ function AppPrincipale({ onEsci }) {
             initial="entra" animate="visibile" exit="esce"
             className="gutter mx-auto w-full max-w-[1080px] pb-[calc(120px+env(safe-area-inset-bottom))] outline-none desktop:pt-8 desktop:pb-16">
             {(inFocus ? ultima.current : vista) === 'amici' && gioco ? (
-              <Amici giocatore={giocatore} percorso={percorso} onInvita={() => setFoglioInvita(true)} />
+              <Amici giocatore={giocatore} percorso={percorso} insieme={insieme} mostraStudio={d.imp.mostraStudio !== false} onInvita={() => setFoglioInvita(true)} />
             ) : ['ospedale', 'amici'].includes(inFocus ? ultima.current : vista) && gioco ? (
-              <Ospedale d={d} oggi={oggi} oraMin={oraMin} percorso={percorso} giocatore={giocatore} onInvita={() => setFoglioInvita(true)} onCheckin={() => setCheckin(true)} onAvvia={(a) => avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti })} />
+              <Ospedale d={d} oggi={oggi} oraMin={oraMin} percorso={percorso} giocatore={giocatore} insieme={insieme} onInvita={() => setFoglioInvita(true)} onCheckin={() => setCheckin(true)} onAvvia={(a) => avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti })} />
             ) : ['oggi', 'ospedale'].includes(inFocus ? ultima.current : vista) ? (
               <div className="grid gap-4">
                 {proposta.proposta === 'promemoria' && <div className="pt-2"><PromemoriaInstalla oggi={oggi} onApri={() => setFoglioHome('proposta')} /></div>}
@@ -361,7 +364,7 @@ function AppPrincipale({ onEsci }) {
       <AnimatePresence>{foglioHome && <FoglioInstalla oggi={oggi} conScelte={foglioHome === 'proposta'} onChiudi={() => setFoglioHome(null)} />}</AnimatePresence>
     </div>
     <AnimatePresence>
-      {inFocus && <PassaggioFocus key="focus"><Focus f={f} d={d} nomeDi={nomeDi} onEsci={esciDaFocus} /></PassaggioFocus>}
+      {inFocus && <PassaggioFocus key="focus"><Focus f={f} d={d} nomeDi={nomeDi} onEsci={esciDaFocus} insieme={gioco && giocatore.profilo ? insieme : null} /></PassaggioFocus>}
     </AnimatePresence>
     </>
   );

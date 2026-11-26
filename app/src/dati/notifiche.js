@@ -1,0 +1,59 @@
+// Notifiche "un amico ha iniziato a studiare": spente all'inizio, le accende lo studente su questo dispositivo.
+// Su iPhone e iPad funzionano solo con l'app aggiunta alla schermata Home (iOS 16.4 o più recente).
+// Le invia la funzione avvisa-amici di Supabase (supabase/functions/avvisa-amici), che ha le chiavi: qui solo la pubblica.
+import { dati, utente } from './supabase.js';
+
+const FUNZIONE = '/functions/v1/avvisa-amici';
+const daBase64 = (b) => { const p = '='.repeat((4 - (b.length % 4)) % 4); const s = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, (c) => c.charCodeAt(0)); };
+const inApp = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+const ios = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+// 'si' | 'aggiungi-home' (iOS dal browser) | 'no'
+export function supporto() {
+  if (typeof window === 'undefined') return 'no';
+  if (ios() && !inApp()) return 'aggiungi-home';
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window ? 'si' : 'no';
+}
+
+async function iscrizioneAttuale() {
+  const reg = await navigator.serviceWorker.ready;
+  return reg.pushManager.getSubscription();
+}
+
+export async function attive() {
+  if (supporto() !== 'si' || Notification.permission !== 'granted') return false;
+  try { return Boolean(await iscrizioneAttuale()); } catch { return false; }
+}
+
+// ritorna { ok, errore }
+export async function attiva() {
+  if (supporto() !== 'si') return { ok: false, errore: 'Questo browser non riceve notifiche' };
+  const permesso = await Notification.requestPermission();
+  if (permesso !== 'granted') return { ok: false, errore: 'Notifiche non permesse: si cambiano dalle impostazioni del dispositivo' };
+  try {
+    const { chiave } = await dati(FUNZIONE);
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: daBase64(chiave) });
+    const j = sub.toJSON();
+    await dati('/rest/v1/push_iscrizioni?on_conflict=endpoint', {
+      metodo: 'POST', corpo: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_id: utente().id },
+      intestazioni: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    });
+    return { ok: true, errore: null };
+  } catch (e) {
+    return { ok: false, errore: e?.message ?? 'Non riesco ad attivarle: riprova tra poco' };
+  }
+}
+
+export async function disattiva() {
+  try {
+    const sub = await iscrizioneAttuale();
+    if (sub) {
+      await dati(`/rest/v1/push_iscrizioni?endpoint=eq.${encodeURIComponent(sub.endpoint)}`, { metodo: 'DELETE' }).catch(() => {});
+      await sub.unsubscribe();
+    }
+  } catch { /* già spente */ }
+}
+
+// Quando inizio una sessione Focus: la funzione avvisa gli amici iscritti (lei decide chi e quando)
+export const avvisaAmici = () => dati(FUNZIONE, { metodo: 'POST', corpo: {} }).catch(() => {});

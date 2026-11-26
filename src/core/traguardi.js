@@ -55,7 +55,8 @@ export function costanza(giorni, oggi) {
 }
 
 // esami: con fattiMin e fabbisognoMin (meglio se da progressoEsami)
-export function punti({ fatti = {}, sessioni = [], esami = [] }) {
+// bonusInsieme: punti "studio insieme" calcolati dal database (supabase/gioco.sql, bonus_insieme)
+export function punti({ fatti = {}, sessioni = [], esami = [], bonusInsieme = 0 }) {
   const sessioniPiano = Object.entries(fatti).filter(([id, f]) => !manuale(id, f) && !daFocus(id)).length;
   const profonde = sessioni.filter((s) => (s.studioMin ?? 0) >= FOCUS_PROFONDO_MIN).length;
   const giorni = giorniConStudio(fatti, sessioni).size;
@@ -68,6 +69,7 @@ export function punti({ fatti = {}, sessioni = [], esami = [] }) {
     { voce: 'Giorni con studio', quante: giorni, punti: giorni * PUNTI.giorno },
     { voce: 'Timbri sul libretto', quante: quantiTimbri, punti: quantiTimbri * PUNTI.timbro },
     { voce: 'Esami pronti', quante: pronti, punti: pronti * PUNTI.pronto },
+    ...(bonusInsieme > 0 ? [{ voce: 'Studio insieme agli amici', quante: null, punti: Math.round(bonusInsieme) }] : []),
   ];
   return { voci, totale: voci.reduce((t, v) => t + v.punti, 0) };
 }
