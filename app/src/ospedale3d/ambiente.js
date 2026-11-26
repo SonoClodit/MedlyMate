@@ -1,6 +1,6 @@
 // L'ambiente attorno all'ospedale con modelli già pronti (licenze in public/modelli/v1/LICENZE.txt):
 // ambulanza e auto davanti all'ingresso, elicottero sull'eliporto, alberi, cespugli e fiori del giardino,
-// due persone che passeggiano sul vialetto e una sedia a rotelle all'ingresso.
+// una dottoressa e un visitatore che passeggiano sul vialetto e una sedia a rotelle all'ingresso.
 // Si caricano dopo il primo disegno: finché non arrivano (o se non arrivano) resta l'ospedale fatto in codice.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -11,7 +11,7 @@ const FILE = {
   ambulanza: 'auto/ambulance.glb', auto: 'auto/sedan.glb', elicottero: 'elicottero.glb',
   quercia: 'natura/tree_oak.glb', albero: 'natura/tree_default.glb', pino: 'natura/tree_pineRoundA.glb',
   cespuglio: 'natura/plant_bushLarge.glb', fioriRossi: 'natura/flower_redA.glb', fioriGialli: 'natura/flower_yellowA.glb', fioriViola: 'natura/flower_purpleA.glb',
-  donna: 'persone/character-female-a.glb', uomo: 'persone/character-male-b.glb', sedia: 'persone/wheelchair.glb',
+  donna: 'persone/character-female-e.glb', uomo: 'persone/character-male-b.glb', sedia: 'persone/wheelchair.glb',
 };
 
 let promessa = null;
@@ -110,33 +110,81 @@ export function arredi(modelli, { indiceStadio, reparti, eliporto, raggioViale, 
     e.rotation.y = 0.7;
     gruppo.add(e);
   }
-  // due persone sul vialetto: camminano piano in cerchio (ferme con "riduci movimento")
+  // due persone sul vialetto, in versi opposti. Quando si incontrano si fermano, si girano l'una verso l'altra e si
+  // salutano (cenno del capo e mano alzata); poi si scansano, una verso l'interno e una verso l'esterno, si
+  // superano e tornano al centro del vialetto. Con "riduci movimento" restano ferme.
   const persone = [];
   if (raggioViale) {
-    [['donna', 0.3, 1], ['uomo', 3.4, -1]].forEach(([nome, partenza, verso]) => {
+    [['donna', 0.3, 1, -1], ['uomo', 3.4, -1, 1]].forEach(([nome, partenza, verso, lato]) => {
       const gltf = modelli.get(nome);
       if (!gltf) return;
       const p = copia(gltf, { alto: 0.55 }, true);
       const mixer = new THREE.AnimationMixer(p);
-      const clip = THREE.AnimationClip.findByName(gltf.animations, ridotto ? 'idle' : 'walk') ?? gltf.animations[0];
-      if (clip) mixer.clipAction(clip).play();
+      const azione = (n) => { const c = THREE.AnimationClip.findByName(gltf.animations, n); return c ? mixer.clipAction(c) : null; };
+      const azioni = { walk: azione('walk'), idle: azione('idle'), saluto: azione('emote-yes') };
+      const prima = ridotto ? azioni.idle : azioni.walk;
+      prima?.play();
       mixers.push(mixer);
       gruppo.add(p);
-      persone.push({ p, angolo: partenza, verso });
+      persone.push({ p, angolo: partenza, verso, lato, scarto: 0, mira: 0, azioni, attuale: prima, braccio: p.getObjectByName('arm-right'), alzata: 0 });
     });
   }
-  const posa = () => persone.forEach(({ p, angolo, verso }) => {
-    p.position.set(Math.sin(angolo) * raggioViale, 0.02, Math.cos(angolo) * raggioViale);
-    p.rotation.y = angolo + (verso > 0 ? Math.PI / 2 : -Math.PI / 2);
+  const passa = (x, nome) => {
+    const nuova = x.azioni[nome];
+    if (!nuova || nuova === x.attuale) return;
+    nuova.reset().fadeIn(0.25).play();
+    x.attuale?.fadeOut(0.25);
+    x.attuale = nuova;
+  };
+  const dove = (x) => new THREE.Vector3(Math.sin(x.angolo) * (raggioViale + x.scarto), 0.02, Math.cos(x.angolo) * (raggioViale + x.scarto));
+  const posa = () => persone.forEach((x) => {
+    x.p.position.copy(dove(x));
+    if (!x.guarda) x.p.rotation.y = x.angolo + (x.verso > 0 ? Math.PI / 2 : -Math.PI / 2);
   });
   posa();
+  // distanza lungo il vialetto e se si stanno avvicinando
+  const sep = () => {
+    const [a, b] = persone;
+    let d = (b.angolo - a.angolo) % (2 * Math.PI);
+    if (d < 0) d += 2 * Math.PI;
+    return { arco: Math.min(d, 2 * Math.PI - d) * raggioViale, avvicina: d < Math.PI ? a.verso > 0 : a.verso < 0 };
+  };
+  let stato = 'cammina', timer = 0;
+  const SALUTO_S = 2.2;
   return {
     gruppo,
     vivo: persone.length > 0 && !ridotto,
     aggiorna(dt) {
-      if (ridotto) return;
+      if (ridotto || !persone.length) return;
       mixers.forEach((m) => m.update(dt));
-      persone.forEach((x) => { x.angolo += (x.verso * 0.28 * dt) / Math.max(1, raggioViale / 6); });
+      const coppia = persone.length === 2 ? sep() : null;
+      if (coppia && stato === 'cammina' && coppia.avvicina && coppia.arco < 1.0) {
+        stato = 'saluto'; timer = 0;
+        persone.forEach((x) => passa(x, 'saluto'));
+      } else if (stato === 'saluto') {
+        timer += dt;
+        // si girano l'una verso l'altra
+        const [a, b] = persone;
+        const pa = dove(a), pb = dove(b);
+        a.guarda = b.guarda = true;
+        a.p.rotation.y = Math.atan2(pb.x - pa.x, pb.z - pa.z);
+        b.p.rotation.y = Math.atan2(pa.x - pb.x, pa.z - pb.z);
+        if (timer > SALUTO_S) {
+          stato = 'scansa';
+          persone.forEach((x) => { x.guarda = false; x.mira = x.lato * 0.5; passa(x, 'walk'); });
+        }
+      } else if (stato === 'scansa' && coppia && !coppia.avvicina && coppia.arco > 1.1) {
+        stato = 'cammina';
+        persone.forEach((x) => { x.mira = 0; });
+      }
+      persone.forEach((x) => {
+        if (stato !== 'saluto') x.angolo += (x.verso * 0.28 * dt) / Math.max(1, raggioViale / 6);
+        x.scarto += (x.mira - x.scarto) * Math.min(1, dt * 3);
+        // la mano si alza a metà saluto e oscilla un poco, poi torna giù
+        const voluta = stato === 'saluto' && timer > 0.3 && timer < SALUTO_S - 0.3 ? 1 : 0;
+        x.alzata += (voluta - x.alzata) * Math.min(1, dt * 6);
+        if (x.braccio && x.alzata > 0.01) x.braccio.rotation.x += x.alzata * (2.9 + Math.sin(timer * 9) * 0.3); // braccio destro alzato di lato, la mano oscilla
+      });
       posa();
     },
   };

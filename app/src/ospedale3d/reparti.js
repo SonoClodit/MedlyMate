@@ -255,19 +255,64 @@ export function modelloGiardino({ raggio = 8.6, anteprima = false, senzaPiante =
       g.add(fiore);
     }
   });
-  // fontana
-  const fontana = new THREE.Group();
-  const vasca = ombre(new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.75, 0.22, 24), mat('#DCE6E4', { roughness: 0.6 })));
-  vasca.position.y = 0.11;
-  const acqua = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.04, 24), mat('#5AC8D8', { roughness: 0.1, metalness: 0.2, emissive: '#1C6E78', emissiveIntensity: 0.4 }));
-  acqua.position.y = 0.2;
-  const colonna = ombre(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.5, 10), mat('#DCE6E4')));
-  colonna.position.y = 0.42;
-  const zampillo = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), mat('#BFF3F8', { transparent: true, opacity: 0.85, emissive: '#5AC8D8', emissiveIntensity: 0.5 }));
-  zampillo.position.y = 0.72;
-  fontana.add(vasca, acqua, colonna, zampillo);
+  // fontana: vasca cava, acqua appena sotto il bordo con le increspature che si muovono, getto che ricade in una coppa
+  const fontana = modelloFontana();
   fontana.position.set(anteprima ? 0.45 : 0, 0, anteprima ? -0.2 : 6.1);
   g.add(fontana);
+  return g;
+}
+
+// Acqua: una texture di increspature concentriche, condivisa da tutte le fontane e mossa da animaAcqua().
+let acqua = null;
+function texturaAcqua() {
+  if (acqua) return acqua;
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const fondo = g.createRadialGradient(128, 128, 8, 128, 128, 128);
+  fondo.addColorStop(0, '#9FE7EE'); fondo.addColorStop(0.55, '#4FB9C8'); fondo.addColorStop(1, '#2E8FA3');
+  g.fillStyle = fondo; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = 'rgba(255,255,255,0.35)';
+  for (let r = 14; r < 128; r += 15) { g.lineWidth = 2.5 - r / 90; g.beginPath(); g.arc(128, 128, r, 0, Math.PI * 2); g.stroke(); }
+  for (let i = 0; i < 26; i++) { // riflessi
+    const a = (i * 137.5 * Math.PI) / 180, r = 20 + ((i * 53) % 100);
+    g.fillStyle = 'rgba(255,255,255,0.45)';
+    g.beginPath(); g.ellipse(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 5, 1.6, a, 0, Math.PI * 2); g.fill();
+  }
+  acqua = new THREE.CanvasTexture(c);
+  acqua.colorSpace = THREE.SRGBColorSpace;
+  acqua.center.set(0.5, 0.5);
+  return acqua;
+}
+// Chiamata a ogni fotogramma dalla scena: le increspature girano piano (ferme con "riduci movimento").
+export function animaAcqua(secondi) {
+  if (!acqua) return;
+  acqua.rotation = secondi * 0.12;
+  const k = 1 + Math.sin(secondi * 1.6) * 0.025;
+  acqua.repeat.set(k, k);
+}
+
+export function modelloFontana() {
+  const g = new THREE.Group();
+  const pietra = mat('#DCE6E4', { roughness: 0.6 });
+  const superficie = mat('#FFFFFF', { map: texturaAcqua(), roughness: 0.12, metalness: 0.1, emissive: '#1C6E78', emissiveIntensity: 0.25, transparent: true, opacity: 0.92 });
+  // vasca: profilo girato (bordo con spessore, interno più basso), niente superfici sovrapposte
+  const vasca = ombre(new THREE.Mesh(new THREE.LatheGeometry([[0, 0.02], [0.62, 0.02], [0.62, 0.06], [0.66, 0.06], [0.74, 0.04], [0.76, 0.24], [0.68, 0.27], [0.64, 0.25], [0.64, 0.06]].map(([x, y]) => new THREE.Vector2(x, y)), 40), pietra));
+  const acquaGiu = new THREE.Mesh(new THREE.CircleGeometry(0.635, 40), superficie);
+  acquaGiu.rotation.x = -Math.PI / 2; acquaGiu.position.y = 0.2; acquaGiu.receiveShadow = false;
+  // colonna, coppa alta con la sua acqua, getto
+  const colonna = ombre(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.5, 14), pietra));
+  colonna.position.y = 0.45;
+  const coppa = ombre(new THREE.Mesh(new THREE.LatheGeometry([[0.05, 0], [0.26, 0.06], [0.3, 0.12], [0.27, 0.13], [0.22, 0.09], [0.05, 0.07]].map(([x, y]) => new THREE.Vector2(x, y)), 32), pietra));
+  coppa.position.y = 0.68;
+  const acquaSu = new THREE.Mesh(new THREE.CircleGeometry(0.225, 32), superficie);
+  acquaSu.rotation.x = -Math.PI / 2; acquaSu.position.y = 0.795;
+  const getto = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.035, 0.28, 10), mat('#D8F7FA', { transparent: true, opacity: 0.75, emissive: '#7FD6E0', emissiveIntensity: 0.5, roughness: 0.1 }));
+  getto.position.y = 0.93;
+  // velo d'acqua che ricade dalla coppa nella vasca
+  const velo = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.42, 0.6, 32, 1, true), mat('#BFEFF4', { transparent: true, opacity: 0.28, side: THREE.DoubleSide, roughness: 0.1, depthWrite: false }));
+  velo.position.y = 0.5;
+  g.add(vasca, acquaGiu, colonna, coppa, acquaSu, getto, velo);
   return g;
 }
 

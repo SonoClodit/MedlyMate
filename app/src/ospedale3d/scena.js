@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { REPARTI } from '@core/ospedale.js';
-import { modelloReparto, modelloGiardino, modelloEliporto, modelloPerAnteprima } from './reparti.js';
+import { modelloReparto, modelloGiardino, modelloEliporto, modelloPerAnteprima, animaAcqua } from './reparti.js';
 import { zoccolo, parapetto, impianti, pensilina, insegna, vialetti } from './dettagli.js';
 import { caricaAmbiente, alberiGiardino, arredi } from './ambiente.js';
 
@@ -345,6 +345,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false } = {})
     const crescita = anima(ora ?? performance.now());
     const dt = Math.min(0.1, orologio.getDelta());
     arredo?.aggiorna(dt);
+    if (!ridotto) animaAcqua((ora ?? performance.now()) / 1000);
     const muove = controlli.update();
     renderer.render(scena, camera);
     // il ciclo gira solo quando serve: rotazione automatica, smorzamento o crescita
