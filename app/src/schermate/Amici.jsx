@@ -2,7 +2,8 @@
 // richieste per nome utente, amici, ospedale di un amico in 3D, segnalazione di un nome.
 // Dati da src/dati/gioco.js; gli altri vedono solo dati di gioco, mai lo studio (supabase/gioco.sql).
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { AnimatePresence } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { curvaUscita } from '@sistema/movimento.js';
 import { esitoAmicizia, statoDaProfilo } from '@core/gioco.js';
 import { STADI } from '@core/ospedale.js';
 import { moderaNome } from '@core/moderazione.js';
@@ -29,6 +30,31 @@ function useCarica(fn, deps) {
   return { ...stato, carica };
 }
 
+// Le righe entrano una dopo l'altra quando arrivano i dati (ferme con "riduci movimento")
+function Riga({ i, className, children, as = 'li' }) {
+  const ridotto = useReducedMotion();
+  const M = as === 'div' ? motion.div : motion.li;
+  return (
+    <M className={className} initial={ridotto ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.36, ease: curvaUscita, delay: Math.min(i, 8) * 0.045 }}>
+      {children}
+    </M>
+  );
+}
+// Segnaposto della stessa altezza delle righe, mentre si caricano: la pagina non salta
+function Segnaposto({ quante = 3, alta = 64 }) {
+  return (
+    <div className="grid gap-1.5" aria-hidden="true">
+      {Array.from({ length: quante }, (_, i) => (
+        <div key={i} className="flex items-center gap-3 rounded-riga bg-superficie-2 px-3" style={{ height: alta, opacity: 1 - i * 0.22 }}>
+          <span className="h-11 w-11 rounded-full bg-traccia" />
+          <span className="grid flex-1 gap-1.5"><span className="h-3 w-2/5 rounded-full bg-traccia" /><span className="h-2.5 w-3/5 rounded-full bg-traccia" /></span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Iniziale({ nome, io = false }) {
   return (
     <span aria-hidden="true" className={`grid h-11 w-11 shrink-0 place-items-center rounded-full font-display text-[1.05rem] font-bold uppercase ${io ? 'bg-azione text-su-azione' : 'bg-tenue text-azione'}`}>
@@ -45,7 +71,7 @@ function Classifica({ amiciIds, onVedi, onSegnala, versione }) {
   return (
     <section aria-labelledby="titolo-classifica" className={SCHEDA}>
       <h2 id="titolo-classifica" className="text-sezione font-[650]">Classifica</h2>
-      <div className="grid gap-3 tablet:grid-cols-2">
+      <div className="grid gap-3 tablet:grid-cols-2 desktop:grid-cols-1">
         <Segmenti etichetta="Chi vedi" valore={chi} onCambia={setChi} opzioni={[{ valore: 'amici', testo: 'Amici' }, { valore: 'tutti', testo: 'Tutti' }]} />
         <Segmenti etichetta="Punti" valore={quando} onCambia={setQuando} opzioni={[{ valore: 'settimana', testo: 'Questa settimana' }, { valore: 'sempre', testo: 'Sempre' }]} />
       </div>
@@ -54,12 +80,13 @@ function Classifica({ amiciIds, onVedi, onSegnala, versione }) {
       {!c.errore && !c.inCorso && righe.length <= 1 && (
         <p className="text-[0.92rem] text-testo-2">{chi === 'amici' ? 'Per ora ci sei solo tu. Aggiungi un amico con il suo nome utente.' : 'Per ora nessun altro ha scelto di comparire nella classifica di tutti.'}</p>
       )}
+      {c.inCorso && !c.dati && <Segnaposto quante={3} />}
       <ol className="grid gap-1.5" aria-busy={c.inCorso || undefined}>
         {righe.map((r, i) => {
           const amico = amiciIds.has(r.user_id);
           const nascosto = r.nome_utente === null;
           return (
-            <li key={r.user_id} className={`flex min-h-[64px] items-center gap-3 rounded-riga px-3 py-2 ${r.sono_io ? 'bg-tenue' : 'bg-superficie-2'}`}>
+            <Riga key={`${chi}-${quando}-${r.user_id}`} i={i} className={`flex min-h-[64px] items-center gap-3 rounded-riga px-3 py-2 ${r.sono_io ? 'bg-tenue' : 'bg-superficie-2'}`}>
               <span className="w-7 shrink-0 text-center font-display text-[1.05rem] font-bold text-testo-3 numeri">{i + 1}</span>
               <Iniziale nome={r.nome_utente} io={r.sono_io} />
               <span className="grid min-w-0 flex-1">
@@ -73,7 +100,7 @@ function Classifica({ amiciIds, onVedi, onSegnala, versione }) {
               {!r.sono_io && (amico
                 ? <button type="button" onClick={() => onVedi(r.user_id)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-azione hover:bg-superficie" aria-label={`Vedi l’ospedale di ${r.nome_utente ?? 'questo amico'}`}><Icona nome="ospedale" size={20} /></button>
                 : !nascosto && <button type="button" onClick={() => onSegnala(r)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-testo-3 hover:bg-superficie" aria-label={`Segnala il nome di ${r.nome_utente}`}><Icona nome="segnala" size={18} /></button>)}
-            </li>
+            </Riga>
           );
         })}
       </ol>
@@ -139,15 +166,16 @@ function Amicizie({ a, onVedi, onCambia }) {
       )}
       {amici.length > 0 && (
         <ul className="grid gap-1.5" aria-label="I tuoi amici">
-          {amici.map((r) => (
-            <li key={r.user_id} className="flex min-h-[60px] items-center gap-3 rounded-riga bg-superficie-2 px-3 py-2">
+          {amici.map((r, i) => (
+            <Riga key={r.user_id} i={i} className="flex min-h-[60px] items-center gap-3 rounded-riga bg-superficie-2 px-3 py-2">
               <Iniziale nome={r.nome_utente} />
               <span className="min-w-0 flex-1 truncate font-bold">{r.nome_utente ?? 'Nome in revisione'}</span>
               <Pulsante variante="testo" onClick={() => onVedi(r.user_id)}><Icona nome="ospedale" size={18} />Ospedale</Pulsante>
-            </li>
+            </Riga>
           ))}
         </ul>
       )}
+      {a.inCorso && !a.dati && <Segnaposto quante={2} alta={60} />}
       {!a.inCorso && !a.errore && amici.length === 0 && ricevute.length === 0 && <p className="text-[0.92rem] text-testo-2">Ancora nessun amico. Quando qualcuno accetta, vedi il suo ospedale e chi studia di più.</p>}
       {inviate.length > 0 && (
         <div className="grid gap-1.5">
@@ -228,7 +256,7 @@ function TraguardiAmici({ amici, invitati }) {
   return (
     <section aria-labelledby="titolo-traguardi-amici" className={SCHEDA}>
       <h2 id="titolo-traguardi-amici" className="text-sezione font-[650]">Traguardi da amico</h2>
-      <ul className="m-0 grid list-none gap-2 p-0 tablet:grid-cols-3">
+      <ul className="m-0 grid list-none gap-2 p-0 tablet:grid-cols-3 desktop:grid-cols-1">
         {t.map((x) => (
           <li key={x.id} className={`flex items-start gap-3 rounded-riga p-3 ${x.ottenuto ? 'bg-tenue' : 'bordo-sottile'}`}>
             <span aria-hidden="true" className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${x.ottenuto ? 'bg-moneta text-[#3A2600]' : 'bordo-sottile text-testo-3'}`}>
@@ -245,6 +273,42 @@ function TraguardiAmici({ amici, invitati }) {
   );
 }
 
+// Testata: una fascia scura come la scena dell'ospedale, con chi sei, come va la settimana tra amici e le azioni.
+function Testata({ p, settimana, onInvita, onModifica }) {
+  const ridotto = useReducedMotion();
+  const io = settimana?.findIndex((r) => r.sono_io) ?? -1;
+  const frase = !p ? 'Scegli il tuo nome utente: poi inviti gli amici, vedete i vostri ospedali e chi studia di più.'
+    : !settimana ? 'Guarda come va la settimana con i tuoi amici.'
+    : settimana.length <= 1 ? 'Ancora nessun amico: invitane uno e confrontate la settimana.'
+    : `Questa settimana sei ${io + 1}° su ${settimana.length} tra i tuoi amici, con ${settimana[io]?.punti ?? 0} punti.`;
+  return (
+    <motion.header initial={ridotto ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: curvaUscita }}
+      className="relative isolate grid gap-4 overflow-hidden rounded-scheda bg-scena-fondo p-5 text-luce shadow-scheda tablet:p-6">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(90%_120%_at_85%_-10%,var(--scena-alto)_0%,transparent_60%)]" />
+      <div className="flex items-center gap-4">
+        {p && <span aria-hidden="true" className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#36D995] font-display text-[1.5rem] font-bold uppercase text-[#0B2223]">{p.nome_utente.slice(0, 1)}</span>}
+        <div className="grid min-w-0 gap-0.5">
+          <h1 className="font-display text-[1.7rem] font-bold leading-tight tracking-[-0.02em] text-luce">I tuoi amici</h1>
+          {p && <p className="truncate text-[0.92rem] text-[#B6CEC7]">{p.nome_utente} · {p.nome_ospedale}</p>}
+        </div>
+      </div>
+      <p className="max-w-[46ch] text-[0.98rem] text-[#DCEBE6]" aria-live="polite">{frase}</p>
+      {p && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={onInvita}
+            className="inline-flex h-12 items-center gap-2 rounded-full bg-moneta px-5 font-bold text-[#3A2600] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.8)] transition-transform active:scale-[0.97]">
+            <Icona nome="condividi" size={18} />Invita un amico
+          </button>
+          <button type="button" onClick={onModifica}
+            className="inline-flex h-12 items-center gap-2 rounded-full px-4 font-semibold text-luce shadow-[inset_0_0_0_1px_rgba(244,251,248,0.28)] hover:bg-white/5">
+            Modifica
+          </button>
+        </div>
+      )}
+    </motion.header>
+  );
+}
+
 export function Amici({ giocatore, percorso, onInvita }) {
   const [versione, setVersione] = useState(0);
   const [vedi, setVedi] = useState(null);
@@ -252,6 +316,7 @@ export function Amici({ giocatore, percorso, onInvita }) {
   const [modifica, setModifica] = useState(false);
   const a = useCarica(() => (giocatore.profilo ? leMieAmicizie() : Promise.resolve([])), [versione, giocatore.profilo?.nome_utente]);
   const inv = useCarica(() => (giocatore.profilo ? mieiInvitati() : Promise.resolve(0)), [versione, giocatore.profilo?.nome_utente]);
+  const sett = useCarica(() => (giocatore.profilo ? classificaSettimana('amici') : Promise.resolve(null)), [versione, giocatore.profilo?.nome_utente]);
   const amiciIds = new Set((a.dati ?? []).filter((r) => r.stato === 'accettata').map((r) => r.user_id));
   const ricarica = () => setVersione((v) => v + 1);
   const p = giocatore.profilo;
@@ -259,11 +324,10 @@ export function Amici({ giocatore, percorso, onInvita }) {
 
   return (
     <div className="grid gap-4 pt-2">
-      <header className="flex items-center gap-2">
-        <a href="#ospedale" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-testo-2 hover:bg-superficie-2" aria-label="Torna all’ospedale"><Icona nome="indietro" /></a>
-        <h1 className="min-w-0 flex-1 text-titolo font-[650]">Classifica e amici</h1>
-        <Pulsante onClick={onInvita} className="shrink-0"><Icona nome="condividi" size={18} />Invita</Pulsante>
-      </header>
+      <a href="#ospedale" className="-ml-2 inline-flex min-h-11 items-center gap-1 self-start rounded-full pl-2 pr-3 text-[0.92rem] font-semibold text-testo-2 no-underline hover:bg-superficie-2">
+        <Icona nome="indietro" size={18} />Ospedale
+      </a>
+      <Testata p={p} settimana={sett.dati} onInvita={onInvita} onModifica={() => setModifica(true)} />
 
       {!p ? (
         <section aria-labelledby="titolo-crea" className={SCHEDA}>
@@ -273,19 +337,11 @@ export function Amici({ giocatore, percorso, onInvita }) {
         </section>
       ) : (
         <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start">
+          <Classifica amiciIds={amiciIds} onVedi={setVedi} onSegnala={setDaSegnalare} versione={versione} />
           <div className="grid gap-4">
-            <section aria-label="Il tuo profilo" className="flex items-center gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
-              <Iniziale nome={p.nome_utente} io />
-              <span className="grid min-w-0 flex-1">
-                <span className="truncate font-bold">{p.nome_utente}</span>
-                <span className="text-dettaglio leading-snug text-testo-3">{p.nome_ospedale} · {p.in_classifica ? 'nella classifica di tutti' : 'solo tra amici'}</span>
-              </span>
-              <Pulsante variante="secondario" onClick={() => setModifica(true)}>Modifica</Pulsante>
-            </section>
             <Amicizie a={a} onVedi={setVedi} onCambia={ricarica} />
             <TraguardiAmici amici={amiciIds.size} invitati={inv.dati ?? 0} />
           </div>
-          <Classifica amiciIds={amiciIds} onVedi={setVedi} onSegnala={setDaSegnalare} versione={versione} />
         </div>
       )}
 

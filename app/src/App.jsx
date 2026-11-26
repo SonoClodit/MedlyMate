@@ -291,6 +291,14 @@ function AppPrincipale({ onEsci }) {
 
   // Focus si apre sopra l'app: l'app resta sotto, ferma dove era. L'ultima pagina diversa da Focus è quella a cui si torna.
   const inFocus = vista === 'focus';
+  // Classifica e amici è una sotto-pagina dell'Ospedale: ci si entra scorrendo da destra e si torna da sinistra
+  const vistaPrima = useRef(vista);
+  const versoRef = useRef(0);
+  if (vistaPrima.current !== vista) { // si calcola una volta al cambio di pagina e resta finché non si cambia di nuovo
+    versoRef.current = vista === 'amici' && vistaPrima.current === 'ospedale' ? 1 : vista === 'ospedale' && vistaPrima.current === 'amici' ? -1 : 0;
+    vistaPrima.current = vista;
+  }
+  const verso = versoRef.current;
   const ultima = useRef(gioco ? 'ospedale' : 'oggi');
   if (!inFocus) ultima.current = vista;
   const esciDaFocus = () => { location.hash = `#${ultima.current}`; };
@@ -306,9 +314,14 @@ function AppPrincipale({ onEsci }) {
             {gioco ? <Saldo valore={ospedale.saldo} /> : <TastoTema />}
           </span>
         </div>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.main key={inFocus ? ultima.current : vista} id="contenuto" tabIndex={-1}
-            initial={ridotto ? schermata.ridotto : schermata.iniziale} animate={ridotto ? schermata.ridotto : schermata.visibile} exit={{ opacity: 0, transition: { duration: 0.16 } }}
+        <AnimatePresence mode="wait" initial={false} custom={verso}>
+          <motion.main key={inFocus ? ultima.current : vista} id="contenuto" tabIndex={-1} custom={verso}
+            variants={{
+              entra: (v) => (ridotto ? schermata.ridotto : v ? { opacity: 0, x: v * 36 } : schermata.iniziale),
+              visibile: ridotto ? schermata.ridotto : { opacity: 1, x: 0, y: 0, transition: { duration: verso ? 0.42 : schermata.visibile.transition.duration, ease: curvaUscita } },
+              esce: (v) => ({ opacity: 0, x: ridotto ? 0 : v * -28, transition: { duration: v ? 0.22 : 0.16, ease: curvaUscita } }),
+            }}
+            initial="entra" animate="visibile" exit="esce"
             className="gutter mx-auto w-full max-w-[1080px] pb-[calc(120px+env(safe-area-inset-bottom))] outline-none desktop:pt-8 desktop:pb-16">
             {(inFocus ? ultima.current : vista) === 'amici' && gioco ? (
               <Amici giocatore={giocatore} percorso={percorso} onInvita={() => setFoglioInvita(true)} />
