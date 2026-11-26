@@ -97,15 +97,15 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
             })}
           </ul>
           <div className="grid gap-4 tablet:grid-cols-[160px_minmax(0,1fr)]">
-            <label className="grid gap-1.5 text-[0.85rem] font-semibold text-focus-testo-2">
+            <label className="grid min-w-0 gap-1.5 text-[0.85rem] font-semibold text-focus-testo-2">
               Pagine fatte
               <input inputMode="numeric" value={pagine} onChange={(e) => setPagine(e.target.value.replace(/[^\d]/g, '').slice(0, 4))} placeholder="facoltativo"
-                className="h-12 rounded-[14px] bg-white/[0.05] px-3.5 text-[1rem] font-normal text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)] outline-none placeholder:text-focus-testo-2/70 focus:shadow-[inset_0_0_0_2px_var(--focus-accento)] numeri" />
+                className="h-12 w-full min-w-0 rounded-[14px] bg-white/[0.05] px-3.5 text-[1rem] font-normal text-focus-testo shadow-[inset_0_0_0_1.5px_var(--focus-bordo-campo)] outline-none placeholder:text-focus-testo-2/70 focus:shadow-[inset_0_0_0_2px_var(--focus-accento)] numeri" />
             </label>
-            <label className="grid gap-1.5 text-[0.85rem] font-semibold text-focus-testo-2">
+            <label className="grid min-w-0 gap-1.5 text-[0.85rem] font-semibold text-focus-testo-2">
               Nota
               <textarea value={nota} onChange={(e) => setNota(e.target.value)} rows={2} placeholder="Per esempio: capitolo 4 fino a pagina 120"
-                className="min-h-12 resize-y rounded-[14px] bg-white/[0.05] px-3.5 py-3 text-[1rem] font-normal text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)] outline-none placeholder:text-focus-testo-2/70 focus:shadow-[inset_0_0_0_2px_var(--focus-accento)]" />
+                className="min-h-12 w-full min-w-0 resize-y rounded-[14px] bg-white/[0.05] px-3.5 py-3 text-[1rem] font-normal text-focus-testo shadow-[inset_0_0_0_1.5px_var(--focus-bordo-campo)] outline-none placeholder:text-focus-testo-2/70 focus:shadow-[inset_0_0_0_2px_var(--focus-accento)]" />
             </label>
           </div>
           <label className="flex min-h-12 cursor-pointer items-center gap-3 text-[0.95rem]">

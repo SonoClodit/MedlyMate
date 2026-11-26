@@ -68,7 +68,7 @@ export function SceltaAttivita({ titolo, d, storico, attuale, onScegli, onChiudi
       <label className="relative block">
         <span className="sr-only">Cerca un esame</span>
         <input type="search" value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="Cerca un esame" autoComplete="off"
-          className="h-12 w-full rounded-full bg-white/[0.05] pl-11 pr-4 text-[1rem] text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)] outline-none placeholder:text-focus-testo-2 focus:shadow-[inset_0_0_0_2px_var(--focus-accento)]" />
+          className="h-12 w-full rounded-full bg-white/[0.05] pl-11 pr-4 text-[1rem] text-focus-testo shadow-[inset_0_0_0_1.5px_var(--focus-bordo-campo)] outline-none placeholder:text-focus-testo-2 focus:shadow-[inset_0_0_0_2px_var(--focus-accento)]" />
         <svg className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-focus-testo-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" strokeLinecap="round" /></svg>
       </label>
       {sezioni.length ? sezioni.map(([nome, l]) => (

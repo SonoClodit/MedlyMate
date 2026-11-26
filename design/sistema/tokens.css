@@ -61,6 +61,7 @@
   --focus-emerald: #18A66B;
   --focus-traccia: rgba(247, 248, 245, 0.08);
   --focus-tasto: rgba(247, 248, 245, 0.06);
+  --focus-bordo-campo: #5A877C;  /* bordo dei campi in Focus, ≥ 3:1 su fondo e superfici */
 
   /* Caratteri (Google Fonts, SIL OFL) */
   --carattere-titoli: 'Bricolage Grotesque', 'Manrope', system-ui, sans-serif;  /* titoli e numeri */

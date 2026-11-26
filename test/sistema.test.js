@@ -73,6 +73,9 @@ test('Focus: testo, testo secondario e accento ≥ 4,5:1 su fondo e superfici', 
   }
   assert.ok(contrasto(chiaro['focus-fondo'], chiaro['focus-accento']) >= 4.5, 'testo scuro sul pulsante principale');
   assert.ok(contrasto(chiaro['focus-emerald'], chiaro['focus-fondo']) >= 3, 'grafica Emerald');
+  for (const sfondo of ['focus-fondo', 'focus-superficie', 'focus-elevata']) {
+    assert.ok(contrasto(chiaro['focus-bordo-campo'], chiaro[sfondo]) >= 3, `bordo dei campi di Focus su ${sfondo}`);
+  }
 });
 
 test('Emerald del PRD sul Warm White resta sotto 3:1 (motivo di --grafica)', () => {
