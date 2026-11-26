@@ -34,8 +34,13 @@ in transazioni annullate con utenti finti.
 ## Da tenere d'occhio
 - **Password già rubate**: Supabase la segnala spenta perché la sua è a pagamento; l'app fa lo stesso controllo da
   sé (`src/core/password.js`, Have I Been Pwned con k-anonimato).
-- **Limiti di frequenza**: le funzioni non hanno un limite di chiamate al minuto (il piano gratuito non lo offre su
-  PostgREST). L'app chiama ogni 30 secondi al massimo; se compare un abuso, si aggiunge un contatore per utente.
+- **Limiti di frequenza** (valutato il 26/11/2026): niente limite di chiamate al minuto. Le funzioni delicate hanno
+  già un tetto (amicizie, inviti a studiare, notifiche, appelli condivisi, 1 MB di dati), e un limite su presenza in
+  Focus o appelli condivisi farebbe perdere aggiornamenti veri fatti a pochi secondi di distanza. Se compare un
+  abuso, si aggiunge un contatore per utente sulla funzione interessata.
+- **Eliminazione dell'account** (26/11/2026): `elimina_account` e, a cascata, tutti i dati; il dispositivo si svuota.
+- **Storage**: non si usa più. La cartella `materiali` (vuota, senza regole) si elimina dal pannello di Supabase:
+  Storage › materiali › Delete bucket.
 - **Piano gratuito**: 500 MB di database, 5 GB di traffico al mese. Lo Storage (1 GB) non si usa.
 - `nome_utente_libero` permette di sapere se un nome utente esiste: voluto (serve a sceglierlo), i nomi utente
   non sono dati personali.
