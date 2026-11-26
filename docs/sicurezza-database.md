@@ -26,7 +26,7 @@ in transazioni annullate con utenti finti.
 - **Punti in classifica** calcolati dal database dai dati di studio (`privato.punti_base`), con tetti giornalieri:
   l'app non può gonfiarli.
 - **Dimensioni**: il documento di ogni utente (`stato_utente`) ha un tetto di 1 MB. Niente file caricati: lo Storage
-  non si usa (la cartella `materiali`, vuota e senza regole, si elimina dal pannello).
+  non si usa.
 - **Notifiche**: al massimo 10 dispositivi iscritti per utente (aggiunto oggi) e un avviso ogni 30 minuti per coppia.
 - **Indici** aggiunti oggi sulle chiavi esterne (`avvisi_inviati`, `inviti_studio`, `push_iscrizioni`) e sugli
   appelli condivisi.
@@ -39,8 +39,7 @@ in transazioni annullate con utenti finti.
   Focus o appelli condivisi farebbe perdere aggiornamenti veri fatti a pochi secondi di distanza. Se compare un
   abuso, si aggiunge un contatore per utente sulla funzione interessata.
 - **Eliminazione dell'account** (26/11/2026): `elimina_account` e, a cascata, tutti i dati; il dispositivo si svuota.
-- **Storage**: non si usa più. La cartella `materiali` (vuota, senza regole) si elimina dal pannello di Supabase:
-  Storage › materiali › Delete bucket.
+- **Storage**: non si usa. La cartella `materiali` è stata eliminata il 26/11/2026.
 - **Piano gratuito**: 500 MB di database, 5 GB di traffico al mese. Lo Storage (1 GB) non si usa.
 - `nome_utente_libero` permette di sapere se un nome utente esiste: voluto (serve a sceglierlo), i nomi utente
   non sono dati personali.
