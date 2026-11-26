@@ -9,6 +9,8 @@ import { OggiCambia, PastiAbituali, useCambiaMateria } from './Ritocchi.jsx';
 import { Timbri } from '../componenti/Percorso.jsx';
 import { RigaCheckin } from '../componenti/Checkin.jsx';
 import { ModalitaEsame } from '../componenti/ModalitaEsame.jsx';
+import { argomentiDi, argomentiPerSessioni } from '@core/argomenti.js';
+import { CHIAVI, leggi } from '../dati/archivio.js';
 
 const saluto = (min) => (min < 13 * 60 ? 'Buongiorno' : min < 18 * 60 ? 'Buon pomeriggio' : 'Buonasera');
 const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
@@ -117,7 +119,10 @@ function Riga({ voce, oggi, d, onAvvia, onCambia }) {
         <div className="flex items-start justify-between gap-2">
           <div className="grid min-w-0">
             <span className={`truncate text-[0.98rem] font-bold leading-snug ${a.fatto ? 'text-testo-2' : ''}`}>{a.esame}</span>
-            <span className={`text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{a.tipo === 'studio' ? '' : ` · ${a.etichetta}`} · <span className="whitespace-nowrap">{ore(a.minuti)}</span></span>
+            {voce.argomenti?.length > 0 && !a.fatto && (
+              <span className="order-last mt-1 text-[0.85rem] text-testo-2"><span className="text-testo-3">Argomenti: </span>{voce.argomenti.map((x) => x.titolo).join(' · ')}</span>
+            )}
+            <span className={`text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{a.tipo === 'studio' && !a.modalitaEsame ? '' : ` · ${a.etichetta}`} · <span className="whitespace-nowrap">{ore(a.minuti)}</span></span>
           </div>
           <span className={`inline-flex shrink-0 items-center gap-1 font-display text-[0.9rem] font-bold numeri ${a.fatto ? 'text-moneta-testo' : 'text-testo-3'}`}
             aria-label={a.fatto ? `Guadagnati ${PUNTI.sessione} MedlyPoints` : `Vale ${PUNTI.sessione} MedlyPoints`}>
@@ -148,11 +153,16 @@ function Riga({ voce, oggi, d, onAvvia, onCambia }) {
 function Giornata({ d, oggi, oraMin, onAvvia, onCambia }) {
   const { g, registratoOggi, pianificatoOggi } = d;
   const fatti = g.daFare.filter((a) => a.fatto).length;
+  // argomenti del programma (pagina Esami) divisi tra le sessioni di oggi
+  const imp = leggi(CHIAVI.impostazioni, {});
+  const liste = Object.fromEntries(g.daFare.map((a) => [a.esameId, argomentiDi(imp, d.chiave, a.esameId)]));
+  const restanti = Object.fromEntries(d.esami.map((e) => [e.id, Math.max(0, (e.fabbisognoMin ?? 0) - (e.fattiMin ?? 0))]));
+  const perSessione = argomentiPerSessioni(g.daFare, liste, restanti);
   const completa = g.daFare.length > 0 && fatti === g.daFare.length;
   const quota = pianificatoOggi ? Math.min(1, registratoOggi / pianificatoOggi) : 0;
   const voci = [
     ...g.lezioni.map((l) => ({ daMin: l.daMin, lezione: l })),
-    ...g.daFare.map((a) => ({ daMin: a.daMin, studio: a })),
+    ...g.daFare.map((a) => ({ daMin: a.daMin, studio: a, argomenti: perSessione.get(a.id) })),
     ...(g.pause ?? []).map((p) => ({ daMin: p.daMin, pausa: p })),
   ].sort((p, q) => p.daMin - q.daMin);
   // "Adesso" tra le voci, solo dentro la giornata

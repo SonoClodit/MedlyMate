@@ -12,6 +12,7 @@ import { superatiDi } from '@core/superati.js';
 import { registraEsito, annullaEsito, dopoEsito, esitoDi, corona, media, VOTI } from '@core/esiti.js';
 import { Corona } from '../componenti/Corona.jsx';
 import { Materiali } from '../componenti/Materiali.jsx';
+import { Programma } from '../componenti/Programma.jsx';
 import { usePercorso } from '../dati/percorso.js';
 import { Timbri, LivelloEsame } from '../componenti/Percorso.jsx';
 import { Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
@@ -338,6 +339,7 @@ function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0, percorso 
       )}
       {e.stato !== 'passato' && <Appelli e={e} chiave={chiave} oggi={oggi} />}
       <GiaStudiato e={e} oggi={oggi} />
+      <Programma chiave={chiave} esame={e.id} />
       {!sotto && <Materiali chiave={chiave} esame={e.gruppo ?? e.id} oggi={oggi} />}
       {!sotto && e.stato !== 'passato' && <SegnaSuperato nome={e.gruppo ?? e.id} chiave={chiave} oggi={oggi} />}
     </article>
