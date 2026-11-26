@@ -32,7 +32,7 @@ import { Focus } from './schermate/focus/index.jsx';
 import { cronometro } from './schermate/focus/parti.jsx';
 import { Settimana } from './schermate/Settimana.jsx';
 import { FoglioInstalla, PromemoriaInstalla, usaProposta } from './componenti/Installa.jsx';
-import { account, entra, esci, ascoltaDispositivo } from './dati/sincronia.js';
+import { account, entra, esci, ascoltaDispositivo, pulisciDispositivo } from './dati/sincronia.js';
 import { aggiornaOrari, orariDaAggiornare } from './dati/orari.js';
 import { tokenDaHash } from '@core/account.js';
 import { serveConfigurazione } from '@core/sincronia.js';
@@ -487,11 +487,12 @@ function Fasi() {
     return () => { smetti(); document.removeEventListener('visibilitychange', visibile); };
   }, [fase]);
 
-  const onEsci = async () => {
-    await esci();
-    setEsitoAccesso({ ok: 'Sei uscito. I tuoi dati restano nel tuo account' });
+  const onEsci = async (eliminato = false) => {
+    if (!eliminato) await esci();
+    setEsitoAccesso({ ok: eliminato ? 'Account eliminato, con tutti i tuoi dati' : 'Sei uscito. I tuoi dati restano nel tuo account' });
     history.replaceState(null, '', `${location.pathname}${location.search}`);
     setFase('accesso');
+    setTimeout(pulisciDispositivo, 0); // di nuovo, a pagine chiuse
   };
 
   if (fase === 'caricamento') {

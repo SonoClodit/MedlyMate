@@ -20,6 +20,7 @@ in transazioni annullate con utenti finti.
 | `aggiorna_presenza`, `amici_in_studio` | chi è in Focus adesso | solo studio o pausa e da quando, mai l'esame |
 | `invita_a_studiare`, `inviti_studio_per_me` | inviti a studiare insieme | uno ogni 10 minuti per amico |
 | `mio_bonus_insieme`, `mie_sessioni_insieme` | bonus e reparti speciali | calcolati dal database |
+| `elimina_account` | elimina l'account e, a cascata, tutti i dati | solo il proprio, conferma scritta nell'app |
 | `condividi_appelli`, `appelli_amici` | date degli appelli con gli amici | solo se lo studente lo sceglie, 200 date, solo amici |
 
 - **Punti in classifica** calcolati dal database dai dati di studio (`privato.punti_base`), con tetti giornalieri:

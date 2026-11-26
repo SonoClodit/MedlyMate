@@ -9,7 +9,7 @@ import { Campo, Scelta, Segmenti, Esito } from '../componenti/moduli.jsx';
 import { Icona, Monogramma } from '../componenti/Icona.jsx';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from '../dati/archivio.js';
 import { aggiornaOrari, orariValidi, useStatoOrari } from '../dati/orari.js';
-import { account } from '../dati/sincronia.js';
+import { account, eliminaAccount } from '../dati/sincronia.js';
 import { PassoCorso, PassoLezioni, PassoOre } from './Configurazione.jsx';
 import { SezionePercorso } from '../componenti/Percorso.jsx';
 
@@ -253,7 +253,38 @@ function Account({ onEsci }) {
     <Sezione id="sez-account" titolo="Account" descrizione={<>Sei entrato come <b className="text-testo">{io.email}</b>. I dati si salvano anche nel tuo account e passano tra iPhone e iPad.</>}>
       <div><Pulsante variante="secondario" disabled={inCorso} onClick={async () => { setInCorso(true); await onEsci(); }}>{inCorso ? 'Esco…' : 'Esci'}</Pulsante></div>
       <p className="text-dettaglio text-testo-3">Uscendo, i dati vengono tolti da questo dispositivo e restano nel tuo account.</p>
+      <EliminaAccount onEliminato={() => onEsci(true)} />
     </Sezione>
+  );
+}
+
+// Eliminare l'account: tutto sparisce (studio, appelli, ospedale, amicizie, classifica). Per confermare si scrive
+// "elimina": un tocco per sbaglio non basta.
+function EliminaAccount({ onEliminato }) {
+  const [aperto, setAperto] = useState(false);
+  const [parola, setParola] = useState('');
+  const [inCorso, setInCorso] = useState(false);
+  const [errore, setErrore] = useState(null);
+  const conferma = parola.trim().toLowerCase() === 'elimina';
+  const elimina = async () => {
+    setInCorso(true); setErrore(null);
+    try { await eliminaAccount(); onEliminato(); } catch (e) { setErrore(e?.message ?? 'Non riesco a eliminare l’account: riprova quando sei online'); setInCorso(false); }
+  };
+  if (!aperto) return <div><Pulsante variante="testo" className="!px-0 !text-recupero" onClick={() => setAperto(true)}>Elimina l’account</Pulsante></div>;
+  return (
+    <div role="group" aria-labelledby="titolo-elimina" className="grid gap-3 rounded-riga p-3 shadow-[inset_0_0_0_1.5px_var(--recupero)]">
+      <p id="titolo-elimina" className="font-bold">Eliminare l’account e tutti i dati?</p>
+      <p className="text-[0.92rem] text-testo-2">Spariscono per sempre: studio registrato, appelli, esiti e voti, il tuo ospedale, i MedlyPoints, gli amici e il posto in classifica. Non si può annullare.</p>
+      <label className="grid gap-1 text-[0.9rem]">Per confermare scrivi <b>elimina</b>
+        <input value={parola} onChange={(e) => setParola(e.target.value)} autoCapitalize="none" autoCorrect="off" autoComplete="off"
+          className="h-11 rounded-campo bg-superficie px-3 text-testo bordo-sottile outline-none focus:shadow-[inset_0_0_0_2px_var(--recupero)]" />
+      </label>
+      {errore && <p role="alert" className="text-dettaglio font-semibold text-recupero">{errore}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Pulsante className="!bg-recupero !text-white" disabled={!conferma || inCorso} onClick={elimina}>{inCorso ? 'Elimino…' : 'Elimina per sempre'}</Pulsante>
+        <Pulsante variante="testo" onClick={() => { setAperto(false); setParola(''); }}>Annulla</Pulsante>
+      </div>
+    </div>
   );
 }
 

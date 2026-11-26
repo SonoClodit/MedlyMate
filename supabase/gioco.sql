@@ -291,3 +291,7 @@ alter table public.giocatori add column stadio text not null default 'ambulatori
 
 -- Migrazioni 'materiali_storage' e poi 'materiali_storage_chiuso' (2026-11-26): i file dei materiali sono stati tolti
 -- (spazio del piano gratuito). Cartella 'materiali' vuota, senza regole e con limite di 1 byte: eliminarla dal pannello.
+
+-- Migrazione 'elimina_account' (2026-11-26): elimina_account() toglie l'utente che chiama da auth.users; tutte le
+-- tabelle con i suoi dati si svuotano a cascata (provato in una transazione annullata: l'amico resta, il resto sparisce).
+-- Nell'app: Profilo › App e account › "Elimina l'account", si conferma scrivendo "elimina".

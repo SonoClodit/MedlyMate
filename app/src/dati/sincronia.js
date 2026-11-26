@@ -112,13 +112,25 @@ export async function esci() {
   clearTimeout(timer);
   try { await sincronizza(); } catch { /* pazienza */ }
   await account.esci();
+  pulisciDispositivo();
+}
+
+// Eliminazione dell'account (supabase: elimina_account): l'account e tutti i dati spariscono dal database, poi dal
+// dispositivo. Niente sincronia prima: non si ricaricano dati che stanno per essere eliminati.
+export async function eliminaAccount() {
+  clearTimeout(timer);
+  await account.dati('/rest/v1/rpc/elimina_account', { metodo: 'POST', corpo: {} });
+  try { await account.esci(); } catch { /* l'account non c'è più */ }
+  pulisciDispositivo();
+}
+
+// Toglie dal dispositivo i dati dello studente. Si richiama anche dopo che l'app si è chiusa (App.jsx), perché
+// nell'istante dell'uscita le pagine ancora aperte possono riscrivere qualcosa (piano del giorno, timbri visti).
+// Restano solo le preferenze del dispositivo (tema, "aggiungi alla Home").
+export function pulisciDispositivo() {
+  clearTimeout(timer);
   applica({});
-  grezzo(CHIAVI.aggiornato, null);
-  grezzo(CHIAVI.daCaricare, null);
-  grezzo(CHIAVE_BASE, null);
-  grezzo(CHIAVI.utente, null);
-  grezzo(CHIAVI.focus, null);
-  grezzo(CHIAVI.visti, null);
-  grezzo(CHIAVI.giocatore, null);
+  for (const k of [CHIAVI.aggiornato, CHIAVI.daCaricare, CHIAVE_BASE, CHIAVI.utente, CHIAVI.focus, CHIAVI.visti, CHIAVI.giocatore,
+    CHIAVI.orari, CHIAVI.corsi, CHIAVI.invito, 'medlymate.riepilogo', 'medlymate.appelliCondivisi', 'medlymate.corona']) grezzo(k, null);
   ricarica();
 }
