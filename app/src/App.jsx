@@ -32,6 +32,7 @@ import { cronometro } from './schermate/focus/parti.jsx';
 import { Accesso, NuovaPassword } from './schermate/Accesso.jsx';
 import { Configurazione } from './schermate/Configurazione.jsx';
 import { Esami } from './schermate/Esami.jsx';
+import { Andamento } from './schermate/Andamento.jsx';
 import { Profilo } from './schermate/Profilo.jsx';
 import { Settimana } from './schermate/Settimana.jsx';
 import { FoglioInstalla, PromemoriaInstalla, usaProposta } from './componenti/Installa.jsx';
@@ -199,23 +200,23 @@ function PillolaFocus({ sessione, nomeDi }) {
   );
 }
 
-const SCHEDE_PLANNER = [['settimana', 'Settimana'], ['esami', 'Esami']];
+const SCHEDE_PLANNER = [['settimana', 'Settimana'], ['esami', 'Esami'], ['andamento', 'Andamento']];
 function Planner({ d, oggi }) {
-  const [scheda, setScheda] = useState(() => { try { return localStorage.getItem('medlymate.schedaPlanner') === 'esami' ? 'esami' : 'settimana'; } catch { return 'settimana'; } });
+  const [scheda, setScheda] = useState(() => { try { const v = localStorage.getItem('medlymate.schedaPlanner'); return SCHEDE_PLANNER.some(([k]) => k === v) ? v : 'settimana'; } catch { return 'settimana'; } });
   const scegli = (v) => { setScheda(v); try { localStorage.setItem('medlymate.schedaPlanner', v); } catch { /* solo per questa visita */ } };
   return (
     <div className="grid gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3 pt-2">
         <h1 className="text-titolo font-[650]">Piano</h1>
-        <div role="tablist" aria-label="Sezioni del Piano" className="grid grid-cols-2 gap-1 rounded-full bg-superficie-2 p-1">
+        <div role="tablist" aria-label="Sezioni del Piano" className="grid grid-cols-3 gap-1 rounded-full bg-superficie-2 p-1">
           {SCHEDE_PLANNER.map(([v, n]) => (
             <button key={v} type="button" role="tab" id={`tab-${v}`} aria-selected={scheda === v} aria-controls={`pannello-${v}`} onClick={() => scegli(v)}
-              className={`h-11 rounded-full px-5 text-[0.9rem] font-bold ${scheda === v ? 'bg-azione text-su-azione' : 'text-testo-2'}`}>{n}</button>
+              className={`h-11 rounded-full px-3.5 text-[0.9rem] font-bold tablet:px-5 ${scheda === v ? 'bg-azione text-su-azione' : 'text-testo-2'}`}>{n}</button>
           ))}
         </div>
       </header>
       <div role="tabpanel" id={`pannello-${scheda}`} aria-labelledby={`tab-${scheda}`}>
-        {scheda === 'settimana' ? <Settimana d={d} oggi={oggi} /> : <Esami d={d} oggi={oggi} />}
+        {scheda === 'settimana' ? <Settimana d={d} oggi={oggi} /> : scheda === 'esami' ? <Esami d={d} oggi={oggi} /> : <Andamento d={d} oggi={oggi} />}
       </div>
     </div>
   );
