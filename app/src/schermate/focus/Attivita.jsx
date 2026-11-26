@@ -2,6 +2,8 @@
 import { useMemo, useState } from 'react';
 import { nomeLeggibile, formatoDurata } from '@core/testi.js';
 import { nomeConfrontabile } from '@core/semestri.js';
+import { esamiPerFocus } from '@core/focusesami.js';
+import piani from '@dati-piani';
 import { Icona } from '../../componenti/Icona.jsx';
 import { FoglioScuro } from './parti.jsx';
 
@@ -11,18 +13,23 @@ export function attivitaDisponibili(d, storico = []) {
   const pianificate = d.g.daFare.filter((a) => !a.fatto).map((a) => ({
     chiave: `b:${a.id}`, esameId: a.esameId, nome: a.esame, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti, quando: `${String(Math.floor(a.daMin / 60)).padStart(2, '0')}:${String(a.daMin % 60).padStart(2, '0')}`,
   }));
+  // solo gli esami dell'anno impostato e non ancora superati (impostazioni.superati per corso|anno)
+  const imp = d.imp ?? {};
+  const esami = esamiPerFocus({ esami: d.calcolo.esami, piani, corso: imp.corso, anno: imp.anno, oggi: d.oggi ?? new Date().toISOString().slice(0, 10),
+    superati: imp.superati?.[`${imp.corso}|${imp.anno}`] ?? [] });
+  const dellAnno = new Set(esami.map((e) => e.id));
   const viste = new Set();
   const recenti = [];
   for (const s of [...storico].reverse()) {
     for (const a of s.perAttivita ?? []) {
-      if (!a.esameId || viste.has(a.esameId)) continue;
+      if (!a.esameId || viste.has(a.esameId) || !dellAnno.has(a.esameId)) continue;
       viste.add(a.esameId);
       recenti.push({ chiave: `r:${a.esameId}`, esameId: a.esameId, nome: nome(a.esameId), argomento: 'Sessione libera', bloccoId: null });
     }
     if (recenti.length >= 4) break;
   }
-  const tutti = d.calcolo.esami.map((e) => ({
-    chiave: `e:${e.id}`, esameId: e.id, nome: nomeLeggibile(e.nome), argomento: 'Sessione libera', bloccoId: null,
+  const tutti = esami.map((e) => ({
+    chiave: `e:${e.id}`, esameId: e.id, nome: nomeLeggibile(e.nome), argomento: 'Sessione libera', bloccoId: null, periodo: e.periodo,
     dettaglio: e.data ? `appello ${Number(e.data.slice(8, 10))}/${Number(e.data.slice(5, 7))}` : 'senza appello scelto',
   }));
   return { pianificate, recenti, tutti };
@@ -50,7 +57,10 @@ export function SceltaAttivita({ titolo, d, storico, attuale, onScegli, onChiudi
   const { pianificate, recenti, tutti } = useMemo(() => attivitaDisponibili(d, storico), [d, storico]);
   const q = nomeConfrontabile(cerca);
   const filtra = (l) => (q ? l.filter((o) => nomeConfrontabile(`${o.nome} ${o.argomento}`).includes(q)) : l);
-  const sezioni = [['Pianificate oggi', filtra(pianificate)], ['Recenti', q ? [] : recenti], [q ? 'Risultati' : 'Tutti gli esami', filtra(tutti)]].filter(([, l]) => l.length);
+  // gli esami per periodo (il semestre in corso prima); cercando, una sola lista di risultati
+  const periodi = [...new Set(tutti.map((o) => o.periodo))];
+  const sezioni = [['Pianificate oggi', filtra(pianificate)], ['Recenti', q ? [] : recenti],
+    ...(q ? [['Risultati', filtra(tutti)]] : periodi.map((p) => [p, tutti.filter((o) => o.periodo === p)]))].filter(([, l]) => l.length);
   const eAttuale = (o) => attuale && o.esameId === attuale.esameId && (o.bloccoId ?? null) === (attuale.bloccoId ?? null);
   return (
     <FoglioScuro titolo={titolo} onChiudi={onChiudi} largo>

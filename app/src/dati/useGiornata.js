@@ -29,7 +29,7 @@ export function useGiornata(oggi) {
     const registratoOggi = Object.values(fatti).filter((f) => f.data === oggi).reduce((t, f) => t + f.minuti, 0);
     const pianificatoOggi = g.daFare.reduce((t, a) => t + a.minuti, 0);
     return {
-      imp, chiave, fatti, calcolo, g, esami, opzioniOggi, registratoOggi, pianificatoOggi,
+      imp, chiave, oggi, fatti, calcolo, g, esami, opzioniOggi, registratoOggi, pianificatoOggi,
       lezioniScaricate: Boolean(orari?.chiave === chiave && lezioni.length),
       conAppelli: calcolo.conData.some((e) => e.data > oggi),
     };
