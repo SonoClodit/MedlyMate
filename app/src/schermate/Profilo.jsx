@@ -258,7 +258,7 @@ function EliminaAccount({ onEliminato }) {
       <p className="text-[0.92rem] text-testo-2">Spariscono per sempre: studio registrato, appelli, esiti e voti, il tuo ospedale, i MedlyPoints, gli amici e il posto in classifica. Non si può annullare.</p>
       <label className="grid gap-1 text-[0.9rem]">Per confermare scrivi <b>elimina</b>
         <input value={parola} onChange={(e) => setParola(e.target.value)} autoCapitalize="none" autoCorrect="off" autoComplete="off"
-          className="h-11 rounded-campo bg-superficie px-3 text-testo bordo-sottile outline-none focus:shadow-[inset_0_0_0_2px_var(--recupero)]" />
+          className="campo h-11 rounded-campo px-3 outline-none focus:shadow-[inset_0_0_0_2px_var(--recupero)]" />
       </label>
       {errore && <p role="alert" className="text-dettaglio font-semibold text-recupero">{errore}</p>}
       <div className="flex flex-wrap gap-2">

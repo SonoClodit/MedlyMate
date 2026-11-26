@@ -36,6 +36,8 @@ const testi = [
   ['recupero', 'fondo'], ['recupero', 'superficie'],
   ['lezione', 'fondo'], ['lezione', 'superficie'],
   ['marchio', 'fondo'], ['marchio', 'superficie'],
+  // campi: il testo e il segnaposto si leggono sul fondo del campo
+  ['testo', 'campo'], ['testo-3', 'campo'],
 ];
 const grafica = [
   ['grafica', 'fondo'], ['grafica', 'superficie'], ['grafica', 'traccia'],
@@ -43,6 +45,8 @@ const grafica = [
   // colori delle attività nelle barre del giorno: si vedono sul fondo della barra e sulle schede
   ['lezione', 'superficie'], ['lezione', 'traccia'], ['impegno', 'superficie'], ['impegno', 'traccia'],
   ['recupero', 'traccia'], ['da-fare', 'superficie'],
+  // il bordo dei campi si vede sul campo e sulla scheda: si capisce dove toccare (WCAG 1.4.11)
+  ['bordo-campo', 'campo'], ['bordo-campo', 'superficie'],
 ];
 
 for (const [nome, tema] of [['chiaro', chiaro], ['scuro', scuro]]) {

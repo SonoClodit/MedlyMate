@@ -28,7 +28,7 @@ import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 const ore = (min) => (min < 8 ? '0 h' : formatoDurata(Math.round(min / 15) * 15));
 const cfu = (n) => String(n).replace('.', ',');
 const quando = (n) => (n === 0 ? 'oggi' : n === 1 ? 'domani' : `tra ${n} giorni`);
-const CAMPO = 'h-11 rounded-campo bg-superficie px-3 text-[0.95rem] text-testo bordo-sottile outline-none focus:shadow-[inset_0_0_0_2px_var(--grafica)]';
+const CAMPO = 'campo h-11 rounded-campo px-3 text-[0.95rem] outline-none focus:shadow-[inset_0_0_0_2px_var(--grafica)]';
 
 function salvaAppelli(chiave, nuovi) {
   const tutti = leggi(CHIAVI.appelli, {});
@@ -91,8 +91,11 @@ function Appelli({ e, chiave, oggi }) {
         </ul>
       )}
       <form onSubmit={aggiungi} noValidate className="flex flex-wrap items-center gap-2">
-        <input type="date" value={data} onChange={(ev) => setData(ev.target.value)} min={oggi} className={`${CAMPO} min-w-0 flex-1`}
-          aria-label={`Data del nuovo appello di ${e.nome}`} aria-describedby={idEsito} />
+        <div className="relative min-w-0 flex-1">
+          <input type="date" value={data} onChange={(ev) => setData(ev.target.value)} min={oggi} className={`${CAMPO} w-full`}
+            aria-label={`Data del nuovo appello di ${e.nome}`} aria-describedby={idEsito} />
+          <Icona nome="calendario" size={20} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-testo-3" />
+        </div>
         <Pulsante type="submit" variante="secondario" className="!h-11">Aggiungi appello</Pulsante>
       </form>
       <Esito id={idEsito} esito={esito} />

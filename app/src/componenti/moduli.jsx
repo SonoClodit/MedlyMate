@@ -2,7 +2,7 @@
 import { useId } from 'react';
 import { Icona } from './Icona.jsx';
 
-const CAMPO = 'h-12 w-full min-w-0 rounded-campo bg-superficie px-3.5 text-[1rem] text-testo bordo-sottile outline-none transition-shadow focus:shadow-[inset_0_0_0_2px_var(--grafica)]';
+export const CAMPO = 'campo h-12 w-full min-w-0 rounded-campo px-3.5 text-[1rem] outline-none transition-shadow focus:shadow-[inset_0_0_0_2px_var(--grafica)]';
 
 export function Campo({ etichetta, aiuto, id, className = '', ...resto }) {
   const auto = useId();
@@ -10,7 +10,12 @@ export function Campo({ etichetta, aiuto, id, className = '', ...resto }) {
   return (
     <div className={`grid min-w-0 gap-1.5 ${className}`}>
       <label htmlFor={i} className="text-[0.9rem] font-semibold text-testo-2">{etichetta}</label>
-      <input id={i} className={CAMPO} {...resto} />
+      {resto.type === 'date' || resto.type === 'time' ? (
+        <div className="relative min-w-0">
+          <input id={i} className={CAMPO} {...resto} />
+          <Icona nome={resto.type === 'date' ? 'calendario' : 'orologio'} size={20} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-testo-3" />
+        </div>
+      ) : <input id={i} className={CAMPO} {...resto} />}
       {aiuto && <p className="text-dettaglio text-testo-3">{aiuto}</p>}
     </div>
   );
@@ -22,7 +27,7 @@ export function Scelta({ etichetta, valore, onCambia, opzioni, id, inRiga = fals
   return (
     <div className={inRiga ? 'flex min-h-14 items-center justify-between gap-3' : 'grid gap-1.5'}>
       <label htmlFor={i} className={`text-[0.9rem] ${inRiga ? 'text-testo' : 'font-semibold text-testo-2'}`}>{etichetta}</label>
-      <div className={`relative ${inRiga ? 'w-[150px] shrink-0' : ''}`}>
+      <div className={`relative ${inRiga ? 'w-[180px] shrink-0' : ''}`}>
         <select id={i} value={valore} onChange={(e) => onCambia(e.target.value)} className={`${CAMPO} appearance-none pr-10`}>
           {opzioni.map((o) => <option key={o.valore} value={o.valore}>{o.testo}</option>)}
         </select>
@@ -64,7 +69,7 @@ export function Spunta({ etichetta, checked, onChange }) {
 // Messaggio di esito di un modulo: annunciato ai lettori di schermo, rosso solo per gli errori.
 export function Esito({ esito, id }) {
   return (
-    <p id={id} role="status" aria-live="polite" className={`min-h-5 text-[0.9rem] ${esito?.errore ? 'font-semibold text-recupero' : 'text-testo-2'}`}>
+    <p id={id} role="status" aria-live="polite" className={`text-[0.9rem] ${!(esito?.errore || esito?.ok) ? 'sr-only' : esito?.errore ? 'font-semibold text-recupero' : 'text-testo-2'}`}>
       {esito?.errore ?? esito?.ok ?? ''}
     </p>
   );

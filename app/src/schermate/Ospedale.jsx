@@ -268,7 +268,7 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita }) {
             <label className="grid min-w-0 flex-1 gap-1 text-[0.9rem]">Nome dell’ospedale
               <input value={nome} onChange={(e) => { setNome(e.target.value); setErroreNome(null); }} onFocus={() => setScelto(TUTTO)} maxLength={40} autoComplete="off"
                 aria-invalid={erroreNome ? true : undefined} aria-describedby="errore-nome-ospedale"
-                className={`h-11 rounded-campo bg-superficie px-3 text-testo outline-none ${erroreNome ? 'shadow-[inset_0_0_0_2px_var(--recupero)]' : 'bordo-sottile focus:shadow-[inset_0_0_0_2px_var(--grafica)]'}`} />
+                className={`campo h-11 rounded-campo px-3 outline-none ${erroreNome ? 'shadow-[inset_0_0_0_2px_var(--recupero)]' : 'focus:shadow-[inset_0_0_0_2px_var(--grafica)]'}`} />
             </label>
             <PulsanteSalva salva={() => cambia({ nome })} className="!h-11" />
           </div>

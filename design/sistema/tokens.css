@@ -28,6 +28,8 @@
   --grafica: #128470;         /* anello, barre, studio fatto */
   --da-fare: #128470;         /* studio pianificato: lo stesso verde dello studio fatto, a righe (classe .tratteggio) */
   --tenue: #D4ECE5;           /* fondo di chip e badge in verde */
+  --campo: #EEF5F3;           /* fondo dei campi: si stacca dalla scheda bianca */
+  --bordo-campo: #738B88;     /* bordo dei campi, ≥ 3:1 sul campo e sulla scheda */
   --recupero: #C2410C;         /* recupero: arancio mattone */
   --lezione: #2563C9;          /* lezioni e tirocini: blu */
   --impegno: #8B4FC2;          /* impegni personali: viola */
@@ -112,6 +114,8 @@
   --grafica: #36D995;
   --da-fare: #36D995;
   --tenue: rgba(54, 217, 149, 0.13);
+  --campo: #0B2223;           /* fondo dei campi: più scuro della scheda */
+  --bordo-campo: #6A9089;
   --recupero: #FF8F5E;
   --lezione: #6FA8FF;
   --impegno: #C59BF2;
@@ -139,6 +143,8 @@
   --grafica: #36D995;
     --da-fare: #36D995;
     --tenue: rgba(54, 217, 149, 0.13);
+    --campo: #0B2223;           /* fondo dei campi: più scuro della scheda */
+    --bordo-campo: #6A9089;
     --recupero: #FF8F5E;
     --lezione: #6FA8FF;
     --impegno: #C59BF2;
@@ -171,6 +177,8 @@
   --grafica: #36D995;
   --da-fare: #36D995;
   --tenue: rgba(54, 217, 149, 0.13);
+  --campo: #0B2223;           /* fondo dei campi: più scuro della scheda */
+  --bordo-campo: #6A9089;
   --recupero: #FF8F5E;
   --lezione: #6FA8FF;
   --impegno: #C59BF2;
