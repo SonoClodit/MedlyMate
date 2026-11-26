@@ -22,6 +22,7 @@ import { codiceDaIndirizzo } from '@core/inviti.js';
 import { esitoAmicizia } from '@core/gioco.js';
 import { serveProfiloGioco } from '@core/gioco.js';
 import { FoglioCheckin } from './componenti/Checkin.jsx';
+import { FoglioRiepilogo, riepilogoDaAprire } from './componenti/RiepilogoSettimana.jsx';
 import { serveCheckin } from '@core/giorno.js';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
 import { Icona, Monogramma } from './componenti/Icona.jsx';
@@ -274,6 +275,19 @@ function AppPrincipale({ onEsci }) {
     const t = setTimeout(() => setCheckin(true), 600);
     return () => clearTimeout(t);
   }, [daChiedere, vista, foglioHome]);
+  // Riepilogo della settimana: una volta, domenica dalle 17 o lunedì e martedì, dopo il check-in e mai in Focus
+  const [riepilogo, setRiepilogo] = useState(null); // lunedì della settimana mostrata
+  const riepilogoAuto = riepilogoDaAprire({ oggi, oraMin, configurato: Boolean(d.imp.configurato) });
+  useEffect(() => {
+    if (!riepilogoAuto || checkin || daChiedere || foglioHome || foglioGioco || vista === 'focus') return undefined;
+    const t = setTimeout(() => setRiepilogo(riepilogoAuto), 1200);
+    return () => clearTimeout(t);
+  }, [riepilogoAuto, checkin, daChiedere, foglioHome, foglioGioco, vista]);
+  useEffect(() => {
+    const apri = (e) => setRiepilogo(e.detail);
+    window.addEventListener('medlymate:riepilogo', apri);
+    return () => window.removeEventListener('medlymate:riepilogo', apri);
+  }, []);
   useEffect(() => {
     if (!chiediGioco || checkin || foglioHome || !['ospedale', 'oggi'].includes(vista)) return undefined;
     const t = setTimeout(() => setFoglioGioco(true), 1500);
@@ -342,6 +356,7 @@ function AppPrincipale({ onEsci }) {
       </div>
       {f.sessione && !inFocus && <PillolaFocus sessione={f.sessione} nomeDi={nomeDi} />}
       <FestaPercorso p={percorso} nomeDi={nomeDi} />
+      <AnimatePresence>{riepilogo && !checkin && <FoglioRiepilogo key={riepilogo} dal={riepilogo} d={d} oggi={oggi} gioco={gioco} onChiudi={() => setRiepilogo(null)} />}</AnimatePresence>
       <AnimatePresence>{checkin && !foglioHome && <FoglioCheckin d={d} oggi={oggi} onChiudi={() => setCheckin(false)} />}</AnimatePresence>
       <AnimatePresence>
         {foglioGioco && !checkin && (
