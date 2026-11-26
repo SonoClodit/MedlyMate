@@ -69,3 +69,16 @@
     .focus-respiro, .focus-orbita, .focus-orbita-inversa { animation: none; }
   }
 }
+
+/* Caricamento: riflesso che attraversa il monogramma e alone che respira (componenti/Caricamento.jsx) */
+.caricamento-alone {
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--grafica) 28%, transparent), transparent);
+  animation: caricamento-respiro 2.4s ease-in-out infinite;
+}
+.caricamento-riflesso { animation: caricamento-luce 1.8s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+@keyframes caricamento-respiro { 0%, 100% { opacity: 0.35; transform: scale(0.92); } 50% { opacity: 0.9; transform: scale(1.05); } }
+@keyframes caricamento-luce { 0% { transform: translateX(0) skewX(-18deg); } 70%, 100% { transform: translateX(420px) skewX(-18deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .caricamento-alone, .caricamento-riflesso { animation: none; }
+  .caricamento-alone { opacity: 0.5; }
+}

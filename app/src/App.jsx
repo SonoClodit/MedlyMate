@@ -27,7 +27,7 @@ import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
 import { Icona, Monogramma } from './componenti/Icona.jsx';
 import { Oggi, prossimaAttivita } from './schermate/Oggi.jsx';
 import { Pulsante } from './componenti/base.jsx';
-import { Splash, useSplash } from './componenti/Splash.jsx';
+import { Caricamento } from './componenti/Caricamento.jsx';
 import { Focus } from './schermate/focus/index.jsx';
 import { cronometro } from './schermate/focus/parti.jsx';
 import { Settimana } from './schermate/Settimana.jsx';
@@ -440,13 +440,7 @@ const AZIONE = (() => {
 let azioneFatta = false;
 
 export default function App() {
-  const splash = useSplash();
-  return (
-    <>
-      <Fasi />
-      <Splash attivo={splash.attivo} onFine={splash.fine} />
-    </>
-  );
+  return <Fasi />;
 }
 
 function Fasi() {
@@ -497,12 +491,10 @@ function Fasi() {
 
   if (fase === 'caricamento') {
     return (
-      <main className="grid min-h-dvh place-items-center" aria-busy="true" aria-label="Caricamento">
-        <Monogramma size={56} className="text-grafica" />
-      </main>
+      <Caricamento />
     );
   }
-  const caricando = <main className="grid min-h-dvh place-items-center" aria-busy="true" aria-label="Caricamento"><Monogramma size={56} className="text-grafica" /></main>;
+  const caricando = <Caricamento />;
   if (fase === 'accesso') return <Suspense fallback={caricando}><Accesso esitoIniziale={esitoAccesso} onEntrato={() => { setEsitoAccesso(null); dopoAccesso(); }} /></Suspense>;
   if (fase === 'nuova-password') return <Suspense fallback={caricando}><NuovaPassword onFatto={() => dopoAccesso()} /></Suspense>;
   if (fase === 'configurazione') return <Suspense fallback={caricando}><Configurazione onFinita={() => { location.hash = '#oggi'; setFase('app'); }} /></Suspense>;
