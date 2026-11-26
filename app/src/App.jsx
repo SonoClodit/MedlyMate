@@ -27,6 +27,7 @@ import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
 import { Icona, Monogramma } from './componenti/Icona.jsx';
 import { Oggi, prossimaAttivita } from './schermate/Oggi.jsx';
 import { Pulsante } from './componenti/base.jsx';
+import { Splash, useSplash } from './componenti/Splash.jsx';
 import { Focus } from './schermate/focus/index.jsx';
 import { cronometro } from './schermate/focus/parti.jsx';
 import { Settimana } from './schermate/Settimana.jsx';
@@ -439,6 +440,16 @@ const AZIONE = (() => {
 let azioneFatta = false;
 
 export default function App() {
+  const splash = useSplash();
+  return (
+    <>
+      <Fasi />
+      <Splash attivo={splash.attivo} onFine={splash.fine} />
+    </>
+  );
+}
+
+function Fasi() {
   const [fase, setFase] = useState('caricamento');
   const [esitoAccesso, setEsitoAccesso] = useState(null);
 
