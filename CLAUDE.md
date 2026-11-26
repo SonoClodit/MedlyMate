@@ -48,7 +48,7 @@ App web installabile (PWA) per studenti di Medicina e Odontoiatria di UniTS Trie
 - Da finalizzare: payoff ("copilot" è un marchio Microsoft), animazione completa del logo, revisione finale indipendente del design e `DESIGN.md` (metodo Impeccable).
 
 ## Cosa resta da fare
-1. Supabase: Site URL e Redirect URL = https://medlymate.vercel.app; il servizio email di prova manda solo agli indirizzi del team: per i colleghi serve un SMTP gratuito o togliere la conferma email.
+1. Supabase: Site URL e Redirect URL = https://medlymate.vercel.app; email con Brevo gratuito (300 al giorno) da configurare nel pannello di Supabase seguendo `supabase/email/README.md` (la chiave SMTP la inserisce solo l'utente), con i modelli in italiano della stessa cartella.
 2. Prezzi dell'ospedale: tarati su simulazione (`taratura.js`); con i primi dati d'uso veri aggiornare `PROFILI` e i test.
 3. Taratura del carico: modulo Google anonimo per gli esami del 1° anno (`taratura/crea-modulo.gs`, piano in `taratura/README.md`), in attesa di risposte. Valori iniziali: 15 ore per CFU, 3 per i moduli di tirocinio e laboratorio (da aggiungere al questionario).
 4. PRD non ancora coperti: programmi e argomenti (syllabus), statistiche, gamification discreta, materiali. Fase 2: PDF degli appunti che diventano flashcard e schemi con l'AI scelta dall'utente (nessuna API a pagamento).
