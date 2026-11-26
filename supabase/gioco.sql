@@ -271,3 +271,11 @@ alter table public.giocatori add column stadio text not null default 'ambulatori
 --   Entra in punti_verificati (punti in classifica) e in classifica_settimana; mio_bonus_insieme() per l'app.
 -- * push_iscrizioni (endpoint, chiavi, user_id): solo il proprietario; avvisi_inviati (da, a, quando): solo il server,
 --   per non mandare più di un avviso ogni 30 minuti per coppia (funzione avvisa-amici).
+
+-- Migrazione 'gioco_appelli_condivisi' (2026-11-26):
+-- * appelli_condivisi (user_id, corso, anno, esame, data): solo esame e data, solo se lo studente accende
+--   "Appelli con gli amici" in Esami. RLS: ognuno vede solo le sue righe; si scrive solo con condividi_appelli.
+-- * condividi_appelli(p_corso, p_anno, p_voci jsonb) sostituisce le mie date (null o [] = smetto); massimo 200,
+--   solo da ieri a 400 giorni avanti.
+-- * appelli_amici(p_corso, p_anno): le date future degli amici (privato.mm_amici) dello stesso corso e anno, con i
+--   nomi utente di chi le ha inserite. Provato con tre utenti in una transazione annullata: chi non è amico non si vede.

@@ -1,7 +1,7 @@
 // Esami nel Planner: per ogni insegnamento del proprio anno le ore (fatto, nel piano, mancante), gli appelli
 // con il verdetto di fattibilità e la scelta di quale dare. Semestre e moduli vengono dal piano di studi ufficiale:
 // lo studente può solo unire i moduli che si fanno lo stesso giorno (o separarli di nuovo).
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import piani from '@dati-piani';
 import { formatoDurata, dataLunga, nomeLeggibile } from '@core/testi.js';
 import { aggiungiAppello, scegliAppello, togliAppello } from '@core/appelli.js';
@@ -13,6 +13,10 @@ import { registraEsito, annullaEsito, dopoEsito, esitoDi, corona, media, VOTI } 
 import { Corona } from '../componenti/Corona.jsx';
 import { Materiali } from '../componenti/Materiali.jsx';
 import { Programma } from '../componenti/Programma.jsx';
+import { useAppelliAmici } from '../dati/appelliamici.js';
+import { proposteAmici } from '@core/appelliamici.js';
+
+const Proposte = createContext(new Map()); // date degli appelli proposte dagli amici, per esame
 import { usePercorso } from '../dati/percorso.js';
 import { Timbri, LivelloEsame } from '../componenti/Percorso.jsx';
 import { Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
@@ -44,8 +48,28 @@ function Appelli({ e, chiave, oggi }) {
     if (!r.esito.errore) setData('');
   };
   const idEsito = `esito-${e.id.replace(/[^a-z0-9]+/gi, '-')}`;
+  const proposte = useContext(Proposte).get(e.id) ?? [];
+  const daAmici = (d) => {
+    const r = aggiungiAppello(tutti(), e.id, d, oggi);
+    if (r.appelli !== tutti()) salvaAppelli(chiave, r.appelli);
+    setEsito(r.esito);
+  };
   return (
     <div className="grid gap-2">
+      {proposte.length > 0 && (
+        <ul aria-label="Appelli proposti dagli amici" className="m-0 grid list-none gap-1.5 p-0">
+          {proposte.map((x) => (
+            <li key={x.data} className="flex items-center gap-2 rounded-riga py-1.5 pl-3 pr-1 shadow-[inset_0_0_0_1.5px_var(--linea)] [border-style:dashed]">
+              <Icona nome="amici" size={18} className="shrink-0 text-testo-3" />
+              <div className="grid min-w-0 flex-1">
+                <span className="font-display text-[1rem] font-semibold numeri">{dataLunga(x.data)}</span>
+                <span className="truncate text-dettaglio text-testo-3">Inserito da {x.nomi.join(', ')}</span>
+              </div>
+              <Pulsante variante="secondario" className="!h-11 !px-4 !text-[0.85rem]" aria-label={`Aggiungi l’appello del ${dataLunga(x.data)} di ${e.nome}, proposto da ${x.nomi.join(', ')}`} onClick={() => daAmici(x.data)}>Aggiungi</Pulsante>
+            </li>
+          ))}
+        </ul>
+      )}
       {e.appelli.length > 0 && (
         <ul className="m-0 grid list-none gap-1.5 p-0">
           {e.appelli.map((a) => (
@@ -221,6 +245,21 @@ function FoglioAnniPrima({ imp, oggi, onChiudi }) {
         );
       })}
     </Foglio>
+  );
+}
+
+// Date degli appelli con gli amici dello stesso corso e anno: solo esame e data, solo se lo scegli
+function AppelliConAmici({ imp, condividi }) {
+  const cambia = (v) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), condividiAppelli: v });
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-scheda bg-superficie p-4 shadow-scheda">
+      <span className="grid gap-0.5">
+        <span className="font-bold">Appelli con gli amici del {imp.anno}° anno</span>
+        <span className="text-dettaglio text-testo-3">Condividi solo esame e data degli appelli che inserisci; in cambio vedi quelli dei tuoi amici e li aggiungi con un tocco.</span>
+      </span>
+      <input type="checkbox" role="switch" checked={condividi} onChange={(e) => cambia(e.target.checked)}
+        className="h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-[var(--traccia)] transition-colors duration-[250ms] before:block before:h-5 before:w-5 before:translate-x-0.5 before:translate-y-0.5 before:rounded-full before:bg-superficie before:shadow before:transition-transform before:duration-[250ms] checked:bg-grafica checked:before:translate-x-[22px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grafica" />
+    </label>
   );
 }
 
@@ -421,6 +460,8 @@ export function Esami({ d, oggi }) {
   const periodi = periodiDaCorsi(leggi(CHIAVI.corsi, null)?.corsi ?? [], imp.anno);
   const appelliSalvati = leggi(CHIAVI.appelli, {})[chiave] ?? {};
 
+  const amici = useAppelliAmici({ imp, chiave, oggi });
+  const proposte = proposteAmici(amici.remoti, appelliSalvati, oggi);
   const inPiano = esami.filter((e) => e.stato === 'in-linea' || e.stato === 'a-rischio');
   const aRischio = inPiano.filter((e) => e.stato === 'a-rischio').length;
   const senza = esami.filter((e) => e.stato === 'senza-data').length;
@@ -439,8 +480,10 @@ export function Esami({ d, oggi }) {
   gruppi.sort((a, b) => primaData(a).localeCompare(primaData(b)) || a.esame.nome.localeCompare(b.esame.nome));
 
   return (
+    <Proposte.Provider value={proposte}>
     <div className="grid gap-6">
       <CoronaEsami imp={imp} oggi={oggi} />
+      {amici.attivo && <AppelliConAmici imp={imp} condividi={amici.condividi} />}
       <p className="max-w-[60ch] text-[0.95rem] text-testo-2">{frase}</p>
       {SEMESTRI.map(([n, titolo]) => {
         const del = gruppi.filter((g) => g.semestre === n);
@@ -479,5 +522,6 @@ export function Esami({ d, oggi }) {
         Gli esami sono quelli del piano di studi 2025/26 di UniTS. Semestri e moduli sono quelli del piano ufficiale. Le ore di studio sono una stima di 15 ore per CFU (3 per tirocini e laboratori), da tarare.
       </p>
     </div>
+    </Proposte.Provider>
   );
 }
