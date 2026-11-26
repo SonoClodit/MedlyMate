@@ -6,7 +6,8 @@ import { AnimatePresence } from 'motion/react';
 import { esitoAmicizia, statoDaProfilo } from '@core/gioco.js';
 import { STADI } from '@core/ospedale.js';
 import { moderaNome } from '@core/moderazione.js';
-import { chiediAmicizia, classifica, leMieAmicizie, profiloDi, rispondiAmicizia, segnala, togliAmicizia } from '../dati/gioco.js';
+import { chiediAmicizia, classifica, classificaSettimana, leMieAmicizie, mieiInvitati, profiloDi, rispondiAmicizia, segnala, togliAmicizia } from '../dati/gioco.js';
+import { traguardiSociali } from '@core/inviti.js';
 import { Pulsante } from '../componenti/base.jsx';
 import { Campo, Segmenti } from '../componenti/moduli.jsx';
 import { Foglio } from '../componenti/Foglio.jsx';
@@ -38,12 +39,17 @@ function Iniziale({ nome, io = false }) {
 
 function Classifica({ amiciIds, onVedi, onSegnala, versione }) {
   const [chi, setChi] = useState('amici');
-  const c = useCarica(() => classifica(chi), [chi, versione]);
+  const [quando, setQuando] = useState('settimana'); // la classifica della settimana riparte ogni lunedì
+  const c = useCarica(() => (quando === 'settimana' ? classificaSettimana(chi) : classifica(chi)), [chi, quando, versione]);
   const righe = c.dati ?? [];
   return (
     <section aria-labelledby="titolo-classifica" className={SCHEDA}>
       <h2 id="titolo-classifica" className="text-sezione font-[650]">Classifica</h2>
-      <Segmenti etichetta="Chi vedi" valore={chi} onCambia={setChi} opzioni={[{ valore: 'amici', testo: 'Amici' }, { valore: 'tutti', testo: 'Tutti' }]} />
+      <div className="grid gap-3 tablet:grid-cols-2">
+        <Segmenti etichetta="Chi vedi" valore={chi} onCambia={setChi} opzioni={[{ valore: 'amici', testo: 'Amici' }, { valore: 'tutti', testo: 'Tutti' }]} />
+        <Segmenti etichetta="Punti" valore={quando} onCambia={setQuando} opzioni={[{ valore: 'settimana', testo: 'Questa settimana' }, { valore: 'sempre', testo: 'Sempre' }]} />
+      </div>
+      {quando === 'settimana' && <p className="-mt-1 text-dettaglio text-testo-3">Punti di studio da lunedì: ogni settimana si riparte da zero.</p>}
       {c.errore && <p role="alert" className="text-[0.92rem] font-semibold text-recupero">{c.errore}</p>}
       {!c.errore && !c.inCorso && righe.length <= 1 && (
         <p className="text-[0.92rem] text-testo-2">{chi === 'amici' ? 'Per ora ci sei solo tu. Aggiungi un amico con il suo nome utente.' : 'Per ora nessun altro ha scelto di comparire nella classifica di tutti.'}</p>
@@ -217,12 +223,35 @@ function SegnalaNome({ riga, onChiudi }) {
 }
 
 // giocatore = cache del mio profilo (src/dati/gioco.js), percorso per punti e livello.
-export function Amici({ giocatore, percorso }) {
+function TraguardiAmici({ amici, invitati }) {
+  const t = traguardiSociali({ amici, invitati });
+  return (
+    <section aria-labelledby="titolo-traguardi-amici" className={SCHEDA}>
+      <h2 id="titolo-traguardi-amici" className="text-sezione font-[650]">Traguardi da amico</h2>
+      <ul className="m-0 grid list-none gap-2 p-0 tablet:grid-cols-3">
+        {t.map((x) => (
+          <li key={x.id} className={`flex items-start gap-3 rounded-riga p-3 ${x.ottenuto ? 'bg-tenue' : 'bordo-sottile'}`}>
+            <span aria-hidden="true" className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${x.ottenuto ? 'bg-moneta text-[#3A2600]' : 'bordo-sottile text-testo-3'}`}>
+              <Icona nome={x.ottenuto ? 'spunta' : 'amici'} size={18} />
+            </span>
+            <span className="grid min-w-0">
+              <span className="font-bold">{x.titolo}</span>
+              <span className="text-dettaglio text-testo-3">{x.ottenuto ? 'Ottenuto' : x.descrizione}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function Amici({ giocatore, percorso, onInvita }) {
   const [versione, setVersione] = useState(0);
   const [vedi, setVedi] = useState(null);
   const [daSegnalare, setDaSegnalare] = useState(null);
   const [modifica, setModifica] = useState(false);
   const a = useCarica(() => (giocatore.profilo ? leMieAmicizie() : Promise.resolve([])), [versione, giocatore.profilo?.nome_utente]);
+  const inv = useCarica(() => (giocatore.profilo ? mieiInvitati() : Promise.resolve(0)), [versione, giocatore.profilo?.nome_utente]);
   const amiciIds = new Set((a.dati ?? []).filter((r) => r.stato === 'accettata').map((r) => r.user_id));
   const ricarica = () => setVersione((v) => v + 1);
   const p = giocatore.profilo;
@@ -232,7 +261,8 @@ export function Amici({ giocatore, percorso }) {
     <div className="grid gap-4 pt-2">
       <header className="flex items-center gap-2">
         <a href="#ospedale" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-testo-2 hover:bg-superficie-2" aria-label="Torna all’ospedale"><Icona nome="indietro" /></a>
-        <h1 className="text-titolo font-[650]">Classifica e amici</h1>
+        <h1 className="min-w-0 flex-1 text-titolo font-[650]">Classifica e amici</h1>
+        <Pulsante onClick={onInvita} className="shrink-0"><Icona nome="condividi" size={18} />Invita</Pulsante>
       </header>
 
       {!p ? (
@@ -253,6 +283,7 @@ export function Amici({ giocatore, percorso }) {
               <Pulsante variante="secondario" onClick={() => setModifica(true)}>Modifica</Pulsante>
             </section>
             <Amicizie a={a} onVedi={setVedi} onCambia={ricarica} />
+            <TraguardiAmici amici={amiciIds.size} invitati={inv.dati ?? 0} />
           </div>
           <Classifica amiciIds={amiciIds} onVedi={setVedi} onSegnala={setDaSegnalare} versione={versione} />
         </div>

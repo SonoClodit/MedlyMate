@@ -278,7 +278,7 @@ function Costruisci({ o, onChiudi, onFatto }) {
   );
 }
 
-export function Ospedale({ d, oggi, oraMin, percorso, giocatore, onAvvia, onCheckin }) {
+export function Ospedale({ d, oggi, oraMin, percorso, giocatore, onAvvia, onCheckin, onInvita }) {
   const ridotto = useReducedMotion();
   const o = useOspedale(percorso);
   const [negozio, setNegozio] = useState(() => location.hash === '#ospedale-costruisci');
@@ -295,7 +295,8 @@ export function Ospedale({ d, oggi, oraMin, percorso, giocatore, onAvvia, onChec
       <div className="grid gap-4">
         <Turno d={d} oggi={oggi} oraMin={oraMin} onAvvia={onAvvia} onCheckin={onCheckin} />
         {percorso.attivo && <Percorso p={percorso} />}
-        <a href="#amici" className="flex items-center gap-3 rounded-scheda bg-superficie p-4 text-testo no-underline shadow-scheda tablet:p-5">
+        <div className="grid overflow-hidden rounded-scheda bg-superficie shadow-scheda">
+        <a href="#amici" className="flex items-center gap-3 p-4 text-testo no-underline tablet:p-5">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tenue text-azione" aria-hidden="true"><Icona nome="classifica" size={22} /></span>
           <span className="grid min-w-0 flex-1 gap-0.5">
             <span className="font-bold">Classifica e amici</span>
@@ -303,6 +304,15 @@ export function Ospedale({ d, oggi, oraMin, percorso, giocatore, onAvvia, onChec
           </span>
           <Icona nome="freccia" size={16} className="text-testo-3" />
         </a>
+          <button type="button" onClick={onInvita} className="flex min-h-[64px] items-center gap-3 border-t border-linea px-4 py-3 text-left tablet:px-5">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-azione text-su-azione" aria-hidden="true"><Icona nome="amici" size={22} /></span>
+            <span className="grid min-w-0 flex-1 gap-0.5">
+              <span className="font-bold">Invita un amico</span>
+              <span className="text-dettaglio text-testo-3">Link o QR code: chi lo apre diventa subito tuo amico</span>
+            </span>
+            <Icona nome="condividi" size={18} className="shrink-0 text-azione" />
+          </button>
+        </div>
       </div>
       <AnimatePresence>{negozio && <Costruisci o={o} onChiudi={chiudi} onFatto={fatto} />}</AnimatePresence>
       <AnimatePresence>

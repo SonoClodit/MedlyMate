@@ -46,6 +46,12 @@ export const chiediAmicizia = (nome) => rpc('chiedi_amicizia', { nome });
 export const rispondiAmicizia = (daChi, accetta) => rpc('rispondi_amicizia', { da_chi: daChi, accetta });
 export const leMieAmicizie = () => rpc('le_mie_amicizie');
 export const classifica = (chi) => rpc('classifica', { chi });
+export const classificaSettimana = (chi) => rpc('classifica_settimana', { chi }); // punti da lunedì
+// Inviti: il mio codice (creato la prima volta), chi invita con un codice, usarlo (si diventa subito amici)
+export const mioInvito = () => rpc('mio_invito');
+export const chiInvita = (codice) => rpc('chi_invita', { codice });
+export const usaInvito = (codice) => rpc('usa_invito', { codice });
+export const mieiInvitati = async () => (await dati('/rest/v1/inviti?select=usi'))?.[0]?.usi ?? 0;
 // Solo per gli amici: le regole RLS non restituiscono il profilo di chi non lo è
 export const profiloDi = async (id) => (await dati(`/rest/v1/giocatori?user_id=eq.${id}&select=user_id,nome_utente,nome_ospedale,facciata,stadio,reparti,punti,livello`))?.[0] ?? null;
 export const togliAmicizia = (id) => {

@@ -15,7 +15,10 @@ import { Ospedale, useOspedale } from './schermate/Ospedale.jsx';
 import { Amici } from './schermate/Amici.jsx';
 import { ProfiloGioco } from './componenti/ProfiloGioco.jsx';
 import { Foglio } from './componenti/Foglio.jsx';
-import { useGiocatore } from './dati/gioco.js';
+import { useGiocatore, usaInvito, chiInvita } from './dati/gioco.js';
+import { FoglioInvita } from './componenti/Invita.jsx';
+import { codiceDaIndirizzo } from '@core/inviti.js';
+import { esitoAmicizia } from '@core/gioco.js';
 import { serveProfiloGioco } from '@core/gioco.js';
 import { FoglioCheckin } from './componenti/Checkin.jsx';
 import { serveCheckin } from '@core/giorno.js';
@@ -234,6 +237,24 @@ function AppPrincipale({ onEsci }) {
   const giocatore = useGiocatore({ ospedale: ospedale.dati, punti: percorso.punti.totale, livello: percorso.livello.livello, attivo: gioco });
   // Chi usava già l'app sceglie una volta nome utente, nome e facciata (si può rimandare).
   const [foglioGioco, setFoglioGioco] = useState(false);
+  const [foglioInvita, setFoglioInvita] = useState(false);
+  const [avviso, setAvviso] = useState(null); // messaggio breve in basso
+  const avvisa = (testo) => { setAvviso(testo); setTimeout(() => setAvviso(null), 4200); };
+  // Invito aperto da un link: con il profilo di gioco si diventa subito amici; senza, prima si sceglie il nome utente.
+  const invito = leggi(CHIAVI.invito, null);
+  const [chiInvitaNome, setChiInvitaNome] = useState(null);
+  useEffect(() => {
+    if (!invito || !giocatore.verificato) return;
+    let vivo = true;
+    chiInvita(invito).then((n) => { if (vivo) setChiInvitaNome(n); }).catch(() => {});
+    if (!giocatore.profilo) { setFoglioGioco(true); return () => { vivo = false; }; }
+    usaInvito(invito).then((esito) => {
+      if (!vivo) return;
+      scrivi(CHIAVI.invito, null);
+      chiInvita(invito).then((n) => avvisa(esitoAmicizia(esito, n ?? 'chi ti ha invitato'))).catch(() => avvisa(esitoAmicizia(esito, 'chi ti ha invitato')));
+    }).catch(() => { /* senza rete: si riprova alla prossima apertura */ });
+    return () => { vivo = false; };
+  }, [invito, giocatore.verificato, giocatore.profilo?.nome_utente]); // eslint-disable-line react-hooks/exhaustive-deps
   const chiediGioco = Boolean(d.imp.configurato) && giocatore.verificato && serveProfiloGioco({ gioco, profilo: giocatore.profilo, rimandato: giocatore.rimandato });
 
   // Aggiungere alla Home: la prima volta (dopo accesso e configurazione) il foglio con le istruzioni si apre
@@ -290,9 +311,9 @@ function AppPrincipale({ onEsci }) {
             initial={ridotto ? schermata.ridotto : schermata.iniziale} animate={ridotto ? schermata.ridotto : schermata.visibile} exit={{ opacity: 0, transition: { duration: 0.16 } }}
             className="gutter mx-auto w-full max-w-[1080px] pb-[calc(120px+env(safe-area-inset-bottom))] outline-none desktop:pt-8 desktop:pb-16">
             {(inFocus ? ultima.current : vista) === 'amici' && gioco ? (
-              <Amici giocatore={giocatore} percorso={percorso} />
+              <Amici giocatore={giocatore} percorso={percorso} onInvita={() => setFoglioInvita(true)} />
             ) : ['ospedale', 'amici'].includes(inFocus ? ultima.current : vista) && gioco ? (
-              <Ospedale d={d} oggi={oggi} oraMin={oraMin} percorso={percorso} giocatore={giocatore} onCheckin={() => setCheckin(true)} onAvvia={(a) => avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti })} />
+              <Ospedale d={d} oggi={oggi} oraMin={oraMin} percorso={percorso} giocatore={giocatore} onInvita={() => setFoglioInvita(true)} onCheckin={() => setCheckin(true)} onAvvia={(a) => avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti })} />
             ) : ['oggi', 'ospedale'].includes(inFocus ? ultima.current : vista) ? (
               <div className="grid gap-4">
                 {proposta.proposta === 'promemoria' && <div className="pt-2"><PromemoriaInstalla oggi={oggi} onApri={() => setFoglioHome('proposta')} /></div>}
@@ -308,9 +329,20 @@ function AppPrincipale({ onEsci }) {
       <AnimatePresence>
         {foglioGioco && !checkin && (
           <Foglio titolo="Il tuo ospedale" onChiudi={() => { setFoglioGioco(false); }}>
-            <p className="text-[0.95rem] text-testo-2">Ora puoi sfidare i tuoi amici e vedere i loro ospedali. Scegli il tuo nome utente, il nome e la facciata del tuo ospedale.</p>
+            <p className="text-[0.95rem] text-testo-2">{invito
+              ? `${chiInvitaNome ?? 'Un amico'} ti ha invitato: scegli il tuo nome utente e diventate subito amici.`
+              : 'Ora puoi sfidare i tuoi amici e vedere i loro ospedali. Scegli il tuo nome utente, il nome e la facciata del tuo ospedale.'}</p>
             <ProfiloGioco profilo={null} punti={percorso.punti.totale} livello={percorso.livello.livello} testoSalva="Salva" conRimanda onFatto={() => setFoglioGioco(false)} />
           </Foglio>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>{foglioInvita && <FoglioInvita profilo={giocatore.profilo} onChiudi={() => setFoglioInvita(false)} onCreaProfilo={() => { setFoglioInvita(false); setFoglioGioco(true); }} />}</AnimatePresence>
+      <AnimatePresence>
+        {avviso && (
+          <motion.p role="status" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: curvaUscita }}
+            className="fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[420px] items-center gap-3 rounded-full bg-superficie px-4 py-3 font-bold shadow-scheda desktop:bottom-8">
+            <Icona nome="amici" size={20} className="shrink-0 text-grafica" />{avviso}
+          </motion.p>
         )}
       </AnimatePresence>
       <AnimatePresence>{foglioHome && <FoglioInstalla oggi={oggi} conScelte={foglioHome === 'proposta'} onChiudi={() => setFoglioHome(null)} />}</AnimatePresence>
@@ -323,6 +355,16 @@ function AppPrincipale({ onEsci }) {
 }
 
 // Fasi dell'app: caricamento → accesso | nuova password | configurazione | app.
+// Link d'invito (?invito=codice): si tiene sul dispositivo finché non si può usare (dopo accesso e nome utente)
+// e si toglie dall'indirizzo, così non resta nella cronologia né si condivide per sbaglio.
+(() => {
+  const c = codiceDaIndirizzo(location.search);
+  if (!c) return;
+  scrivi(CHIAVI.invito, c);
+  const q = new URLSearchParams(location.search); q.delete('invito');
+  history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}${location.hash}`);
+})();
+
 export default function App() {
   const [fase, setFase] = useState('caricamento');
   const [esitoAccesso, setEsitoAccesso] = useState(null);

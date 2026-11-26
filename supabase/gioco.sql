@@ -250,3 +250,12 @@ alter table public.giocatori add column stadio text not null default 'ambulatori
 -- Trigger: giocatori_punti_verificati (prima di ogni scrittura del profilo) e stato_utente_ricalcola_punti
 -- (quando cambiano i dati di studio; tiene i premi già dichiarati). Funzioni in 'privato': punti_base,
 -- punti_verificati, ricalcola_punti. Testo completo nelle migrazioni del progetto Supabase.
+
+-- Migrazione 'gioco_inviti_e_settimana' (2026-11-26):
+-- * privato.punti_dal(u, dal): punti di studio dal giorno 'dal' (regole di punti_base, senza timbri e sigilli).
+-- * classifica_settimana('amici'|'tutti'): come classifica() ma con i punti da lunedì (ora italiana).
+-- * tabella inviti (user_id, codice di 12 caratteri, usi): RLS, ognuno legge solo il suo; si scrive solo dalle funzioni.
+-- * mio_invito(): crea o restituisce il mio codice; chi_invita(codice): il nome utente di chi invita;
+--   usa_invito(codice): chi apre il link diventa subito amico di chi l'ha condiviso ('accettata', 'sei_tu',
+--   'gia_amici', 'non_trovato', 'troppe', 'senza_profilo'); conta gli usi per i traguardi.
+-- Testo completo nella migrazione del progetto Supabase.
