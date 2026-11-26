@@ -8,6 +8,7 @@ import { aggiungiAppello, scegliAppello, togliAppello } from '@core/appelli.js';
 import { gruppiModuli, idGruppo, cfuGruppo, cfuPraticiGruppo, unisciModuli, separaGruppo, appelliDopoUnione } from '@core/moduli.js';
 import { semestreDi, periodiDaCorsi } from '@core/semestri.js';
 import { impostaGiaStudiato, giaStudiato } from '@core/giorno.js';
+import { segnaSuperato, togliSuperato, superatiDi } from '@core/superati.js';
 import { usePercorso } from '../dati/percorso.js';
 import { Timbri, LivelloEsame } from '../componenti/Percorso.jsx';
 import { Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
@@ -106,6 +107,50 @@ function GiaStudiato({ e, oggi }) {
   );
 }
 
+// "Ho superato l'esame": con una conferma sul posto, l'insegnamento esce dal piano, da Focus e dal libretto in corso
+function SegnaSuperato({ nome, chiave, oggi }) {
+  const [chiedi, setChiedi] = useState(false);
+  const imp = () => leggi(CHIAVI.impostazioni, {});
+  if (!chiedi) {
+    return <div><Pulsante variante="secondario" onClick={() => setChiedi(true)}><Icona nome="spunta" size={18} />Ho superato l’esame</Pulsante></div>;
+  }
+  return (
+    <div role="group" aria-label={`Conferma: ${nomeLeggibile(nome)} superato`} className="grid gap-2 rounded-riga bg-tenue p-3">
+      <p className="text-[0.92rem] text-testo">Togli <b>{nomeLeggibile(nome)}</b> dal piano? Le ore già studiate restano nei tuoi punti e nelle statistiche; se ti sbagli lo rimetti dalla fine di questa pagina.</p>
+      <div className="flex flex-wrap gap-2">
+        <Pulsante onClick={() => scrivi(CHIAVI.impostazioni, segnaSuperato(imp(), chiave, nome, oggi))}><Icona nome="spunta" size={18} />Sì, l’ho superato</Pulsante>
+        <Pulsante variante="testo" onClick={() => setChiedi(false)}>Annulla</Pulsante>
+      </div>
+    </div>
+  );
+}
+
+// Gli esami superati di questo corso e anno, con la data; si possono rimettere nel piano.
+function Superati({ chiave, imp }) {
+  const elenco = superatiDi(imp, chiave);
+  if (!elenco.length) return null;
+  return (
+    <section aria-labelledby="titolo-superati" className="grid gap-3">
+      <h2 id="titolo-superati" className="text-sezione font-[650]">Superati</h2>
+      <ul className="m-0 grid list-none gap-2 p-0 desktop:grid-cols-2">
+        {elenco.map((nome) => {
+          const quando = imp.superatiQuando?.[`${chiave}|${nome}`];
+          return (
+            <li key={nome} className="flex min-h-[64px] items-center gap-3 rounded-scheda bg-superficie p-3 pl-4 shadow-scheda">
+              <Sigillo size={36} className="shrink-0" />
+              <span className="grid min-w-0 flex-1">
+                <span className="font-bold leading-snug">{nomeLeggibile(nome)}</span>
+                {quando && <span className="text-dettaglio text-testo-3">Segnato il {dataLunga(quando)}</span>}
+              </span>
+              <Pulsante variante="testo" onClick={() => scrivi(CHIAVI.impostazioni, togliSuperato(leggi(CHIAVI.impostazioni, {}), chiave, nome))}>Rimetti nel piano</Pulsante>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0, percorso = null }) {
   const Titolo = sotto ? 'h3' : 'h2';
   const coperto = e.fabbisognoMin > 0 && e.fattiMin >= e.fabbisognoMin;
@@ -148,6 +193,7 @@ function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0, percorso 
       )}
       <Appelli e={e} chiave={chiave} oggi={oggi} />
       <GiaStudiato e={e} oggi={oggi} />
+      {!sotto && <SegnaSuperato nome={e.gruppo ?? e.id} chiave={chiave} oggi={oggi} />}
     </article>
   );
 }
@@ -270,6 +316,7 @@ export function Esami({ d, oggi }) {
                       <Scheda key={e.id} e={e} chiave={chiave} oggi={oggi} sotto titolo={e.gruppo ? m.join(' + ') : 'Tutti i moduli insieme'} pratici={cfuPraticiGruppo(g.esame, m)} percorso={percorso} />
                     ))}
                     <UnisciModuli key={JSON.stringify(g.moduli)} esame={g.esame} gruppi={g.moduli} chiave={chiave} />
+                    <SegnaSuperato nome={g.esame.nome} chiave={chiave} oggi={oggi} />
                   </article>
                 );
               })}
@@ -277,6 +324,7 @@ export function Esami({ d, oggi }) {
           </section>
         );
       })}
+      <Superati chiave={chiave} imp={imp} />
       <p className="max-w-[66ch] text-dettaglio text-testo-3">
         Gli esami sono quelli del piano di studi 2025/26 di UniTS. Semestri e moduli sono quelli del piano ufficiale. Le ore di studio sono una stima di 15 ore per CFU (3 per tirocini e laboratori), da tarare.
       </p>

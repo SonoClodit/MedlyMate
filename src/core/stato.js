@@ -86,11 +86,13 @@ export function recuperiDa({ pianoPrecedente, fatti, oggi }) {
     .filter((r) => r.minuti > 0);
 }
 
-export function costruisciStato({ oggi, piani, corso, anno, appelli, moduli = {}, liberi, fatti = {}, pianoPrecedente = null, scelti = [] }) {
-  const esami = esamiDelPiano({ piani, corso, anno, appelli, moduli });
+// superati: nomi degli insegnamenti superati (src/core/superati.js): escono dal piano con tutti i loro moduli
+export function costruisciStato({ oggi, piani, corso, anno, appelli, moduli = {}, liberi, fatti = {}, pianoPrecedente = null, scelti = [], superati = [] }) {
+  const via = new Set(superati);
+  const esami = esamiDelPiano({ piani, corso, anno, appelli, moduli }).filter((e) => !via.has(e.gruppo ?? e.id) && !via.has(e.id));
   const conData = esami.filter((e) => e.data);
   const fattiMin = ripartisciFatti(fattiPrimaDi(fatti, oggi), esami);
-  const recuperi = recuperiDa({ pianoPrecedente, fatti, oggi });
+  const recuperi = recuperiDa({ pianoPrecedente, fatti, oggi }).filter((r) => !via.has(r.esameId) && esami.some((e) => e.id === r.esameId));
   const piano = costruisciPiano({ esami: conData, oggi, liberi, fattiMin, recuperi, scelti });
   return { esami, conData, fattiMin, recuperi, piano };
 }

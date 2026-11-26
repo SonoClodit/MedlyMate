@@ -15,7 +15,8 @@ export function calcolaGiornata({ oggi, imp, lezioni = [], piani, appelli = {}, 
   const liberi = (d) => minutiLiberi(d, imp.oreStudio, occupazioni, opzioni);
   const precedente = pianoPrecedente(pianoSalvato, oggi);
   const scelti = imp.perGiorno?.[oggi]?.scelti ?? [];
-  const argomenti = { oggi, piani, corso: imp.corso, anno: imp.anno, appelli, moduli, liberi, fatti, pianoPrecedente: precedente?.chiave === chiave ? precedente : null };
+  const argomenti = { oggi, piani, corso: imp.corso, anno: imp.anno, appelli, moduli, liberi, fatti, pianoPrecedente: precedente?.chiave === chiave ? precedente : null,
+    superati: imp.superati?.[`${imp.corso}|${imp.anno}`] ?? [] };
   const stato = costruisciStato({ ...argomenti, scelti });
   // "oggi preferisco studiare…": il piano che si avrebbe aggiungendo una scelta (per mostrarne l'effetto)
   const simula = (altra) => costruisciStato({ ...argomenti, scelti: [...scelti, altra] }).piano;
