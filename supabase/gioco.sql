@@ -288,3 +288,6 @@ alter table public.giocatori add column stadio text not null default 'ambulatori
 -- Migrazioni 'limite_push_iscrizioni' e 'indici_chiavi_esterne' (2026-11-26): al massimo 10 dispositivi iscritti
 -- alle notifiche per utente (privato.limite_push), indici sulle chiavi esterne e sugli appelli condivisi.
 -- Controllo completo in docs/sicurezza-database.md.
+
+-- Migrazioni 'materiali_storage' e poi 'materiali_storage_chiuso' (2026-11-26): i file dei materiali sono stati tolti
+-- (spazio del piano gratuito). Cartella 'materiali' vuota, senza regole e con limite di 1 byte: eliminarla dal pannello.

@@ -24,8 +24,8 @@ in transazioni annullate con utenti finti.
 
 - **Punti in classifica** calcolati dal database dai dati di studio (`privato.punti_base`), con tetti giornalieri:
   l'app non può gonfiarli.
-- **Dimensioni**: il documento di ogni utente (`stato_utente`) ha un tetto di 1 MB; file dei materiali al massimo
-  20 MB, ognuno nella propria cartella privata dello Storage.
+- **Dimensioni**: il documento di ogni utente (`stato_utente`) ha un tetto di 1 MB. Niente file caricati: lo Storage
+  non si usa (la cartella `materiali`, vuota e senza regole, si elimina dal pannello).
 - **Notifiche**: al massimo 10 dispositivi iscritti per utente (aggiunto oggi) e un avviso ogni 30 minuti per coppia.
 - **Indici** aggiunti oggi sulle chiavi esterne (`avvisi_inviati`, `inviti_studio`, `push_iscrizioni`) e sugli
   appelli condivisi.
@@ -35,7 +35,6 @@ in transazioni annullate con utenti finti.
   sé (`src/core/password.js`, Have I Been Pwned con k-anonimato).
 - **Limiti di frequenza**: le funzioni non hanno un limite di chiamate al minuto (il piano gratuito non lo offre su
   PostgREST). L'app chiama ogni 30 secondi al massimo; se compare un abuso, si aggiunge un contatore per utente.
-- **Piano gratuito**: 500 MB di database, 1 GB di Storage, 5 GB di traffico al mese. Con molti materiali caricati
-  lo Storage è il primo limite: controllarlo nel pannello di Supabase.
+- **Piano gratuito**: 500 MB di database, 5 GB di traffico al mese. Lo Storage (1 GB) non si usa.
 - `nome_utente_libero` permette di sapere se un nome utente esiste: voluto (serve a sceglierlo), i nomi utente
   non sono dati personali.
