@@ -9,6 +9,10 @@ import { Icona } from '../../componenti/Icona.jsx';
 import { useOrologio } from '../../dati/tempo.js';
 import { Quadrante, letturaQuadrante } from './Quadrante.jsx';
 import { SceltaAttivita } from './Attivita.jsx';
+import { FoglioScuro } from './parti.jsx';
+import { materialiDi } from '@core/materiali.js';
+import { ElencoMateriali } from '../../componenti/Materiali.jsx';
+import { CHIAVI, leggi } from '../../dati/archivio.js';
 import { Conferma, MarchioFocus, TastoEsci, TastoTondo, cronometro, oraDi } from './parti.jsx';
 
 // Lo schermo resta acceso durante la sessione, dove il browser lo permette.
@@ -82,6 +86,12 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata }) {
   const s = f.sessione;
   const ridotto = useReducedMotion();
   const corrente = [...s.segmenti].reverse().find((x) => x.tipo === 'studio');
+  // materiali dell'esame in corso (anche per un gruppo di moduli: quelli dell'insegnamento)
+  const [apertoMat, setApertoMat] = useState(false);
+  const chiaveMat = d?.chiave ?? `${d?.imp?.corso}|${d?.imp?.anno}`;
+  const esameMat = (corrente?.esameId ?? '').split(' › ')[0];
+  const materiali = { aperto: apertoMat, chiave: chiaveMat, esame: esameMat, voci: esameMat ? materialiDi(leggi(CHIAVI.impostazioni, {}), chiaveMat, esameMat) : [] };
+  const setMateriali = (fn) => setApertoMat(fn(materiali).aperto);
   const inPausa = s.stato === 'pausa';
   const [foglio, setFoglio] = useState(false);
   const [conferma, setConferma] = useState(false);
@@ -107,6 +117,12 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata }) {
           <div className="grid justify-items-center gap-0.5 text-center">
             <h1 className="text-[1.35rem] font-[650] leading-tight tablet:text-[1.6rem]">{nomeDi(corrente?.esameId)}</h1>
             <p className="text-[0.88rem] text-focus-testo-2">{corrente?.argomento || 'Studio'} · {obiettivo} · dalle {oraDi(s.inizio)}</p>
+            {materiali.voci.length > 0 && (
+              <button type="button" onClick={() => setMateriali((m) => ({ ...m, aperto: true }))}
+                className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[0.88rem] font-semibold text-focus-testo-2 hover:bg-white/5">
+                <Icona nome="documento" size={16} />{materiali.voci.length === 1 ? '1 materiale' : `${materiali.voci.length} materiali`}
+              </button>
+            )}
           </div>
 
           <div className="relative grid min-h-0 w-full place-items-center">
@@ -136,6 +152,14 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata }) {
         <div className="hidden desktop:block"><RestoDelGiorno d={d} nomeDi={nomeDi} /></div>
       </div>
 
+      <AnimatePresence>
+        {materiali.aperto && (
+          <FoglioScuro titolo={`Materiali di ${nomeDi(corrente?.esameId)}`} onChiudi={() => setMateriali((m) => ({ ...m, aperto: false }))}>
+            <ElencoMateriali voci={materiali.voci} chiave={materiali.chiave} esame={materiali.esame} modifica={false} scuro />
+            <p className="text-dettaglio text-focus-testo-2">Si aprono in un’altra finestra: il tempo di Focus continua a contare. Si aggiungono dalla pagina Esami.</p>
+          </FoglioScuro>
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {foglio && (
           <SceltaAttivita titolo="Cambia attività" d={d} storico={storico} attuale={corrente} onChiudi={() => setFoglio(false)}
