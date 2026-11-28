@@ -171,7 +171,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false } = {})
       const ingresso = pensilina(1.9);
       ingresso.position.set(0, 0, p.d / 2);
       // insegna con il nome sul tetto, verso il davanti: sopra i reparti, si adatta al nome
-      const nome = insegna(p.nome ?? 'Il mio ospedale');
+      const nome = insegna(p.nome ?? 'Il mio ospedale', { larghezzaTetto: p.w });
       nome.position.set(0, h + 0.12, p.d / 2 - 0.12);
       g.add(ingresso, nome);
       const mat = new THREE.MeshStandardMaterial({ color: '#36D995', emissive: '#36D995', emissiveIntensity: 0.9 });

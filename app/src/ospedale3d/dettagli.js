@@ -1,6 +1,7 @@
 // Dettagli degli edifici, costruiti in codice e condivisi: zoccolo, parapetto, impianti sul tetto, pensilina
 // d'ingresso, targhe con il nome, vialetti e lampioni. Geometrie e materiali comuni sono creati una volta sola.
 import * as THREE from 'three';
+import { righeInsegna } from '@core/insegna.js';
 
 const M = {
   zoccolo: new THREE.MeshStandardMaterial({ color: '#5E716E', roughness: 0.85 }),
@@ -83,28 +84,15 @@ export function targa(testo, { fondo = '#0E2A2B', inchiostro = '#F4FBF8', larghe
 // lettere più piccole solo se serve), sollevata su pali così i reparti davanti non la coprono, leggibile dai
 // due lati. Ritorna un gruppo appoggiato a y = 0, centrato in x, con la faccia principale verso +z.
 const PX = 200; // pixel della texture per unità della scena
-export function dimensioniInsegna(nome, { max = 6.2, lettere = 0.52, minime = 0.34 } = {}) {
-  const c = document.createElement('canvas').getContext('2d');
-  const misura = (t, h) => { c.font = `800 ${h * PX}px "Bricolage Grotesque", Manrope, system-ui, sans-serif`; return c.measureText(t).width / PX; };
-  const testo = String(nome ?? '').trim() || 'Il mio ospedale';
-  let righe = [testo];
-  const margine = 0.5;
-  if (misura(testo, lettere) + margine > max && testo.includes(' ')) {
-    // due righe: lo spazio più vicino a metà
-    const spazi = [...testo.matchAll(/ /g)].map((m) => m.index);
-    const meta = spazi.reduce((a, b) => (Math.abs(b - testo.length / 2) < Math.abs(a - testo.length / 2) ? b : a));
-    righe = [testo.slice(0, meta), testo.slice(meta + 1)];
-  }
-  let h = lettere;
-  const piuLarga = () => Math.max(...righe.map((r) => misura(r, h)));
-  while (piuLarga() + margine > max && h > minime) h -= 0.02;
-  const larghezza = Math.min(max, piuLarga() + margine);
-  const altezza = righe.length * h * 1.25 + 0.22;
-  return { righe, lettere: h, larghezza, altezza };
-}
+const misuraTesto = (() => {
+  const c = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  return (t, h) => { if (!c) return t.length * h * 0.6; c.font = `800 ${h * PX}px "Bricolage Grotesque", Manrope, system-ui, sans-serif`; return c.measureText(t).width / PX; };
+})();
+// max: la larghezza del tetto su cui sta (meno un margine), così l'insegna e i suoi pali non escono mai dal tetto
+export const dimensioniInsegna = (nome, { max = 3.8 } = {}) => righeInsegna(nome, misuraTesto, { max });
 
-export function insegna(nome) {
-  const d = dimensioniInsegna(nome);
+export function insegna(nome, { larghezzaTetto = 4 } = {}) {
+  const d = dimensioniInsegna(nome, { max: larghezzaTetto - 0.2 });
   const c = document.createElement('canvas');
   c.width = Math.min(2048, Math.ceil(d.larghezza * PX));
   c.height = Math.ceil(d.altezza * PX);
