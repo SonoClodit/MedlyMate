@@ -64,13 +64,13 @@ export function FoglioScuro({ titolo, onChiudi, children, largo = false }) {
   useBloccaPagina();
   useEffect(() => {
     const prima = document.activeElement;
-    pannello.current?.focus();
+    pannello.current?.focus({ preventScroll: true }); // senza scorrere: se no l'entrata del foglio salta
     const esc = (e) => { if (e.key === 'Escape') chiudi.current(); };
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('keydown', esc); prima?.focus?.(); };
   }, []);
   return (
-    <motion.div className="fixed inset-0 z-50 grid items-end overflow-y-auto overscroll-contain bg-black/55 tablet:items-center tablet:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+    <motion.div className="fixed inset-0 z-50 grid items-end overflow-hidden overscroll-contain bg-black/55 tablet:items-center tablet:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.18 } }} onClick={onChiudi}>
       <motion.div ref={pannello} tabIndex={-1} role="dialog" aria-modal="true" aria-label={titolo} onClick={(e) => e.stopPropagation()}
         initial={ridotto ? { opacity: 0 } : { y: '100%' }} animate={ridotto ? { opacity: 1 } : { y: 0 }}
