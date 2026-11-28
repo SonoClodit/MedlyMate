@@ -80,7 +80,7 @@ export function Anello({ valore, totale, size = 88, spessore = 9, colore = 'var(
           strokeDasharray={c} initial={false} animate={{ strokeDashoffset: c * (1 - quota), opacity: quota > 0 ? 1 : 0 }}
           transition={{ duration: ridotto ? 0 : durate.progresso, ease: curvaUscita }} />
       </svg>
-      <div className="absolute inset-0 grid place-items-center text-center leading-none">{children}</div>
+      <div className="absolute inset-0 grid place-content-center justify-items-center gap-0.5 text-center leading-none">{children}</div>
     </div>
   );
 }
