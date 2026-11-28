@@ -55,7 +55,9 @@ export function parseOrari(testo, { nomiNoti = [] } = {}) {
 
 export const elencoInsegnamenti = (lezioni) => [...new Set(lezioni.map((l) => l.insegnamento))].sort();
 
-export const filtraSeguite = (lezioni, seguiti) => (seguiti === null ? lezioni : lezioni.filter((l) => seguiti.includes(l.insegnamento)));
+// nonSeguiti: le lezioni che lo studente ha tolto; tutte le altre, anche quelle di corsi nuovi (il 2° semestre che esce
+// dopo), restano. seguiti: la vecchia lista dei seguiti, finché migraSeguiti non la converte.
+export const filtraSeguite = (lezioni, seguiti, nonSeguiti = []) => lezioni.filter((l) => !nonSeguiti.includes(l.insegnamento) && (seguiti === null || seguiti.includes(l.insegnamento)));
 
 // Confronta il sito di oggi con ciò che avevo visto. Un sito vuoto non cancella mai nulla.
 export function riconciliaLezioni({ dalSito, viste, esclusioni, utente }) {

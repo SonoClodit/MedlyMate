@@ -10,7 +10,7 @@ export function calcolaGiornata({ oggi, imp, lezioni = [], piani, appelli = {}, 
   const tirocini = (imp.tirocini ?? []).flatMap((t) => espandiTirocinio(t));
   const impegni = (imp.impegni ?? []).flatMap((x) => espandiImpegno(x, addDays(oggi, -14), addDays(oggi, 400)));
   const eventi = occupazioniDaGiorni(imp.perGiorno ?? {});
-  const occupazioni = [...filtraSeguite(lezioni, imp.seguiti ?? null), ...tirocini, ...impegni, ...eventi];
+  const occupazioni = [...filtraSeguite(lezioni, imp.seguiti ?? null, imp.nonSeguiti ?? []), ...tirocini, ...impegni, ...eventi];
   const opzioni = giornataDi({ ...(imp.giornata ?? {}), sessioni: imp.sessioni ?? [], oreSessione: imp.oreSessione ?? null, perGiorno: imp.perGiorno ?? {} });
   const liberi = (d) => minutiLiberi(d, imp.oreStudio, occupazioni, opzioni);
   const precedente = pianoPrecedente(pianoSalvato, oggi);

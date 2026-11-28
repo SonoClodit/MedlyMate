@@ -59,3 +59,10 @@ test('seguitiValidi: tiene solo nomi che esistono ancora, null se non resta null
   assert.equal(seguitiValidi(['VECCHIO'], ['FISIOLOGIA']), null);
   assert.equal(seguitiValidi(null, ['FISIOLOGIA']), null);
 });
+
+test('migraSeguiti: dalla lista dei seguiti a quella dei non seguiti, così i corsi nuovi entrano da soli', async () => {
+  const { migraSeguiti } = await import('../src/core/importazione.js');
+  assert.deepEqual(migraSeguiti({ seguiti: ['FISIOLOGIA'] }, ['FISIOLOGIA', 'IMMUNOLOGIA']), { seguiti: null, nonSeguiti: ['IMMUNOLOGIA'] });
+  assert.deepEqual(migraSeguiti({ seguiti: null, nonSeguiti: ['X'] }, ['FISIOLOGIA']), { seguiti: null, nonSeguiti: ['X'] });
+  assert.deepEqual(migraSeguiti({}, ['FISIOLOGIA']), { seguiti: null, nonSeguiti: [] });
+});

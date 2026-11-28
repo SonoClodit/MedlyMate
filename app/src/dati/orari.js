@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from 'react';
 import piani from '@dati-piani';
 import { leggiElencoCorsi, annoAccademico, sceltaOrari, linkOrari } from '@core/corsiUnits.js';
-import { importaOrari, nomiNoti, serveAggiornare, seguitiValidi } from '@core/importazione.js';
+import { importaOrari, nomiNoti, serveAggiornare, migraSeguiti } from '@core/importazione.js';
+import { elencoInsegnamenti } from '@core/orari.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
 import { CHIAVI, leggi, scrivi } from './archivio.js';
 import { oggiLocale } from './tempo.js';
@@ -60,7 +61,10 @@ export async function aggiornaOrari({ silenzioso = false } = {}) {
     const esito = importaOrari({ testo, nomi: [...scelta.insegnamenti, ...nomiNoti(piani, imp.corso, imp.anno)], viste: prima?.link === link ? prima.viste : [] });
     if (esito.vuoto && !esito.lezioni.length) throw new Error(`per ${scelta.etichetta} il calendario per ora è vuoto`);
     scrivi(CHIAVI.orari, { lezioni: esito.lezioni, viste: esito.nuoveViste, sospensioni: esito.sospensioni, ultima: Date.now(), messaggio: esito.messaggio, link, chiave, etichetta: scelta.etichetta, aa });
-    scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), seguiti: seguitiValidi(impostazioni().seguiti, esito.insegnamenti) });
+    // dalla vecchia lista dei seguiti ai non seguiti, con gli insegnamenti che lo studente aveva davanti quando ha scelto
+    // (gli orari di prima): così i corsi nuovi, come quelli del 2° semestre, restano seguiti
+    const conosciuti = prima?.lezioni?.length ? elencoInsegnamenti(prima.lezioni) : esito.insegnamenti;
+    scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), ...migraSeguiti(impostazioni(), conosciuti) });
     imposta({ esito: silenzioso ? null : { ok: esito.vuoto ? 'Il sito non ha restituito lezioni: tengo quelle già importate' : `Importate ${esito.messaggio}` } });
   } catch (e) {
     imposta({ esito: { errore: `Non riesco a scaricare gli orari: ${e.message}.${orariValidi() ? ' Restano le lezioni già importate' : ''}` } });

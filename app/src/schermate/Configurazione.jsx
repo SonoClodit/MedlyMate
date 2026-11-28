@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { PASSI, passoConfigurazione } from '@core/sincronia.js';
 import { elencoInsegnamenti } from '@core/orari.js';
+import { migraSeguiti } from '@core/importazione.js';
 import { formatoDurata, nomeLeggibile, GIORNI } from '@core/testi.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
 import { Pulsante } from '../componenti/base.jsx';
@@ -34,8 +35,8 @@ const salva = (cambi) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazi
 const DETTAGLI_CORSI = { medicina: '6 anni · 360 CFU', odontoiatria: '6 anni · 360 CFU' };
 
 export function PassoCorso({ imp }) {
-  const corso = (v) => { salva({ corso: v, seguiti: null }); aggiornaOrari(); };
-  const anno = (v) => { salva({ anno: v, seguiti: null }); aggiornaOrari(); };
+  const corso = (v) => { salva({ corso: v, seguiti: null, nonSeguiti: [] }); aggiornaOrari(); };
+  const anno = (v) => { salva({ anno: v, seguiti: null, nonSeguiti: [] }); aggiornaOrari(); };
   return (
     <div className="grid gap-6">
       <div role="radiogroup" aria-labelledby="etichetta-corso" className="grid gap-2">
@@ -76,7 +77,8 @@ export function PassoLezioni({ imp }) {
   const { inCorso, esito } = useStatoOrari();
   const orari = orariValidi();
   const insegnamenti = elencoInsegnamenti(orari?.lezioni ?? []);
-  const seguiti = imp.seguiti ?? insegnamenti;
+  // segue tutto tranne le lezioni tolte (nonSeguiti); la vecchia lista dei seguiti vale finché non viene convertita
+  const segue = (n) => !(imp.nonSeguiti ?? []).includes(n) && (!Array.isArray(imp.seguiti) || imp.seguiti.includes(n));
   const stato = inCorso ? 'Scarico le lezioni da orari.units.it…'
     : orari?.lezioni?.length ? `${orari.etichetta}: ${orari.messaggio}.`
     : esito?.errore ?? 'Lezioni non ancora scaricate.';
@@ -89,10 +91,13 @@ export function PassoLezioni({ imp }) {
       {orari?.lezioni?.length ? (
         <section aria-labelledby="titolo-seguiti" className="grid gap-1">
           <h2 id="titolo-seguiti" className="font-sans text-[1rem] font-bold tracking-normal">Insegnamenti seguiti</h2>
-          <p className="pb-1 text-dettaglio text-testo-3">Togli la spunta a quelli che non segui: le loro lezioni non occuperanno la giornata.</p>
+          <p className="pb-1 text-dettaglio text-testo-3">Togli la spunta a quelli che non segui: le loro lezioni non occuperanno la giornata. Qui ci sono le lezioni già pubblicate su orari.units.it: quelle del semestre dopo arrivano quando escono, e sono seguite da sole.</p>
           {insegnamenti.map((n) => (
-            <Spunta key={n} etichetta={nomeLeggibile(n)} checked={seguiti.includes(n)}
-              onChange={(si) => { const nuovi = si ? [...new Set([...seguiti, n])] : seguiti.filter((x) => x !== n); salva({ seguiti: nuovi.length === insegnamenti.length ? null : nuovi }); }} />
+            <Spunta key={n} etichetta={nomeLeggibile(n)} checked={segue(n)}
+              onChange={(si) => {
+                const base = migraSeguiti(imp, insegnamenti).nonSeguiti;
+                salva({ seguiti: null, nonSeguiti: si ? base.filter((x) => x !== n) : [...new Set([...base, n])] });
+              }} />
           ))}
         </section>
       ) : !inCorso && <p className="text-dettaglio text-testo-3">Puoi andare avanti lo stesso: le lezioni arrivano appena il sito risponde.</p>}

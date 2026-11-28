@@ -71,3 +71,9 @@ test('ripetiLezione: solo i giorni scelti', () => {
   assert.equal(r[0].origine, 'utente');
   assert.equal(r[0].insegnamento, 'Corso a scelta');
 });
+
+test('filtraSeguite con i non seguiti: gli insegnamenti nuovi (2° semestre) sono seguiti di default', () => {
+  const l = [{ insegnamento: 'FISIOLOGIA' }, { insegnamento: 'IMMUNOLOGIA' }, { insegnamento: 'NUOVO DEL 2° SEMESTRE' }];
+  assert.deepEqual(filtraSeguite(l, null, ['IMMUNOLOGIA']).map((x) => x.insegnamento), ['FISIOLOGIA', 'NUOVO DEL 2° SEMESTRE']);
+  assert.equal(filtraSeguite(l, null, []).length, 3);
+});

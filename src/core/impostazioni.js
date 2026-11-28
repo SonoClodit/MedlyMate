@@ -3,7 +3,8 @@ export const IMPOSTAZIONI_INIZIALI = {
   corso: 'medicina',
   anno: 2,
   oreStudio: { 0: 5, 1: 3, 2: 3, 3: 4, 4: 3, 5: 4, 6: 5 },
-  seguiti: null, // null = tutti gli insegnamenti
+  seguiti: null, // vecchia lista dei seguiti (null = tutti), convertita in nonSeguiti
+  nonSeguiti: [], // lezioni tolte dallo studente: i corsi nuovi restano seguiti
   tirocini: [],
   impegni: [], // impegni personali: { id, nome, ricorrente, giorni, data, daMin, aMin }
   giornata: {}, // { inizioMin, fineMin, preparazioneMin, preferenza: 'mattina' | 'sera' }

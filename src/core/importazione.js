@@ -31,6 +31,13 @@ export function importaOrari({ testo, nomi = [], viste = [], esclusioni = [], ut
 
 export const serveAggiornare = (ultimaMs, oraMs) => !ultimaMs || oraMs - ultimaMs > AGGIORNA_OGNI_MS;
 
+// Dalla lista dei seguiti a quella dei non seguiti: con gli insegnamenti conosciuti adesso, quelli non nella lista
+// diventano "non seguiti"; i corsi che arriveranno dopo saranno seguiti da soli.
+export function migraSeguiti(imp, insegnamenti) {
+  if (Array.isArray(imp?.seguiti)) return { seguiti: null, nonSeguiti: insegnamenti.filter((n) => !imp.seguiti.includes(n)) };
+  return { seguiti: null, nonSeguiti: imp?.nonSeguiti ?? [] };
+}
+
 // Dopo un'importazione: tiene solo gli insegnamenti seguiti che esistono ancora; null = tutti.
 export function seguitiValidi(seguiti, insegnamenti) {
   if (!seguiti) return null;
