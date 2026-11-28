@@ -48,3 +48,33 @@ test('i blocchi saltati di un esame superato non tornano come recupero', () => {
   assert.equal(s.recuperi.some((r) => r.esameId === 'IMMUNOLOGIA'), false);
   assert.equal(s.piano.blocchi.some((b) => b.esameId === 'IMMUNOLOGIA'), false);
 });
+
+// Superare un esame non toglie i premi guadagnati studiandolo: lo studio fatto resta con l'esame superato.
+test('costruisciStato tiene da parte gli esami superati con lo studio già fatto', () => {
+  const fatti = {
+    'IMMUNOLOGIA|2026-11-20#1': { esameId: 'IMMUNOLOGIA', minuti: 90, data: '2026-11-20' },
+    'focus-1': { esameId: 'IMMUNOLOGIA', minuti: 60, data: '2026-11-21' },
+    'MICROBIOLOGIA|2026-11-20#1': { esameId: 'MICROBIOLOGIA', minuti: 45, data: '2026-11-20' },
+  };
+  const s = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi, fatti, superati: ['IMMUNOLOGIA'] });
+  assert.equal(s.esami.some((e) => e.id === 'IMMUNOLOGIA'), false, 'fuori dal piano');
+  assert.equal(s.superatiStudiati.length, 1);
+  const imm = s.superatiStudiati[0];
+  assert.equal(imm.id, 'IMMUNOLOGIA');
+  assert.equal(imm.fattiMin, 150);
+  assert.ok(imm.fabbisognoMin > 0);
+  const senza = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi, fatti: {}, superati: ['IMMUNOLOGIA'] });
+  assert.deepEqual(senza.superatiStudiati, [], 'senza studio niente');
+});
+
+test('punti: segnare un esame superato non fa scendere i MedlyPoints', async () => {
+  const { punti, progressoEsami } = await import('../src/core/traguardi.js');
+  const fatti = { 'IMMUNOLOGIA|2026-11-20#1': { esameId: 'IMMUNOLOGIA', minuti: 60 * 40, data: '2026-11-20' } };
+  const conta = (superati) => {
+    const s = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi, fatti, superati });
+    const esami = progressoEsami([...s.esami.map((e) => ({ ...e, fattiMin: s.fattiMin[e.id] ?? 0 })), ...s.superatiStudiati].filter((e) => e.fabbisognoMin > 0), fatti, oggi);
+    return punti({ fatti, esami }).totale;
+  };
+  assert.ok(conta([]) >= 15 + 20, 'con 40 ore almeno un timbro');
+  assert.equal(conta(['IMMUNOLOGIA']), conta([]));
+});

@@ -15,15 +15,15 @@ export function ModalitaEsame({ d, oggi }) {
   return (
     <section aria-labelledby="titolo-modalita" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
       <div className="flex items-center gap-4">
-        <Anello valore={GIORNI_MODALITA - e.giorni + 1} totale={GIORNI_MODALITA + 1} size={76} spessore={8} colore="var(--sigillo)"
+        <Anello valore={e.giorni} totale={GIORNI_MODALITA} size={76} spessore={8} colore={e.stato === 'a-rischio' ? 'var(--recupero)' : 'var(--grafica)'}
           etichetta={`${e.giorni === 1 ? 'Manca 1 giorno' : `Mancano ${e.giorni} giorni`} all’esame`}>
           <span className="font-display text-[1.7rem] font-semibold numeri">{e.giorni}</span>
           <span className="mt-0.5 text-[0.68rem] font-semibold text-testo-3">{e.giorni === 1 ? 'giorno' : 'giorni'}</span>
         </Anello>
         <div className="grid min-w-0 gap-0.5">
-          <p className="text-dettaglio font-bold text-moneta-testo">Modalità esame</p>
-          <h2 id="titolo-modalita" className="text-[1.15rem] font-[650] leading-snug">{nomeLeggibile(e.nome)} {quando}</h2>
-          <p className="text-dettaglio text-testo-3">{dataLunga(e.data)} · {manca > 0 ? `mancano ${ore(manca)} di studio` : 'ore di studio coperte'}</p>
+          <p className="text-dettaglio font-bold text-azione">Modalità esame</p>
+          <h2 id="titolo-modalita" className="text-[1.15rem] font-[650] leading-snug">{nomeLeggibile(e.nome)}</h2>
+          <p className="text-dettaglio text-testo-3">Appello {quando === 'domani' ? 'domani' : `il ${dataLunga(e.data)}`} · {manca > 0 ? <>mancano <span className="whitespace-nowrap">{ore(manca)}</span> di studio</> : 'ore di studio coperte'}</p>
         </div>
       </div>
       <p className="text-[0.92rem] text-testo-2">{e.stato === 'a-rischio'

@@ -8,7 +8,10 @@ export function usePercorso(d, oggi) {
   const sessioni = leggi(CHIAVI.sessioni, []);
   const bonusInsieme = leggi(CHIAVI.giocatore, {})?.bonusInsieme ?? 0; // dal database (studio insieme agli amici)
   return useMemo(() => {
-    const esami = progressoEsami(d.esami.filter((e) => e.fabbisognoMin > 0), d.fatti, oggi);
+    // con gli esami superati che erano stati studiati: superarli non toglie timbri, sigilli e punti già guadagnati
+    const studiati = d.esami.filter((e) => e.fabbisognoMin > 0);
+    const superati = (d.calcolo?.superatiStudiati ?? []).filter((e) => e.fabbisognoMin > 0 && !studiati.some((x) => x.id === e.id));
+    const esami = progressoEsami([...studiati, ...superati], d.fatti, oggi);
     const p = punti({ fatti: d.fatti, sessioni, esami, bonusInsieme });
     const t = traguardi({ fatti: d.fatti, sessioni, esami });
     const perEsame = new Map(esami.map((e) => [e.id, { ...timbri(e), livello: livelloPreparazione(e), fattiMin: e.fattiMin }]));

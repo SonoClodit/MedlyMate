@@ -93,3 +93,11 @@ test('novita: timbri e traguardi nuovi rispetto a quelli già visti su questo di
   assert.deepEqual(novita(ora, null), [], 'la prima volta non si festeggia lo storico');
   assert.deepEqual(novita({ ...ora, sigilli: ['mic', 'imm'] }, ora), [{ tipo: 'sigillo', esameId: 'imm' }]);
 });
+
+// Una sessione Focus vale punti solo da 10 minuti di studio: aprire e chiudere Focus non fa guadagnare.
+test('punti: le sessioni Focus sotto i 10 minuti non valgono punti', () => {
+  const sessioni = [{ id: 'a', data: '2026-11-20', studioMin: 3 }, { id: 'b', data: '2026-11-20', studioMin: 9 }, { id: 'c', data: '2026-11-20', studioMin: 10 }];
+  const v = punti({ sessioni }).voci.find((x) => x.voce === 'Sessioni Focus');
+  assert.equal(v.quante, 1);
+  assert.equal(v.punti, 15);
+});

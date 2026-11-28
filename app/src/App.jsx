@@ -297,12 +297,17 @@ function AppPrincipale({ onEsci }) {
   // Check-in del mattino: si apre da solo la prima volta nel giorno (dopo la configurazione e con un appello),
   // prima delle 22; poi si cambia dal turno.
   const [checkin, setCheckin] = useState(false);
-  const daChiedere = Boolean(d.imp.configurato) && d.conAppelli && oraMin < 22 * 60 && serveCheckin(d.imp.perGiorno, oggi);
+  // si propone una volta al giorno su questo dispositivo: chi lo chiude senza rispondere non lo rivede a ogni pagina
+  const [propostoIl, setPropostoIl] = useState(() => { try { return localStorage.getItem('medlymate.checkinProposto'); } catch { return null; } });
+  const daChiedere = Boolean(d.imp.configurato) && d.conAppelli && oraMin < 22 * 60 && serveCheckin(d.imp.perGiorno, oggi) && propostoIl !== oggi;
   useEffect(() => {
     if (!daChiedere || vista === 'focus' || foglioHome) return undefined;
-    const t = setTimeout(() => setCheckin(true), 600);
+    const t = setTimeout(() => {
+      setCheckin(true); setPropostoIl(oggi);
+      try { localStorage.setItem('medlymate.checkinProposto', oggi); } catch { /* resta per questa visita */ }
+    }, 600);
     return () => clearTimeout(t);
-  }, [daChiedere, vista, foglioHome]);
+  }, [daChiedere, vista, foglioHome, oggi]);
   // Riepilogo della settimana: una volta, domenica dalle 17 o lunedì e martedì, dopo il check-in e mai in Focus
   const [riepilogo, setRiepilogo] = useState(null); // lunedì della settimana mostrata
   const riepilogoAuto = riepilogoDaAprire({ oggi, oraMin, configurato: Boolean(d.imp.configurato) });

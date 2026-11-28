@@ -118,9 +118,9 @@ export function Conferma({ titolo, children, onSi, onNo, si, no, pericolo = fals
 // Avviso breve in alto (salvataggio, cambio attività), annunciato ai lettori di schermo.
 export function Avviso({ testo }) {
   return (
-    <motion.p role="status" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8, transition: { duration: 0.16 } }}
+    <motion.p role="status" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8, transition: { duration: 0.16 } }}
       transition={{ duration: 0.24, ease: curvaUscita }}
-      className="focus-vetro pointer-events-none fixed left-1/2 top-[max(16px,env(safe-area-inset-top))] z-50 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-full px-4 py-2.5 text-center text-[0.88rem] font-semibold text-focus-testo">
+      className="focus-vetro pointer-events-none fixed bottom-[max(24px,calc(env(safe-area-inset-bottom)+12px))] left-1/2 z-50 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-full px-4 py-2.5 text-center text-[0.88rem] font-semibold text-focus-testo">
       {testo}
     </motion.p>
   );

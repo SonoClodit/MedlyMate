@@ -120,7 +120,7 @@ export function RigaCheckin({ d, oggi, onApri }) {
   if (!c) {
     return (
       <button type="button" onClick={onApri} className="flex min-h-12 w-full items-center gap-3 rounded-riga bg-superficie-2 px-3 text-left text-[0.92rem] font-semibold text-testo-2">
-        <Icona nome="avviso" size={18} className="text-moneta-testo" />Come stai oggi? Fai il check-in
+        <Icona nome="avviso" size={18} className="text-azione" />Come stai oggi? Fai il check-in
         <Icona nome="freccia" size={16} className="ml-auto text-testo-3" />
       </button>
     );

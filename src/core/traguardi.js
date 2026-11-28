@@ -9,6 +9,8 @@ export const SOGLIE_TIMBRI = [0.25, 0.5, 0.75];
 export const PUNTI_PER_LIVELLO = 200;
 export const PUNTI = { sessione: 10, focus: 15, focusProfondo: 10, giorno: 5, timbro: 20, pronto: 50 };
 const FOCUS_PROFONDO_MIN = 90;
+// una sessione Focus vale punti da 10 minuti di studio (stessa regola nel database, privato.punti_base)
+export const FOCUS_MINIMO_MIN = 10;
 
 const quotaDi = ({ fattiMin = 0, fabbisognoMin = 0 }) => (fabbisognoMin > 0 ? Math.min(1, fattiMin / fabbisognoMin) : 0);
 const manuale = (id, f) => Boolean(f?.manuale) || id.startsWith('manuale|');
@@ -58,13 +60,14 @@ export function costanza(giorni, oggi) {
 // bonusInsieme: punti "studio insieme" calcolati dal database (supabase/gioco.sql, bonus_insieme)
 export function punti({ fatti = {}, sessioni = [], esami = [], bonusInsieme = 0 }) {
   const sessioniPiano = Object.entries(fatti).filter(([id, f]) => !manuale(id, f) && !daFocus(id)).length;
-  const profonde = sessioni.filter((s) => (s.studioMin ?? 0) >= FOCUS_PROFONDO_MIN).length;
+  const valide = sessioni.filter((s) => (s.studioMin ?? 0) >= FOCUS_MINIMO_MIN);
+  const profonde = valide.filter((s) => (s.studioMin ?? 0) >= FOCUS_PROFONDO_MIN).length;
   const giorni = giorniConStudio(fatti, sessioni).size;
   const quantiTimbri = esami.reduce((t, e) => t + timbri(e).quanti, 0);
   const pronti = esami.filter((e) => timbri(e).sigillo).length;
   const voci = [
     { voce: 'Sessioni del piano completate', quante: sessioniPiano, punti: sessioniPiano * PUNTI.sessione },
-    { voce: 'Sessioni Focus', quante: sessioni.length, punti: sessioni.length * PUNTI.focus },
+    { voce: 'Sessioni Focus', quante: valide.length, punti: valide.length * PUNTI.focus },
     { voce: 'Sessioni Focus di almeno 90 minuti', quante: profonde, punti: profonde * PUNTI.focusProfondo },
     { voce: 'Giorni con studio', quante: giorni, punti: giorni * PUNTI.giorno },
     { voce: 'Timbri sul libretto', quante: quantiTimbri, punti: quantiTimbri * PUNTI.timbro },

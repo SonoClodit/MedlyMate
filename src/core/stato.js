@@ -91,12 +91,19 @@ export function recuperiDa({ pianoPrecedente, fatti, oggi }) {
 // superati: nomi degli insegnamenti superati (src/core/superati.js): escono dal piano con tutti i loro moduli
 export function costruisciStato({ oggi, piani, corso, anno, appelli, moduli = {}, liberi, fatti = {}, pianoPrecedente = null, scelti = [], superati = [] }) {
   const via = new Set(superati);
-  const esami = esamiDelPiano({ piani, corso, anno, appelli, moduli }).filter((e) => !via.has(e.gruppo ?? e.id) && !via.has(e.id));
+  const tutti = esamiDelPiano({ piani, corso, anno, appelli, moduli });
+  const fuori = (e) => via.has(e.gruppo ?? e.id) || via.has(e.id);
+  const esami = tutti.filter((e) => !fuori(e));
+  // gli esami superati escono dal piano ma tengono lo studio fatto: i premi guadagnati (timbri, sigillo) restano
+  const tolti = tutti.filter(fuori);
+  const fattiTolti = tolti.length ? ripartisciFatti(fattiPrimaDi(fatti, oggi), tolti) : {};
+  const conStudioOggi = new Set(Object.values(fatti).filter((f) => f?.data === oggi && f.minuti > 0).map((f) => f.esameId));
+  const superatiStudiati = tolti.map((e) => ({ ...e, fattiMin: fattiTolti[e.id] ?? 0 })).filter((e) => e.fattiMin > 0 || conStudioOggi.has(e.id));
   const conData = esami.filter((e) => e.data);
   const fattiMin = ripartisciFatti(fattiPrimaDi(fatti, oggi), esami);
   const recuperi = recuperiDa({ pianoPrecedente, fatti, oggi }).filter((r) => !via.has(r.esameId) && esami.some((e) => e.id === r.esameId));
   const piano = costruisciPiano({ esami: conData, oggi, liberi, fattiMin, recuperi, scelti });
-  return { esami, conData, fattiMin, recuperi, piano };
+  return { esami, conData, fattiMin, recuperi, piano, superatiStudiati };
 }
 
 // Salvataggio del piano del giorno. Si tiene anche quello del giorno prima: alla seconda apertura

@@ -11,6 +11,7 @@ const giornoDi = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${
 export function archiviaSessione(s, risposte = {}) {
   if (s.stato !== 'finita') return null;
   const r = riepilogo(s);
+  if (!(r.studioMin > 0)) return null; // aperta e chiusa senza studio: non lascia traccia
   const esiti = risposte.esiti ?? {};
   const perAttivita = r.perAttivita.filter((a) => a.minuti > 0 || a.esameId).map((a) => ({
     esameId: a.esameId, argomento: a.argomento, bloccoId: a.bloccoId, minuti: a.minuti,

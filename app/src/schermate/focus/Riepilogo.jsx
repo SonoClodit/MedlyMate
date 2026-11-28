@@ -116,8 +116,13 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
       )}
 
       <motion.div className="grid gap-2" {...entra(3)}>
-        <FPulsante className="h-14 w-full text-[1rem]" onClick={completa}>Completa sessione</FPulsante>
-        <FPulsante variante="testo" className="w-full" onClick={() => setAnnulla(true)}>Non registrare questa sessione</FPulsante>
+        {r.studioMin > 0 ? (<>
+          <FPulsante className="h-14 w-full text-[1rem]" onClick={completa}>Completa sessione</FPulsante>
+          <FPulsante variante="testo" className="w-full" onClick={() => setAnnulla(true)}>Non registrare questa sessione</FPulsante>
+        </>) : (<>
+          <p className="text-center text-[0.92rem] text-focus-testo-2">Meno di un minuto di studio: la sessione non viene registrata.</p>
+          <FPulsante className="h-14 w-full text-[1rem]" onClick={() => { f.scarta(); onFatto('Sessione chiusa'); }}>Chiudi</FPulsante>
+        </>)}
       </motion.div>
 
       <AnimatePresence>

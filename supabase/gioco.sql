@@ -295,3 +295,7 @@ alter table public.giocatori add column stadio text not null default 'ambulatori
 -- Migrazione 'elimina_account' (2026-11-26): elimina_account() toglie l'utente che chiama da auth.users; tutte le
 -- tabelle con i suoi dati si svuotano a cascata (provato in una transazione annullata: l'amico resta, il resto sparisce).
 -- Nell'app: Profilo › App e account › "Elimina l'account", si conferma scrivendo "elimina".
+
+-- Migrazioni 'punti_focus_minimo_10' e 'punti_dal_focus_minimo_10' (2026-11-28): in privato.punti_base e
+-- privato.punti_dal una sessione Focus vale i 15 punti solo con almeno 10 minuti di studio (studioMin >= 10),
+-- come FOCUS_MINIMO_MIN in src/core/traguardi.js: aprire e chiudere Focus non fa guadagnare punti.

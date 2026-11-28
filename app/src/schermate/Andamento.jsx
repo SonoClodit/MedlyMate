@@ -40,10 +40,11 @@ function BarreSettimane({ dati }) {
         <b className="text-testo">{s.inCorso ? 'Questa settimana' : `Settimana dal ${dataLunga(s.dal)}`}</b>: {ore(s.minuti)}
         {s.giorni ? ` in ${s.giorni} ${s.giorni === 1 ? 'giorno' : 'giorni'}` : ''}
       </Lettura>
-      <div className="relative">
-        <span className="absolute right-0 top-0 -translate-y-1/2 bg-superficie pl-1 text-[0.72rem] text-testo-3 numeri" aria-hidden="true">{tetto} h</span>
+      {/* su telefono il grafico arriva ai bordi della scheda: 8 colonne da almeno 44 px */}
+      <div className="relative max-tablet:-mx-4">
+        <span className="absolute right-0 top-0 max-tablet:right-4 -translate-y-1/2 bg-superficie pl-1 text-[0.72rem] text-testo-3 numeri" aria-hidden="true">{tetto} h</span>
         <div className="border-t border-dashed border-linea" aria-hidden="true" />
-        <div role="list" aria-label="Ore di studio per settimana" className="flex h-[140px] items-end gap-[2px] border-b border-linea" onMouseLeave={() => setSel(dati.length - 1)}>
+        <div role="list" aria-label="Ore di studio per settimana" className="flex h-[140px] items-end border-b border-linea" onMouseLeave={() => setSel(dati.length - 1)}>
           {dati.map((x, i) => (
             <button key={x.dal} type="button" role="listitem" onMouseEnter={() => setSel(i)} onFocus={() => setSel(i)} onClick={() => setSel(i)}
               aria-label={`${x.inCorso ? 'Questa settimana' : `Settimana dal ${dataLunga(x.dal)}`}: ${ore(x.minuti)}`}
@@ -55,7 +56,7 @@ function BarreSettimane({ dati }) {
             </button>
           ))}
         </div>
-        <div className="mt-1 flex gap-[2px]" aria-hidden="true">
+        <div className="mt-1 flex" aria-hidden="true">
           {dati.map((x, i) => <span key={x.dal} className={`min-w-0 flex-1 text-center text-[0.72rem] numeri ${i === sel ? 'font-bold text-testo' : 'text-testo-3'}`}>{x.inCorso ? 'ora' : breve(x.dal)}</span>)}
         </div>
       </div>
@@ -74,21 +75,23 @@ function Calendario({ giorni, oggi }) {
   for (let lun = lunediDi(addDays(oggi, -27)); lun <= oggi; lun = addDays(lun, 7)) ultime.push(Array.from({ length: 7 }, (_, i) => addDays(lun, i)));
   const [sel, setSel] = useState(oggi);
   return (
-    <div className="grid w-full max-w-[380px] gap-2">
+    <div className="grid w-full max-w-[400px] gap-2">
       <Lettura><b className="text-testo">{sel === oggi ? 'Oggi' : `${giornoSettimana(sel)} ${dataLunga(sel)}`}</b>: {ore(mappa.get(sel) ?? 0)}</Lettura>
-      <div className="grid grid-cols-7 gap-1.5 text-center text-[0.72rem] text-testo-3" aria-hidden="true">{['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((g, i) => <span key={i}>{g}</span>)}</div>
-      <div role="list" aria-label="Studio negli ultimi 28 giorni" className="grid gap-1.5">
+      <div className="grid grid-cols-7 text-center text-[0.72rem] text-testo-3" aria-hidden="true">{['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((g, i) => <span key={i}>{g}</span>)}</div>
+      <div role="list" aria-label="Studio negli ultimi 28 giorni" className="grid">
         {ultime.map((r) => (
-          <div key={r[0]} className="grid grid-cols-7 gap-1.5">
+          <div key={r[0]} className="grid grid-cols-7">
             {r.map((d) => {
               const futuro = d > oggi;
               const min = mappa.get(d) ?? 0;
-              if (futuro) return <span key={d} aria-hidden="true" className="aspect-square rounded-[8px] bordo-sottile opacity-40" />;
+              if (futuro) return <span key={d} aria-hidden="true" className="aspect-square p-[3px]"><span className="block h-full w-full rounded-[8px] bordo-sottile opacity-40" /></span>;
               return (
                 <button key={d} type="button" role="listitem" onMouseEnter={() => setSel(d)} onFocus={() => setSel(d)} onClick={() => setSel(d)}
                   aria-label={`${giornoSettimana(d)} ${dataLunga(d)}: ${ore(min)}`}
-                  className={`aspect-square min-h-9 rounded-[8px] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grafica ${sel === d ? 'shadow-[0_0_0_2px_var(--testo)]' : ''} ${d === oggi ? 'shadow-[inset_0_0_0_1.5px_var(--testo-3)]' : ''}`}
-                  style={{ background: tinta(livello(min)) }} />
+                  className="group aspect-square min-h-11 p-[3px] outline-none">
+                  <span className={`block h-full w-full rounded-[8px] group-focus-visible:outline-2 group-focus-visible:outline-offset-1 group-focus-visible:outline-grafica ${sel === d ? 'shadow-[0_0_0_2px_var(--testo)]' : ''} ${d === oggi ? 'shadow-[inset_0_0_0_1.5px_var(--testo-3)]' : ''}`}
+                    style={{ background: tinta(livello(min)) }} />
+                </button>
               );
             })}
           </div>

@@ -80,3 +80,9 @@ test('scegliStato: le sessioni di due dispositivi si uniscono, non si sovrascriv
   const pari = scegliStato({ locale: { ...locale, dati: { ...locale.dati, sessioni: [{ id: 'ipad', fine: 6 }] } }, remoto });
   assert.equal(pari.carica, false);
 });
+
+// Una sessione senza studio (avviata e chiusa subito) non va nello storico: niente punti né statistiche vuote.
+test('archiviaSessione: niente storico per una sessione con 0 minuti di studio', () => {
+  assert.equal(archiviaSessione(termina(nuova(), T0 + 20 * 1000)), null);
+  assert.ok(archiviaSessione(termina(nuova(), T0 + 2 * MIN)), 'due minuti di studio si registrano');
+});

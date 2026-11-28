@@ -255,7 +255,7 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita }) {
         </div>
         <p className="flex items-start gap-2 rounded-riga bg-tenue px-3 py-2.5 text-[0.9rem] text-testo">
           <Icona nome="amici" size={18} className="mt-0.5 shrink-0 text-azione" />
-          <span>Questi non si comprano: si costruiscono studiando in Focus mentre studia anche un amico, almeno 25 minuti insieme a sessione.{onInvita && <> <button type="button" onClick={onInvita} className="font-bold text-azione underline underline-offset-2">Invita un amico</button></>}</span>
+          <span>Questi non si comprano: si costruiscono studiando in Focus mentre studia anche un amico, almeno 25 minuti insieme a sessione.{onInvita && <> <button type="button" onClick={onInvita} className="relative font-bold text-azione underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-3 before:content-['']">Invita un amico</button></>}</span>
         </p>
         <ul className="m-0 grid list-none gap-2 p-0">
           {speciali.map((x) => <Voce key={x.id} x={x} />)}
