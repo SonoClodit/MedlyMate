@@ -222,8 +222,15 @@ function PillolaFocus({ sessione, nomeDi }) {
 
 const SCHEDE_PLANNER = [['settimana', 'Settimana'], ['esami', 'Esami'], ['andamento', 'Andamento']];
 function Planner({ d, oggi }) {
-  const [scheda, setScheda] = useState(() => { try { const v = localStorage.getItem('medlymate.schedaPlanner'); return SCHEDE_PLANNER.some(([k]) => k === v) ? v : 'settimana'; } catch { return 'settimana'; } });
+  // #planner-esami (o -settimana, -andamento) apre direttamente quella scheda; se no l'ultima usata
+  const daHash = () => { const v = location.hash.slice(1).split('-')[1]; return SCHEDE_PLANNER.some(([k]) => k === v) ? v : null; };
+  const [scheda, setScheda] = useState(() => { try { const v = daHash() ?? localStorage.getItem('medlymate.schedaPlanner'); return SCHEDE_PLANNER.some(([k]) => k === v) ? v : 'settimana'; } catch { return 'settimana'; } });
   const scegli = (v) => { setScheda(v); try { localStorage.setItem('medlymate.schedaPlanner', v); } catch { /* solo per questa visita */ } };
+  useEffect(() => {
+    const cambia = () => { const v = daHash(); if (v) scegli(v); };
+    window.addEventListener('hashchange', cambia);
+    return () => window.removeEventListener('hashchange', cambia);
+  }, []);
   return (
     <div className="grid gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3 pt-2">

@@ -36,6 +36,12 @@
   .campo::placeholder { color: var(--testo-3); opacity: 1; }
 }
 
+/* Niente zoom come in un'app: sui dispositivi touch i campi hanno almeno 16 px (sotto, iPhone e iPad ingrandiscono
+   la pagina da soli quando si tocca un campo). Il pizzico è bloccato in main.jsx. */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: max(16px, 1em) !important; }
+}
+
 /* Date e orari: Safari su iPhone e iPad li disegna a modo suo (più alti, testo al centro, senza bordo). Qui
    prendono l'altezza degli altri campi, il testo a sinistra e l'icona a destra (componenti/moduli.jsx); tutto il
    campo apre il selettore (anche su computer, dove l'indicatore del browser diventa invisibile e copre il campo). */

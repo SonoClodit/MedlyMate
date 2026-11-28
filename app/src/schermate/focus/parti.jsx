@@ -1,4 +1,5 @@
 // Pezzi comuni dell'ambiente Focus: marchio, pulsanti, foglio scuro, conferma, formati del tempo.
+import { useBloccaPagina } from '../../componenti/bloccoPagina.js';
 import { useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { orario } from '@core/testi.js';
@@ -60,6 +61,7 @@ export function FoglioScuro({ titolo, onChiudi, children, largo = false }) {
   const pannello = useRef(null);
   const chiudi = useRef(onChiudi);
   chiudi.current = onChiudi;
+  useBloccaPagina();
   useEffect(() => {
     const prima = document.activeElement;
     pannello.current?.focus();
@@ -68,12 +70,12 @@ export function FoglioScuro({ titolo, onChiudi, children, largo = false }) {
     return () => { document.removeEventListener('keydown', esc); prima?.focus?.(); };
   }, []);
   return (
-    <motion.div className="fixed inset-0 z-50 grid items-end bg-black/55 tablet:items-center tablet:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+    <motion.div className="fixed inset-0 z-50 grid items-end overflow-y-auto overscroll-contain bg-black/55 tablet:items-center tablet:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.18 } }} onClick={onChiudi}>
       <motion.div ref={pannello} tabIndex={-1} role="dialog" aria-modal="true" aria-label={titolo} onClick={(e) => e.stopPropagation()}
         initial={ridotto ? { opacity: 0 } : { y: '100%' }} animate={ridotto ? { opacity: 1 } : { y: 0 }}
         exit={ridotto ? { opacity: 0 } : { y: '100%', transition: { duration: 0.22, ease: curvaUscita } }} transition={molle.foglio}
-        className={`mx-auto grid max-h-[86dvh] w-full ${largo ? 'max-w-[640px]' : 'max-w-[520px]'} content-start gap-4 overflow-y-auto rounded-t-[28px] bg-focus-superficie p-5 pb-[max(20px,env(safe-area-inset-bottom))] text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)] outline-none tablet:rounded-[28px]`}>
+        className={`mx-auto grid max-h-[86dvh] w-full ${largo ? 'max-w-[640px]' : 'max-w-[520px]'} content-start touch-pan-y gap-4 overflow-y-auto overscroll-contain rounded-t-[28px] bg-focus-superficie p-5 pb-[max(20px,env(safe-area-inset-bottom))] text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)] outline-none tablet:rounded-[28px]`}>
         <div className="mx-auto h-1 w-10 rounded-full bg-white/15 tablet:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sezione font-[650]">{titolo}</h2>
