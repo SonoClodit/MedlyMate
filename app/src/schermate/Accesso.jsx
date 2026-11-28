@@ -42,7 +42,7 @@ function Guscio({ children }) {
         <div className="h-full w-full rounded-full bg-[radial-gradient(closest-side,rgba(244,251,248,0.45),rgba(244,251,248,0)_72%)] focus-respiro" />
       </div>
       <main className="gutter mx-auto grid min-h-dvh w-full max-w-[1120px] content-center gap-6 py-8 tablet:grid-cols-[minmax(0,1.15fr)_minmax(340px,1fr)] tablet:items-center tablet:gap-12">
-        <header className="grid gap-4">
+        <header className="order-1 grid gap-4 tablet:order-none tablet:col-start-1 tablet:row-start-1 tablet:self-end">
           <span className="inline-flex items-center gap-2">
             <Monogramma size={32} className="text-grafica" />
             <span className="text-[1.05rem] font-semibold tracking-[0.06em]">MEDLY<span className="text-marchio">MATE</span></span>
@@ -50,10 +50,15 @@ function Guscio({ children }) {
           </span>
           <h1 className="text-[clamp(2rem,6vw,3.2rem)] font-[700] leading-[1.04] tracking-[-0.025em]">Studia, guadagna, costruisci il tuo ospedale</h1>
           <p className="max-w-[46ch] text-testo-2">Il piano di studio per Medicina e Odontoiatria a Trieste. Sessioni Focus, MedlyPoints e un ospedale che cresce da ambulatorio a policlinico.</p>
-          <Scena />
         </header>
-        {children}
-        <p className="text-center text-dettaglio text-testo-3 tablet:col-span-2">MedlyMate · ideato e sviluppato da Alfonso De Rosa</p>
+        {/* su telefono il modulo viene subito dopo il titolo e la scena sotto; da tablet la scena resta a sinistra */}
+        <div className="order-3 tablet:order-none tablet:col-start-1 tablet:row-start-2">
+          <Scena />
+        </div>
+        <div className="order-2 tablet:order-none tablet:col-start-2 tablet:row-span-2 tablet:row-start-1 tablet:self-center">
+          {children}
+        </div>
+        <p className="order-4 text-center text-dettaglio text-testo-3 tablet:order-none tablet:col-span-2">MedlyMate · ideato e sviluppato da Alfonso De Rosa</p>
       </main>
     </div>
   );

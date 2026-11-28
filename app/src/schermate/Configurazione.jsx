@@ -166,10 +166,12 @@ export function Configurazione({ onFinita }) {
 
   const i = PASSI.indexOf(passo);
   const ultimo = passo === 'ospedale';
+  // computer e iPad in orizzontale: tutto alto quanto lo schermo, colonna ferma e scorre solo la parte destra (su iPad
+  // Safari l'altezza cambia con la barra degli indirizzi e la colonna "appiccicata" restava staccata dalla barra in basso)
   return (
-    <div className="min-h-dvh desktop:grid desktop:grid-cols-[minmax(320px,400px)_1fr]">
+        <div className="min-h-dvh desktop:fixed desktop:inset-0 desktop:grid desktop:min-h-0 desktop:grid-cols-[minmax(320px,400px)_1fr]">
       {/* computer: colonna scura con i passi in verticale */}
-      <aside className="sempre-scuro relative isolate hidden overflow-hidden bg-fondo text-testo desktop:sticky desktop:top-0 desktop:flex desktop:h-dvh desktop:flex-col desktop:gap-10 desktop:p-10" aria-label="Passi della configurazione">
+      <aside className="sempre-scuro relative isolate hidden overflow-hidden bg-fondo text-testo desktop:flex desktop:h-full desktop:flex-col desktop:gap-10 desktop:p-10" aria-label="Passi della configurazione">
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[-120px] -z-10 h-[340px] w-[420px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(244,251,248,0.22),rgba(244,251,248,0)_70%)]" />
         <span className="inline-flex items-center gap-2"><Monogramma size={28} className="text-grafica" />
           <span className="text-[0.95rem] font-semibold tracking-[0.06em]">MEDLY<span className="text-marchio">MATE</span></span></span>
@@ -189,7 +191,7 @@ export function Configurazione({ onFinita }) {
         <p className="mt-auto text-dettaglio text-testo-3">Tutto si cambia anche dopo, dal Profilo.</p>
       </aside>
 
-      <div className="flex min-h-dvh flex-col">
+      <div className="flex min-h-dvh flex-col desktop:h-full desktop:min-h-0 desktop:overflow-y-auto desktop:overscroll-contain">
         <main className="gutter mx-auto grid w-full max-w-[600px] flex-1 content-start gap-6 pt-5 pb-8 desktop:pt-14">
           <header className="grid gap-5">
             <div className="flex items-center justify-between desktop:hidden">
