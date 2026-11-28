@@ -2,6 +2,7 @@
 // Quantità: fabbisogno = fatto prima di oggi + pianificato da oggi (+ mancante se non c'è tempo).
 // I recuperi sono blocchi saltati: fanno già parte del residuo, il piano li mette oggi per primi (mai in aggiunta).
 import { fabbisognoMin } from './carico.js';
+import { orePerCfuDi } from './taraturacarico.js';
 import { costruisciPiano } from './piano.js';
 import { idBlocco, minutiFatti } from './oggi.js';
 import { SEP_MODULO, gruppiModuli, idGruppo, nomeGruppo, cfuGruppo, cfuPraticiGruppo, moduliDaId } from './moduli.js';
@@ -25,8 +26,9 @@ export function esamiDelPiano({ piani, corso, anno, appelli = {}, moduli = {} })
     .filter((e) => e.corso === corso && e.anno === anno)
     .flatMap((e) => {
       const gruppi = gruppiModuli(e, moduli[e.nome], appelli);
-      if (!gruppi || gruppi.length === 1) return [conAppelli({ id: e.nome, nome: e.nome, cfu: e.cfu, cfuPratici: cfuPraticiGruppo(e), tipo: e.tipo, gruppo: null }, appelli)];
-      return gruppi.map((g) => conAppelli({ id: idGruppo(e, g), nome: nomeGruppo(e, g), cfu: cfuGruppo(e, g), cfuPratici: cfuPraticiGruppo(e, g), tipo: e.tipo, gruppo: e.nome, moduli: g,
+      const orePerCfu = orePerCfuDi({ corso, anno, nome: e.nome, tipo: e.tipo }); // taratura del carico (sondaggio)
+      if (!gruppi || gruppi.length === 1) return [conAppelli({ id: e.nome, nome: e.nome, cfu: e.cfu, cfuPratici: cfuPraticiGruppo(e), tipo: e.tipo, orePerCfu, gruppo: null }, appelli)];
+      return gruppi.map((g) => conAppelli({ id: idGruppo(e, g), nome: nomeGruppo(e, g), cfu: cfuGruppo(e, g), cfuPratici: cfuPraticiGruppo(e, g), tipo: e.tipo, orePerCfu, gruppo: e.nome, moduli: g,
         cfuModuli: Object.fromEntries(e.moduli.filter((m) => g.includes(m.nome)).map((m) => [m.nome, m.cfu])) }, appelli));
     });
 }

@@ -1,5 +1,12 @@
 # Email di MedlyMate (conferma, nuova password)
 
+**Configurazione attuale (28/11/2026): SMTP di Gmail** con l'indirizzo dell'app (`medlymate.app@gmail.com`), perché
+Brevo rifiutava un mittente Gmail senza dominio proprio. In Supabase › Authentication › Emails › SMTP Settings:
+host `smtp.gmail.com`, porta `587`, utente l'indirizzo Gmail, password = una "password per le app" di Google
+(richiede la verifica in due passaggi; si crea in Account Google › Sicurezza). Limite di Gmail: circa 500 email al
+giorno. La password la conosce solo l'utente: mai nel codice, mai in chat. I modelli in italiano (sezione 3) valgono
+uguali. La guida Brevo qui sotto resta per un eventuale dominio proprio.
+
 Il servizio email di prova di Supabase manda solo agli indirizzi del team e pochi messaggi l'ora: i colleghi non
 riceverebbero la conferma dell'iscrizione. Si passa a **Brevo**, gratuito (300 email al giorno, senza carta), con la
 sua guida ufficiale per Supabase: https://developers.brevo.com/docs/supabase-smtp-integration

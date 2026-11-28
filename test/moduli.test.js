@@ -1,3 +1,4 @@
+import { ORE_PER_CFU_TIPO } from '../src/core/taraturacarico.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { idModulo, esamiDelPiano, ripartisciFatti, costruisciStato } from '../src/core/stato.js';
@@ -64,7 +65,7 @@ test('idGruppo: tutti i moduli insieme = l’esame intero, come prima', () => {
 });
 
 test('esamiDelPiano: un esame per gruppo, CFU sommati, il fabbisogno totale non cambia mai', () => {
-  const tot = fabbisognoMin({ cfu: 13, tipo: 'mnemonico' });
+  const tot = fabbisognoMin({ cfu: 13, tipo: 'mnemonico', orePerCfu: ORE_PER_CFU_TIPO.mnemonico }); // taratura: 2° anno, tipo mnemonico
   for (const g of [undefined, [['Anatomia umana', 'Neuroanatomia'], ['Anatomia di superficie']], [['Anatomia umana', 'Anatomia di superficie', 'Neuroanatomia']]]) {
     const e = esamiDelPiano({ piani, corso: 'medicina', anno: 2, appelli: {}, moduli: g ? { [ANA]: g } : {} });
     const parti = e.filter((x) => x.id !== 'IMMUNOLOGIA');
@@ -128,7 +129,7 @@ test('costruisciStato con moduli: quantità giuste per ogni gruppo nel piano', (
   const s = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, moduli: { [ANA]: g }, liberi, fatti, pianoPrecedente: null });
   assert.equal(s.fattiMin[uno], 1100);
   const pianificati = s.piano.blocchi.filter((b) => b.esameId === uno).reduce((t, b) => t + b.minuti, 0);
-  assert.equal(pianificati + 1100, fabbisognoMin({ cfu: 11, tipo: 'mnemonico' }));
+  assert.equal(pianificati + 1100, fabbisognoMin({ cfu: 11, tipo: 'mnemonico', orePerCfu: ORE_PER_CFU_TIPO.mnemonico }));
   assert.ok(!s.piano.blocchi.some((b) => b.esameId === idModulo(ANA, 'Anatomia di superficie')), 'senza data non entra');
 });
 
