@@ -121,7 +121,7 @@ export function Settimana({ d, oggi }) {
           <ul className="m-0 grid list-none gap-3 p-0">
             {s.perEsame.map((e) => (
               <li key={e.esameId} className="grid gap-1.5">
-                <div className="flex justify-between gap-3 text-[0.92rem]"><span className="font-bold">{e.esame}</span><span className="font-display font-semibold numeri">{formatoDurata(e.minuti)}</span></div>
+                <div className="flex items-baseline justify-between gap-3 text-[0.92rem]"><span className="min-w-0 font-bold">{e.esame}</span><span className="shrink-0 whitespace-nowrap font-display font-semibold numeri">{formatoDurata(e.minuti)}</span></div>
                 <div className="h-1.5 rounded-full bg-traccia" aria-hidden="true"><i className="block h-full rounded-full bg-grafica" style={{ width: `${(e.minuti / massimo) * 100}%` }} /></div>
               </li>
             ))}

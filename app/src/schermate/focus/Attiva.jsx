@@ -71,7 +71,7 @@ function RestoDelGiorno({ d, nomeDi }) {
       {aperti.length > 0 && (
         <ul className="m-0 grid list-none gap-2 p-0 text-[0.88rem]">
           {aperti.map((a) => (
-            <li key={a.id} className="flex justify-between gap-3"><span className="truncate">{nomeDi(a.esameId)}</span><span className="text-focus-testo-2 numeri">{orario(a.daMin)} · {formatoDurata(a.minuti)}</span></li>
+            <li key={a.id} className="flex justify-between gap-3"><span className="min-w-0 truncate">{nomeDi(a.esameId)}</span><span className="shrink-0 whitespace-nowrap text-focus-testo-2 numeri">{orario(a.daMin)} · {formatoDurata(a.minuti)}</span></li>
           ))}
         </ul>
       )}
