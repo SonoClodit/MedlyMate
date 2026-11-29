@@ -115,6 +115,8 @@ export function Settimana({ d, oggi }) {
           ))}
         </p>
       </section>
+      {/* su computer le due schede di destra stanno una sotto l'altra, in una colonna sola */}
+      <div className="grid content-start gap-4">
       <section aria-labelledby="titolo-per-esame" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
         <h2 id="titolo-per-esame" className="text-sezione font-[650]">Per esame</h2>
         {s.perEsame.length ? (
@@ -128,7 +130,8 @@ export function Settimana({ d, oggi }) {
           </ul>
         ) : <p className="text-[0.92rem] text-testo-3">Niente studio in questa settimana.</p>}
       </section>
-      <div className="desktop:col-start-2"><EsportaCalendario d={d} oggi={oggi} /></div>
+      <EsportaCalendario d={d} oggi={oggi} />
+      </div>
     </div>
   );
 }
