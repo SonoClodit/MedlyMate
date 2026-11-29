@@ -12,6 +12,7 @@ import { superatiDi } from '@core/superati.js';
 import { registraEsito, annullaEsito, dopoEsito, esitoDi, corona, media, VOTI } from '@core/esiti.js';
 import { Corona } from '../componenti/Corona.jsx';
 import { Programma } from '../componenti/Programma.jsx';
+import { StimaOre } from '../componenti/StimaOre.jsx';
 import { useAppelliAmici } from '../dati/appelliamici.js';
 import { proposteAmici } from '@core/appelliamici.js';
 
@@ -146,12 +147,18 @@ const ESITI_TESTO = { superato: 'Superato', 'non-superato': 'Non superato', 'non
 
 // Com'è andato l'appello: superato (con il voto, facoltativo e visibile solo allo studente), non superato o saltato.
 // Dal giorno dell'appello scelto; "soloSuperato" per chi l'ha già superato prima (bottone "Ho superato l'esame").
-function FormEsito({ id, nome, chiave, data, soloSuperato = false, onAnnulla }) {
+// la stima del MPE nel momento dell'esito: versione, ore del modello (senza profilo), profilo e ore studiate
+const istantanea = (e) => (e.stima ? {
+  versione: e.stima.versione, oreConsigliate: Math.round((e.stima.ore.consigliate / (e.stima.fattore || 1)) * 10) / 10,
+  fattore: e.stima.fattore ?? 1, oreFatte: Math.round(((e.studiateMin ?? 0) / 60) * 10) / 10,
+} : null);
+
+function FormEsito({ id, nome, chiave, data, soloSuperato = false, onAnnulla, stima = null }) {
   const [esito, setEsito] = useState(soloSuperato ? 'superato' : null);
   const [voto, setVoto] = useState('');
   const [errore, setErrore] = useState(null);
   const salva = () => {
-    const r = registraEsito(leggi(CHIAVI.impostazioni, {}), chiave, id, { data, esito, voto: voto === 'lode' ? 30 : voto || null, lode: voto === 'lode' });
+    const r = registraEsito(leggi(CHIAVI.impostazioni, {}), chiave, id, { data, esito, voto: voto === 'lode' ? 30 : voto || null, lode: voto === 'lode', stima });
     if (r.errore) { setErrore(r.errore); return; }
     scrivi(CHIAVI.impostazioni, r.imp);
     const app = leggi(CHIAVI.appelli, {})[chiave] ?? {};
@@ -344,7 +351,7 @@ function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0, percorso 
         <div className="grid min-w-0 gap-0.5">
           <Titolo className={`${sotto ? 'font-sans text-[1rem] font-bold tracking-normal' : 'text-sezione font-[650]'} leading-snug`}>{titolo ?? e.nome}</Titolo>
           <p className="text-dettaglio font-semibold text-testo-3 numeri">
-            {cfu(e.cfu)} CFU · {ore(e.fabbisognoMin)} di studio stimate{conData ? ` · esame il ${dataLunga(e.data)}, ${quando(e.giorniMancanti)}` : ''}
+            {cfu(e.cfu)} CFU · {ore(e.fabbisognoMin)} di studio consigliate{conData ? ` · esame il ${dataLunga(e.data)}, ${quando(e.giorniMancanti)}` : ''}
           </p>
           {percorso?.attivo && percorso.perEsame.get(e.id) && !(e.fabbisognoMin > 0 && e.fattiMin >= e.fabbisognoMin) && (conData || percorso.perEsame.get(e.id).fattiMin > 0) && (
             <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"><LivelloEsame x={percorso.perEsame.get(e.id)} /><Timbri x={percorso.perEsame.get(e.id)} /></span>
@@ -374,11 +381,12 @@ function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0, percorso 
       {e.stato === 'senza-data' && (
         <p className="text-[0.92rem] text-testo-2">{e.appelli.length ? 'Scegli l’appello che vuoi dare: l’esame entra nel piano.' : 'Aggiungi la data di un appello per metterlo nel piano.'}</p>
       )}
-      {e.stato === 'passato' && <FormEsito key={e.data} id={e.id} nome={e.id} chiave={chiave} data={e.data} />}
+      {e.stato === 'passato' && <FormEsito key={e.data} id={e.id} nome={e.id} chiave={chiave} data={e.data} stima={istantanea(e)} />}
       {ultimo && ultimo.esito !== 'superato' && e.stato !== 'passato' && (
         <p className="text-dettaglio text-testo-3">Appello del {dataLunga(ultimo.data)}: {ultimo.esito === 'non-superato' ? 'non superato' : 'non sei andato'}.</p>
       )}
       {e.stato !== 'passato' && <Appelli e={e} chiave={chiave} oggi={oggi} />}
+      <StimaOre stima={e.stima} studiateMin={e.studiateMin} />
       <GiaStudiato e={e} oggi={oggi} />
       <Programma chiave={chiave} esame={e.id} />
       {!sotto && e.stato !== 'passato' && <SegnaSuperato nome={e.gruppo ?? e.id} chiave={chiave} oggi={oggi} />}

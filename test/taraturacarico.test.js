@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { stimaMpe } from '../src/core/mpe/index.js';
 import { orePerCfuDi, ORE_PER_CFU_TIPO, TARATURA_SONDAGGIO } from '../src/core/taraturacarico.js';
 import { fabbisognoMin } from '../src/core/carico.js';
 import { esamiDelPiano } from '../src/core/stato.js';
@@ -40,8 +41,11 @@ test('esamiDelPiano: ogni esame (e ogni gruppo di moduli) ha le ore per CFU gius
     { corso: 'medicina', anno: 1, nome: 'GENETICA MEDICA E BIOLOGIA MOLECOLARE', cfu: 7, tipo: 'misto', semestre: 2, moduli: [{ nome: 'Genetica medica', cfu: 4 }, { nome: 'Biologia molecolare 1', cfu: 3 }] },
   ];
   const e = esamiDelPiano({ piani, corso: 'medicina', anno: 1 });
+  // dal 29/11/2026 le ore per CFU vengono dal Maximum Preparation Engine (src/core/mpe); questa taratura resta
+  // come riferimento ("taratura-0") per la validazione in taratura/valida-mpe.mjs
+  const opc = (nome, cfu) => stimaMpe({ corso: 'medicina', anno: 1, nome, cfu }).orePerCfu;
   const bio = e.find((x) => x.id === 'BIOLOGIA');
-  assert.equal(bio.fabbisognoMin, 6 * 23.5 * 60);
+  assert.equal(bio.fabbisognoMin, Math.round(6 * opc('BIOLOGIA', 6) * 60));
   const gen = e.filter((x) => (x.gruppo ?? x.id) === 'GENETICA MEDICA E BIOLOGIA MOLECOLARE');
-  assert.equal(gen.reduce((t, x) => t + x.fabbisognoMin, 0), 7 * 11.5 * 60, 'i moduli si dividono le ore dell\'insegnamento');
+  assert.equal(gen.reduce((t, x) => t + x.fabbisognoMin, 0), Math.round(7 * opc('GENETICA MEDICA E BIOLOGIA MOLECOLARE', 7) * 60), 'i moduli si dividono le ore dell\'insegnamento');
 });

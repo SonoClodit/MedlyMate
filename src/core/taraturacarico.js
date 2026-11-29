@@ -1,3 +1,5 @@
+// Taratura di prima ("taratura-0", 28/11/2026). Dal 29/11/2026 il piano usa il Maximum Preparation Engine (src/core/mpe):
+// questi valori restano solo come riferimento per confronti e validazione.
 // Taratura del carico di studio dal sondaggio anonimo "Quanto si studia al 1° anno di Medicina UniTS"
 // (13 risposte, raccolte dal 24 al 26/11/2026; piano e metodo in taratura/README.md, analisi in taratura/analisi.py).
 // Per ogni risposta: ore totali / CFU, scartando i valori fuori da 2–60 h/CFU; peso 1 alle ore contate, 0,7 alle stime

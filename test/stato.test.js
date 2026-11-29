@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { esamiDelPiano, fattiPrimaDi, recuperiDa, costruisciStato, pianoPrecedente, daSalvare, nuoviRischi } from '../src/core/stato.js';
 import { fabbisognoMin } from '../src/core/carico.js';
 import { idBlocco } from '../src/core/oggi.js';
+import { stimaMpe } from '../src/core/mpe/index.js';
+const fabbMpe = (corso, anno, nome, cfu, cfuPratici = 0) => Math.round(stimaMpe({ corso, anno, nome, cfu, cfuPratici }).ore.consigliate * 60);
 
 const piani = [
   { corso: 'medicina', anno: 2, nome: 'C.I. FISIOLOGIA', cfu: 12, tipo: 'misto' },
@@ -21,7 +23,7 @@ test('esamiDelPiano: tutti gli esami di corso e anno, con appelli e data scelta'
     ['IMMUNOLOGIA', null, ['2027-01-15']],
     ['MICROBIOLOGIA', null, []],
   ]);
-  assert.equal(e[0].fabbisognoMin, fabbisognoMin({ cfu: 12, tipo: 'misto' }));
+  assert.equal(e[0].fabbisognoMin, fabbMpe('medicina', 2, 'C.I. FISIOLOGIA', 12));
 });
 
 test('esamiDelPiano: una data scelta che non è più tra gli appelli non vale', () => {
@@ -63,7 +65,7 @@ test('costruisciStato: solo gli esami con data futura entrano nel piano', () => 
 
 test('costruisciStato: quantità giuste, recupero contato una volta sola', () => {
   const appelli = { IMMUNOLOGIA: { appelli: ['2027-01-15'], scelto: '2027-01-15' } };
-  const fabb = fabbisognoMin({ cfu: 5, tipo: 'misto' });
+  const fabb = fabbMpe('medicina', 2, 'IMMUNOLOGIA', 5);
   const ieri = [{ esameId: 'IMMUNOLOGIA', data: '2026-11-23', minuti: 60, tipo: 'studio' }, { esameId: 'IMMUNOLOGIA', data: '2026-11-23', minuti: 45, tipo: 'ripasso' }];
   const fatti = {
     [idBlocco(ieri[0])]: { esameId: 'IMMUNOLOGIA', minuti: 60, data: '2026-11-23' },
@@ -99,11 +101,12 @@ test('pianoPrecedente: il piano di ieri resta disponibile per tutto il giorno do
   assert.equal(pianoPrecedente(null, oggi), null);
 });
 
+const FISIO = fabbMpe('medicina', 2, 'C.I. FISIOLOGIA', 12);
 test('scelte del giorno: passano al piano; nuoviRischi dice chi va a rischio per colpa della scelta', () => {
   const appelli = { 'C.I. FISIOLOGIA': { appelli: ['2026-12-10'], scelto: '2026-12-10' }, IMMUNOLOGIA: { appelli: ['2027-01-15'], scelto: '2027-01-15' } };
   const stretto = () => 240;
-  const base = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi: stretto, fatti: { x: { esameId: 'C.I. FISIOLOGIA', minuti: 10800 - 3700, data: '2026-11-01' } } });
-  const scelta = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi: stretto, fatti: { x: { esameId: 'C.I. FISIOLOGIA', minuti: 10800 - 3700, data: '2026-11-01' } }, scelti: [{ esameId: 'IMMUNOLOGIA', minuti: 240 }] });
+  const base = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi: stretto, fatti: { x: { esameId: 'C.I. FISIOLOGIA', minuti: FISIO - 3700, data: '2026-11-01' } } });
+  const scelta = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi: stretto, fatti: { x: { esameId: 'C.I. FISIOLOGIA', minuti: FISIO - 3700, data: '2026-11-01' } }, scelti: [{ esameId: 'IMMUNOLOGIA', minuti: 240 }] });
   assert.ok(scelta.piano.blocchi.some((b) => b.tipo === 'scelto' && b.esameId === 'IMMUNOLOGIA' && b.data === oggi));
   assert.deepEqual(base.piano.rischi, []);
   assert.deepEqual(nuoviRischi(base.piano, scelta.piano), [{ esameId: 'C.I. FISIOLOGIA', mancantiMin: 100 }]);
@@ -121,8 +124,8 @@ test('ho studiato altro: le ore vanno all’esame studiato, l’altro non perde 
   // pianificato + mancante (se non c'è tempo) = quanto resta da fare
   const somma = (id) => s.piano.blocchi.filter((b) => b.esameId === id).reduce((t, b) => t + b.minuti, 0)
     + s.piano.rischi.filter((r) => r.esameId === id).reduce((t, r) => t + r.mancantiMin, 0);
-  assert.equal(somma('C.I. FISIOLOGIA'), fabbisognoMin({ cfu: 12, tipo: 'misto' }));
-  assert.equal(somma('IMMUNOLOGIA') + 90, fabbisognoMin({ cfu: 5, tipo: 'misto' }));
+  assert.equal(somma('C.I. FISIOLOGIA'), fabbMpe('medicina', 2, 'C.I. FISIOLOGIA', 12));
+  assert.equal(somma('IMMUNOLOGIA') + 90, fabbMpe('medicina', 2, 'IMMUNOLOGIA', 5));
 });
 
 test('recuperiDa: di un blocco fatto in parte si recupera solo quello che manca', () => {

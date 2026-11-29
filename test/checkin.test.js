@@ -72,7 +72,7 @@ test('collocaStudio: con poca energia sessioni da 45 minuti', () => {
 
 test('piano: meno ore oggi, il resto passa ai giorni dopo; il fabbisogno non cambia', () => {
   const piani = [{ corso: 'medicina', anno: 2, nome: 'IMMUNOLOGIA', cfu: 5, tipo: 'misto', semestre: 2 }];
-  const appelli = { IMMUNOLOGIA: { appelli: ['2026-12-20'], scelto: '2026-12-20' } };
+  const appelli = { IMMUNOLOGIA: { appelli: ['2027-02-20'], scelto: '2027-02-20' } }; // abbastanza giorni per tutte le ore
   const conCheckin = (pg) => costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi: (d) => minutiLiberi(d, oreStudio, [], { perGiorno: pg }) });
   const normale = conCheckin({});
   const stanco = conCheckin(modificaGiorno({}, oggi, (g) => impostaCheckin(g, { energia: 1, ore: 1 }).giorno));

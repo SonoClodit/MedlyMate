@@ -1,5 +1,8 @@
 # Taratura del carico di studio
 
+> Dal 29/11/2026 le ore le stima il **Maximum Preparation Engine**: formula, fonti, validazione e limiti in
+> [`MPE.md`](MPE.md). Questa pagina racconta la prima taratura ("taratura-0"), rimasta come riferimento.
+
 Oggi MedlyMate stima 15 ore di studio per CFU (`ORE_PER_CFU` in `src/core/carico.js`), uguale per tutti gli esami.
 Per tararla raccogliamo i tempi veri degli esami del 1° anno di Medicina con un Modulo Google anonimo.
 

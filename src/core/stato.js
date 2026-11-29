@@ -2,7 +2,7 @@
 // Quantità: fabbisogno = fatto prima di oggi + pianificato da oggi (+ mancante se non c'è tempo).
 // I recuperi sono blocchi saltati: fanno già parte del residuo, il piano li mette oggi per primi (mai in aggiunta).
 import { fabbisognoMin } from './carico.js';
-import { orePerCfuDi } from './taraturacarico.js';
+import { stimaMpe } from './mpe/index.js';
 import { costruisciPiano } from './piano.js';
 import { idBlocco, minutiFatti } from './oggi.js';
 import { SEP_MODULO, gruppiModuli, idGruppo, nomeGruppo, cfuGruppo, cfuPraticiGruppo, moduliDaId } from './moduli.js';
@@ -21,17 +21,26 @@ function conAppelli(base, appelli) {
 
 // appelli: { [id esame o gruppo]: { appelli: ['AAAA-MM-GG', …], scelto: 'AAAA-MM-GG' | null } }
 // moduli: { [nome esame]: [[nome modulo, …], …] } (scelte non valide: moduli separati, vedi gruppiModuli)
-export function esamiDelPiano({ piani, corso, anno, appelli = {}, moduli = {} }) {
+// fattore: profilo personale del MPE (src/core/mpe/profilo.js), moltiplica tutte le ore dell'esame
+export function esamiDelPiano({ piani, corso, anno, appelli = {}, moduli = {}, fattore = 1 }) {
   return piani
     .filter((e) => e.corso === corso && e.anno === anno)
     .flatMap((e) => {
-      const gruppi = gruppiModuli(e, moduli[e.nome], appelli);
-      const orePerCfu = orePerCfuDi({ corso, anno, nome: e.nome, tipo: e.tipo }); // taratura del carico (sondaggio)
-      if (!gruppi || gruppi.length === 1) return [conAppelli({ id: e.nome, nome: e.nome, cfu: e.cfu, cfuPratici: cfuPraticiGruppo(e), tipo: e.tipo, orePerCfu, gruppo: null }, appelli)];
-      return gruppi.map((g) => conAppelli({ id: idGruppo(e, g), nome: nomeGruppo(e, g), cfu: cfuGruppo(e, g), cfuPratici: cfuPraticiGruppo(e, g), tipo: e.tipo, orePerCfu, gruppo: e.nome, moduli: g,
-        cfuModuli: Object.fromEntries(e.moduli.filter((m) => g.includes(m.nome)).map((m) => [m.nome, m.cfu])) }, appelli));
+      const gruppi = e.moduli?.length ? gruppiModuli(e, moduli[e.nome], appelli) : null;
+      // ore dal Maximum Preparation Engine (src/core/mpe): stesse ore per CFU per tutti i gruppi dell'insegnamento
+      const stima = (cfu, cfuPratici) => stimaMpe({ corso, anno, nome: e.nome, cfu, cfuPratici }, { fattore });
+      if (!gruppi || gruppi.length === 1) {
+        const st = stima(e.cfu, cfuPraticiGruppo(e));
+        return [conAppelli({ id: e.nome, nome: e.nome, cfu: e.cfu, cfuPratici: cfuPraticiGruppo(e), tipo: e.tipo, orePerCfu: st.orePerCfu, fattore, stima: st, gruppo: null }, appelli)];
+      }
+      return gruppi.map((g) => {
+        const st = stima(cfuGruppo(e, g), cfuPraticiGruppo(e, g));
+        return conAppelli({ id: idGruppo(e, g), nome: nomeGruppo(e, g), cfu: cfuGruppo(e, g), cfuPratici: cfuPraticiGruppo(e, g), tipo: e.tipo, orePerCfu: st.orePerCfu, fattore, stima: st, gruppo: e.nome, moduli: g,
+          cfuModuli: Object.fromEntries(e.moduli.filter((m) => g.includes(m.nome)).map((m) => [m.nome, m.cfu])) }, appelli);
+      });
     });
 }
+
 
 // Le ore già fatte sono registrate con l'esame com'era quando sono state spuntate. Se poi i moduli sono stati
 // uniti o separati, vanno ai gruppi che contengono quei moduli (o a tutto l'insegnamento), per CFU.
@@ -89,9 +98,9 @@ export function recuperiDa({ pianoPrecedente, fatti, oggi }) {
 }
 
 // superati: nomi degli insegnamenti superati (src/core/superati.js): escono dal piano con tutti i loro moduli
-export function costruisciStato({ oggi, piani, corso, anno, appelli, moduli = {}, liberi, fatti = {}, pianoPrecedente = null, scelti = [], superati = [] }) {
+export function costruisciStato({ oggi, piani, corso, anno, appelli, moduli = {}, liberi, fatti = {}, pianoPrecedente = null, scelti = [], superati = [], fattore = 1 }) {
   const via = new Set(superati);
-  const tutti = esamiDelPiano({ piani, corso, anno, appelli, moduli });
+  const tutti = esamiDelPiano({ piani, corso, anno, appelli, moduli, fattore });
   const fuori = (e) => via.has(e.gruppo ?? e.id) || via.has(e.id);
   const esami = tutti.filter((e) => !fuori(e));
   // gli esami superati escono dal piano ma tengono lo studio fatto: i premi guadagnati (timbri, sigillo) restano

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { impostaGiaStudiato, giaStudiato, idGiaStudiato } from '../src/core/giorno.js';
 import { costruisciStato } from '../src/core/stato.js';
 import { fabbisognoMin } from '../src/core/carico.js';
+import { stimaMpe } from '../src/core/mpe/index.js';
+const fabbMpe = (corso, anno, nome, cfu, cfuPratici = 0) => Math.round(stimaMpe({ corso, anno, nome, cfu, cfuPratici }).ore.consigliate * 60);
 
 // "Hai già studiato per questo esame?": ore inserite a mano, che contano come studio fatto prima di oggi.
 const oggi = '2026-11-25';
@@ -36,5 +38,5 @@ test('le ore già studiate riducono quello che resta da pianificare, il fabbisog
   const pianificati = (s) => s.piano.blocchi.reduce((t, b) => t + b.minuti, 0);
   assert.equal(con.fattiMin.IMMUNOLOGIA, 1200);
   assert.equal(pianificati(senza) - pianificati(con), 1200);
-  assert.equal(pianificati(con) + 1200, fabbisognoMin({ cfu: 5, tipo: 'misto' }));
+  assert.equal(pianificati(con) + 1200, fabbMpe('medicina', 2, 'IMMUNOLOGIA', 5));
 });

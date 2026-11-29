@@ -1,10 +1,11 @@
-import { ORE_PER_CFU_TIPO } from '../src/core/taraturacarico.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { idModulo, esamiDelPiano, ripartisciFatti, costruisciStato } from '../src/core/stato.js';
 import { gruppiModuli, idGruppo, unisciModuli, separaGruppo, appelliDopoUnione } from '../src/core/moduli.js';
 import { fabbisognoMin } from '../src/core/carico.js';
 import pianiVeri from '../src/data/piani.json' with { type: 'json' };
+import { stimaMpe } from '../src/core/mpe/index.js';
+const fabbMpe = (corso, anno, nome, cfu, cfuPratici = 0) => Math.round(stimaMpe({ corso, anno, nome, cfu, cfuPratici }).ore.consigliate * 60);
 
 // I moduli vengono dal piano di studi ufficiale; lo studente può solo unire quelli che si fanno lo stesso giorno.
 const ANA = 'C.I. ANATOMIA UMANA';
@@ -65,7 +66,7 @@ test('idGruppo: tutti i moduli insieme = l’esame intero, come prima', () => {
 });
 
 test('esamiDelPiano: un esame per gruppo, CFU sommati, il fabbisogno totale non cambia mai', () => {
-  const tot = fabbisognoMin({ cfu: 13, tipo: 'mnemonico', orePerCfu: ORE_PER_CFU_TIPO.mnemonico }); // taratura: 2° anno, tipo mnemonico
+  const tot = fabbMpe('medicina', 2, ANA, 13); // ore del MPE per l'insegnamento intero
   for (const g of [undefined, [['Anatomia umana', 'Neuroanatomia'], ['Anatomia di superficie']], [['Anatomia umana', 'Anatomia di superficie', 'Neuroanatomia']]]) {
     const e = esamiDelPiano({ piani, corso: 'medicina', anno: 2, appelli: {}, moduli: g ? { [ANA]: g } : {} });
     const parti = e.filter((x) => x.id !== 'IMMUNOLOGIA');
@@ -124,12 +125,12 @@ test('ripartisciFatti: le ore seguono i moduli quando si uniscono o si separano;
 test('costruisciStato con moduli: quantità giuste per ogni gruppo nel piano', () => {
   const g = [['Anatomia umana', 'Neuroanatomia'], ['Anatomia di superficie']];
   const uno = N('Anatomia umana', 'Neuroanatomia');
-  const appelli = { [uno]: { appelli: ['2027-01-12'], scelto: '2027-01-12' } };
+  const appelli = { [uno]: { appelli: ['2027-04-12'], scelto: '2027-04-12' } }; // abbastanza giorni per tutte le ore
   const fatti = { x: { esameId: ANA, minuti: 1300, data: '2026-11-20' } };
   const s = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, moduli: { [ANA]: g }, liberi, fatti, pianoPrecedente: null });
   assert.equal(s.fattiMin[uno], 1100);
   const pianificati = s.piano.blocchi.filter((b) => b.esameId === uno).reduce((t, b) => t + b.minuti, 0);
-  assert.equal(pianificati + 1100, fabbisognoMin({ cfu: 11, tipo: 'mnemonico', orePerCfu: ORE_PER_CFU_TIPO.mnemonico }));
+  assert.equal(pianificati + 1100, fabbMpe('medicina', 2, ANA, 11));
   assert.ok(!s.piano.blocchi.some((b) => b.esameId === idModulo(ANA, 'Anatomia di superficie')), 'senza data non entra');
 });
 
@@ -142,7 +143,8 @@ test('nomeLeggibile: ogni modulo di un gruppo con la maiuscola', () => {
 test('moduli TAF F: pesano 3 ore per CFU, uniti o separati il totale è lo stesso', () => {
   const pianiF = [{ corso: 'odontoiatria', anno: 6, nome: 'TERAPIA 1', cfu: 10, tipo: 'misto', semestre: 1,
     moduli: [{ nome: 'Clinica 1', cfu: 2 }, { nome: 'Estetica', cfu: 1 }, { nome: 'Clinica 1 – tirocinio', cfu: 7, taf: 'F' }] }];
-  const atteso = (3 * 15 + 7 * 3) * 60;
+  const opc = stimaMpe({ corso: 'odontoiatria', anno: 6, nome: 'TERAPIA 1', cfu: 10 }).orePerCfu;
+  const atteso = Math.round((3 * opc + 7 * 3) * 60);
   for (const g of [undefined, [['Clinica 1', 'Clinica 1 – tirocinio'], ['Estetica']], [['Clinica 1', 'Estetica', 'Clinica 1 – tirocinio']]]) {
     const e = esamiDelPiano({ piani: pianiF, corso: 'odontoiatria', anno: 6, appelli: {}, moduli: g ? { 'TERAPIA 1': g } : {} });
     assert.equal(e.reduce((t, x) => t + x.fabbisognoMin, 0), atteso);

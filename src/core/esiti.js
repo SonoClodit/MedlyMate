@@ -16,14 +16,16 @@ export function esitoDi(imp, chiave, id, data) {
   return s.at(-1) ?? null;
 }
 
-export function registraEsito(imp, chiave, id, { data, esito, voto = null, lode = false }) {
+// stima: le ore consigliate dal MPE al momento dell'esito (versione, ore del modello senza profilo, fattore, ore fatte),
+// per tracciare la previsione e aggiornare il profilo personale (src/core/mpe/personale.js)
+export function registraEsito(imp, chiave, id, { data, esito, voto = null, lode = false, stima = null }) {
   if (!ESITI.includes(esito)) return { errore: 'Scegli com’è andato l’appello' };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data ?? '')) return { errore: 'Manca la data dell’appello' };
   const conVoto = esito === 'superato' && voto != null && voto !== '';
   const v = conVoto ? Number(voto) : null;
   if (conVoto && !(Number.isInteger(v) && v >= 18 && v <= 30)) return { errore: 'Il voto va da 18 a 30' };
   if (lode && v !== 30) return { errore: 'La lode si può dare solo con 30' };
-  const voce = { data, esito, voto: v, lode: Boolean(lode && v === 30) };
+  const voce = { data, esito, voto: v, lode: Boolean(lode && v === 30), ...(stima ? { stima } : {}) };
   const altre = storia(imp, chiave, id).filter((x) => x.data !== data);
   const elenco = [...altre, voce].sort((a, b) => a.data.localeCompare(b.data));
   let nuovo = { ...imp, esiti: { ...(imp?.esiti ?? {}), [chiaveDi(chiave, id)]: elenco } };

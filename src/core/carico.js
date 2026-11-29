@@ -1,5 +1,5 @@
-// Quanto studiare per un esame. Le ore per CFU vengono dalla taratura (src/core/taraturacarico.js: sondaggio sul
-// 1° anno, per esame o per tipo); ORE_PER_CFU resta il valore di ripiego quando un esame non ne porta.
+// Quanto studiare per un esame. Le ore per CFU vengono dal Maximum Preparation Engine (src/core/mpe, taratura/MPE.md);
+// ORE_PER_CFU resta il valore di ripiego quando un esame non ne porta.
 export const ORE_PER_CFU = 15;
 // Moduli in TAF F del piano (tirocini, laboratori): soprattutto pratica, poca teoria da preparare per l'esame.
 // Mai zero: sottostimare lo studio è l'errore peggiore. Da tarare come ORE_PER_CFU.
