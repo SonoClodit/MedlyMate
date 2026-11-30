@@ -54,6 +54,8 @@ export async function proponiPausa(stanza) {
   if (r === 'proposta') push({ tipo: 'stanza-pausa', stanza });
   return r;
 }
+// Ho finito il mio turno prima degli altri (o ci rientro): gli altri lo vedono nella stanza
+export const finisciTurno = (stanza, finito = true) => rpc('finisci_turno', { p_stanza: stanza, p_finito: finito });
 export const lasciaProposta = (stanza, u) => rpc('lascia_proposta', { p_stanza: stanza, p_utente: u });
 export const rispondiRichiesta = (stanza, u, accetta) => rpc('rispondi_richiesta', { p_stanza: stanza, p_utente: u, p_accetta: accetta });
 export const impostaAccesso = (stanza, accesso) => rpc('imposta_accesso', { p_stanza: stanza, p_accesso: accesso });

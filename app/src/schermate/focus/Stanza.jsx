@@ -23,10 +23,10 @@ export const iniziale = (nome = '?') => nome.trim().charAt(0).toUpperCase() || '
 // Cerchio con l'iniziale; il puntino dice se ha l'app aperta adesso
 export function Volto({ m, size = 40, selezionato = false }) {
   return (
-    <span className={`relative grid shrink-0 place-items-center rounded-full font-display font-semibold ${selezionato ? 'bg-focus-accento text-[#0B1511]' : 'bg-white/[0.08] text-focus-testo'}`}
+    <span className={`relative grid shrink-0 place-items-center rounded-full font-display font-semibold ${selezionato ? 'bg-focus-accento text-[#0B1511]' : 'bg-white/[0.08] text-focus-testo'} ${m.finito && !selezionato ? 'opacity-55' : ''}`}
       style={{ width: size, height: size, fontSize: size * 0.42 }} aria-hidden="true">
       {iniziale(m.nome_utente)}
-      <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[var(--focus-fondo,#071A1A)] ${m.collegato ? 'bg-focus-accento' : 'bg-focus-testo-2/60'}`} />
+      <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[var(--focus-fondo,#071A1A)] ${m.collegato && !m.finito ? 'bg-focus-accento' : 'bg-focus-testo-2/60'}`} />
     </span>
   );
 }
@@ -60,12 +60,12 @@ function Palco({ membri, scelto, onScegli, nuovo }) {
         {membri.map((x) => (
           <li key={x.user_id} className="shrink-0">
             <button type="button" aria-pressed={x.user_id === m.user_id} onClick={() => onScegli(x.user_id)}
-              aria-label={`${x.nome_utente}${x.host ? ', guida la stanza' : ''}${x.collegato ? ', collegato' : ', fuori dall’app'}: mostra il suo ospedale`}
+              aria-label={`${x.nome_utente}, ${x.stato.toLowerCase()}: mostra il suo ospedale`}
               className={`focus-premi flex h-14 items-center gap-2.5 rounded-full pl-1.5 pr-4 transition-colors ${x.user_id === m.user_id ? 'bg-white/[0.10] shadow-[inset_0_0_0_1px_var(--focus-accento)]' : 'shadow-[inset_0_0_0_1px_var(--focus-linea)] hover:bg-white/5'}`}>
               <Volto m={x} size={42} selezionato={x.user_id === m.user_id} />
               <span className="grid text-left leading-tight">
                 <span className="text-[0.92rem] font-bold">{x.nome_utente}</span>
-                <span className="text-[0.75rem] text-focus-testo-2">{x.host ? 'Guida la stanza' : x.collegato ? 'Collegato' : 'Fuori dall’app'}</span>
+                <span className="text-[0.75rem] text-focus-testo-2">{x.stato}</span>
               </span>
             </button>
           </li>

@@ -49,7 +49,7 @@ function Avanzamento({ sessione }) {
 function Segmenti({ sessione, nomeDi }) {
   const ora = useOrologio(15_000);
   return (
-    <section aria-labelledby="segmenti" className="focus-scheda grid content-start gap-3 rounded-[24px] p-5">
+    <section aria-labelledby="segmenti" className="focus-scheda grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-[24px] p-5">
       <h2 id="segmenti" className="font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2">Questa sessione</h2>
       <ol className="m-0 grid list-none gap-2.5 p-0">
         {sessione.segmenti.map((x, i) => (
@@ -67,13 +67,13 @@ function Segmenti({ sessione, nomeDi }) {
 function RestoDelGiorno({ d, nomeDi }) {
   const aperti = d.g.daFare.filter((a) => !a.fatto).slice(0, 4);
   return (
-    <section aria-labelledby="resto" className="focus-scheda grid content-start gap-3 rounded-[24px] p-5">
+    <section aria-labelledby="resto" className="focus-scheda grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-[24px] p-5">
       <h2 id="resto" className="font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2">Oggi</h2>
       <p className="font-display text-[1.8rem] font-light leading-none numeri">{formatoDurata(d.registratoOggi)}<span className="ml-2 font-sans text-[0.8rem] font-semibold text-focus-testo-2">registrate su {formatoDurata(d.pianificatoOggi)}</span></p>
       {aperti.length > 0 && (
-        <ul className="m-0 grid list-none gap-2 p-0 text-[0.88rem]">
+        <ul className="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)] list-none gap-2 p-0 text-[0.88rem]">
           {aperti.map((a) => (
-            <li key={a.id} className="flex justify-between gap-3"><span className="min-w-0 truncate">{nomeDi(a.esameId)}</span><span className="shrink-0 whitespace-nowrap text-focus-testo-2 numeri">{orario(a.daMin)} · {formatoDurata(a.minuti)}</span></li>
+            <li key={a.id} className="flex min-w-0 items-start justify-between gap-3" title={nomeDi(a.esameId)}><span className="min-w-0 line-clamp-2 leading-snug">{nomeDi(a.esameId)}</span><span className="shrink-0 whitespace-nowrap text-focus-testo-2 numeri">{orario(a.daMin)} · {formatoDurata(a.minuti)}</span></li>
           ))}
         </ul>
       )}
@@ -84,10 +84,11 @@ function RestoDelGiorno({ d, nomeDi }) {
 // Chi studia nella stanza, sotto il titolo: i volti in fila e chi guida
 function InStanza({ membri, guida }) {
   const host = membri.find((m) => m.host);
+  const studiano = membri.filter((m) => !m.finito).length;
   return (
     <p className="flex items-center gap-2.5 text-[0.85rem] text-focus-testo-2">
       <span className="flex -space-x-2" aria-hidden="true">{membri.slice(0, 5).map((m) => <span key={m.user_id} className="rounded-full ring-2 ring-[var(--focus-fondo)]"><Volto m={m} size={26} /></span>)}</span>
-      <span>{guida ? `Guidi tu · ${membri.length} nella stanza` : `Stanza di ${host?.nome_utente ?? ''} · ${membri.length} ${membri.length === 1 ? 'persona' : 'persone'}`}</span>
+      <span>{guida ? 'Guidi tu' : `Stanza di ${host?.nome_utente ?? ''}`} · {studiano === membri.length ? `${membri.length} ${membri.length === 1 ? 'persona' : 'persone'}` : `${studiano} di ${membri.length} studiano`}</span>
     </p>
   );
 }
@@ -130,7 +131,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
   // l'host: la decisione vale subito qui e parte per tutti; la versione della stanza evita di riapplicarla
   const perTutti = (locale, azione) => () => {
     locale();
-    if (!guida) return;
+    if (!guida) { if (inStanza && azione === 'termina') stanza.finisci(); return; } // chi segue finisce solo per sé: la stanza lo sa
     stanza.comanda(azione).then((v) => f.versioneStanza(v)).catch(() => onCambiata('Non riesco a raggiungere la stanza: gli altri non lo vedono ancora'));
   };
   const ridotto = useReducedMotion();
@@ -154,7 +155,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
       </header>
 
       <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] desktop:grid-cols-[280px_minmax(0,1fr)_280px] desktop:items-center desktop:gap-10">
-        <div className="hidden desktop:block"><Segmenti sessione={s} nomeDi={nomeDi} /></div>
+        <div className="hidden min-w-0 desktop:block"><Segmenti sessione={s} nomeDi={nomeDi} /></div>
 
         <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_auto] justify-items-center gap-3 pt-3 tablet:gap-4">
           <div className="grid justify-items-center gap-0.5 text-center">
@@ -201,7 +202,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
           </div>
         </div>
 
-        <div className="hidden desktop:block"><RestoDelGiorno d={d} nomeDi={nomeDi} /></div>
+        <div className="hidden min-w-0 desktop:block"><RestoDelGiorno d={d} nomeDi={nomeDi} /></div>
       </div>
 
       <AnimatePresence>

@@ -182,3 +182,15 @@ test('chi segue finisce quando vuole: la sua sessione chiusa non viene riaperta 
   // dopo il riepilogo il turno è chiuso: non si riapre finché l'host non ne avvia un altro
   assert.equal(sincronizza({ ...base, sessione: null, stanza: stanza(), turnoChiuso: 1, ora: T0 + 32 * MIN }).sessione, null);
 });
+
+test('membri: chi ha già finito il turno risulta "ha finito", anche se ha ancora l’app aperta', () => {
+  const m = vistaMembri([
+    { user_id: 'h', nome_utente: 'host', entrato: 1, segno: T0, host: true, finito: false },
+    { user_id: 'a', nome_utente: 'ale', entrato: 2, segno: T0, finito: true },
+  ], T0);
+  assert.deepEqual(m.map((x) => [x.collegato, x.finito]), [[true, false], [true, true]]);
+  assert.equal(m[1].stato, 'Ha finito');
+  assert.equal(m[0].stato, 'Guida la stanza');
+  assert.equal(vistaMembri([{ user_id: 'b', entrato: 1, segno: T0 - 200_000 }], T0)[0].stato, 'Fuori dall’app');
+  assert.equal(vistaMembri([{ user_id: 'c', entrato: 1, segno: T0 }], T0)[0].stato, 'Collegato');
+});

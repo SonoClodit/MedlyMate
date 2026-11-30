@@ -80,11 +80,17 @@ export function studioStanzaMs(stanza, adessoServer) {
   return stanza.segmenti.filter((x) => x.tipo === 'studio').reduce((t, x) => t + Math.max(0, (x.a ?? adessoServer) - x.da), 0);
 }
 
-// Membri da mostrare: l'host per primo, poi in ordine di ingresso; "collegato" se ha l'app aperta da poco.
+// Membri da mostrare: l'host per primo, poi in ordine di ingresso; "collegato" se ha l'app aperta da poco,
+// "finito" se ha già chiuso il suo turno mentre la stanza continua (finisci_turno nel database).
 export function vistaMembri(membri = [], adessoServer) {
   return [...membri]
     .sort((a, b) => (b.host ? 1 : 0) - (a.host ? 1 : 0) || a.entrato - b.entrato)
-    .map((m) => ({ ...m, collegato: typeof m.segno === 'number' && adessoServer - m.segno <= COLLEGATO_MS }));
+    .map((m) => {
+      const collegato = typeof m.segno === 'number' && adessoServer - m.segno <= COLLEGATO_MS;
+      const finito = Boolean(m.finito);
+      // stato: cosa scrivere sotto il nome (chi guida, chi ha già finito il turno, chi ha l'app chiusa)
+      return { ...m, collegato, finito, stato: m.host ? 'Guida la stanza' : finito ? 'Ha finito' : collegato ? 'Collegato' : 'Fuori dall’app' };
+    });
 }
 
 const FASI = { attesa: 'In sala d’attesa', studio: 'Stanno studiando', pausa: 'In pausa' };
