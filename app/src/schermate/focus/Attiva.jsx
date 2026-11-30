@@ -11,7 +11,7 @@ import { Quadrante, letturaQuadrante } from './Quadrante.jsx';
 import { SceltaAttivita } from './Attivita.jsx';
 import { CHIAVI, leggi } from '../../dati/archivio.js';
 import { Conferma, MarchioFocus, TastoEsci, TastoTondo, cronometro, oraDi } from './parti.jsx';
-import { vistaMembri } from '@core/stanza.js';
+import { vistaMembri, proposteVisibili } from '@core/stanza.js';
 import { Volto } from './Stanza.jsx';
 
 // Lo schermo resta acceso durante la sessione, dove il browser lo permette.
@@ -92,8 +92,28 @@ function InStanza({ membri, guida }) {
   );
 }
 
+// Le pause proposte da chi segue, sopra i comandi dell'host: decide lui
+function Proposte({ proposte, onPausa, onNonOra }) {
+  const ridotto = useReducedMotion();
+  return (
+    <AnimatePresence>
+      {proposte.length > 0 && (
+        <motion.div role="alert" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: curvaUscita }}
+          className="focus-scheda flex w-full max-w-[440px] flex-wrap items-center gap-x-3 gap-y-2 rounded-[22px] p-2.5 pl-4">
+          <span className="min-w-0 flex-1 text-[0.92rem]"><b>{proposte.map((p) => p.nome_utente).join(', ')}</b> {proposte.length === 1 ? 'propone' : 'propongono'} una pausa</span>
+          <span className="flex gap-1.5">
+            <button type="button" onClick={onNonOra} className="focus-premi h-11 rounded-full px-3.5 text-[0.88rem] font-semibold text-focus-testo-2 hover:text-focus-testo">Non ora</button>
+            <button type="button" onClick={onPausa} className="focus-premi h-11 rounded-full bg-focus-accento px-4 text-[0.88rem] font-bold text-[#0B1511]">Metti in pausa</button>
+          </span>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
 // stanza: la stanza di studio insieme (app/src/dati/stanze.js) se questa sessione la segue. L'host mette in pausa,
-// riprende e termina per tutti; chi è nella stanza segue e può uscire per continuare da solo.
+// riprende e termina per tutti; chi segue propone pause all'host, finisce quando vuole (solo per sé, resta nella
+// stanza per il turno dopo) o esce dalla stanza e continua da solo.
 export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = null }) {
   const s = f.sessione;
   const inStanza = Boolean(s.stanza && stanza?.stato && stanza.stato.id === s.stanza.id && ['host', 'membro'].includes(stanza.stato.io));
@@ -101,6 +121,12 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
   const membri = inStanza ? vistaMembri(stanza.stato.membri, Date.now() + (stanza.scarto ?? 0)) : [];
   const nomeHost = membri.find((m) => m.host)?.nome_utente ?? 'chi guida';
   const [uscita, setUscita] = useState(false);
+  const adessoServer = Date.now() + (stanza?.scarto ?? 0);
+  const proposte = inStanza ? proposteVisibili(stanza.stato, adessoServer) : [];
+  const ioId = stanza?.io;
+  const hoProposto = proposte.some((p) => p.user_id === ioId);
+  const stanzaInPausa = inStanza && stanza.stato.fase === 'pausa';
+  const proponi = () => stanza.proponi().then((r) => onCambiata(r === 'proposta' || r === 'gia_proposta' ? `Pausa proposta a ${nomeHost}: decide lui` : 'Ora non si può proporre una pausa')).catch(() => onCambiata('Non riesco a raggiungere la stanza: riprova'));
   // l'host: la decisione vale subito qui e parte per tutti; la versione della stanza evita di riapplicarla
   const perTutti = (locale, azione) => () => {
     locale();
@@ -152,18 +178,26 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
 
           <Avanzamento sessione={s} />
 
-          <div className="flex items-start justify-center gap-6 pt-1 tablet:gap-8">
-            <TastoTondo etichetta="Cambia attività" sotto="Cambia" onClick={() => setFoglio(true)}><Icona nome="cambia" /></TastoTondo>
-            {inStanza && !guida ? (
-              <div className="grid h-[84px] w-[150px] place-items-center rounded-full px-4 text-center text-[0.8rem] leading-snug text-focus-testo-2 shadow-[inset_0_0_0_1px_var(--focus-linea)]" role="note">
-                Pausa e fine le decide {nomeHost}
-              </div>
-            ) : inPausa
-              ? <TastoTondo grande attivo etichetta={guida ? 'Riprendi per tutti' : 'Riprendi'} sotto="Riprendi" onClick={perTutti(f.riprendi, 'riprendi')}><Icona nome="avvia" size={28} /></TastoTondo>
-              : <TastoTondo grande etichetta={guida ? 'Pausa per tutti' : 'Pausa'} sotto="Pausa" onClick={perTutti(f.pausa, 'pausa')}><Icona nome="pausa" size={28} /></TastoTondo>}
-            {inStanza && !guida
-              ? <TastoTondo etichetta="Esci dalla stanza e continua da solo" sotto="Esci" onClick={() => setUscita(true)}><Icona nome="esci" size={18} /></TastoTondo>
-              : <TastoTondo etichetta={guida ? 'Termina la sessione per tutti' : 'Termina sessione'} sotto="Termina" onClick={() => setConferma(true)}><Icona nome="ferma" size={18} /></TastoTondo>}
+          <div className="grid w-full justify-items-center gap-3">
+            {guida && <Proposte proposte={proposte} onPausa={perTutti(f.pausa, 'pausa')} onNonOra={() => proposte.forEach((p) => stanza.lascia(p.user_id))} />}
+            <div className="flex items-start justify-center gap-6 pt-1 tablet:gap-8">
+              <TastoTondo etichetta="Cambia attività" sotto="Cambia" onClick={() => setFoglio(true)}><Icona nome="cambia" /></TastoTondo>
+              {inStanza && !guida ? (
+                stanzaInPausa || hoProposto ? (
+                  <div className="grid h-[84px] w-[150px] place-items-center rounded-full px-4 text-center text-[0.8rem] leading-snug text-focus-testo-2 shadow-[inset_0_0_0_1px_var(--focus-linea)]" role="status">
+                    {stanzaInPausa ? `In pausa: riprende ${nomeHost}` : `Pausa proposta: decide ${nomeHost}`}
+                  </div>
+                ) : <TastoTondo grande etichetta={`Proponi una pausa a ${nomeHost}`} sotto="Proponi pausa" onClick={proponi}><Icona nome="pausa" size={28} /></TastoTondo>
+              ) : inPausa
+                ? <TastoTondo grande attivo etichetta={guida ? 'Riprendi per tutti' : 'Riprendi'} sotto="Riprendi" onClick={perTutti(f.riprendi, 'riprendi')}><Icona nome="avvia" size={28} /></TastoTondo>
+                : <TastoTondo grande etichetta={guida ? 'Pausa per tutti' : 'Pausa'} sotto="Pausa" onClick={perTutti(f.pausa, 'pausa')}><Icona nome="pausa" size={28} /></TastoTondo>}
+              <TastoTondo etichetta={guida ? 'Termina la sessione per tutti' : inStanza ? 'Termina la tua sessione' : 'Termina sessione'} sotto="Termina" onClick={() => setConferma(true)}><Icona nome="ferma" size={18} /></TastoTondo>
+            </div>
+            {inStanza && !guida && (
+              <button type="button" onClick={() => setUscita(true)} className="focus-premi inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.85rem] font-semibold text-focus-testo-2 hover:text-focus-testo">
+                <Icona nome="esci" size={16} />Esci dalla stanza e continua da solo
+              </button>
+            )}
           </div>
         </div>
 
@@ -182,9 +216,9 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
             }} />
         )}
         {conferma && (
-          <Conferma titolo={guida ? 'Terminare la sessione per tutti?' : 'Terminare la sessione?'} si="Termina e vedi il riepilogo" no="Continua a studiare"
+          <Conferma titolo={guida ? 'Terminare la sessione per tutti?' : inStanza ? 'Finire qui la tua sessione?' : 'Terminare la sessione?'} si="Termina e vedi il riepilogo" no="Continua a studiare"
             onNo={() => setConferma(false)} onSi={() => { setConferma(false); perTutti(f.termina, 'termina')(); }}>
-            {guida ? `Finisce anche per chi è nella stanza (${membri.length}). ` : ''}Hai studiato {formatoDurata(Math.floor(studioOra / 60_000))}{s.segmenti.length > 1 ? ` in ${s.segmenti.filter((x) => x.tipo === 'studio').length} tratti` : ''}. Nel riepilogo potrai dire cosa hai fatto prima di registrarlo.
+            {guida ? `Finisce anche per chi è nella stanza (${membri.length}). ` : inStanza ? 'Gli altri continuano; tu resti nella stanza per il prossimo turno. ' : ''}Hai studiato {formatoDurata(Math.floor(studioOra / 60_000))}{s.segmenti.length > 1 ? ` in ${s.segmenti.filter((x) => x.tipo === 'studio').length} tratti` : ''}. Nel riepilogo potrai dire cosa hai fatto prima di registrarlo.
           </Conferma>
         )}
         {uscita && (

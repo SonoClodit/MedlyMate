@@ -16,7 +16,7 @@ import { ProfiloGioco } from './componenti/ProfiloGioco.jsx';
 import { Foglio } from './componenti/Foglio.jsx';
 import { useGiocatore, usaInvito, chiInvita } from './dati/gioco.js';
 import { useStudioInsieme } from './dati/insieme.js';
-import { useStanze, useStanza, useSincroStanza, statoLocale, creaStanza, entraInStanza, esciDaStanza, invitaInStanza, rispondiRichiesta, impostaAccesso, comandaStanza, scegliAttivitaStanza, dimenticaStanza, riapriTurno } from './dati/stanze.js';
+import { useStanze, useStanza, useSincroStanza, statoLocale, creaStanza, entraInStanza, esciDaStanza, invitaInStanza, rispondiRichiesta, impostaAccesso, comandaStanza, proponiPausa, lasciaProposta, scegliAttivitaStanza, dimenticaStanza, riapriTurno } from './dati/stanze.js';
 import { AvvisoStanza } from './componenti/Stanze.jsx';
 import { utente } from './dati/supabase.js';
 import { FoglioInvita } from './componenti/Invita.jsx';
@@ -334,6 +334,8 @@ function AppPrincipale({ onEsci }) {
     rispondi: (u, si) => rispondiRichiesta(idStanza, u, si).finally(st.ricarica),
     accesso: (v) => impostaAccesso(idStanza, v).finally(st.ricarica),
     rientra: () => riapriTurno(idStanza, Date.now() + st.scarto),
+    proponi: () => proponiPausa(idStanza).finally(st.ricarica),
+    lascia: (u) => lasciaProposta(idStanza, u).finally(st.ricarica),
   } : null;
   // dal link di una notifica (?stanza=…) o dal service worker con l'app già aperta
   useEffect(() => {

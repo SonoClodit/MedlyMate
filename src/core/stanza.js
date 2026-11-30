@@ -106,3 +106,14 @@ export function voceStanza(r) {
     : r.accesso === 'libero' ? 'Aperta agli amici' : 'Solo su invito';
   return { titolo: `Stanza di ${r.nome_host}`, stato: `${FASI[r.fase] ?? FASI.attesa} · ${persone}`, nota, azione };
 }
+
+// Pause proposte da chi segue la stanza: l'host le vede finché si studia, solo se arrivate dopo l'ultimo cambio
+// di fase e da meno di 5 minuti. La decisione resta all'host. Ordine di arrivo.
+export const PROPOSTA_MS = 5 * 60_000;
+export function proposteVisibili(stanza, adessoServer) {
+  if (!stanza || stanza.fase !== 'studio' || !stanza.segmenti?.length) return [];
+  const dal = stanza.segmenti.at(-1).da;
+  return (stanza.proposte ?? [])
+    .filter((p) => p.creata >= dal && adessoServer - p.creata <= PROPOSTA_MS)
+    .sort((a, b) => a.creata - b.creata);
+}

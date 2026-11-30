@@ -158,3 +158,27 @@ test('un turno già chiuso da me (riepilogo fatto) non si riapre finché l’hos
   assert.equal(sincronizza({ ...base, sessione: null, stanza: stanza({ turno: 3 }), turnoChiuso: 3, ora: T0 + MIN }).sessione, null);
   assert.equal(sincronizza({ ...base, sessione: null, stanza: stanza({ turno: 4 }), turnoChiuso: 3, ora: T0 + MIN }).evento, 'avviata');
 });
+
+test('proposte di pausa: valgono solo mentre si studia, dopo l’ultimo cambio e per 5 minuti', async () => {
+  const { proposteVisibili, PROPOSTA_MS } = await import('../src/core/stanza.js');
+  const s = stanza({ segmenti: [{ tipo: 'studio', da: T0, a: T0 + 10 * MIN }, { tipo: 'pausa', da: T0 + 10 * MIN, a: T0 + 15 * MIN }, { tipo: 'studio', da: T0 + 15 * MIN, a: null }],
+    proposte: [
+      { user_id: 'a', nome_utente: 'ale', creata: T0 + 12 * MIN }, // prima della ripresa: superata
+      { user_id: 'b', nome_utente: 'bea', creata: T0 + 20 * MIN },
+      { user_id: 'c', nome_utente: 'cri', creata: T0 + 18 * MIN },
+    ] });
+  assert.deepEqual(proposteVisibili(s, T0 + 21 * MIN).map((x) => x.user_id), ['c', 'b']);
+  assert.deepEqual(proposteVisibili(s, T0 + 18 * MIN + PROPOSTA_MS + 1).map((x) => x.user_id), ['b']);
+  assert.deepEqual(proposteVisibili({ ...s, fase: 'pausa' }, T0 + 21 * MIN), []);
+  assert.deepEqual(proposteVisibili(null, T0), []);
+  assert.equal(PROPOSTA_MS, 5 * MIN);
+});
+
+test('chi segue finisce quando vuole: la sua sessione chiusa non viene riaperta né toccata dalla stanza', () => {
+  const avviata = sincronizza({ ...base, sessione: null, stanza: stanza(), ora: T0 + MIN }).sessione;
+  const finita = { ...avviata, stato: 'finita', fine: T0 + 20 * MIN };
+  const r = sincronizza({ ...base, sessione: finita, stanza: stanza({ fase: 'pausa', versione: 4, segmenti: [{ tipo: 'studio', da: T0, a: T0 + 30 * MIN }, { tipo: 'pausa', da: T0 + 30 * MIN, a: null }] }), ora: T0 + 31 * MIN });
+  assert.equal(r.sessione, finita);
+  // dopo il riepilogo il turno è chiuso: non si riapre finché l'host non ne avvia un altro
+  assert.equal(sincronizza({ ...base, sessione: null, stanza: stanza(), turnoChiuso: 1, ora: T0 + 32 * MIN }).sessione, null);
+});

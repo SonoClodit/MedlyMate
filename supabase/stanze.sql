@@ -373,3 +373,12 @@ create policy "stanze: avvisi per me" on realtime.messages for select to authent
   realtime.topic() = 'utente:' || (select auth.uid())::text
   or (realtime.topic() like 'stanza:%' and privato.vedo_stanza(realtime.topic()))
 );
+
+-- ---------- Migrazione 'stanze_proposte_pausa' (30/11/2026) ----------
+-- Chi segue la stanza propone una pausa all'host; l'host la mette per tutti ("Metti in pausa") o la lascia cadere
+-- ("Non ora"). Ogni comando dell'host azzera le proposte; l'app le mostra per 5 minuti (src/core/stanza.js).
+-- Testo applicato: tabella stanza_proposte (stanza, user_id, creata, avvisato; RLS senza regole), proponi_pausa(p_stanza)
+-- ('proposta' | 'gia_proposta' entro 2 minuti | 'sei_host' | 'non_membro' | 'non_si_studia'), lascia_proposta(p_stanza,
+-- p_utente) solo l'host; comanda_stanza con "delete from public.stanza_proposte where stanza = p_stanza" prima di
+-- aumentare la versione; esci_stanza toglie anche le mie proposte; stato_stanza restituisce 'proposte'
+-- [{ user_id, nome_utente, creata (ms) }] a chi è dentro. Provato con tre utenti in una transazione annullata.

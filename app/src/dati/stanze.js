@@ -48,6 +48,13 @@ export async function esciDaStanza(stanza) {
   await rpc('esci_stanza', { p_stanza: stanza });
   if (statoLocale().id === stanza) dimenticaStanza();
 }
+// Chi segue propone una pausa all'host: 'proposta' | 'gia_proposta' | 'non_si_studia' | …
+export async function proponiPausa(stanza) {
+  const r = await rpc('proponi_pausa', { p_stanza: stanza });
+  if (r === 'proposta') push({ tipo: 'stanza-pausa', stanza });
+  return r;
+}
+export const lasciaProposta = (stanza, u) => rpc('lascia_proposta', { p_stanza: stanza, p_utente: u });
 export const rispondiRichiesta = (stanza, u, accetta) => rpc('rispondi_richiesta', { p_stanza: stanza, p_utente: u, p_accetta: accetta });
 export const impostaAccesso = (stanza, accesso) => rpc('imposta_accesso', { p_stanza: stanza, p_accesso: accesso });
 export async function comandaStanza(stanza, azione) {

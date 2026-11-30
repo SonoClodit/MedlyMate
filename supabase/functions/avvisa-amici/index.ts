@@ -3,6 +3,7 @@
 // POST { tipo: 'stanza-invito', stanza, a }  → avvisa l'amico invitato (solo se chi chiama è l'host e l'invito c'è).
 // POST { tipo: 'stanza-richiesta', stanza }  → avvisa l'host che chi chiama ha chiesto di entrare.
 // POST { tipo: 'stanza-avvio', stanza }      → avvisa i membri con l'app chiusa che l'host ha iniziato la sessione.
+// POST { tipo: 'stanza-pausa', stanza }      → avvisa l'host che chi chiama propone una pausa.
 //   Ogni avviso parte una volta sola (colonna avvisato, al massimo ogni 2 minuti per lo stesso invito).
 // POST {} (versioni di prima) → avvisa gli amici iscritti che chi chiama è in Focus; mai chi sta già studiando,
 //        al massimo un avviso ogni 30 minuti per coppia. Gli altri ricevono solo il nome utente.
@@ -76,6 +77,15 @@ async function avvisoStanza(io: string, c: { tipo: string; stanza?: string; a?: 
     const { data: m } = await admin.from('stanza_membri').select('user_id, segno').eq('stanza', s.id).neq('user_id', io).lt('segno', new Date(Date.now() - 90_000).toISOString());
     const n = await nomeDi(io);
     const r = await manda((m ?? []).map((x) => x.user_id), { titolo: `${n} ha iniziato la sessione`, testo: 'Si studia: apri MedlyMate per seguire il Focus della stanza.', url, tag: `stanza-${s.id}` });
+    return { inviati: r.size };
+  }
+  if (c.tipo === 'stanza-pausa') {
+    if (s.fase !== 'studio') return { inviati: 0 };
+    const { data: pr } = await admin.from('stanza_proposte').select('avvisato').eq('stanza', s.id).eq('user_id', io).maybeSingle();
+    if (!pr || pr.avvisato) return { inviati: 0 };
+    await admin.from('stanza_proposte').update({ avvisato: new Date().toISOString() }).eq('stanza', s.id).eq('user_id', io);
+    const n = await nomeDi(io);
+    const r = await manda([s.host], { titolo: `${n} propone una pausa`, testo: 'Decidi tu: apri la stanza per metterla per tutti.', url, tag: `pausa-${s.id}` });
     return { inviati: r.size };
   }
   return { inviati: 0 };
