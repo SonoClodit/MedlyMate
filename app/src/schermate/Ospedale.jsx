@@ -1,7 +1,7 @@
 // Ospedale: la schermata principale del gioco. Il proprio ospedale in 3D sul telo verde, illuminato dalla
 // scialitica (più studi oggi, più luce), il turno di oggi con la prossima sessione e i MedlyPoints che vale,
 // la settimana e il negozio "Costruisci" con stadi, reparti e personalizzazione (src/core/ospedale.js).
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NOMI_FACCIATE, COLORI_FACCIATE } from '../componenti/ProfiloGioco.jsx';
 import { STADI, SPECIALI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponibili, verificaSpeciale, costruisciSpeciale, OSPEDALE_INIZIALE } from '@core/ospedale.js';
@@ -309,6 +309,20 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita }) {
   );
 }
 
+// Da 1180 px (come il breakpoint desktop di Tailwind): due colonne
+function useLargo() {
+  const q = '(min-width: 1180px)';
+  const [v, setV] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia?.(q);
+    if (!m) return undefined;
+    const f = () => setV(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return Boolean(v);
+}
+
 export function Ospedale({ d, oggi, oraMin, percorso, giocatore, insieme, stanza = null, onAvvia, onCheckin, onInvita }) {
   const ridotto = useReducedMotion();
   const o = useOspedale(percorso);
@@ -319,22 +333,16 @@ export function Ospedale({ d, oggi, oraMin, percorso, giocatore, insieme, stanza
   const apri = () => setNegozio(true);
   const chiudi = () => { setNegozio(false); if (location.hash === '#ospedale-costruisci') history.replaceState(null, '', '#ospedale'); };
   const fatto = (testo) => { setAvviso(testo); setTimeout(() => setAvviso(null), 3200); };
-  return (
-    <div className="grid gap-4 pt-2 desktop:grid-cols-[minmax(0,1.35fr)_minmax(320px,1fr)] desktop:items-start desktop:gap-6">
-      <h1 className="sr-only">Il tuo ospedale</h1>
-      <Scena o={o} luce={luce} onCostruisci={apri} pronti={pronti} />
-      <div className="grid gap-4">
-        {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} conNuova={false} />}
-        {d.conAppelli && <ModalitaEsame d={d} oggi={oggi} />}
-        {insieme && <ChiStudia amici={insieme.amici} />}
-        <Turno d={d} oggi={oggi} oraMin={oraMin} onAvvia={onAvvia} onCheckin={onCheckin} />
+  const largo = useLargo();
+  const sotto = (
+    <>
         {percorso.attivo && <Percorso p={percorso} />}
         <div className="grid overflow-hidden rounded-scheda bg-superficie shadow-scheda">
         <a href="#amici" className="flex items-center gap-3 p-4 text-testo no-underline tablet:p-5">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tenue text-azione" aria-hidden="true"><Icona nome="classifica" size={22} /></span>
           <span className="grid min-w-0 flex-1 gap-0.5">
             <span className="font-bold">Classifica e amici</span>
-            <span className="truncate text-dettaglio text-testo-3">{giocatore?.profilo ? `Sei ${giocatore.profilo.nome_utente} · guarda gli ospedali dei tuoi amici` : 'Scegli il tuo nome utente e sfida i tuoi amici'}</span>
+            <span className="text-dettaglio text-testo-3">{giocatore?.profilo ? 'La settimana tra amici e i loro ospedali' : 'Scegli il tuo nome utente e sfida i tuoi amici'}</span>
           </span>
           <Icona nome="freccia" size={16} className="text-testo-3" />
         </a>
@@ -347,6 +355,23 @@ export function Ospedale({ d, oggi, oraMin, percorso, giocatore, insieme, stanza
             <Icona nome="condividi" size={18} className="shrink-0 text-azione" />
           </button>
         </div>
+    </>
+  );
+  return (
+    <div className="grid gap-4 pt-2 desktop:grid-cols-[minmax(0,1.35fr)_minmax(320px,1fr)] desktop:items-start desktop:gap-6">
+      <h1 className="sr-only">Il tuo ospedale</h1>
+      {/* su computer percorso e amici vanno sotto la scena: le due colonne finiscono più o meno insieme */}
+      <div className="grid content-start gap-4">
+        <Scena o={o} luce={luce} onCostruisci={apri} pronti={pronti} />
+        {largo && sotto}
+      </div>
+      <div className="grid gap-4">
+        {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} conNuova={false} />}
+        {/* prima il turno con il suo "Inizia": è il motivo per cui si apre l'app; amici e conto alla rovescia dopo */}
+        <Turno d={d} oggi={oggi} oraMin={oraMin} onAvvia={onAvvia} onCheckin={onCheckin} />
+        {d.conAppelli && <ModalitaEsame d={d} oggi={oggi} />}
+        {insieme && <ChiStudia amici={insieme.amici} />}
+        {!largo && sotto}
       </div>
       <AnimatePresence>{negozio && <Costruisci o={o} onChiudi={chiudi} onFatto={fatto} sessioniInsieme={insieme?.sessioni ?? 0} onInvita={onInvita ? () => { chiudi(); onInvita(); } : undefined} />}</AnimatePresence>
       <AnimatePresence>

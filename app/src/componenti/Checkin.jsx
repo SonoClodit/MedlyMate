@@ -16,7 +16,7 @@ import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 export const LIVELLI_ENERGIA = [
   { n: 1, nome: 'Scarico', colore: '#E5484D' },
   { n: 2, nome: 'Stanco', colore: '#F2953D' },
-  { n: 3, nome: 'Così così', colore: '#F2B33D' },
+  { n: 3, nome: 'Così così', colore: '#C3CC4B' }, // giallo-verde: l'oro resta solo ai MedlyPoints
   { n: 4, nome: 'Carico', colore: '#6FCF7F' },
   { n: 5, nome: 'Al massimo', colore: '#36D995' },
 ];
@@ -99,7 +99,7 @@ export function FoglioCheckin({ d, oggi, onChiudi }) {
       <div className="grid gap-2">
         <span className="text-[0.95rem] font-bold" id="ore-oggi">Ore di studio oggi</span>
         <div className="flex items-center justify-between gap-3 rounded-riga bg-superficie-2 p-2" role="group" aria-labelledby="ore-oggi">
-          <button type="button" onClick={() => passo(-0.5)} aria-label="Mezz’ora in meno" className="grid h-12 w-12 place-items-center rounded-full bg-superficie text-[1.4rem] font-bold text-testo shadow-scheda">−</button>
+          <button type="button" onClick={() => passo(-0.5)} aria-label="Mezz’ora in meno" className="grid h-12 w-12 place-items-center rounded-full bg-superficie text-testo shadow-scheda"><Icona nome="meno" size={22} /></button>
           <output aria-live="polite" className="font-display text-[2rem] font-bold numeri">{ore === 0 ? 'Riposo' : formatoDurata(ore * 60)}</output>
           <button type="button" onClick={() => passo(0.5)} aria-label="Mezz’ora in più" className="grid h-12 w-12 place-items-center rounded-full bg-superficie text-azione shadow-scheda"><Icona nome="piu" size={22} /></button>
         </div>

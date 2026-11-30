@@ -55,7 +55,7 @@ function Segmenti({ sessione, nomeDi }) {
         {sessione.segmenti.map((x, i) => (
           <li key={i} className="grid grid-cols-[10px_minmax(0,1fr)_auto] items-baseline gap-3 text-[0.88rem]">
             <i className={`h-2 w-2 translate-y-[-1px] rounded-full ${x.tipo === 'studio' ? 'bg-focus-accento' : 'bg-focus-testo-2/50'}`} aria-hidden="true" />
-            <span className="min-w-0 truncate">{x.tipo === 'studio' ? nomeDi(x.esameId) : x.tipo === 'pausa' ? 'Pausa' : 'Assenza'}</span>
+            <span className="min-w-0 line-clamp-2 leading-snug">{x.tipo === 'studio' ? nomeDi(x.esameId) : x.tipo === 'pausa' ? 'Pausa' : 'Assenza'}</span>
             <span className="text-dettaglio text-focus-testo-2 numeri">{oraDi(x.da)} · {formatoDurata(Math.max(0, Math.floor(((x.a ?? ora) - x.da) / 60_000)))}</span>
           </li>
         ))}
@@ -147,9 +147,9 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
     <div className="mx-auto grid h-dvh w-full max-w-[1280px] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] gutter">
       <header className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
         <div className="min-w-0"><MarchioFocus piccolo /></div>
-        <span className={`inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[0.72rem] font-bold tracking-[0.06em] shadow-[inset_0_0_0_1px_var(--focus-linea)] ${inPausa ? 'text-focus-testo-2' : 'text-focus-accento'}`} role="status">
+        <span className={`inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[0.8rem] font-bold shadow-[inset_0_0_0_1px_var(--focus-linea)] ${inPausa ? 'text-focus-testo-2' : 'text-focus-accento'}`} role="status">
           <span className={`h-2 w-2 rounded-full ${inPausa ? 'bg-focus-testo-2' : 'bg-focus-accento focus-respiro'}`} aria-hidden="true" />
-          {inPausa ? 'IN PAUSA' : 'SESSIONE ATTIVA'}
+          {inPausa ? 'In pausa' : 'Sessione attiva'}
         </span>
         <div className="col-start-3 flex justify-end"><TastoEsci onClick={onEsci} sessione /></div>
       </header>

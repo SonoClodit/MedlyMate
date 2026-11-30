@@ -18,7 +18,7 @@ export function ChiStudia({ amici = [], scuro = false, conBonus = true }) {
       <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
         {inStudio.map((a) => (
           <li key={a.user_id} className={`inline-flex min-h-9 items-center gap-2 rounded-full px-3 text-[0.88rem] ${scuro ? 'bg-white/[0.06]' : 'bg-tenue'}`}>
-            <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${a.s.inPausa ? 'bg-moneta' : 'bg-[#36D995] focus-respiro'}`} />
+            <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${a.s.inPausa ? 'bg-testo-3' : 'bg-[#36D995] focus-respiro'}`} />
             <span className="font-semibold">{a.nome_utente}</span>
             <span className={scuro ? 'text-focus-testo-2' : 'text-testo-3'}>{a.s.testo}</span>
           </li>

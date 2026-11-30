@@ -120,15 +120,17 @@ function TastoFocus({ laterale = false, attiva = false }) {
       </a>
     );
   }
-  // il cerchio sta sopra la barra; l'etichetta "Focus" è allineata alle altre, lontana dal bordo
+  // il cerchio sta sopra la barra; sotto, la stessa struttura delle altre voci (posto dell'icona e scritta in uno
+  // span), così "Focus" sta alla stessa altezza di Ospedale, Turno, Piano e Profilo anche in Safari
   return (
     <a href="#focus" id="tasto-focus" aria-label={attiva ? 'Torna a Focus, sessione in corso' : 'Focus'}
-      className="relative mx-0.5 flex h-14 flex-col items-center justify-end gap-0.5 pb-1.5 text-[0.7rem] font-bold text-azione no-underline">
+      className="relative mx-0.5 flex h-14 flex-col items-center justify-end gap-0.5 pb-1.5 text-[0.7rem] font-bold leading-[1.2] text-azione no-underline">
+      <span aria-hidden="true" className="block h-[22px] w-[22px] shrink-0" />
       <span className="focus-premi absolute -top-[28px] left-1/2 grid h-[58px] w-[58px] -translate-x-1/2 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#6EF0B8,#1FB87A_70%)] text-[#05231A] shadow-[0_0_0_5px_var(--fondo),0_14px_28px_-10px_var(--ombra-azione)]">
         <Icona nome="focus" size={28} />
-        {attiva && <span className="absolute right-0.5 top-0.5 h-3.5 w-3.5 rounded-full bg-moneta shadow-[0_0_0_3px_var(--fondo)] focus-respiro" aria-hidden="true" />}
+        {attiva && <span className="absolute right-0.5 top-0.5 h-3.5 w-3.5 rounded-full bg-[#F4FBF8] shadow-[0_0_0_3px_var(--fondo)] focus-respiro" aria-hidden="true" />}
       </span>
-      Focus
+      <span className="block">Focus</span>
     </a>
   );
 }
@@ -140,8 +142,8 @@ function Navigazione({ vista, gioco = true, saldo = null, focusAttiva = false })
       <nav aria-label="Principale" className="vetro bordo-sottile fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-[68px] max-w-[460px] items-center rounded-[28px] px-1.5 shadow-scheda desktop:hidden" style={{ gridTemplateColumns: `repeat(${viste.length}, minmax(0, 1fr))` }}>
         {viste.map((v) => (v.id === 'focus' ? <TastoFocus key="focus" attiva={focusAttiva} /> : (
           <a key={v.id} href={`#${v.id}`} aria-current={vista === v.id ? 'page' : undefined}
-            className={`mx-0.5 flex h-14 flex-col items-center justify-end gap-0.5 rounded-[20px] pb-1.5 text-[0.7rem] font-bold no-underline transition-colors ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-3'}`}>
-            <Icona nome={v.icona} size={22} />{v.nome}
+            className={`mx-0.5 flex h-14 flex-col items-center justify-end gap-0.5 rounded-[20px] pb-1.5 text-[0.7rem] font-bold leading-[1.2] no-underline transition-colors ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-3'}`}>
+            <Icona nome={v.icona} size={22} className="shrink-0" /><span className="block">{v.nome}</span>
           </a>
         )))}
       </nav>

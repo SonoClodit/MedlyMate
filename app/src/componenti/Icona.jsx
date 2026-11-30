@@ -18,6 +18,7 @@ const TRATTI = {
   stanza: <><path d="M4 20.5V9.5L12 4l8 5.5v11" /><circle cx="9.3" cy="13" r="1.8" /><circle cx="14.7" cy="13" r="1.8" /><path d="M6.5 20.5c.4-2 1.4-3.2 2.8-3.2s2.3 1.1 2.7 2.6c.4-1.5 1.3-2.6 2.7-2.6s2.4 1.2 2.8 3.2" /></>,
   profilo: <><circle cx="12" cy="8.5" r="3.5" /><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5" /></>,
   piu: <path d="M12 5v14M5 12h14" />,
+  meno: <path d="M5 12h14" />,
   calendario: <><rect x="4" y="5.5" width="16" height="14.5" rx="3" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></>,
   orologio: <><circle cx="12" cy="12" r="8" /><path d="M12 7.5V12l3 2" /></>,
   condividi: <><path d="M12 3.5v11M8 7.5l4-4 4 4" /><path d="M8.5 10.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5a2 2 0 0 0-2-2h-1.5" /></>,

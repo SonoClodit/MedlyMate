@@ -188,11 +188,11 @@ function Amicizie({ a, onVedi, onCambia, presenze = [], onStudia }) {
             <Riga key={r.user_id} i={i} className="flex min-h-[60px] items-center gap-3 rounded-riga bg-superficie-2 px-3 py-2">
               <span className="relative shrink-0">
                 <Iniziale nome={r.nome_utente} />
-                {presenzaDi.get(r.user_id) && <span aria-hidden="true" className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full shadow-[0_0_0_2px_var(--superficie-2)] ${presenzaDi.get(r.user_id).inPausa ? 'bg-moneta' : 'bg-[#36D995]'}`} />}
+                {presenzaDi.get(r.user_id) && <span aria-hidden="true" className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full shadow-[0_0_0_2px_var(--superficie-2)] ${presenzaDi.get(r.user_id).inPausa ? 'bg-testo-3' : 'bg-[#36D995]'}`} />}
               </span>
               <button type="button" onClick={() => onVedi(r.user_id)} className="grid min-h-11 min-w-0 flex-1 text-left" aria-label={`Vedi l’ospedale di ${r.nome_utente ?? 'questo amico'}`}>
                 <span className="truncate font-bold">{r.nome_utente ?? 'Nome in revisione'}</span>
-                <span className="truncate text-dettaglio text-testo-3">{presenzaDi.get(r.user_id)?.testo ?? 'Tocca per vedere il suo ospedale'}</span>
+                <span className="text-dettaglio leading-snug text-testo-3">{presenzaDi.get(r.user_id)?.testo ?? 'Tocca per vedere il suo ospedale'}</span>
               </button>
               {r.nome_utente && <StudiaCon amico={r.user_id} nome={r.nome_utente} onStudia={onStudia} />}
             </Riga>
@@ -320,7 +320,7 @@ function Testata({ p, settimana, onInvita, onModifica }) {
       {p && (
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={onInvita}
-            className="inline-flex h-12 items-center gap-2 rounded-full bg-moneta px-5 font-bold text-[#3A2600] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.8)] transition-transform active:scale-[0.97]">
+            className="inline-flex h-12 items-center gap-2 rounded-full bg-[#36D995] px-5 font-bold text-[#0B2223] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.8)] transition-transform active:scale-[0.97]">
             <Icona nome="condividi" size={18} />Invita un amico
           </button>
           <button type="button" onClick={onModifica}
@@ -361,7 +361,7 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
 
   return (
     <div className="grid gap-4 pt-2">
-      <a href="#ospedale" className="-ml-2 inline-flex min-h-11 items-center gap-1 self-start rounded-full pl-2 pr-3 text-[0.92rem] font-semibold text-testo-2 no-underline hover:bg-superficie-2">
+      <a href="#ospedale" className="-ml-2 inline-flex min-h-11 items-center gap-1 justify-self-start self-start rounded-full pl-2 pr-3 text-[0.92rem] font-semibold text-testo-2 no-underline hover:bg-superficie-2">
         <Icona nome="indietro" size={18} />Ospedale
       </a>
       <Testata p={p} settimana={sett.dati} onInvita={onInvita} onModifica={() => setModifica(true)} />
@@ -374,12 +374,16 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
         </section>
       ) : (
         <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start">
-          <Classifica amiciIds={amiciIds} onVedi={setVedi} onSegnala={setDaSegnalare} versione={versione} />
+          <div className="grid gap-4">
+            <Classifica amiciIds={amiciIds} onVedi={setVedi} onSegnala={setDaSegnalare} versione={versione} />
+            <div className="hidden desktop:grid"><TraguardiAmici amici={amiciIds.size} invitati={inv.dati ?? 0} /></div>
+          </div>
           <div className="grid gap-4">
             {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} />}
             {insieme && <ChiStudia amici={insieme.amici} conBonus={false} />}
             <Amicizie a={a} onVedi={setVedi} onCambia={ricarica} presenze={insieme?.amici ?? []} onStudia={onStudia} />
-            <TraguardiAmici amici={amiciIds.size} invitati={inv.dati ?? 0} />
+            {/* i traguardi: su telefono e iPad qui, su computer sotto la classifica */}
+            <div className="grid desktop:hidden"><TraguardiAmici amici={amiciIds.size} invitati={inv.dati ?? 0} /></div>
             <QuandoStudi mostra={mostraStudio} notifiche={<InterruttoreNotifiche />} />
           </div>
         </div>

@@ -80,7 +80,7 @@ export function PassoLezioni({ imp }) {
   // segue tutto tranne le lezioni tolte (nonSeguiti); la vecchia lista dei seguiti vale finché non viene convertita
   const segue = (n) => !(imp.nonSeguiti ?? []).includes(n) && (!Array.isArray(imp.seguiti) || imp.seguiti.includes(n));
   const stato = inCorso ? 'Scarico le lezioni da orari.units.it…'
-    : orari?.lezioni?.length ? `${orari.etichetta}: ${orari.messaggio}.`
+    : orari?.lezioni?.length ? (orari.etichetta && orari.messaggio ? `${orari.etichetta}: ${orari.messaggio}.` : `${orari.lezioni.length} ${orari.lezioni.length === 1 ? 'lezione scaricata' : 'lezioni scaricate'}.`)
     : esito?.errore ?? 'Lezioni non ancora scaricate.';
   return (
     <div className="grid gap-4">
@@ -91,7 +91,7 @@ export function PassoLezioni({ imp }) {
       {orari?.lezioni?.length ? (
         <section aria-labelledby="titolo-seguiti" className="grid gap-1">
           <h2 id="titolo-seguiti" className="font-sans text-[1rem] font-bold tracking-normal">Insegnamenti seguiti</h2>
-          <p className="pb-1 text-dettaglio text-testo-3">Togli la spunta a quelli che non segui: le loro lezioni non occuperanno la giornata. Qui ci sono le lezioni già pubblicate su orari.units.it: quelle del semestre dopo arrivano quando escono, e sono seguite da sole.</p>
+          <p className="max-w-[68ch] pb-1 text-dettaglio text-testo-3">Togli la spunta a quelli che non segui: le loro lezioni non occuperanno la giornata. Qui ci sono le lezioni già pubblicate su orari.units.it: quelle del semestre dopo arrivano quando escono, e sono seguite da sole.</p>
           {insegnamenti.map((n) => (
             <Spunta key={n} etichetta={nomeLeggibile(n)} checked={segue(n)}
               onChange={(si) => {

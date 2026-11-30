@@ -89,7 +89,7 @@ export function OggiCambia({ d, oggi, oraMin }) {
           <ul className="m-0 grid list-none divide-y divide-linea p-0">
             {giorno.eventi.map((e) => (
               <li key={e.id} className="flex items-center justify-between gap-3 py-1.5">
-                <span><b>{TIPI.find(([t]) => t === e.tipo)?.[1]}</b> <span className="text-testo-2 numeri">{orario(e.daMin)}–{e.aMin === 1440 ? '24:00' : orario(e.aMin)}</span></span>
+                <span><b>{TIPI.find(([t]) => t === e.tipo)?.[1] ?? (e.tipo === 'impegno' ? 'Impegno' : 'Evento')}</b> <span className="text-testo-2 numeri">{orario(e.daMin)}–{e.aMin === 1440 ? '24:00' : orario(e.aMin)}</span></span>
                 <Pulsante variante="testo" className="!h-11" aria-label={`Togli ${e.tipo} delle ${orario(e.daMin)}`} onClick={() => { cambiaGiorno(oggi, (g) => togliEvento(g, e.id)); setEsito(null); }}>Togli</Pulsante>
               </li>
             ))}

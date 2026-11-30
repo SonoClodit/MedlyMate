@@ -1,7 +1,7 @@
 // Esami nel Planner: per ogni insegnamento del proprio anno le ore (fatto, nel piano, mancante), gli appelli
 // con il verdetto di fattibilità e la scelta di quale dare. Semestre e moduli vengono dal piano di studi ufficiale:
 // lo studente può solo unire i moduli che si fanno lo stesso giorno (o separarli di nuovo).
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useId, useState } from 'react';
 import piani from '@dati-piani';
 import { formatoDurata, dataLunga, nomeLeggibile } from '@core/testi.js';
 import { aggiungiAppello, scegliAppello, togliAppello } from '@core/appelli.js';
@@ -38,6 +38,7 @@ function salvaAppelli(chiave, nuovi) {
 
 function Appelli({ e, chiave, oggi }) {
   const [data, setData] = useState('');
+  const [nuovo, setNuovo] = useState(false); // il campo per una data nuova si apre a richiesta
   const [esito, setEsito] = useState(null);
   const tutti = () => leggi(CHIAVI.appelli, {})[chiave] ?? {};
   const aggiungi = (ev) => {
@@ -45,7 +46,7 @@ function Appelli({ e, chiave, oggi }) {
     const r = aggiungiAppello(tutti(), e.id, data, oggi);
     if (r.appelli !== tutti()) salvaAppelli(chiave, r.appelli);
     setEsito(r.esito);
-    if (!r.esito.errore) setData('');
+    if (!r.esito.errore) { setData(''); setNuovo(false); }
   };
   const idEsito = `esito-${e.id.replace(/[^a-z0-9]+/gi, '-')}`;
   const proposte = useContext(Proposte).get(e.id) ?? [];
@@ -91,14 +92,20 @@ function Appelli({ e, chiave, oggi }) {
           ))}
         </ul>
       )}
+      {!nuovo ? (
+        <div>{e.appelli.length > 0
+          ? <Pulsante variante="testo" className="!h-11 !px-1" onClick={() => setNuovo(true)}><Icona nome="piu" size={18} />Aggiungi un appello</Pulsante>
+          : <Pulsante variante="secondario" className="!h-11" onClick={() => setNuovo(true)} aria-label={`Aggiungi la data di un appello di ${e.nome}`}><Icona nome="calendario" size={18} />Aggiungi la data</Pulsante>}</div>
+      ) : (
       <form onSubmit={aggiungi} noValidate className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1">
-          <input type="date" value={data} onChange={(ev) => setData(ev.target.value)} min={oggi} className={`${CAMPO} w-full`}
+          <input type="date" autoFocus value={data} onChange={(ev) => setData(ev.target.value)} min={oggi} className={`${CAMPO} w-full`}
             aria-label={`Data del nuovo appello di ${e.nome}`} aria-describedby={idEsito} />
           <Icona nome="calendario" size={20} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-testo-3" />
         </div>
         <Pulsante type="submit" variante="secondario" className="!h-11">Aggiungi appello</Pulsante>
       </form>
+      )}
       <Esito id={idEsito} esito={esito} />
     </div>
   );
@@ -340,6 +347,24 @@ function Superati({ chiave, imp }) {
   );
 }
 
+// Il resto di un esame (appelli, stima delle ore, ore già studiate, programma, "Ho superato"): chiuso all'inizio,
+// così la pagina mostra subito come va ogni esame invece di un modulo lungo.
+function Dettagli({ titolo, nome, children }) {
+  const [aperto, setAperto] = useState(false);
+  const id = useId();
+  return (
+    <div className="grid gap-3">
+      <button type="button" aria-expanded={aperto} aria-controls={id} onClick={() => setAperto(!aperto)}
+        aria-label={`${titolo} di ${nomeLeggibile(nome)}`}
+        className="-mx-1 flex min-h-11 items-center justify-between gap-2 rounded-riga px-1 text-left text-[0.92rem] font-semibold text-azione hover:bg-tenue">
+        <span>{titolo}</span>
+        <Icona nome="freccia" size={16} className={`shrink-0 transition-transform duration-200 ${aperto ? '-rotate-90' : 'rotate-90'}`} />
+      </button>
+      {aperto && <div id={id} className="grid gap-3">{children}</div>}
+    </div>
+  );
+}
+
 function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0, percorso = null }) {
   const Titolo = sotto ? 'h3' : 'h2';
   const coperto = e.fabbisognoMin > 0 && e.fattiMin >= e.fabbisognoMin;
@@ -385,11 +410,14 @@ function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0, percorso 
       {ultimo && ultimo.esito !== 'superato' && e.stato !== 'passato' && (
         <p className="text-dettaglio text-testo-3">Appello del {dataLunga(ultimo.data)}: {ultimo.esito === 'non-superato' ? 'non superato' : 'non sei andato'}.</p>
       )}
-      {e.stato !== 'passato' && <Appelli e={e} chiave={chiave} oggi={oggi} />}
-      <StimaOre stima={e.stima} studiateMin={e.studiateMin} />
-      <GiaStudiato e={e} oggi={oggi} />
-      <Programma chiave={chiave} esame={e.id} />
-      {!sotto && e.stato !== 'passato' && <SegnaSuperato nome={e.gruppo ?? e.id} chiave={chiave} oggi={oggi} />}
+      {e.stato === 'senza-data' && <Appelli e={e} chiave={chiave} oggi={oggi} />}
+      <Dettagli titolo={e.stato === 'senza-data' || e.stato === 'passato' ? 'Ore e programma' : 'Appelli, ore e programma'} nome={titolo ?? e.nome}>
+        {conData && <Appelli e={e} chiave={chiave} oggi={oggi} />}
+        <StimaOre stima={e.stima} studiateMin={e.studiateMin} />
+        <GiaStudiato e={e} oggi={oggi} />
+        <Programma chiave={chiave} esame={e.id} />
+        {!sotto && e.stato !== 'passato' && <SegnaSuperato nome={e.gruppo ?? e.id} chiave={chiave} oggi={oggi} />}
+      </Dettagli>
     </article>
   );
 }
@@ -493,9 +521,9 @@ export function Esami({ d, oggi }) {
   return (
     <Proposte.Provider value={proposte}>
     <div className="grid gap-6">
+      <p className="max-w-[60ch] text-[1.05rem] font-semibold text-testo">{frase}</p>
       <CoronaEsami imp={imp} oggi={oggi} />
       {amici.attivo && <AppelliConAmici imp={imp} condividi={amici.condividi} />}
-      <p className="max-w-[60ch] text-[0.95rem] text-testo-2">{frase}</p>
       {SEMESTRI.map(([n, titolo]) => {
         const del = gruppi.filter((g) => (n === 'appello' ? conAppello(g) : !conAppello(g) && g.semestre === n));
         if (!del.length) return null;
