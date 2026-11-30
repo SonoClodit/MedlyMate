@@ -221,7 +221,7 @@ export function Stanza({ stanza, d, storico, nomeDi, io, attivita, onAttivita, o
   return (
     <div className="mx-auto grid min-h-dvh w-full max-w-[1180px] grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] gap-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[max(14px,env(safe-area-inset-top))] gutter">
       <header className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
-        <div className="min-w-0"><MarchioFocus /></div>
+        <div className="min-w-0"><MarchioFocus piccolo /></div>
         <span className={`inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[0.75rem] font-bold shadow-[inset_0_0_0_1px_var(--focus-linea)] ${stanza.collegato ? 'text-focus-accento' : 'text-focus-testo-2'}`}
           title={stanza.collegato ? 'Collegata in tempo reale' : 'Si aggiorna ogni pochi secondi'}>
           <span className={`h-2 w-2 rounded-full ${stanza.collegato ? 'bg-focus-accento focus-respiro' : 'bg-focus-testo-2'}`} aria-hidden="true" />
