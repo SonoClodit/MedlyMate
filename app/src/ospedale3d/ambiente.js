@@ -1,12 +1,13 @@
-// L'ambiente attorno all'ospedale con modelli già pronti (licenze in public/modelli/v1/LICENZE.txt):
+// L'ambiente attorno all'ospedale con modelli già pronti (licenze in public/modelli/v2/LICENZE.txt):
 // ambulanza e auto davanti all'ingresso, elicottero sull'eliporto, alberi, cespugli e fiori del giardino,
 // una dottoressa e un visitatore che passeggiano sul vialetto e una sedia a rotelle all'ingresso.
 // Si caricano dopo il primo disegno: finché non arrivano (o se non arrivano) resta l'ospedale fatto in codice.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as clonaConScheletro } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-const BASE = '/modelli/v1/';
+const BASE = '/modelli/v2/'; // compressi con gltf-transform (meshopt), texture dentro i file
 const FILE = {
   ambulanza: 'auto/ambulance.glb', auto: 'auto/sedan.glb', elicottero: 'elicottero.glb',
   quercia: 'natura/tree_oak.glb', albero: 'natura/tree_default.glb', pino: 'natura/tree_pineRoundA.glb',
@@ -17,7 +18,7 @@ const FILE = {
 let promessa = null;
 export function caricaAmbiente() {
   if (!promessa) {
-    const loader = new GLTFLoader();
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     promessa = Promise.all(Object.entries(FILE).map(([nome, file]) => loader.loadAsync(BASE + file)
       .then((gltf) => {
         gltf.scene.traverse((o) => {

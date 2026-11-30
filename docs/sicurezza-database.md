@@ -18,7 +18,7 @@ in transazioni annullate con utenti finti.
 | `classifica`, `classifica_settimana` | primi 51, amici o chi ha scelto di comparire | niente esami né ore |
 | `mio_invito`, `chi_invita`, `usa_invito` | link d'invito | codici di 12 caratteri, non indovinabili |
 | `aggiorna_presenza`, `amici_in_studio` | chi è in Focus adesso | solo studio o pausa e da quando, mai l'esame |
-| `invita_a_studiare`, `inviti_studio_per_me` | inviti a studiare insieme | uno ogni 10 minuti per amico |
+| `crea_stanza`, `invita_stanza`, `entra_stanza`, `proponi_pausa` | stanze di studio insieme (supabase/stanze.sql) | 20 stanze l'ora, 30 inviti per stanza, 8 persone, una proposta ogni 2 minuti |
 | `mio_bonus_insieme`, `mie_sessioni_insieme` | bonus e reparti speciali | calcolati dal database |
 | `elimina_account` | elimina l'account e, a cascata, tutti i dati | solo il proprio, conferma scritta nell'app |
 | `condividi_appelli`, `appelli_amici` | date degli appelli con gli amici | solo se lo studente lo sceglie, 200 date, solo amici |
@@ -28,7 +28,7 @@ in transazioni annullate con utenti finti.
 - **Dimensioni**: il documento di ogni utente (`stato_utente`) ha un tetto di 1 MB. Niente file caricati: lo Storage
   non si usa.
 - **Notifiche**: al massimo 10 dispositivi iscritti per utente (aggiunto oggi) e un avviso ogni 30 minuti per coppia.
-- **Indici** aggiunti oggi sulle chiavi esterne (`avvisi_inviati`, `inviti_studio`, `push_iscrizioni`) e sugli
+- **Indici** aggiunti oggi sulle chiavi esterne (`avvisi_inviati`, `push_iscrizioni`; `inviti_studio` tolta il 30/11/2026) e sugli
   appelli condivisi.
 
 ## Da tenere d'occhio

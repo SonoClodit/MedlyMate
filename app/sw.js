@@ -6,7 +6,8 @@
 // Supabase e /api/ (orari): solo rete, mai copie vecchie.
 const VERSIONE = 'medlymate-__VERSIONE__';
 const APP = __APP__;
-const MODELLI = 'modelli-medlymate-v1'; // non inizia con 'medlymate-': non si cancella agli aggiornamenti
+const MODELLI = 'modelli-medlymate-v2'; // non inizia con 'medlymate-': non si cancella agli aggiornamenti
+const MODELLI_VECCHI = ['modelli-medlymate-v1']; // modelli non compressi di prima: si tolgono
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSIONE).then((c) => c.addAll(APP)).then(() => self.skipWaiting()));
@@ -15,7 +16,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((nomi) => Promise.all(nomi.filter((n) => n.startsWith('medlymate-') && n !== VERSIONE).map((n) => caches.delete(n))))
+      .then((nomi) => Promise.all(nomi.filter((n) => (n.startsWith('medlymate-') && n !== VERSIONE) || MODELLI_VECCHI.includes(n)).map((n) => caches.delete(n))))
       .then(() => self.clients.claim()),
   );
 });
