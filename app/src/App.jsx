@@ -16,6 +16,9 @@ import { ProfiloGioco } from './componenti/ProfiloGioco.jsx';
 import { Foglio } from './componenti/Foglio.jsx';
 import { useGiocatore, usaInvito, chiInvita } from './dati/gioco.js';
 import { useStudioInsieme } from './dati/insieme.js';
+import { useStanze, useStanza, useSincroStanza, statoLocale, creaStanza, entraInStanza, esciDaStanza, invitaInStanza, rispondiRichiesta, impostaAccesso, comandaStanza, scegliAttivitaStanza, dimenticaStanza, riapriTurno } from './dati/stanze.js';
+import { AvvisoStanza } from './componenti/Stanze.jsx';
+import { utente } from './dati/supabase.js';
 import { FoglioInvita } from './componenti/Invita.jsx';
 import { codiceDaIndirizzo } from '@core/inviti.js';
 import { esitoAmicizia } from '@core/gioco.js';
@@ -273,6 +276,82 @@ function AppPrincipale({ onEsci }) {
   const [foglioInvita, setFoglioInvita] = useState(false);
   const [avviso, setAvviso] = useState(null); // messaggio breve in basso
   const avvisa = (testo) => { setAvviso(testo); setTimeout(() => setAvviso(null), 4200); };
+
+  // Stanze di studio insieme: chi apre la stanza guida Focus per tutti (app/src/dati/stanze.js, supabase/stanze.sql)
+  const conStanze = gioco && Boolean(giocatore.profilo);
+  const stanze = useStanze({ attivo: conStanze });
+  const idStanza = conStanze ? (stanze.mia?.id ?? statoLocale().id ?? null) : null;
+  const st = useStanza(idStanza);
+  useEffect(() => { // stanza chiusa o non ci sono più dentro (uscito da un altro dispositivo): si dimentica
+    if (idStanza && (st.chiusa || (st.stato && !['host', 'membro'].includes(st.stato.io)))) dimenticaStanza();
+  }, [idStanza, st.chiusa, st.stato?.io]);
+  const prossima = prossimaAttivita(d.g, oraMin);
+  const attivitaPredefinita = prossima ? { esameId: prossima.esameId, argomento: prossima.etichetta, bloccoId: prossima.id } : null;
+  const eventoStanza = useSincroStanza({ id: idStanza, stato: st.stato, chiusa: st.chiusa, scartoMs: st.scarto, attivitaPredefinita });
+  const [avvisoFocus, setAvvisoFocus] = useState(null);
+  useEffect(() => {
+    if (!eventoStanza) return;
+    const guida = st.stato?.io === 'host';
+    const host = st.stato?.membri?.find((m) => m.host)?.nome_utente ?? 'Chi guida';
+    const t = {
+      avviata: guida ? 'Si parte: la sessione è iniziata per tutti' : `${host} ha avviato la sessione: si studia`,
+      pausa: guida ? null : `${host} ha messo in pausa`,
+      ripresa: guida ? null : 'Si riprende a studiare',
+      finita: guida ? null : `${host} ha chiuso la sessione`,
+      staccata: 'Non sei più nella stanza: la sessione continua da sola',
+    }[eventoStanza.tipo];
+    if (eventoStanza.tipo === 'avviata' && location.hash !== '#focus') location.hash = '#focus';
+    if (t) { if (location.hash === '#focus') setAvvisoFocus({ testo: t, quando: eventoStanza.quando }); else avvisa(t); }
+  }, [eventoStanza?.quando]); // eslint-disable-line react-hooks/exhaustive-deps
+  const apriStanza = async (voce) => {
+    try {
+      const r = await entraInStanza(voce.id);
+      stanze.ricarica();
+      if (r === 'entrato') { location.hash = '#focus'; return; }
+      avvisa({
+        richiesta: `Hai chiesto di entrare${voce.nome_host ? ` a ${voce.nome_host}` : ''}: ti avviso quando ti fa entrare`,
+        rifiutata: 'Questa volta non ti ha fatto entrare',
+        piena: 'La stanza è piena',
+        non_trovata: 'Questa stanza non c’è più',
+      }[r] ?? 'Non è andata: riprova tra poco');
+    } catch { avvisa('Non riesco a raggiungere la stanza: controlla la connessione'); }
+  };
+  const nuovaStanza = async (invitati = []) => {
+    try {
+      if (idStanza && st.stato?.io === 'host') await Promise.all(invitati.map((a) => invitaInStanza(idStanza, a)));
+      else await creaStanza({ invitati });
+      stanze.ricarica();
+      location.hash = '#focus';
+    } catch { avvisa('Non riesco ad aprire la stanza: riprova tra poco'); }
+  };
+  const stanza = conStanze ? {
+    id: idStanza, stato: st.stato, scarto: st.scarto, collegato: st.collegato, chiusa: st.chiusa, io: utente()?.id ?? null,
+    elenco: stanze.elenco, apri: apriStanza, nuova: () => nuovaStanza(),
+    attivita: statoLocale().attivita ?? attivitaPredefinita, scegliAttivita: scegliAttivitaStanza,
+    comanda: async (a) => { const v = await comandaStanza(idStanza, a); st.ricarica(); return v; },
+    esci: async () => { await esciDaStanza(idStanza).catch(() => {}); dimenticaStanza(); stanze.ricarica(); },
+    invita: (u) => invitaInStanza(idStanza, u).finally(st.ricarica),
+    rispondi: (u, si) => rispondiRichiesta(idStanza, u, si).finally(st.ricarica),
+    accesso: (v) => impostaAccesso(idStanza, v).finally(st.ricarica),
+    rientra: () => riapriTurno(idStanza, Date.now() + st.scarto),
+  } : null;
+  // dal link di una notifica (?stanza=…) o dal service worker con l'app già aperta
+  useEffect(() => {
+    if (!conStanze) return undefined;
+    if (STANZA_DA_LINK && !stanzaLinkFatta) { stanzaLinkFatta = true; apriStanza({ id: STANZA_DA_LINK }); }
+    const messaggio = (e) => {
+      if (e.data?.tipo !== 'apri') return;
+      const id = new URL(e.data.url, location.origin).searchParams.get('stanza');
+      if (id) apriStanza({ id }); else if (e.data.url.includes('#focus')) location.hash = '#focus';
+    };
+    navigator.serviceWorker?.addEventListener('message', messaggio);
+    return () => navigator.serviceWorker?.removeEventListener('message', messaggio);
+  }, [conStanze]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { // l'avviso d'invito resta 30 secondi
+    if (!stanze.avviso) return undefined;
+    const t = setTimeout(stanze.chiudiAvviso, 30_000);
+    return () => clearTimeout(t);
+  }, [stanze.avviso?.quando]); // eslint-disable-line react-hooks/exhaustive-deps
   // Invito aperto da un link: con il profilo di gioco si diventa subito amici; senza, prima si sceglie il nome utente.
   const invito = leggi(CHIAVI.invito, null);
   const [chiInvitaNome, setChiInvitaNome] = useState(null);
@@ -384,9 +463,9 @@ function AppPrincipale({ onEsci }) {
             initial="entra" animate="visibile" exit="esce"
             className="gutter mx-auto w-full max-w-[1080px] pb-[calc(120px+env(safe-area-inset-bottom))] outline-none desktop:pt-8 desktop:pb-16">
             {(inFocus ? ultima.current : vista) === 'amici' && gioco ? (
-              <Suspense fallback={<Attesa />}><Amici giocatore={giocatore} percorso={percorso} insieme={insieme} mostraStudio={d.imp.mostraStudio !== false} onInvita={() => setFoglioInvita(true)} /></Suspense>
+              <Suspense fallback={<Attesa />}><Amici giocatore={giocatore} percorso={percorso} insieme={insieme} stanza={stanza} onStudia={(id) => nuovaStanza([id])} mostraStudio={d.imp.mostraStudio !== false} onInvita={() => setFoglioInvita(true)} /></Suspense>
             ) : ['ospedale', 'amici'].includes(inFocus ? ultima.current : vista) && gioco ? (
-              <Ospedale d={d} oggi={oggi} oraMin={oraMin} percorso={percorso} giocatore={giocatore} insieme={insieme} onInvita={() => setFoglioInvita(true)} onCheckin={() => setCheckin(true)} onAvvia={(a) => avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti })} />
+              <Ospedale d={d} oggi={oggi} oraMin={oraMin} percorso={percorso} giocatore={giocatore} insieme={insieme} stanza={stanza} onInvita={() => setFoglioInvita(true)} onCheckin={() => setCheckin(true)} onAvvia={(a) => avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti })} />
             ) : ['oggi', 'ospedale'].includes(inFocus ? ultima.current : vista) ? (
               <div className="grid gap-4">
                 {proposta.proposta === 'promemoria' && <div className="pt-2"><PromemoriaInstalla oggi={oggi} onApri={() => setFoglioHome('proposta')} /></div>}
@@ -421,8 +500,9 @@ function AppPrincipale({ onEsci }) {
       </AnimatePresence>
       <AnimatePresence>{foglioHome && <FoglioInstalla oggi={oggi} conScelte={foglioHome === 'proposta'} onChiudi={() => setFoglioHome(null)} />}</AnimatePresence>
     </div>
+    <AvvisoStanza avviso={stanze.avviso} onEntra={() => { const v = stanze.avviso.voce; stanze.chiudiAvviso(); apriStanza(v); }} onChiudi={stanze.chiudiAvviso} />
     <AnimatePresence>
-      {inFocus && <PassaggioFocus key="focus"><Focus f={f} d={d} nomeDi={nomeDi} onEsci={esciDaFocus} insieme={gioco && giocatore.profilo ? insieme : null} /></PassaggioFocus>}
+      {inFocus && <PassaggioFocus key="focus"><Focus f={f} d={d} nomeDi={nomeDi} onEsci={esciDaFocus} insieme={gioco && giocatore.profilo ? insieme : null} stanza={stanza} avvisoEsterno={avvisoFocus} /></PassaggioFocus>}
     </AnimatePresence>
     </>
   );
@@ -450,6 +530,17 @@ const AZIONE = (() => {
   return ['avvia', 'focus'].includes(a) ? a : null;
 })();
 let azioneFatta = false;
+
+// Notifica di una stanza di studio insieme (?stanza=id): si entra appena il profilo di gioco è pronto
+const STANZA_DA_LINK = (() => {
+  const q = new URLSearchParams(location.search);
+  const id = q.get('stanza');
+  if (!id) return null;
+  q.delete('stanza');
+  history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}${location.hash}`);
+  return /^[0-9a-f-]{36}$/.test(id) ? id : null;
+})();
+let stanzaLinkFatta = false;
 
 export default function App() {
   return <Fasi />;

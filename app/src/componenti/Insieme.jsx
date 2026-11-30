@@ -1,34 +1,12 @@
-// Studiare insieme: inviti a studiare ricevuti e amici in Focus adesso, nelle pagine Ospedale, Focus e Amici.
+// Studiare insieme: amici in Focus adesso (Ospedale, Focus e Amici) e l'interruttore degli avvisi push.
+// Le stanze di studio insieme sono in componenti/Stanze.jsx.
 // "scuro" per Focus (sempre scuro). Solo se studi o sei in pausa e da quando: mai l'esame.
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { statoAmico } from '@core/insieme.js';
-import { curvaUscita } from '@sistema/movimento.js';
 import { Icona } from './Icona.jsx';
 import { useEffect, useState } from 'react';
 import { supporto, attive, attiva, disattiva } from '../dati/notifiche.js';
 
-const BONUS = 'Studiando almeno 25 minuti mentre studia anche un amico, la sessione vale il 10% in più.';
-
-export function InvitiStudio({ inviti = [], onScarta, scuro = false }) {
-  const ridotto = useReducedMotion();
-  return (
-    <AnimatePresence initial={false}>
-      {inviti.slice(0, 2).map((x) => (
-        <motion.div key={x.id} layout={!ridotto} initial={ridotto ? false : { opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.35, ease: curvaUscita }}
-          role="status" className={`flex items-center gap-3 rounded-scheda p-3 pl-4 ${scuro ? 'focus-scheda text-focus-testo' : 'bg-azione text-su-azione shadow-scheda'}`}>
-          <Icona nome="amici" size={22} className="shrink-0" />
-          <span className="grid min-w-0 flex-1">
-            <span className="font-bold">{x.nome_utente} ti invita a studiare insieme</span>
-            <span className={`text-dettaglio ${scuro ? 'text-focus-testo-2' : 'opacity-85'}`}>Ognuno nel suo Focus · +10% di punti dopo 25 minuti insieme</span>
-          </span>
-          {!scuro && <a href="#focus" onClick={() => onScarta(x.id)} className="inline-flex h-11 shrink-0 items-center rounded-full bg-su-azione px-4 font-bold text-azione no-underline">Inizia</a>}
-          <button type="button" onClick={() => onScarta(x.id)} aria-label={`Ignora l’invito di ${x.nome_utente}`}
-            className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${scuro ? 'text-focus-testo-2 hover:bg-white/5' : 'hover:bg-white/10'}`}><Icona nome="chiudi" size={18} /></button>
-        </motion.div>
-      ))}
-    </AnimatePresence>
-  );
-}
+const BONUS = 'Studiando almeno 25 minuti insieme a un amico, la sessione vale il 10% in più.';
 
 // Chi degli amici è in Focus adesso, con da quanto; il pallino verde respira (fermo con "riduci movimento")
 export function ChiStudia({ amici = [], scuro = false, conBonus = true }) {
@@ -67,8 +45,8 @@ export function InterruttoreNotifiche() {
     <div className="grid gap-1">
       <label className={`flex min-h-12 items-center justify-between gap-3 ${s === 'si' ? 'cursor-pointer' : ''}`}>
         <span className="grid">
-          <span className="text-[0.95rem]">Avvisami quando un amico inizia a studiare</span>
-          <span className="text-dettaglio text-testo-3">Su questo dispositivo. Mai mentre stai studiando, al massimo una volta ogni 30 minuti per amico.</span>
+          <span className="text-[0.95rem]">Avvisi dello studio insieme</span>
+          <span className="text-dettaglio text-testo-3">Su questo dispositivo: inviti nelle stanze, chi chiede di entrare nella tua e quando la sessione parte.</span>
         </span>
         <input type="checkbox" role="switch" checked={acceso} disabled={s !== 'si' || inCorso} onChange={(e) => cambia(e.target.checked)}
           className="h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-[var(--traccia)] transition-colors duration-[250ms] before:block before:h-5 before:w-5 before:translate-x-0.5 before:translate-y-0.5 before:rounded-full before:bg-superficie before:shadow before:transition-transform before:duration-[250ms] checked:bg-grafica checked:before:translate-x-[22px] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grafica" />

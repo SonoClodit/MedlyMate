@@ -9,7 +9,8 @@ import { useOrologio, oggiLocale } from '../../dati/tempo.js';
 import { prossimaAttivita, perche } from '../Oggi.jsx';
 import { FPulsante, MarchioFocus, TastoEsci, oraDi } from './parti.jsx';
 import { SceltaAttivita } from './Attivita.jsx';
-import { InvitiStudio, ChiStudia } from '../../componenti/Insieme.jsx';
+import { ChiStudia } from '../../componenti/Insieme.jsx';
+import { ElencoStanze } from '../../componenti/Stanze.jsx';
 
 const OBIETTIVI = [25, 50, 90];
 const STUDIO_CICLO = [25, 45, 50, 90];
@@ -74,7 +75,7 @@ function OggiInFocus({ d, storico, oggi }) {
   );
 }
 
-export function Casa({ d, storico, onAvvia, onEsci, insieme = null }) {
+export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = null }) {
   const ridotto = useReducedMotion();
   const ora = useOrologio(60_000);
   const oggi = oggiLocale(new Date(ora));
@@ -165,10 +166,10 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null }) {
         </div>
 
         <div className="grid content-start gap-4 desktop:mt-[84px]">
-          {insieme && (insieme.inviti.length > 0 || insieme.amici.length > 0) && (
+          {stanza && (
             <motion.div className="grid gap-3" {...entra(3)}>
-              <InvitiStudio inviti={insieme.inviti} onScarta={insieme.scarta} scuro />
-              <ChiStudia amici={insieme.amici} scuro />
+              <ElencoStanze elenco={stanza.elenco} io={stanza.io} scuro onEntra={stanza.apri} onNuova={stanza.nuova} />
+              {insieme && <ChiStudia amici={insieme.amici} scuro conBonus={false} />}
             </motion.div>
           )}
           <motion.div className="focus-scheda rounded-[28px] p-5 tablet:p-6" {...entra(3)}>

@@ -11,6 +11,8 @@ import { Quadrante, letturaQuadrante } from './Quadrante.jsx';
 import { SceltaAttivita } from './Attivita.jsx';
 import { CHIAVI, leggi } from '../../dati/archivio.js';
 import { Conferma, MarchioFocus, TastoEsci, TastoTondo, cronometro, oraDi } from './parti.jsx';
+import { vistaMembri } from '@core/stanza.js';
+import { Volto } from './Stanza.jsx';
 
 // Lo schermo resta acceso durante la sessione, dove il browser lo permette.
 function useSchermoAcceso(attivo) {
@@ -79,8 +81,32 @@ function RestoDelGiorno({ d, nomeDi }) {
   );
 }
 
-export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata }) {
+// Chi studia nella stanza, sotto il titolo: i volti in fila e chi guida
+function InStanza({ membri, guida }) {
+  const host = membri.find((m) => m.host);
+  return (
+    <p className="flex items-center gap-2.5 text-[0.85rem] text-focus-testo-2">
+      <span className="flex -space-x-2" aria-hidden="true">{membri.slice(0, 5).map((m) => <span key={m.user_id} className="rounded-full ring-2 ring-[var(--focus-fondo)]"><Volto m={m} size={26} /></span>)}</span>
+      <span>{guida ? `Guidi tu · ${membri.length} nella stanza` : `Stanza di ${host?.nome_utente ?? ''} · ${membri.length} ${membri.length === 1 ? 'persona' : 'persone'}`}</span>
+    </p>
+  );
+}
+
+// stanza: la stanza di studio insieme (app/src/dati/stanze.js) se questa sessione la segue. L'host mette in pausa,
+// riprende e termina per tutti; chi è nella stanza segue e può uscire per continuare da solo.
+export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = null }) {
   const s = f.sessione;
+  const inStanza = Boolean(s.stanza && stanza?.stato && stanza.stato.id === s.stanza.id && ['host', 'membro'].includes(stanza.stato.io));
+  const guida = inStanza && stanza.stato.io === 'host';
+  const membri = inStanza ? vistaMembri(stanza.stato.membri, Date.now() + (stanza.scarto ?? 0)) : [];
+  const nomeHost = membri.find((m) => m.host)?.nome_utente ?? 'chi guida';
+  const [uscita, setUscita] = useState(false);
+  // l'host: la decisione vale subito qui e parte per tutti; la versione della stanza evita di riapplicarla
+  const perTutti = (locale, azione) => () => {
+    locale();
+    if (!guida) return;
+    stanza.comanda(azione).then((v) => f.versioneStanza(v)).catch(() => onCambiata('Non riesco a raggiungere la stanza: gli altri non lo vedono ancora'));
+  };
   const ridotto = useReducedMotion();
   const corrente = [...s.segmenti].reverse().find((x) => x.tipo === 'studio');
   const inPausa = s.stato === 'pausa';
@@ -107,7 +133,8 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata }) {
         <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_auto] justify-items-center gap-3 pt-3 tablet:gap-4">
           <div className="grid justify-items-center gap-0.5 text-center">
             <h1 className="text-[1.35rem] font-[650] leading-tight tablet:text-[1.6rem]">{nomeDi(corrente?.esameId)}</h1>
-            <p className="text-[0.88rem] text-focus-testo-2">{corrente?.argomento || 'Studio'} · {obiettivo} · dalle {oraDi(s.inizio)}</p>
+            <p className="text-[0.88rem] text-focus-testo-2">{corrente?.argomento || 'Studio'} · {inStanza ? 'insieme' : obiettivo} · dalle {oraDi(s.inizio)}</p>
+            {inStanza && <div className="pt-1.5"><InStanza membri={membri} guida={guida} /></div>}
           </div>
 
           <div className="relative grid min-h-0 w-full place-items-center">
@@ -127,10 +154,16 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata }) {
 
           <div className="flex items-start justify-center gap-6 pt-1 tablet:gap-8">
             <TastoTondo etichetta="Cambia attività" sotto="Cambia" onClick={() => setFoglio(true)}><Icona nome="cambia" /></TastoTondo>
-            {inPausa
-              ? <TastoTondo grande attivo etichetta="Riprendi" sotto="Riprendi" onClick={f.riprendi}><Icona nome="avvia" size={28} /></TastoTondo>
-              : <TastoTondo grande etichetta="Pausa" sotto="Pausa" onClick={f.pausa}><Icona nome="pausa" size={28} /></TastoTondo>}
-            <TastoTondo etichetta="Termina sessione" sotto="Termina" onClick={() => setConferma(true)}><Icona nome="ferma" size={18} /></TastoTondo>
+            {inStanza && !guida ? (
+              <div className="grid h-[84px] w-[150px] place-items-center rounded-full px-4 text-center text-[0.8rem] leading-snug text-focus-testo-2 shadow-[inset_0_0_0_1px_var(--focus-linea)]" role="note">
+                Pausa e fine le decide {nomeHost}
+              </div>
+            ) : inPausa
+              ? <TastoTondo grande attivo etichetta={guida ? 'Riprendi per tutti' : 'Riprendi'} sotto="Riprendi" onClick={perTutti(f.riprendi, 'riprendi')}><Icona nome="avvia" size={28} /></TastoTondo>
+              : <TastoTondo grande etichetta={guida ? 'Pausa per tutti' : 'Pausa'} sotto="Pausa" onClick={perTutti(f.pausa, 'pausa')}><Icona nome="pausa" size={28} /></TastoTondo>}
+            {inStanza && !guida
+              ? <TastoTondo etichetta="Esci dalla stanza e continua da solo" sotto="Esci" onClick={() => setUscita(true)}><Icona nome="esci" size={18} /></TastoTondo>
+              : <TastoTondo etichetta={guida ? 'Termina la sessione per tutti' : 'Termina sessione'} sotto="Termina" onClick={() => setConferma(true)}><Icona nome="ferma" size={18} /></TastoTondo>}
           </div>
         </div>
 
@@ -149,9 +182,15 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata }) {
             }} />
         )}
         {conferma && (
-          <Conferma titolo="Terminare la sessione?" si="Termina e vedi il riepilogo" no="Continua a studiare"
-            onNo={() => setConferma(false)} onSi={() => { setConferma(false); f.termina(); }}>
-            Hai studiato {formatoDurata(Math.floor(studioOra / 60_000))}{s.segmenti.length > 1 ? ` in ${s.segmenti.filter((x) => x.tipo === 'studio').length} tratti` : ''}. Nel riepilogo potrai dire cosa hai fatto prima di registrarlo.
+          <Conferma titolo={guida ? 'Terminare la sessione per tutti?' : 'Terminare la sessione?'} si="Termina e vedi il riepilogo" no="Continua a studiare"
+            onNo={() => setConferma(false)} onSi={() => { setConferma(false); perTutti(f.termina, 'termina')(); }}>
+            {guida ? `Finisce anche per chi è nella stanza (${membri.length}). ` : ''}Hai studiato {formatoDurata(Math.floor(studioOra / 60_000))}{s.segmenti.length > 1 ? ` in ${s.segmenti.filter((x) => x.tipo === 'studio').length} tratti` : ''}. Nel riepilogo potrai dire cosa hai fatto prima di registrarlo.
+          </Conferma>
+        )}
+        {uscita && (
+          <Conferma titolo="Uscire dalla stanza?" si="Esci e continua da solo" no="Resta"
+            onNo={() => setUscita(false)} onSi={() => { setUscita(false); f.stacca(); stanza.esci(); onCambiata('Sei uscito dalla stanza: la sessione continua'); }}>
+            La tua sessione continua: pause e fine le decidi tu. Nella stanza non segui più {nomeHost}.
           </Conferma>
         )}
       </AnimatePresence>

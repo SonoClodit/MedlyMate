@@ -57,7 +57,7 @@ self.addEventListener('push', (e) => {
   try { d = e.data ? e.data.json() : {}; } catch { d = { titolo: 'MedlyMate', testo: e.data?.text() ?? '' }; }
   e.waitUntil(self.registration.showNotification(d.titolo ?? 'MedlyMate', {
     body: d.testo ?? '', icon: '/icone/v2/icona-192.png', badge: '/icone/v2/icona-monochrome-192.png',
-    tag: 'amici-studio', renotify: false, data: { url: d.url ?? '/#focus' },
+    tag: d.tag ?? 'amici-studio', renotify: Boolean(d.tag), data: { url: d.url ?? '/#focus' },
   }));
 });
 self.addEventListener('notificationclick', (e) => {
@@ -66,7 +66,8 @@ self.addEventListener('notificationclick', (e) => {
   e.waitUntil((async () => {
     const aperte = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const una = aperte.find((c) => new URL(c.url).origin === self.location.origin);
-    if (una) { await una.focus(); return una.navigate(url).catch(() => una); }
+    // app già aperta: la porta lei alla stanza, senza ricaricare (App.jsx ascolta i messaggi)
+    if (una) { await una.focus(); una.postMessage({ tipo: 'apri', url }); return una; }
     return self.clients.openWindow(url);
   })());
 });

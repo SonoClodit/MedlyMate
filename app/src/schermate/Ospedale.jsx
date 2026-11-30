@@ -18,7 +18,8 @@ import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 import { prossimaAttivita } from './Oggi.jsx';
 import { RigaCheckin } from '../componenti/Checkin.jsx';
 import { ModalitaEsame } from '../componenti/ModalitaEsame.jsx';
-import { InvitiStudio, ChiStudia } from '../componenti/Insieme.jsx';
+import { ChiStudia } from '../componenti/Insieme.jsx';
+import { ElencoStanze } from '../componenti/Stanze.jsx';
 import { PITTOGRAMMI, inchiostro } from '../componenti/pittogrammi.js';
 
 const Ospedale3D = lazy(() => import('../ospedale3d/Ospedale3D.jsx'));
@@ -308,7 +309,7 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita }) {
   );
 }
 
-export function Ospedale({ d, oggi, oraMin, percorso, giocatore, insieme, onAvvia, onCheckin, onInvita }) {
+export function Ospedale({ d, oggi, oraMin, percorso, giocatore, insieme, stanza = null, onAvvia, onCheckin, onInvita }) {
   const ridotto = useReducedMotion();
   const o = useOspedale(percorso);
   const [negozio, setNegozio] = useState(() => location.hash === '#ospedale-costruisci');
@@ -323,8 +324,8 @@ export function Ospedale({ d, oggi, oraMin, percorso, giocatore, insieme, onAvvi
       <h1 className="sr-only">Il tuo ospedale</h1>
       <Scena o={o} luce={luce} onCostruisci={apri} pronti={pronti} />
       <div className="grid gap-4">
+        {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} conNuova={false} />}
         {d.conAppelli && <ModalitaEsame d={d} oggi={oggi} />}
-        {insieme && <InvitiStudio inviti={insieme.inviti} onScarta={insieme.scarta} />}
         {insieme && <ChiStudia amici={insieme.amici} />}
         <Turno d={d} oggi={oggi} oraMin={oraMin} onAvvia={onAvvia} onCheckin={onCheckin} />
         {percorso.attivo && <Percorso p={percorso} />}

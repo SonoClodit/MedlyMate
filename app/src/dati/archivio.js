@@ -20,6 +20,7 @@ export const CHIAVI = {
   tema: 'medlymate.tema',
   invito: 'medlymate.invito', // codice d'invito aperto da un link, in attesa di essere usato (solo sul dispositivo)
   giocatore: 'medlymate.giocatore', // il mio profilo di gioco letto dall'account (solo sul dispositivo)
+  stanza: 'medlymate.stanza', // stanza di studio insieme in cui sono, cosa studio lì e i turni già chiusi (solo sul dispositivo)
   visti: 'medlymate.visti', // timbri e traguardi già festeggiati su questo dispositivo (non sincronizzato)
 };
 export const SINCRONIZZATE = { impostazioni: CHIAVI.impostazioni, appelli: CHIAVI.appelli, moduli: CHIAVI.moduli, fatti: CHIAVI.fatti, pianoGiorno: CHIAVI.pianoGiorno, sessioni: CHIAVI.sessioni, ospedale: CHIAVI.ospedale };

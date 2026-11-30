@@ -9,9 +9,12 @@ import { CHIAVI, leggi, useVersioneDati } from '../../dati/archivio.js';
 import { Casa } from './Casa.jsx';
 import { Attiva } from './Attiva.jsx';
 import { Riepilogo } from './Riepilogo.jsx';
+import { Stanza } from './Stanza.jsx';
 import { Avviso, Conferma, oraDi } from './parti.jsx';
 
-export function Focus({ f, d, nomeDi, onEsci, insieme = null }) {
+// stanza: la stanza di studio insieme in cui sono (App.jsx, app/src/dati/stanze.js); senza sessione aperta Focus
+// mostra la sua sala d'attesa al posto della casa. avvisoEsterno: un messaggio dalla stanza (pausa decisa dall'host…).
+export function Focus({ f, d, nomeDi, onEsci, insieme = null, stanza = null, avvisoEsterno = null }) {
   useVersioneDati();
   const ridotto = useReducedMotion();
   const storico = leggi(CHIAVI.sessioni, []);
@@ -22,7 +25,8 @@ export function Focus({ f, d, nomeDi, onEsci, insieme = null }) {
     return () => clearTimeout(t);
   }, [avviso]);
 
-  const vista = f.finita ? 'riepilogo' : f.sessione ? 'attiva' : 'casa';
+  useEffect(() => { if (avvisoEsterno) setAvviso(avvisoEsterno.testo); }, [avvisoEsterno?.quando]); // eslint-disable-line react-hooks/exhaustive-deps
+  const vista = f.finita ? 'riepilogo' : f.sessione ? 'attiva' : stanza?.id ? 'stanza' : 'casa';
   const passaggio = ridotto
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
     : { initial: { opacity: 0, scale: 0.985 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0, scale: 1.01, transition: { duration: 0.18 } }, transition: { duration: 0.34, ease: curvaUscita } };
@@ -38,8 +42,12 @@ export function Focus({ f, d, nomeDi, onEsci, insieme = null }) {
       </svg>
       <AnimatePresence mode="wait" initial={!ridotto}>
         <motion.div key={vista} className="relative" {...passaggio}>
-          {vista === 'casa' && <Casa d={d} storico={storico} insieme={insieme} onAvvia={(x) => { f.avvia(x); }} onEsci={onEsci} />}
-          {vista === 'attiva' && <Attiva f={f} d={d} storico={storico} nomeDi={nomeDi} onEsci={onEsci} onCambiata={setAvviso} />}
+          {vista === 'casa' && <Casa d={d} storico={storico} insieme={insieme} stanza={stanza} onAvvia={(x) => { f.avvia(x); }} onEsci={onEsci} />}
+          {vista === 'stanza' && (
+            <Stanza stanza={stanza} d={d} storico={storico} nomeDi={nomeDi} io={stanza.io} attivita={stanza.attivita} onAttivita={stanza.scegliAttivita}
+              onEsci={onEsci} onComanda={stanza.comanda} onEsciStanza={stanza.esci} onRientra={stanza.rientra} sessioneSola={Boolean(f.sessione)} />
+          )}
+          {vista === 'attiva' && <Attiva f={f} d={d} storico={storico} nomeDi={nomeDi} onEsci={onEsci} onCambiata={setAvviso} stanza={stanza} />}
           {vista === 'riepilogo' && <Riepilogo f={f} d={d} nomeDi={nomeDi} onFatto={setAvviso} />}
         </motion.div>
       </AnimatePresence>

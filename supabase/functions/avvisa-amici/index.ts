@@ -1,6 +1,10 @@
-// Notifiche "un amico ha iniziato a studiare" (MedlyMate). Chiamata dall'app quando lo studente apre una sessione Focus.
+// Notifiche push di MedlyMate (stanze di studio insieme e amici in Focus).
 // GET  → la chiave pubblica per iscrivere il dispositivo (le chiavi si creano qui al primo uso, in chiavi_push).
-// POST → avvisa gli amici iscritti, se chi chiama è davvero in Focus adesso; mai chi sta già studiando,
+// POST { tipo: 'stanza-invito', stanza, a }  → avvisa l'amico invitato (solo se chi chiama è l'host e l'invito c'è).
+// POST { tipo: 'stanza-richiesta', stanza }  → avvisa l'host che chi chiama ha chiesto di entrare.
+// POST { tipo: 'stanza-avvio', stanza }      → avvisa i membri con l'app chiusa che l'host ha iniziato la sessione.
+//   Ogni avviso parte una volta sola (colonna avvisato, al massimo ogni 2 minuti per lo stesso invito).
+// POST {} (versioni di prima) → avvisa gli amici iscritti che chi chiama è in Focus; mai chi sta già studiando,
 //        al massimo un avviso ogni 30 minuti per coppia. Gli altri ricevono solo il nome utente.
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
@@ -23,6 +27,60 @@ async function chiavi() {
   return data!;
 }
 
+// Manda la stessa notifica a tutti i dispositivi iscritti di queste persone; ritorna chi l'ha ricevuta
+async function manda(destinatari: string[], messaggio: Record<string, string>) {
+  if (!destinatari.length) return new Set<string>();
+  const { data: iscrizioni } = await admin.from('push_iscrizioni').select('endpoint, p256dh, auth, user_id').in('user_id', destinatari);
+  const avvisati = new Set<string>();
+  for (const s of iscrizioni ?? []) {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(messaggio), { TTL: 900, urgency: 'high' });
+      avvisati.add(s.user_id);
+    } catch (e) {
+      const codice = (e as { statusCode?: number }).statusCode;
+      if (codice === 404 || codice === 410) await admin.from('push_iscrizioni').delete().eq('endpoint', s.endpoint);
+    }
+  }
+  return avvisati;
+}
+
+const nomeDi = async (id: string) => (await admin.from('giocatori').select('nome_utente').eq('user_id', id).maybeSingle()).data?.nome_utente ?? 'Un amico';
+const UUID = /^[0-9a-f-]{36}$/;
+
+async function avvisoStanza(io: string, c: { tipo: string; stanza?: string; a?: string }) {
+  if (!c.stanza || !UUID.test(c.stanza)) return { inviati: 0 };
+  const { data: s } = await admin.from('stanze').select('id, host, fase').eq('id', c.stanza).is('chiusa', null).maybeSingle();
+  if (!s) return { inviati: 0 };
+  const url = `/?stanza=${s.id}`;
+  const prima = new Date(Date.now() - 2 * 60_000).toISOString();
+
+  if (c.tipo === 'stanza-invito') {
+    if (s.host !== io || !c.a || !UUID.test(c.a)) return { inviati: 0 };
+    const { data: inv } = await admin.from('stanza_inviti').select('avvisato').eq('stanza', s.id).eq('a', c.a).maybeSingle();
+    if (!inv || (inv.avvisato && Date.parse(inv.avvisato) > Date.parse(prima))) return { inviati: 0 };
+    await admin.from('stanza_inviti').update({ avvisato: new Date().toISOString() }).eq('stanza', s.id).eq('a', c.a);
+    const n = await nomeDi(io);
+    const r = await manda([c.a], { titolo: `${n} ti invita a studiare`, testo: 'Entra nella sua stanza: il Focus lo guida lui, voi studiate insieme.', url, tag: `stanza-${s.id}` });
+    return { inviati: r.size };
+  }
+  if (c.tipo === 'stanza-richiesta') {
+    const { data: ric } = await admin.from('stanza_richieste').select('avvisato, stato').eq('stanza', s.id).eq('user_id', io).maybeSingle();
+    if (!ric || ric.stato !== 'attesa' || ric.avvisato) return { inviati: 0 };
+    await admin.from('stanza_richieste').update({ avvisato: new Date().toISOString() }).eq('stanza', s.id).eq('user_id', io);
+    const n = await nomeDi(io);
+    const r = await manda([s.host], { titolo: `${n} vuole entrare nella tua stanza`, testo: 'Apri la stanza per farlo entrare.', url, tag: `richiesta-${s.id}` });
+    return { inviati: r.size };
+  }
+  if (c.tipo === 'stanza-avvio') {
+    if (s.host !== io || s.fase !== 'studio') return { inviati: 0 };
+    const { data: m } = await admin.from('stanza_membri').select('user_id, segno').eq('stanza', s.id).neq('user_id', io).lt('segno', new Date(Date.now() - 90_000).toISOString());
+    const n = await nomeDi(io);
+    const r = await manda((m ?? []).map((x) => x.user_id), { titolo: `${n} ha iniziato la sessione`, testo: 'Si studia: apri MedlyMate per seguire il Focus della stanza.', url, tag: `stanza-${s.id}` });
+    return { inviati: r.size };
+  }
+  return { inviati: 0 };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
@@ -32,6 +90,12 @@ Deno.serve(async (req) => {
     const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
     const { data: { user } } = await admin.auth.getUser(jwt);
     if (!user) return json({ errore: 'non autenticato' }, 401);
+
+    const corpo = await req.json().catch(() => ({}));
+    if (typeof corpo?.tipo === 'string' && corpo.tipo.startsWith('stanza-')) {
+      webpush.setVapidDetails('https://medlymate.vercel.app', k.pubblica, k.privata);
+      return json(await avvisoStanza(user.id, corpo));
+    }
 
     const adesso = Date.now();
     const { data: io } = await admin.from('presenze').select('stato, aggiornato').eq('user_id', user.id).maybeSingle();

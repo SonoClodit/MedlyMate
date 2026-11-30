@@ -299,3 +299,6 @@ alter table public.giocatori add column stadio text not null default 'ambulatori
 -- Migrazioni 'punti_focus_minimo_10' e 'punti_dal_focus_minimo_10' (2026-11-28): in privato.punti_base e
 -- privato.punti_dal una sessione Focus vale i 15 punti solo con almeno 10 minuti di studio (studioMin >= 10),
 -- come FOCUS_MINIMO_MIN in src/core/traguardi.js: aprire e chiudere Focus non fa guadagnare punti.
+
+-- Migrazioni 'stanze_studio_tabelle' e 'stanze_studio_funzioni' (30/11/2026): stanze di studio insieme, testo completo
+-- in supabase/stanze.sql. Provate con quattro utenti in una transazione annullata.

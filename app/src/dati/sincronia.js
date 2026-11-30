@@ -4,6 +4,7 @@
 // utente sul dispositivo non si usano mai. Si sincronizza poco dopo ogni modifica, ogni 20 secondi mentre
 // l'app è aperta e visibile, quando torna in primo piano o in rete, e subito quando va in secondo piano.
 import * as account from './supabase.js';
+import { chiudiTempoReale } from './tempoReale.js';
 import { CHIAVI_SINCRONIZZATE, scegliStato, unisciStati } from '@core/sincronia.js';
 import { CHIAVI, SINCRONIZZATE, grezzo, leggiGrezzo, ricarica, quandoCambiaSincronizzato } from './archivio.js';
 
@@ -129,8 +130,9 @@ export async function eliminaAccount() {
 // Restano solo le preferenze del dispositivo (tema, "aggiungi alla Home").
 export function pulisciDispositivo() {
   clearTimeout(timer);
+  chiudiTempoReale();
   applica({});
   for (const k of [CHIAVI.aggiornato, CHIAVI.daCaricare, CHIAVE_BASE, CHIAVI.utente, CHIAVI.focus, CHIAVI.visti, CHIAVI.giocatore,
-    CHIAVI.orari, CHIAVI.corsi, CHIAVI.invito, 'medlymate.riepilogo', 'medlymate.appelliCondivisi', 'medlymate.corona', 'medlymate.checkinProposto']) grezzo(k, null);
+    CHIAVI.orari, CHIAVI.corsi, CHIAVI.invito, 'medlymate.riepilogo', 'medlymate.appelliCondivisi', 'medlymate.corona', 'medlymate.checkinProposto', CHIAVI.stanza]) grezzo(k, null);
   ricarica();
 }
