@@ -145,13 +145,13 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
 
   return (
     <div className="mx-auto grid h-dvh w-full max-w-[1280px] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] gutter">
-      <header className="flex items-center justify-between gap-3">
-        <MarchioFocus piccolo />
+      <header className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+        <div className="min-w-0"><MarchioFocus piccolo /></div>
         <span className={`inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[0.72rem] font-bold tracking-[0.06em] shadow-[inset_0_0_0_1px_var(--focus-linea)] ${inPausa ? 'text-focus-testo-2' : 'text-focus-accento'}`} role="status">
           <span className={`h-2 w-2 rounded-full ${inPausa ? 'bg-focus-testo-2' : 'bg-focus-accento focus-respiro'}`} aria-hidden="true" />
           {inPausa ? 'IN PAUSA' : 'SESSIONE ATTIVA'}
         </span>
-        <TastoEsci onClick={onEsci} sessione />
+        <div className="col-start-3 flex justify-end"><TastoEsci onClick={onEsci} sessione /></div>
       </header>
 
       <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] desktop:grid-cols-[280px_minmax(0,1fr)_280px] desktop:items-center desktop:gap-10">

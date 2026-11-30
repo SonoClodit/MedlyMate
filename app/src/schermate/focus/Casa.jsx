@@ -35,13 +35,13 @@ export function Testata({ d, onEsci, sessione }) {
   const oggi = oggiLocale(new Date(ora));
   const g = new Date(`${oggi}T12:00:00`);
   return (
-    <header className="flex items-center justify-between gap-3">
-      <MarchioFocus />
+    <header className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+      <div className="min-w-0"><MarchioFocus /></div>
       <div className="hidden text-center tablet:grid">
         <span className="text-[0.82rem] font-semibold text-focus-testo numeri">{GIORNI[g.getDay()]} {dataLunga(oggi)} · {oraDi(ora)}</span>
         <span className="text-[0.75rem] text-focus-testo-2 numeri">{formatoDurata(d.registratoOggi)} di studio su {formatoDurata(d.pianificatoOggi)} pianificate</span>
       </div>
-      <TastoEsci onClick={onEsci} sessione={Boolean(sessione)} />
+      <div className="col-start-3 flex justify-end"><TastoEsci onClick={onEsci} sessione={Boolean(sessione)} /></div>
     </header>
   );
 }
