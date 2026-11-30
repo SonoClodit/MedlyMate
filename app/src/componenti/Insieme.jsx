@@ -4,7 +4,7 @@
 import { statoAmico } from '@core/insieme.js';
 import { Icona } from './Icona.jsx';
 import { useEffect, useState } from 'react';
-import { supporto, attive, attiva, disattiva } from '../dati/notifiche.js';
+import { supporto, attive, attiva } from '../dati/notifiche.js';
 
 const BONUS = 'Studiando almeno 25 minuti insieme a un amico, la sessione vale il 10% in più.';
 
@@ -29,28 +29,29 @@ export function ChiStudia({ amici = [], scuro = false, conBonus = true }) {
   );
 }
 
-// "Avvisami quando un amico inizia a studiare": spento all'inizio, su questo dispositivo.
+// Stato delle notifiche su questo dispositivo: sono parte dell'app (componenti/Notifiche.jsx), qui solo si vedono
+// e, se mancano, si attivano.
 export function InterruttoreNotifiche() {
   const s = supporto();
-  const [acceso, setAcceso] = useState(false);
+  const [acceso, setAcceso] = useState(null);
   const [inCorso, setInCorso] = useState(false);
   const [errore, setErrore] = useState(null);
   useEffect(() => { attive().then(setAcceso); }, []);
-  const cambia = async (v) => {
+  const accendi = async () => {
     setErrore(null); setInCorso(true);
-    if (v) { const r = await attiva(); setAcceso(r.ok); if (!r.ok) setErrore(r.errore); } else { await disattiva(); setAcceso(false); }
+    const r = await attiva(); setAcceso(r.ok); if (!r.ok) setErrore(r.errore);
     setInCorso(false);
   };
   return (
     <div className="grid gap-1">
-      <label className={`flex min-h-12 items-center justify-between gap-3 ${s === 'si' ? 'cursor-pointer' : ''}`}>
+      <div className="flex min-h-12 items-center justify-between gap-3">
         <span className="grid">
-          <span className="text-[0.95rem]">Avvisi dello studio insieme</span>
-          <span className="text-dettaglio text-testo-3">Su questo dispositivo: inviti nelle stanze, chi chiede di entrare nella tua e quando la sessione parte.</span>
+          <span className="text-[0.95rem]">Notifiche</span>
+          <span className="text-dettaglio text-testo-3">Buongiorno, esami, amici e stanze, su questo dispositivo.</span>
         </span>
-        <input type="checkbox" role="switch" checked={acceso} disabled={s !== 'si' || inCorso} onChange={(e) => cambia(e.target.checked)}
-          className="h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-[var(--traccia)] transition-colors duration-[250ms] before:block before:h-5 before:w-5 before:translate-x-0.5 before:translate-y-0.5 before:rounded-full before:bg-superficie before:shadow before:transition-transform before:duration-[250ms] checked:bg-grafica checked:before:translate-x-[22px] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grafica" />
-      </label>
+        {acceso ? <span className="inline-flex shrink-0 items-center gap-1.5 text-dettaglio font-bold text-grafica"><Icona nome="spunta" size={16} />Attive</span>
+          : s === 'si' && acceso === false ? <button type="button" onClick={accendi} disabled={inCorso} className="inline-flex h-11 shrink-0 items-center rounded-full bg-azione px-4 text-[0.88rem] font-bold text-su-azione disabled:opacity-60">Attiva</button> : null}
+      </div>
       {s === 'aggiungi-home' && <p className="text-dettaglio text-testo-3">Su iPhone e iPad le notifiche arrivano solo con MedlyMate aggiunta alla schermata Home: aprila da lì e attivale.</p>}
       {s === 'no' && <p className="text-dettaglio text-testo-3">Questo browser non riceve notifiche.</p>}
       {errore && <p role="alert" className="text-dettaglio font-semibold text-recupero">{errore}</p>}

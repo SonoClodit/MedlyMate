@@ -1,4 +1,5 @@
 // Foglio dal basso (telefono) che su iPad e desktop diventa un pannello centrato. Esc e tocco fuori chiudono.
+// Senza onChiudi il foglio non si chiude da solo (niente X, Esc o tocco fuori): si esce solo con le sue azioni.
 import { useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { molle } from '@sistema/movimento.js';
@@ -15,7 +16,7 @@ export function Foglio({ titolo, onChiudi, children }) {
   useEffect(() => {
     const prima = document.activeElement;
     pannello.current?.focus({ preventScroll: true }); // senza scorrere: se no l'entrata del foglio salta
-    const esc = (e) => { if (e.key === 'Escape') chiudi.current(); };
+    const esc = (e) => { if (e.key === 'Escape') chiudi.current?.(); };
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('keydown', esc); prima?.focus?.(); };
   }, []);
@@ -26,7 +27,7 @@ export function Foglio({ titolo, onChiudi, children }) {
         className="mx-auto grid max-h-[85dvh] w-full max-w-[560px] touch-pan-y gap-3 overflow-y-auto overscroll-contain rounded-t-[28px] bg-superficie p-5 pb-[max(20px,env(safe-area-inset-bottom))] text-testo shadow-scheda outline-none tablet:rounded-[28px]">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sezione font-[650]">{titolo}</h2>
-          <button type="button" onClick={onChiudi} className="grid h-11 w-11 place-items-center rounded-full text-testo-2 hover:bg-superficie-2" aria-label="Chiudi"><Icona nome="chiudi" /></button>
+          {onChiudi && <button type="button" onClick={onChiudi} className="grid h-11 w-11 place-items-center rounded-full text-testo-2 hover:bg-superficie-2" aria-label="Chiudi"><Icona nome="chiudi" /></button>}
         </div>
         {children}
       </motion.div>

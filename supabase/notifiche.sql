@@ -1,0 +1,18 @@
+-- Notifiche programmate (migrazioni 'notifiche_programmate' e 'notifiche_orologio', 30/11/2026).
+-- L'app calcola sul dispositivo le notifiche dei prossimi giorni (src/core/promemoria.js: buongiorno con il check-in,
+-- inizio del ripasso finale, in bocca al lupo il giorno dell'esame, esito da segnare dopo 1, 7, 14, 30, 60, 90 giorni)
+-- e le carica con programma_notifiche; il server le manda quando arriva l'ora (funzione invia-programmate).
+--
+-- * notifiche_programmate (user_id, chiave, tipo, quando, titolo, testo, url, inviata): RLS senza regole, si scrive
+--   solo con programma_notifiche(p_voci jsonb), che toglie le mie non ancora partite e mette le nuove (massimo 80,
+--   da adesso a 120 giorni; una già partita con la stessa chiave non riparte). L'url è solo un percorso dell'app.
+-- * chiavi_push.segreto_cron: segreto casuale creato nel database, letto solo dal server.
+-- * privato.chiama_invio_notifiche(): se ci sono notifiche dovute chiama la funzione invia-programmate con
+--   net.http_post (pg_net) e il segreto nell'intestazione x-segreto.
+-- * pg_cron: job 'medlymate-notifiche' ogni 5 minuti: select privato.chiama_invio_notifiche().
+-- * Funzione invia-programmate (verify_jwt spento, controlla il segreto): manda le dovute da meno di 3 ore a tutti i
+--   dispositivi iscritti dello studente e le segna inviate; quelle più vecchie le segna senza mandarle.
+-- Provato il 30/11/2026 con un utente di prova (poi eliminato): risposta 200, notifica segnata come inviata.
+--
+-- Amicizie (funzione avvisa-amici): { tipo: 'amicizia' } dopo chiedi_amicizia avvisa chi riceve la richiesta (solo
+-- se fatta da meno di 2 minuti); { tipo: 'amicizia-accettata', a } dopo rispondi_amicizia avvisa chi l'aveva chiesta.

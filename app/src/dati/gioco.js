@@ -42,8 +42,10 @@ export async function salvaProfilo(riga) {
 
 export const rimandaProfilo = () => aggiornaCache({ rimandato: true });
 export const nomeLibero = (nome) => rpc('nome_utente_libero', { nome });
-export const chiediAmicizia = (nome) => rpc('chiedi_amicizia', { nome });
-export const rispondiAmicizia = (daChi, accetta) => rpc('rispondi_amicizia', { da_chi: daChi, accetta });
+const avviso = (corpo) => dati('/functions/v1/avvisa-amici', { metodo: 'POST', corpo }).catch(() => {});
+// richiesta e amicizia accettata arrivano anche come notifica all'altro (funzione avvisa-amici)
+export const chiediAmicizia = async (nome) => { const r = await rpc('chiedi_amicizia', { nome }); if (r === 'inviata') avviso({ tipo: 'amicizia' }); return r; };
+export const rispondiAmicizia = async (daChi, accetta) => { const r = await rpc('rispondi_amicizia', { da_chi: daChi, accetta }); if (accetta) avviso({ tipo: 'amicizia-accettata', a: daChi }); return r; };
 export const leMieAmicizie = () => rpc('le_mie_amicizie');
 export const classifica = (chi) => rpc('classifica', { chi });
 export const classificaSettimana = (chi) => rpc('classifica_settimana', { chi }); // punti da lunedì

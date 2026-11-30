@@ -4,6 +4,8 @@
 // POST { tipo: 'stanza-richiesta', stanza }  → avvisa l'host che chi chiama ha chiesto di entrare.
 // POST { tipo: 'stanza-avvio', stanza }      → avvisa i membri con l'app chiusa che l'host ha iniziato la sessione.
 // POST { tipo: 'stanza-pausa', stanza }      → avvisa l'host che chi chiama propone una pausa.
+// POST { tipo: 'amicizia' }                  → avvisa chi ha ricevuto la mia richiesta di amicizia appena fatta.
+// POST { tipo: 'amicizia-accettata', a }     → avvisa chi mi aveva chiesto l'amicizia che l'ho accettata.
 //   Ogni avviso parte una volta sola (colonna avvisato, al massimo ogni 2 minuti per lo stesso invito).
 // POST {} (versioni di prima) → avvisa gli amici iscritti che chi chiama è in Focus; mai chi sta già studiando,
 //        al massimo un avviso ogni 30 minuti per coppia. Gli altri ricevono solo il nome utente.
@@ -91,6 +93,23 @@ async function avvisoStanza(io: string, c: { tipo: string; stanza?: string; a?: 
   return { inviati: 0 };
 }
 
+// Amicizie: solo appena successo (richiesta da meno di 2 minuti, accettazione da meno di 2 minuti), una volta
+async function avvisoAmicizia(io: string, c: { tipo: string; a?: string }) {
+  const prima = new Date(Date.now() - 2 * 60_000).toISOString();
+  const n = await nomeDi(io);
+  if (c.tipo === 'amicizia') {
+    const { data: r } = await admin.from('amicizie').select('a, creata').eq('da', io).eq('stato', 'attesa').gt('creata', prima).order('creata', { ascending: false }).limit(1).maybeSingle();
+    if (!r) return { inviati: 0 };
+    const s = await manda([r.a], { titolo: `${n} vuole essere tuo amico`, testo: 'Accetta da Classifica e amici: vedrete i vostri ospedali e potrete studiare insieme.', url: '/#amici', tag: `amicizia-${io}` });
+    return { inviati: s.size };
+  }
+  if (!c.a || !UUID.test(c.a)) return { inviati: 0 };
+  const { data: r } = await admin.from('amicizie').select('da').eq('da', c.a).eq('a', io).eq('stato', 'accettata').maybeSingle();
+  if (!r) return { inviati: 0 };
+  const s = await manda([c.a], { titolo: `${n} ha accettato la tua amicizia`, testo: 'Ora vedete i vostri ospedali e potete studiare insieme in una stanza.', url: '/#amici', tag: `amicizia-${io}` });
+  return { inviati: s.size };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
@@ -102,6 +121,10 @@ Deno.serve(async (req) => {
     if (!user) return json({ errore: 'non autenticato' }, 401);
 
     const corpo = await req.json().catch(() => ({}));
+    if (corpo?.tipo === 'amicizia' || corpo?.tipo === 'amicizia-accettata') {
+      webpush.setVapidDetails('https://medlymate.vercel.app', k.pubblica, k.privata);
+      return json(await avvisoAmicizia(user.id, corpo));
+    }
     if (typeof corpo?.tipo === 'string' && corpo.tipo.startsWith('stanza-')) {
       webpush.setVapidDetails('https://medlymate.vercel.app', k.pubblica, k.privata);
       return json(await avvisoStanza(user.id, corpo));

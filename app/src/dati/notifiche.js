@@ -1,4 +1,5 @@
-// Notifiche "un amico ha iniziato a studiare": spente all'inizio, le accende lo studente su questo dispositivo.
+// Notifiche push (buongiorno, ripasso, esame, esito, amici e stanze): l'app chiede di attivarle a ogni apertura
+// finché non sono attive su questo dispositivo (componenti/Notifiche.jsx).
 // Su iPhone e iPad funzionano solo con l'app aggiunta alla schermata Home (iOS 16.4 o più recente).
 // Le invia la funzione avvisa-amici di Supabase (supabase/functions/avvisa-amici), che ha le chiavi: qui solo la pubblica.
 import { dati, utente } from './supabase.js';
@@ -19,6 +20,9 @@ async function iscrizioneAttuale() {
   const reg = await navigator.serviceWorker.ready;
   return reg.pushManager.getSubscription();
 }
+
+// 'granted' | 'denied' | 'default' | null (browser senza notifiche)
+export const permesso = () => (typeof Notification === 'undefined' ? null : Notification.permission);
 
 export async function attive() {
   if (supporto() !== 'si' || Notification.permission !== 'granted') return false;

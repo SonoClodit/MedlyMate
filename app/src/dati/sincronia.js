@@ -5,6 +5,7 @@
 // l'app è aperta e visibile, quando torna in primo piano o in rete, e subito quando va in secondo piano.
 import * as account from './supabase.js';
 import { chiudiTempoReale } from './tempoReale.js';
+import { disattiva as disattivaNotifiche } from './notifiche.js';
 import { CHIAVI_SINCRONIZZATE, scegliStato, unisciStati } from '@core/sincronia.js';
 import { CHIAVI, SINCRONIZZATE, grezzo, leggiGrezzo, ricarica, quandoCambiaSincronizzato } from './archivio.js';
 
@@ -112,6 +113,8 @@ export async function entra() {
 export async function esci() {
   clearTimeout(timer);
   try { await sincronizza(); } catch { /* pazienza */ }
+  // le notifiche di questo dispositivo non devono arrivare a chi entra dopo con un altro account
+  try { await disattivaNotifiche(); } catch { /* già spente */ }
   await account.esci();
   pulisciDispositivo();
 }
@@ -133,6 +136,6 @@ export function pulisciDispositivo() {
   chiudiTempoReale();
   applica({});
   for (const k of [CHIAVI.aggiornato, CHIAVI.daCaricare, CHIAVE_BASE, CHIAVI.utente, CHIAVI.focus, CHIAVI.visti, CHIAVI.giocatore,
-    CHIAVI.orari, CHIAVI.corsi, CHIAVI.invito, 'medlymate.riepilogo', 'medlymate.appelliCondivisi', 'medlymate.corona', 'medlymate.checkinProposto', CHIAVI.stanza]) grezzo(k, null);
+    CHIAVI.orari, CHIAVI.corsi, CHIAVI.invito, 'medlymate.riepilogo', 'medlymate.appelliCondivisi', 'medlymate.corona', 'medlymate.checkinProposto', CHIAVI.stanza, 'medlymate.notificheFirma']) grezzo(k, null);
   ricarica();
 }

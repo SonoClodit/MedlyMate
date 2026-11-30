@@ -18,6 +18,8 @@ import { useGiocatore, usaInvito, chiInvita } from './dati/gioco.js';
 import { useStudioInsieme } from './dati/insieme.js';
 import { useStanze, useStanza, useSincroStanza, statoLocale, creaStanza, entraInStanza, esciDaStanza, invitaInStanza, rispondiRichiesta, impostaAccesso, comandaStanza, proponiPausa, finisciTurno, lasciaProposta, scegliAttivitaStanza, dimenticaStanza, riapriTurno } from './dati/stanze.js';
 import { AvvisoStanza } from './componenti/Stanze.jsx';
+import { FoglioNotifiche, useStatoNotifiche } from './componenti/Notifiche.jsx';
+import { useProgrammaNotifiche } from './dati/promemoria.js';
 import { utente } from './dati/supabase.js';
 import { FoglioInvita } from './componenti/Invita.jsx';
 import { codiceDaIndirizzo } from '@core/inviti.js';
@@ -340,14 +342,14 @@ function AppPrincipale({ onEsci }) {
     proponi: () => proponiPausa(idStanza).finally(st.ricarica),
     lascia: (u) => lasciaProposta(idStanza, u).finally(st.ricarica),
   } : null;
-  // dal link di una notifica (?stanza=…) o dal service worker con l'app già aperta
+  // dal link di una notifica (?stanza=…, ?azione=…) o dal service worker con l'app già aperta
   useEffect(() => {
-    if (!conStanze) return undefined;
-    if (STANZA_DA_LINK && !stanzaLinkFatta) { stanzaLinkFatta = true; apriStanza({ id: STANZA_DA_LINK }); }
+    if (conStanze && STANZA_DA_LINK && !stanzaLinkFatta) { stanzaLinkFatta = true; apriStanza({ id: STANZA_DA_LINK }); }
     const messaggio = (e) => {
       if (e.data?.tipo !== 'apri') return;
-      const id = new URL(e.data.url, location.origin).searchParams.get('stanza');
-      if (id) apriStanza({ id }); else if (e.data.url.includes('#focus')) location.hash = '#focus';
+      const u = new URL(e.data.url, location.origin);
+      const id = u.searchParams.get('stanza');
+      if (id) { if (conStanze) apriStanza({ id }); } else if (u.searchParams.get('azione')) apriAzione(u.searchParams.get('azione')); else if (u.hash) location.hash = u.hash;
     };
     navigator.serviceWorker?.addEventListener('message', messaggio);
     return () => navigator.serviceWorker?.removeEventListener('message', messaggio);
@@ -381,22 +383,29 @@ function AppPrincipale({ onEsci }) {
   // Check-in del mattino: si apre da solo la prima volta nel giorno (dopo la configurazione e con un appello),
   // prima delle 22; poi si cambia dal turno.
   const [checkin, setCheckin] = useState(false);
+  // Notifiche: si chiedono a ogni apertura finché non sono attive (fuori da Focus, prima del check-in);
+  // il programma (buongiorno, ripasso, esame, esito) si carica nel database a ogni cambio del piano.
+  const notifiche = useStatoNotifiche();
+  const [notificheRimandate, setNotificheRimandate] = useState(false); // solo dove il sistema non le permette ora
+  const chiediNotifiche = Boolean(d.imp.configurato) && vista !== 'focus' && !notificheRimandate
+    && ['da-attivare', 'negate', 'aggiungi-home'].includes(notifiche.stato);
+  useProgrammaNotifiche({ imp: d.imp, chiave: d.chiave, oggi, attivo: Boolean(d.imp.configurato) });
   // si propone una volta al giorno su questo dispositivo: chi lo chiude senza rispondere non lo rivede a ogni pagina
   const [propostoIl, setPropostoIl] = useState(() => { try { return localStorage.getItem('medlymate.checkinProposto'); } catch { return null; } });
   const daChiedere = Boolean(d.imp.configurato) && d.conAppelli && oraMin < 22 * 60 && serveCheckin(d.imp.perGiorno, oggi) && propostoIl !== oggi;
   useEffect(() => {
-    if (!daChiedere || vista === 'focus' || foglioHome) return undefined;
+    if (!daChiedere || vista === 'focus' || foglioHome || chiediNotifiche || notifiche.stato === null) return undefined;
     const t = setTimeout(() => {
       setCheckin(true); setPropostoIl(oggi);
       try { localStorage.setItem('medlymate.checkinProposto', oggi); } catch { /* resta per questa visita */ }
     }, 600);
     return () => clearTimeout(t);
-  }, [daChiedere, vista, foglioHome, oggi]);
+  }, [daChiedere, vista, foglioHome, oggi, chiediNotifiche, notifiche.stato]);
   // Riepilogo della settimana: una volta, domenica dalle 17 o lunedì e martedì, dopo il check-in e mai in Focus
   const [riepilogo, setRiepilogo] = useState(null); // lunedì della settimana mostrata
   const riepilogoAuto = riepilogoDaAprire({ oggi, oraMin, configurato: Boolean(d.imp.configurato) });
   useEffect(() => {
-    if (!riepilogoAuto || checkin || daChiedere || foglioHome || foglioGioco || vista === 'focus') return undefined;
+    if (!riepilogoAuto || checkin || daChiedere || foglioHome || foglioGioco || chiediNotifiche || vista === 'focus') return undefined;
     const t = setTimeout(() => setRiepilogo(riepilogoAuto), 1200);
     return () => clearTimeout(t);
   }, [riepilogoAuto, checkin, daChiedere, foglioHome, foglioGioco, vista]);
@@ -406,7 +415,7 @@ function AppPrincipale({ onEsci }) {
     return () => window.removeEventListener('medlymate:riepilogo', apri);
   }, []);
   useEffect(() => {
-    if (!chiediGioco || checkin || foglioHome || !['ospedale', 'oggi'].includes(vista)) return undefined;
+    if (!chiediGioco || checkin || foglioHome || chiediNotifiche || !['ospedale', 'oggi'].includes(vista)) return undefined;
     const t = setTimeout(() => setFoglioGioco(true), 1500);
     return () => clearTimeout(t);
   }, [chiediGioco, checkin, foglioHome, vista]);
@@ -418,6 +427,12 @@ function AppPrincipale({ onEsci }) {
 
   useEffect(() => { document.title = `${vista === 'amici' ? 'Classifica e amici' : VISTE.find((v) => v.id === vista)?.nome ?? 'Profilo'} · MedlyMate`; }, [vista]);
 
+  // Dai link delle notifiche: il buongiorno apre il check-in nel turno, l'esito da segnare apre Piano › Esami
+  const apriAzione = (a) => {
+    if (a === 'checkin') { location.hash = gioco ? '#ospedale' : '#oggi'; setCheckin(true); }
+    if (a === 'esiti') location.hash = '#planner-esami';
+  };
+
   // "Avvia Focus" da Oggi: la sessione parte subito sul blocco scelto, con il suo tempo come obiettivo.
   const avviaDaOggi = ({ esameId, argomento, bloccoId, minuti }) => {
     if (!leggi(CHIAVI.focus, null)) f.avvia({ attivita: { esameId, argomento, bloccoId }, modo: 'programmato', obiettivoMin: minuti });
@@ -428,6 +443,7 @@ function AppPrincipale({ onEsci }) {
   useEffect(() => {
     if (!AZIONE || azioneFatta || !d.imp.configurato) return;
     azioneFatta = true;
+    if (AZIONE === 'checkin' || AZIONE === 'esiti') { apriAzione(AZIONE); return; }
     const a = AZIONE === 'avvia' && !f.sessione ? prossimaAttivita(d.g, oraMin) : null;
     if (a && !a.fatto) avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti });
     else location.hash = '#focus';
@@ -503,6 +519,12 @@ function AppPrincipale({ onEsci }) {
           </motion.p>
         )}
       </AnimatePresence>
+      <AnimatePresence>
+        {chiediNotifiche && !foglioHome && (
+          <FoglioNotifiche stato={notifiche.stato} onAttivate={() => notifiche.rileggi()} onContinua={() => setNotificheRimandate(true)}
+            onIstruzioniHome={() => setFoglioHome('profilo')} />
+        )}
+      </AnimatePresence>
       <AnimatePresence>{foglioHome && <FoglioInstalla oggi={oggi} conScelte={foglioHome === 'proposta'} onChiudi={() => setFoglioHome(null)} />}</AnimatePresence>
     </div>
     <AvvisoStanza avviso={stanze.avviso} onEntra={() => { const v = stanze.avviso.voce; stanze.chiudiAvviso(); apriStanza(v); }} onChiudi={stanze.chiudiAvviso} />
@@ -532,7 +554,7 @@ const AZIONE = (() => {
   if (!a) return null;
   q.delete('azione');
   history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}${location.hash}`);
-  return ['avvia', 'focus'].includes(a) ? a : null;
+  return ['avvia', 'focus', 'checkin', 'esiti'].includes(a) ? a : null;
 })();
 let azioneFatta = false;
 
