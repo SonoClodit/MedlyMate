@@ -34,11 +34,12 @@ export function useOspedale(percorso) {
 }
 
 // La scena: il plastico sul telo, la luce della scialitica in alto che cresce con lo studio di oggi.
+// Su telefono prende lo spazio che resta lasciando in vista il turno fino a "Inizia la sessione", sopra la barra e il cerchio di Focus.
 function Scena({ o, luce, onCostruisci, pronti }) {
   const s = STADI[o.stato.indiceStadio];
   const descrizione = `${o.stato.nome}: ${s.nome.toLowerCase()} con ${o.stato.reparti.length} ${o.stato.reparti.length === 1 ? 'reparto' : 'reparti'}. Trascina per girarlo.`;
   return (
-    <section aria-labelledby="nome-ospedale" className="relative isolate h-[min(52dvh,460px)] min-h-[300px] overflow-hidden rounded-scheda bg-scena-fondo text-luce shadow-scheda desktop:h-[560px]">
+    <section aria-labelledby="nome-ospedale" className="relative isolate h-[clamp(170px,calc(100dvh-500px),460px)] overflow-hidden rounded-scheda bg-scena-fondo text-luce shadow-scheda tablet:h-[min(52dvh,460px)] tablet:min-h-[300px] desktop:h-[560px]">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_75%_at_50%_0%,var(--scena-alto)_0%,var(--scena-fondo)_60%,#071717_100%)]" />
       {/* la scialitica: la sua luce è lo studio di oggi */}
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[-70px] h-[260px] w-[360px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(244,251,248,0.55),rgba(244,251,248,0)_70%)] transition-opacity duration-700"
