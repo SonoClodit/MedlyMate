@@ -16,9 +16,7 @@ import { Foglio } from '../componenti/Foglio.jsx';
 import { Moneta, Contatore } from '../componenti/Moneta.jsx';
 import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 import { prossimaAttivita } from './Oggi.jsx';
-import { RigaCheckin } from '../componenti/Checkin.jsx';
 import { ModalitaEsame } from '../componenti/ModalitaEsame.jsx';
-import { ChiStudia } from '../componenti/Insieme.jsx';
 import { ElencoStanze } from '../componenti/Stanze.jsx';
 import { PITTOGRAMMI, inchiostro } from '../componenti/pittogrammi.js';
 
@@ -35,11 +33,34 @@ export function useOspedale(percorso) {
 
 // La scena: il plastico sul telo, la luce della scialitica in alto che cresce con lo studio di oggi.
 // Su telefono prende lo spazio che resta lasciando in vista il turno fino a "Inizia la sessione", sopra la barra e il cerchio di Focus.
-function Scena({ o, luce, onCostruisci, pronti }) {
+// L'anello attorno al plastico: un segmento per ogni sessione di oggi, acceso quando è fatta. Il progresso del giorno
+// si vede senza leggere nulla; i numeri stanno nel blocco "Oggi tocca a" qui sotto.
+function Anello({ totale, fatte }) {
+  if (!totale) return null;
+  const n = Math.min(totale, 12); // oltre 12 sessioni i segmenti raggruppano
+  const accesi = totale > 12 ? Math.round((fatte / totale) * n) : fatte;
+  const vuoto = n > 1 ? 2.6 : 0;
+  const seg = 100 / n - vuoto;
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-[78px] top-[60px]">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" className="h-full w-full" fill="none">
+        {Array.from({ length: n }, (_, i) => (
+          <circle key={i} cx="50" cy="50" r="47.5" pathLength="100" strokeWidth="1.7" strokeLinecap="round"
+            strokeDasharray={`${seg} ${100 - seg}`} strokeDashoffset={-(i * 100) / n} transform="rotate(-90 50 50)"
+            stroke={i < accesi ? '#36D995' : 'rgba(244,251,248,0.2)'} style={i < accesi ? { filter: 'drop-shadow(0 0 1.6px rgba(54,217,149,0.9))' } : undefined} />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+// La scena: il plastico sul telo, la luce della scialitica in alto che cresce con lo studio di oggi, l'anello delle
+// sessioni e, in alto, il livello. Su telefono prende lo spazio che resta sopra il blocco "Oggi tocca a".
+function Scena({ o, luce, onCostruisci, pronti, sessioni, percorso }) {
   const s = STADI[o.stato.indiceStadio];
   const descrizione = `${o.stato.nome}: ${s.nome.toLowerCase()} con ${o.stato.reparti.length} ${o.stato.reparti.length === 1 ? 'reparto' : 'reparti'}. Trascina per girarlo.`;
   return (
-    <section aria-labelledby="nome-ospedale" className="relative isolate h-[clamp(170px,calc(100dvh-500px),460px)] overflow-hidden rounded-scheda bg-scena-fondo text-luce shadow-scheda tablet:h-[min(52dvh,460px)] tablet:min-h-[300px] desktop:h-[560px]">
+    <section aria-labelledby="nome-ospedale" className="relative isolate h-[clamp(300px,calc(100dvh-390px),520px)] overflow-hidden rounded-scheda bg-scena-fondo text-luce shadow-scheda tablet:h-[min(56dvh,520px)] tablet:min-h-[340px] desktop:h-[560px]">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_75%_at_50%_0%,var(--scena-alto)_0%,var(--scena-fondo)_60%,#071717_100%)]" />
       {/* la scialitica: la sua luce è lo studio di oggi */}
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[-70px] h-[260px] w-[360px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(244,251,248,0.55),rgba(244,251,248,0)_70%)] transition-opacity duration-700"
@@ -47,6 +68,13 @@ function Scena({ o, luce, onCostruisci, pronti }) {
       <Suspense fallback={<div className="grid h-full place-items-center text-dettaglio text-luce/70">Preparo il tuo ospedale…</div>}>
         <Ospedale3D stato={o.stato} etichetta={descrizione} />
       </Suspense>
+      <Anello totale={sessioni.totale} fatte={sessioni.fatte} />
+      {percorso.attivo && (
+        <a href="#profilo-percorso" className="absolute right-3 top-3 inline-flex h-11 items-center gap-2 rounded-full bg-[#071717]/70 px-4 text-[0.9rem] font-bold text-luce no-underline">
+          Livello {percorso.livello.livello}
+          <span className="h-1.5 w-12 overflow-hidden rounded-full bg-white/25" aria-hidden="true"><span className="block h-full rounded-full bg-[#36D995]" style={{ width: `${Math.max(6, ((percorso.livello.punti - (percorso.livello.livello - 1) * 200) / 200) * 100)}%` }} /></span>
+        </a>
+      )}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-[#071717]/85 to-transparent p-4 pt-12">
         <div className="grid min-w-0">
           <h2 id="nome-ospedale" className="line-clamp-2 font-display text-[1.3rem] font-bold leading-tight text-luce [text-wrap:balance]">{o.stato.nome}</h2>
@@ -62,63 +90,47 @@ function Scena({ o, luce, onCostruisci, pronti }) {
   );
 }
 
-// Il turno di oggi: prossima sessione, quanto vale, avvio in un tocco.
-function Turno({ d, oggi, oraMin, onAvvia, onCheckin }) {
+// Oggi tocca a: un solo protagonista (la prossima sessione) e un solo pulsante grande. Senza appelli spiega il primo
+// passo; a fine giornata dice che è tutto fatto. Energia, orari e resto della giornata stanno nella pagina Turno.
+function Oggi({ d, oraMin, onAvvia }) {
   const a = prossimaAttivita(d.g, oraMin);
-  const quota = d.pianificatoOggi ? Math.min(1, d.registratoOggi / d.pianificatoOggi) : 0;
+  const totale = d.g.daFare.length, fatte = d.g.daFare.filter((x) => x.fatto).length;
+  const grande = 'flex h-16 w-full items-center justify-between rounded-full bg-azione pl-6 pr-3 text-[1.1rem] font-extrabold text-su-azione shadow-[0_14px_28px_-14px_var(--azione)] transition-transform active:scale-[0.98]';
   return (
-    <section aria-labelledby="turno-titolo" className="grid gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="turno-titolo" className="text-sezione font-[650]">Turno di oggi</h2>
-        <a href="#oggi" className="-my-2 inline-flex min-h-11 items-center text-[0.88rem] font-semibold">Tutta la giornata</a>
-      </div>
-      <div className="grid gap-1.5">
-        <div className="h-3 overflow-hidden rounded-full bg-traccia" role="progressbar" aria-label="Studio di oggi" aria-valuemin={0} aria-valuemax={d.pianificatoOggi} aria-valuenow={d.registratoOggi}>
-          <motion.div className="h-full rounded-full bg-grafica" initial={false} animate={{ width: `${Math.max(quota * 100, quota ? 3 : 0)}%` }} transition={{ duration: 0.75, ease: curvaUscita }} />
-        </div>
-        <p className="text-dettaglio font-semibold text-testo-3 numeri">{ore(d.registratoOggi)} di {ore(d.pianificatoOggi)} · {d.g.daFare.filter((x) => x.fatto).length} di {d.g.daFare.length} sessioni</p>
-      </div>
-      <RigaCheckin d={d} oggi={oggi} onApri={onCheckin} />
+    <section aria-labelledby="oggi-titolo" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
       {a ? (
-        <div className="grid gap-3 rounded-riga bg-superficie-2 p-3.5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="grid min-w-0">
-              <span className="truncate font-display text-[1.15rem] font-bold">{a.esame}</span>
-              <span className="text-dettaglio text-testo-3 numeri">{orario(a.daMin)}–{orario(a.aMin)} · {a.etichetta} · {ore(a.minuti)}</span>
+        <>
+          <div className="grid gap-0.5">
+            <p className="text-[0.92rem] font-semibold text-testo-2">Oggi tocca a</p>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="oggi-titolo" className="min-w-0 font-display text-[1.6rem] font-bold leading-tight">{a.esame}</h2>
+              <span className="shrink-0 text-[0.92rem] font-semibold text-testo-2 numeri">{orario(a.daMin)} · {ore(a.minuti)}</span>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1 font-display font-bold text-moneta-testo" aria-label={`Vale ${PUNTI.sessione} MedlyPoints`}>
-              <Moneta size={20} />+{PUNTI.sessione}
-            </span>
           </div>
-          <Pulsante onClick={() => onAvvia(a)} className="w-full"><Icona nome="avvia" size={16} />Inizia la sessione</Pulsante>
-        </div>
+          <button type="button" onClick={() => onAvvia(a)} className={grande}>
+            Inizia la sessione
+            <span className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/20 px-3 font-display text-[1rem] numeri" aria-label={`Vale ${PUNTI.sessione} MedlyPoints`}><Moneta size={22} />+{PUNTI.sessione}</span>
+          </button>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-dettaglio font-semibold text-testo-2 numeri">{fatte} di {totale} {totale === 1 ? 'sessione fatta' : 'sessioni fatte'} oggi</p>
+            <a href="#oggi" className="-my-2 inline-flex min-h-11 items-center text-[0.9rem] font-semibold">Vedi la giornata</a>
+          </div>
+        </>
+      ) : !d.conAppelli ? (
+        <>
+          <h2 id="oggi-titolo" className="font-display text-[1.5rem] font-bold leading-tight">Scegli il tuo primo esame</h2>
+          <p className="text-[0.95rem] text-testo-2">Dimmi la data di un appello: calcolo io quante ore servono e le distribuisco nei giorni liberi.</p>
+          <button type="button" onClick={() => { location.hash = '#planner-esami'; }} className={grande}>Scegli l’appello</button>
+          <Pulsante variante="testo" onClick={() => { location.hash = '#focus'; }}>Intanto provo una sessione libera</Pulsante>
+        </>
       ) : (
-        !d.conAppelli ? (
-          <div className="grid gap-3">
-            <p className="text-[0.92rem] text-testo-2">Il piano parte dagli appelli: scegli la data di almeno un esame e MedlyMate distribuisce le ore nei giorni liberi.</p>
-            <Pulsante onClick={() => { location.hash = '#planner-esami'; }} className="w-full">Scegli gli appelli</Pulsante>
-          </div>
-        ) : <p className="text-[0.92rem] text-testo-2">{d.g.daFare.length ? 'Tutte le sessioni di oggi sono fatte.' : 'Oggi niente studio in programma. Puoi comunque aprire Focus per una sessione libera.'}</p>
+        <>
+          <h2 id="oggi-titolo" className="font-display text-[1.5rem] font-bold leading-tight">{totale ? 'Tutto fatto per oggi' : 'Oggi niente studio in programma'}</h2>
+          <p className="text-[0.95rem] text-testo-2">{totale ? 'Hai completato tutte le sessioni di oggi.' : 'Puoi comunque aprire Focus per una sessione libera.'}</p>
+          <Pulsante variante="secondario" onClick={() => { location.hash = '#focus'; }} className="w-full"><Icona nome="focus" size={18} />Apri Focus</Pulsante>
+        </>
       )}
     </section>
-  );
-}
-
-// Livello e settimana, compatti.
-function Percorso({ p }) {
-  const quota = (p.livello.punti - (p.livello.livello - 1) * 200) / 200;
-  return (
-    <a href="#profilo-percorso" className="grid gap-3 rounded-scheda bg-superficie p-4 text-testo no-underline shadow-scheda tablet:p-5">
-      <div className="flex items-center gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tenue font-display text-[1.15rem] font-bold text-azione numeri" aria-hidden="true">{p.livello.livello}</span>
-        <span className="grid min-w-0 flex-1 gap-1">
-          <span className="font-bold">Livello {p.livello.livello} <span className="font-semibold text-testo-3 numeri">· {p.livello.manca} punti al {p.livello.livello + 1}</span></span>
-          <span className="h-1.5 overflow-hidden rounded-full bg-traccia"><span className="block h-full rounded-full bg-grafica" style={{ width: `${Math.max(3, quota * 100)}%` }} /></span>
-        </span>
-        <Icona nome="freccia" size={16} className="text-testo-3" />
-      </div>
-      <p className="text-dettaglio text-testo-3">{p.costanza.giorni} {p.costanza.giorni === 1 ? 'giorno' : 'giorni'} di studio questa settimana · {p.traguardi.filter((t) => t.ottenuto).length} di {p.traguardi.length} traguardi</p>
-    </a>
   );
 }
 
@@ -342,7 +354,6 @@ export function Ospedale({ d, oggi, oraMin, percorso, giocatore, insieme, stanza
   const largo = useLargo();
   const sotto = (
     <>
-        {percorso.attivo && <Percorso p={percorso} />}
         <div className="grid overflow-hidden rounded-scheda bg-superficie shadow-scheda">
         <a href="#amici" className="flex items-center gap-3 p-4 text-testo no-underline tablet:p-5">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tenue text-azione" aria-hidden="true"><Icona nome="classifica" size={22} /></span>
@@ -352,14 +363,6 @@ export function Ospedale({ d, oggi, oraMin, percorso, giocatore, insieme, stanza
           </span>
           <Icona nome="freccia" size={16} className="text-testo-3" />
         </a>
-          <button type="button" onClick={onInvita} className="flex min-h-[64px] items-center gap-3 border-t border-linea px-4 py-3 text-left tablet:px-5">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-azione text-su-azione" aria-hidden="true"><Icona nome="amici" size={22} /></span>
-            <span className="grid min-w-0 flex-1 gap-0.5">
-              <span className="font-bold">Invita un amico</span>
-              <span className="text-dettaglio text-testo-3">Link o QR code: chi lo apre diventa subito tuo amico</span>
-            </span>
-            <Icona nome="condividi" size={18} className="shrink-0 text-azione" />
-          </button>
         </div>
     </>
   );
@@ -368,15 +371,14 @@ export function Ospedale({ d, oggi, oraMin, percorso, giocatore, insieme, stanza
       <h1 className="sr-only">Il tuo ospedale</h1>
       {/* su computer percorso e amici vanno sotto la scena: le due colonne finiscono più o meno insieme */}
       <div className="grid content-start gap-4">
-        <Scena o={o} luce={luce} onCostruisci={apri} pronti={pronti} />
+        <Scena o={o} luce={luce} onCostruisci={apri} pronti={pronti} sessioni={{ totale: d.g.daFare.length, fatte: d.g.daFare.filter((x) => x.fatto).length }} percorso={percorso} />
         {largo && sotto}
       </div>
       <div className="grid gap-4">
         {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} conNuova={false} />}
         {/* prima il turno con il suo "Inizia": è il motivo per cui si apre l'app; amici e conto alla rovescia dopo */}
-        <Turno d={d} oggi={oggi} oraMin={oraMin} onAvvia={onAvvia} onCheckin={onCheckin} />
+        <Oggi d={d} oraMin={oraMin} onAvvia={onAvvia} />
         {d.conAppelli && <ModalitaEsame d={d} oggi={oggi} />}
-        {insieme && <ChiStudia amici={insieme.amici} />}
         {!largo && sotto}
       </div>
       <AnimatePresence>{negozio && <Costruisci o={o} onChiudi={chiudi} onFatto={fatto} sessioniInsieme={insieme?.sessioni ?? 0} onInvita={onInvita ? () => { chiudi(); onInvita(); } : undefined} />}</AnimatePresence>
