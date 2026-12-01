@@ -19,6 +19,7 @@ import { useStudioInsieme } from './dati/insieme.js';
 import { useStanze, useStanza, useSincroStanza, statoLocale, creaStanza, entraInStanza, esciDaStanza, invitaInStanza, rispondiRichiesta, impostaAccesso, comandaStanza, proponiPausa, finisciTurno, lasciaProposta, scegliAttivitaStanza, dimenticaStanza, riapriTurno } from './dati/stanze.js';
 import { AvvisoStanza } from './componenti/Stanze.jsx';
 import { FoglioNotifiche, useStatoNotifiche } from './componenti/Notifiche.jsx';
+import { StatoRete } from './componenti/StatoRete.jsx';
 import { useProgrammaNotifiche } from './dati/promemoria.js';
 import { utente } from './dati/supabase.js';
 import { FoglioInvita } from './componenti/Invita.jsx';
@@ -420,10 +421,11 @@ function AppPrincipale({ onEsci }) {
     return () => clearTimeout(t);
   }, [chiediGioco, checkin, foglioHome, vista]);
   useEffect(() => {
-    if (proposta.proposta !== 'primo' || vista !== 'oggi' || foglioHome) return undefined;
+    // Un foglio automatico alla volta: la proposta della Home aspetta che le notifiche siano a posto e il check-in chiuso
+    if (proposta.proposta !== 'primo' || vista !== 'oggi' || foglioHome || chiediNotifiche || checkin) return undefined;
     const t = setTimeout(() => setFoglioHome('proposta'), 1200);
     return () => clearTimeout(t);
-  }, [proposta.proposta, vista, foglioHome]);
+  }, [proposta.proposta, vista, foglioHome, chiediNotifiche, checkin]);
 
   useEffect(() => { document.title = `${vista === 'amici' ? 'Classifica e amici' : VISTE.find((v) => v.id === vista)?.nome ?? 'Profilo'} · MedlyMate`; }, [vista]);
 
@@ -474,6 +476,7 @@ function AppPrincipale({ onEsci }) {
             {gioco ? <Saldo valore={ospedale.saldo} /> : <TastoTema />}
           </span>
         </header>
+        <StatoRete />
         <AnimatePresence mode="wait" initial={false} custom={verso}>
           <motion.main key={inFocus ? ultima.current : vista} id="contenuto" tabIndex={-1} custom={verso}
             variants={{

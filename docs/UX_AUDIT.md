@@ -297,3 +297,20 @@ Percorso quotidiano a 2 tocchi dall'Ospedale a Focus; il piano che spiega sé st
 - **Usati davvero**: Graphify (installato, grafo 5.889 nodi; usato per la mappa e le query dei revisori, uso limitato perché l'architettura era già documentata), Playwright (locale, backend simulato), axe-core 4.9.1, CDP per le metriche, 5 subagenti (movimento, accessibilità/standard, contenuti, UX, UI) che hanno consultato `emil-design-eng`, `motion`, `web-design-guidelines`, `ux-accessibility`, `ux-forms`, `ux-error-handling`, `ux-notifications`, `ux-content`, `ux-help-onboarding`, `ux-review`, `ux-navigation`, `ux-information-architecture`, `ux-settings`, `ux-visual-design`, `ui-ux-pro-max`, `frontend-design`, `impeccable`, `unslop`, `ponytail`. Test automatici e documento centrale per la gestione del contesto.
 - **Non usati / mancanti**: **uxaudit** (plugin installato, non caricabile in questa sessione e senza Node 24 nel PATH; non simulato), **chrome-devtools-mcp** (installato, non caricato: sostituito da CDP via Playwright), **Figma MCP** e **21st.dev MCP** (nessun file Figma né componente da sostituire: non necessari), **MotionScore** (Motion+, a pagamento: escluso). **Ponytail** è un modo di lavorare per scrivere codice: non pertinente a un audit in sola lettura. Il revisore UX non ha letto la rubrica di Impeccable.
 - **Plan Mode / code review nativa**: non attivati (nessun codice da rivedere in questa fase).
+
+---
+
+## AVANZAMENTO DELLE CORREZIONI (Fase 7)
+
+### Gruppo A — accessibilità critica e bloccanti (01/12/2026, verificato)
+
+| Voce | Cosa è cambiato | Verifica |
+|---|---|---|
+| A-01 zoom | `maximum-scale=1, user-scalable=no` tolti dal viewport (`app/index.html`); il doppio tocco resta senza zoom grazie a `touch-action: manipulation` | axe: `meta-viewport` non c'è più |
+| A-02 Tab nei fogli | `Foglio.jsx` tiene Tab dentro il foglio (a capo dei controlli, anche da fuori) | Tab×40 con foglio aperto: 0 uscite (prima 34–35 su 40) in check-in e invita |
+| Q-01 overflow | regola di base `.grid` senza colonne = `minmax(0,1fr)` (`stile.css`, `@layer base`, le utility la scavalcano); Turno: riga azioni va a capo | overflow orizzontale a 320 e 375 px: 0 su tutte le 8 viste (prima Turno 63 px, Esami 10, Amici 14, Turno 8 a 375) |
+| C-03 fogli in coda | la proposta "Aggiungi alla Home" aspetta notifiche e check-in (prima si apriva sopra le notifiche) | lettura del codice: tutti i fogli automatici ora hanno la stessa precedenza |
+| U-11 offline | `componenti/StatoRete.jsx`: avviso "Sei senza rete…" che sparisce al ritorno | prova con `setOffline`: compare e sparisce |
+| A-04, A-05, Q-02, Q-03, Q-04 | "Segna fatta: esame" (contiene il testo visibile), grafici `role="group"`, giorni della settimana `role="img"`, link "Scegli gli appelli" sottolineato, intestazione mobile `<header>` | axe su 19 viste: **0 violazioni** (prima 1 critica, 2 gravi, 2 moderate) |
+
+Residuo noto: con il testo al 200% restano 94 px di scorrimento orizzontale nel Turno e 57 in Esami (prima 342 e 238); Ospedale e Profilo sono a 0 (Ospedale era 24). Da chiudere nel Gruppo D. La sessione scaduta resta senza avviso dedicato (richiede di toccare `supabase.js`/`sincronia.js`, da decidere).
