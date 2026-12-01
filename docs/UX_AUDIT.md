@@ -109,3 +109,191 @@ Flusso primo accesso (App.jsx): Accesso → registrazione → "Ti abbiamo mandat
 | Fogli | – | Check-in, Riepilogo settimana, Notifiche, Installa, Profilo di gioco, Invita, Costruisci | – | A-02, C-01…C-03 |
 
 Funzioni **verificate in uso** nelle prove (backend simulato): tutte le viste sopra si aprono senza errori di pagina; le stanze funzionano dal vivo (screenshot dell'utente del 01/12: "In diretta", avvio per tutti). Non verificabili da qui: notifiche push reali, Safari/iOS.
+
+---
+
+## Risultati dell'agente UX (percorsi e architettura dell'informazione)
+
+Visti: schermate 375 px chiaro (Ospedale, Turno, Piano, Esami, Profilo) e codice; **non aperti** Focus, stanze, Andamento (quindi U-15 è I). Verificati da me: U-01, U-04, U-11.
+
+| Percorso | Passaggi (stima dal codice) | Facilità 1-5 |
+|---|---|---|
+| (a) Primo accesso → prima sessione | iscrizione, email, 4 passi, poi scegliere un appello in Piano › Esami: 12-15 tocchi | **2** |
+| (b) Scegliere un appello e capire il piano | 5-6 tocchi | 3 |
+| (c) Uso quotidiano → Focus | 2 tocchi dall'Ospedale | **5** |
+| (d) Gestire le attività | 1-4 tocchi secondo la funzione | 4 |
+| (e) Gamification e ospedale | 1-3 tocchi | 3 |
+| (f) Progressi | 2 tocchi | 4 |
+| (g) Amici e stanze | 1-3 tocchi, molti ingressi | 3 |
+| (h) Rientro dopo inattività | nessun "bentornato" | 3 (I) |
+| (i) Recupero da errori | nessun indicatore offline/sessione scaduta | **2** |
+
+- **U-01 P1 V** Dopo la configurazione si atterra su Turno (`App.jsx:630` → `#oggi`), il resto del tempo l'app apre su Ospedale (`vistaDa` default): modello mentale che cambia senza spiegazione.
+- **U-02 P1 V** Il passo che sblocca tutto, "scegli un appello", sta in fondo a Turno e si ripete come 8 pulsanti uguali in Esami (pagina ~4.700 px a 375 px).
+- **U-03 P2 V** Esami apre con corona d'alloro e interruttore "Appelli con gli amici" sopra l'elenco: funzioni rare davanti al compito principale.
+- **U-04 P1 V** Le notifiche non sono controllabili dal Profilo (nessuna voce); in Amici c'è solo una riga di stato. Con il foglio obbligatorio è il secondo lato dello stesso problema.
+- **U-05 P2 V** "Ho già studiato N ore" è a 4 tocchi (Piano › Esami › esame › "Appelli, ore e programma"): decisiva per la correttezza del piano di chi arriva con studio già fatto, ma non si scopre.
+- **U-06 P2 V** Cambiare le ore di oggi si fa in 4 posti (riga energia, "Oggi cambia qualcosa?", Profilo, icona ⇄); "Così così" non dice che è l'energia.
+- **U-07 P2 V** Icone ▶ e ⇄ sulle schede sessione senza testo visibile.
+- **U-08 P3 V** Stessa azione con tre nomi ("Inizia la sessione", "Avvia Focus", ▶). **U-09 P2 V** Il link "Tutta la giornata" porta a Turno, la cui pagina ha titolo "Buongiorno": nessun titolo coincide con la barra (Ospedale, Turno).
+- **U-10 P2 I** A gioco spento Amici/stanze potrebbero non avere ingresso. **U-11 P1 V** Nessun indicatore di offline né di sessione scaduta (la sincronia si ferma in silenzio, `sincronia.js`). **U-12 P2 S** L'esito dell'appello si trova solo dentro Esami o dalla notifica. **U-13 P3 V** Profilo ~5.700 px (da verificare se le sezioni nascono aperte solo per lo script di cattura). **U-14 P3 S** Dopo giorni di inattività il piano ricalcola senza dire cosa è cambiato. **U-15 P3 I** Troppi ingressi alle stanze (Ospedale, Focus, Amici, avviso, link).
+- Punti di forza reali: un tocco dall'intenzione alla sessione; il piano spiega sé stesso ("Appello il 10 febbraio… Restano 149 h 30…"); Piano con tre schede coerenti e stati distinguibili.
+- Skill consultate: `ux-review`, `ux-navigation`, `ux-information-architecture`, `ux-help-onboarding`, `ux-settings` (rubrica di Impeccable non letta dall'agente).
+
+---
+
+## Risultati dell'agente UI (design system e qualità visiva)
+
+Evidenza: schermate audit2 (chiaro 375–1280) e vecchie catture di stanze/accesso/amici dark. Livello generale alto, **nessun P0/P1**. Verificati da me sulle schermate attuali: D-01, D-03, D-13 (V). D-15 e D-19 sono **già risolti o artefatti** (vedi sotto).
+
+- **D-01 P2 V** Turno a 1280: la colonna destra ("Il tuo libretto") finisce a ~580 px e sotto restano ~1.200 px vuoti mentre la sinistra scorre fino a 1.780; "Oggi cambia qualcosa?" sta lontano dal turno che modifica. Proposta: colonna destra sticky oppure spostare lì "Oggi cambia qualcosa?".
+- **D-02 P2 V** Esami a 768/1280: schede su due colonne con altezze diverse → buchi (Patologia sola a sinistra con ~700 px vuoti a destra). Proposta: griglia con righe allineate o colonna max 720 px.
+- **D-03 P2 V** Ospedale a 768–1024: sotto 1180 px nessun layout a due colonne: banner 976×400 con vuoti ai lati, card a tutta larghezza con righe da 120+ caratteri, "Inizia la sessione" largo 910 px. Il riordino del 30/11 ha riguardato 1440, non l'iPad. Proposta: due colonne già da ~900 px o `max-w` 720 px.
+- **D-04 P2 V** Profilo a 1280: etichetta a sinistra e select all'estremo destro, ~600 px di distanza. Proposta: `max-w-[640px]` per le righe dei moduli.
+- **D-05 P2 V** "+10" in Turno è una moneta grigia (stato "disabilitato") mentre in Ospedale è oro pieno; "Questa settimana" nel Piano è verde pallido come un controllo spento. Proposta: "+10" a colori in entrambe, grigio solo a sessione fatta; contrasto del pallido da misurare (I, stimato 2–2,5:1).
+- **D-06 P2 S** Link di testo ("Togli", "Cambia", "Tutta la giornata", "Scegli gli appelli", "Aggiungi la data") alti ~20 px e pillole di Esami ~34–38 px. *(Misura automatica a 390 px: nessun bersaglio < 44 px trovato dalla mia misura, che esclude i link in linea nei paragrafi: da confermare con una misura mirata.)*
+- **D-07 P3 S** Troppo testo informativo a 11–12 px in grigio-verde (`text-testo-3` 153 volte, `text-testo-2` 110): ore, CFU, giorni all'appello pesano come didascalie. Proposta: pavimento 12 px, dati chiave in `--testo` peso 600, titoli di card su un solo token.
+- **D-08 P3 V** Raggi non tutti sui token: `rounded-[28px]` 11 volte, `[20px]` 5, `[22px]` 4, `[24px]` 3 oltre a `rounded-scheda` (35) e `rounded-riga` (38). Proposta: 4 token (scheda, riga, campo, foglio).
+- **D-09 P3 V** Due controlli per lo stesso on/off (checkbox in Amici, interruttore in Esami e Profilo). **D-10 P3 V** Altezze dei pulsanti variabili (48/44/~40/~46): proposta 48 primario, 44 secondario, 36 solo in righe dense. **D-11 P3 V** Costruisci: la riga in anteprima si distingue solo per una riga verde piccola. **D-12 P3** (causa I) scena 3D tagliata ai lati a 390 e 1280. **D-13 P3 V** In Focus l'etichetta "Pausa" sta ~28 px più in basso di "Cambia" e "Termina". **D-14 P3 V** "luca.b" compare tre volte tra Ospedale e Amici; "Studia con gli amici/Apri una stanza/Studia con me" nominano la stessa azione. **D-16 P3 S** filtri Amici alti ~190 px. **D-17 P3** "Il tuo percorso" non usa l'intestazione delle altre sezioni del Profilo. **D-18 P3 V** nel Piano i blocchi brevi diventano pallini a righe illeggibili e la legenda va a capo. **D-20 P3 V** Accesso: ~110 px vuoti e link secondari alti ~20 px. **D-21 P3 V** avatar sovrapposti con puntini da 8 px in Focus. **D-22 P3** lime del check-in fuori palette (rapporto ~1,5:1 sul bianco; il nome del livello compensa).
+- **Scartati dopo verifica**: **D-15** (pulsante "Invita" oro in dark) è la cattura precedente alla correzione del 30/11; **D-19** ("AM/PM") è la lingua del browser della cattura, non l'app.
+- Punti di forza reali: sistema riconoscibile e quasi privo di segni "da template AI"; scena 3D come unico momento ricco con testo leggibile; quadrante Focus e turno a linea del tempo con un solo gesto principale.
+- Voti dell'agente (1–5): coerenza componenti 3,5 · gerarchia tipografica 3,5 · ritmo/spaziature 4 · contrasto 4 · **uso dello spazio su tablet/desktop 2,5**.
+- Skill consultate: `ui-ux-pro-max`, `ux-visual-design`, `unslop` (parte visiva), `frontend-design:frontend-design`, `impeccable`, `emil-design-eng`.
+
+---
+
+## Misure dirette (accessibilità, tastiera, movimento, testo grande) · V
+
+Chromium con backend simulato, axe-core 4.9.1 (WCAG 2 A/AA, 2.1, 2.2 AA, best practice) su tutte le viste a 390 px chiaro; prove con tastiera e con le preferenze di movimento.
+
+- **axe-core 390 px**: 0 violazioni "critical" tranne una sola regola, ma presente in **tutte** le viste: `meta-viewport` (zoom disabilitato) = conferma A-01. Altre: **serious** `link-in-text-block` (link "Scegli gli appelli" in Turno distinguibile solo dal colore); **serious** `aria-prohibited-attr` (`<span aria-label="lunedì: studiato">` nel Profilo: `aria-label` su elemento senza ruolo); **moderate** `region` (l'intestazione mobile con marchio e saldo sta fuori da ogni landmark); **moderate** `skip-link` (primo link con `#…` senza destinazione, probabile falso positivo del link "‹ Ospedale"). Nessuna violazione di contrasto, nome mancante o etichetta.
+- **Bersagli di tocco < 44 px a 390 px**: nessuno (misura sui controlli visibili, esclusi i link in linea).
+- **Tab in un foglio aperto** (check-in e Invita): **34–35 Tab su 40 finiscono sulla pagina dietro il foglio** (conferma A-02). Esc chiude correttamente il foglio.
+- **Movimento ridotto**: animazioni CSS infinite in Focus **6 → 0**, animazioni attive in Ospedale **2 → 0**. Il rispetto della preferenza è verificato (punto di forza).
+- **Testo al 200% (font-size radice) a 390 px**: **scorrimento orizzontale** di 342 px in Turno, 238 px in Esami, 24 px in Ospedale; nessun overflow in Profilo e Focus. In Turno il testo della prossima attività esce dal contenitore. **P2 V** (emulazione; equivale a un telefono con testo molto grande): mancano `min-w-0`/`minmax(0,…)` in alcune griglie flessibili.
+- **Ordine di tabulazione** (45 Tab per vista): nessun elemento senza indicatore di fuoco; elementi senza nome nei campi (input) sono coperti dal nome associato (axe non segnala nulla).
+
+- **Q-01 P2 V · Scorrimento orizzontale a larghezze piccole** (misurato con `scrollWidth - innerWidth`, 8 viste): **Turno** sborda di **8 px a 375 px** (iPhone mini/SE) e **63 px a 320 px**; **Esami** 10 px e **Amici** 14 px a 320 px (intestazioni). Causa probabile: griglia `grid gap-4 tablet:grid-cols-[minmax(0,1.1fr)_…]` di Oggi senza colonna `minmax(0,1fr)` su mobile (stessa famiglia di difetti già corretti in Stanza/Focus). Ospedale, Piano, Profilo, Focus: nessun overflow a 375 e 320.
+- **Q-02 P2 V** `aria-prohibited-attr` nel Profilo (`<span aria-label="lunedì: studiato">`). **Q-03 P2 V** `link-in-text-block` ("Scegli gli appelli" in Turno distinguibile solo dal colore). **Q-04 P3 V** intestazione mobile fuori dai landmark (`region`).
+- **Dark mode** (390 px, Ospedale/Turno/Esami/Amici viste): coerente con il chiaro, nessun difetto nuovo; conferma D-05 (moneta "+10" grigia in Turno) e U-07 (icone ▶ ⇄ senza testo).
+
+---
+
+## Prestazioni (Fase 2, misure dirette) · V con limiti
+
+Build di produzione servita in locale (`vite preview`, senza compressione: peso a rete reale più basso); Chromium senza GPU (scena 3D in software). Profilo mobile: 390×844, rete 4G veloce (1,6 Mbps, 150 ms), CPU rallentata 4×; desktop 1280×800 senza limiti. Solo il primo caricamento di ogni prova è "a freddo" (le pagine successive ereditano il service worker): valori citati solo per la prima pagina.
+
+| Misura | Mobile (4G veloce, CPU ×4) | Desktop | Soglia "buono" |
+|---|---|---|---|
+| FCP Ospedale (primo caricamento) | 1,69 s | 0,47 s | ≤ 1,8 s |
+| LCP Ospedale | **2,26 s** | 0,67 s | ≤ 2,5 s |
+| CLS | **0,001** | 0 | ≤ 0,1 |
+| FCP / LCP pagina di accesso | 1,66 s / 2,06 s | – | – |
+| TBT | ~6 s | ~4 s | ≤ 0,2 s |
+
+- **TBT non attendibile qui**: il tempo di blocco è dominato dal rendering software della scena 3D (nessuna GPU); su iPhone la scena usa la GPU. Da misurare su dispositivo (**I**).
+- **Peso all'apertura** (build): `index` 570 KB (166 KB gzip) + `base` 151 KB (50 KB gzip) + CSS 70 KB (14 KB gzip) ≈ **230 KB gzip**; Three.js (`scena`) 706 KB (185 KB gzip) e 13 modelli 3D 392 KB (già compressi, meshopt) arrivano **dopo il primo disegno**; richieste Ospedale: 34. Pagine pesanti caricate a parte (Esami 11 KB gzip, Profilo 6 KB, Amici 6 KB).
+- **P-01 P3 S** `src/data/mpe.json` (43 KB) e `piani.json` (25 KB) sono nel pacchetto principale: potrebbero caricarsi solo con Piano › Esami.
+- **P-02 P3 V** Nessun layout shift misurabile (CLS ≈ 0), nessuna immagine non dimensionata (solo SVG e canvas). **Nessuna violazione di rendering trovata** a rete veloce; su rete lenta il 3D arriva comunque dopo il testo.
+- Da M-09 e M-12 (batteria in Focus, ciclo 3D a 60 fps con persone/acqua): **I**, da misurare su Safari/iPhone.
+- Non misurato (limite dichiarato): Lighthouse completo, Core Web Vitals reali da utenti (nessun RUM), tempi reali del backend Supabase.
+
+## QA e stabilità
+
+- **Test automatici**: 488/488 verdi (motore, notifiche, stanze, design system, moderazione).
+- **Prove nel browser**: 15 serie di schermate (7 larghezze, chiaro e scuro, accesso, configurazione, Focus), **0 errori di pagina**, 1 vista fallita nel harness (`amico` a 375×667: "elemento fuori dallo schermo", legata a Q-01/altezza ridotta, non riprodotta come difetto separato). Flussi delle stanze (host e membro) senza errori.
+- **Non verificabile da qui**: notifiche push reali, Realtime tra dispositivi (verificato dall'utente il 01/12: "In diretta"), Safari/iOS (zoom, Dynamic Type, `<input type=date>`, aria su VoiceOver).
+
+---
+
+# REGISTRO UNICO DEI PROBLEMI E ROADMAP (Fase 4–5)
+
+Fonti: A = accessibilità/standard (codice) · M = movimento · C = contenuti e onboarding · U = percorsi/IA · D = design system · Q/P = misure dirette. Evidenza: **V** verificato · **S** suggerimento · **I** ipotesi. Complessità: **S** poche righe/un file · **M** più file o decisione di design · **L** riprogettazione. Metodo di verifica comune: screenshot prima/dopo a 375/390/768/1280, `axe-core` (stesse regole), prova con Tab, prova con movimento ridotto, 488 test, e dove indicato prova su iPhone reale. Nessuna voce è stata implementata.
+
+## Gruppo A · Bloccanti e accessibilità critica (fare per primo)
+
+| ID | Problema | Dove | Evidenza | Gr. | Soluzione / modifica tecnica | Verifica | Cmpl. |
+|---|---|---|---|---|---|---|---|
+| A-01 | Zoom bloccato nel viewport | `app/index.html:5` | axe `meta-viewport` *critical* in tutte le viste (V) | **P1** | togliere `maximum-scale=1, user-scalable=no` (i campi sono già a 16 px) | axe senza `meta-viewport`; pinch-zoom su iPhone | S |
+| A-02 | Il Tab esce dai fogli aperti | `Foglio.jsx`, `focus/parti.jsx` (FoglioScuro, Conferma) | 34–35 Tab su 40 finiscono dietro il foglio (misurato) | **P1** | `inert` sul guscio dell'app mentre c'è un foglio (come già per Focus) o trappola del Tab nell'hook | prova Tab: 0 elementi fuori dal foglio; Esc invariato | S |
+| Q-01 | Scorrimento orizzontale a 375 px (8 px) e 320 px (63 px) in Turno; 200% di testo: 342 px | `Oggi.jsx` (griglia senza `minmax(0,1fr)` su mobile); intestazioni di Esami e Amici a 320 px | `scrollWidth - innerWidth` misurato | **P2** | `grid-cols-[minmax(0,1fr)]` su mobile e `min-w-0` sui figli nowrap | overflow = 0 a 320/375 e testo 200% | S |
+| C-03 | Fogli Home e Notifiche si aprono uno sopra l'altro (iOS Safari: due fogli con lo stesso messaggio) | `App.jsx` (`useEffect` indipendenti, 7 fogli automatici) | letto nel codice (V) | **P1** | un solo "sequenziatore" dei fogli automatici (uno alla volta, con distanza minima) | prova primo avvio con coda dei fogli | M |
+| C-01/C-02/A-03 | Foglio notifiche obbligatorio, non chiudibile, a ogni apertura; "Continua" non persiste; promette "Esami" a chi non ha appelli | `Notifiche.jsx`, `App.jsx` | letto (V); skill `ux-notifications` raccomanda il contrario | **P1** (decisione di prodotto) | mantenere l'obbligo ma: aprirlo con almeno un appello scelto, "Non ora" salvato 3–7 giorni, voce nel Profilo, primo rigo breve | prova primo avvio e con permesso negato | M |
+| U-11 | Nessun indicatore offline né di sessione scaduta | `sincronia.js`, `supabase.js` | grep: nessun testo "offline" (V) | **P1** | riga di stato discreta ("Offline: i dati si sincronizzeranno") e invito a riaccedere senza perdere dati | prova senza rete | M |
+| A-04 | "Segna fatta": etichetta accessibile ≠ testo visibile + stato annunciato due volte | `Oggi.jsx:133` | letto (V), WCAG 2.5.3 | P2 | `aria-label` fisso `Segna fatta: {esame}` + solo `aria-pressed` | axe + VoiceOver | S |
+| A-05 | `<button role="listitem">` | `Andamento.jsx:49,89` | letto (V) | P2 | togliere i ruoli o `<ul><li><button>` | axe | S |
+| Q-02/Q-03/Q-04 | `aria-label` su span, link solo colore, landmark | Profilo, Turno, intestazione mobile | axe (V) | P2/P3 | ruolo `img` o `title`; sottolineatura del link; `<header>` landmark | axe a 0 | S |
+
+## Gruppo B · Usabilità, onboarding, terminologia
+
+| ID | Problema | Evidenza | Gr. | Soluzione | Cmpl. |
+|---|---|---|---|---|---|
+| U-01 | Dopo la configurazione si atterra su Turno, poi sempre su Ospedale | `App.jsx:630` vs `vistaDa` (V) | P1 | un solo punto d'arrivo (consigliato Ospedale con invito "Scegli un appello" se mancano) | S |
+| C-04/U-02 | Nuovo utente senza appelli: Ospedale dice solo "niente studio in programma"; "scegli un appello" in fondo a Turno e 8 pulsanti uguali in Esami | `Ospedale.jsx`, `Oggi.jsx`, schermate (V) | P1 | in Ospedale e Turno: "Il turno parte quando scegli la data di un appello" + pulsante; in Esami un solo invito in cima | M |
+| U-03 | Esami apre con corona e interruttore amici sopra gli esami | schermata (V) | P2 | elenco esami per primo; corona e amici sotto o in scheda a parte | S |
+| U-04 | Notifiche non controllabili dal Profilo | grep (V) | P1 | sezione "Notifiche" in Profilo › App e account (stato + come spegnerle) | S |
+| U-05 | "Ho già studiato N ore" a 4 tocchi (decisiva per la correttezza del piano) | `Esami.jsx` (V) | P2 | proporlo dopo la scelta dell'appello ("Hai già studiato per questo esame?") | M |
+| U-06 | Ore di oggi modificabili in 4 posti; "Così così" non dice che è energia | schermate (V) | P2 | etichetta "Energia: così così" e un solo ingresso con inizio, ore e pause | M |
+| U-07/U-08 | Icone ▶ ⇄ senza testo; stessa azione con 3 nomi | schermate (V) | P2/P3 | etichetta visibile ("Avvia", "Cambia materia") e un solo verbo ("Inizia sessione") | S |
+| U-09/C-05 | "Turno" in tre sensi, h1 "Buongiorno", link "Tutta la giornata" | codice e schermate (V) | P2 | "turno" = giornata di studio; titolo visibile coerente con la barra; "Inizia il turno" → "Salva e vedi il piano di oggi" | S |
+| U-12/U-14/U-10 | Esito appello difficile da trovare; rientro senza spiegazione; (I) gioco spento senza Amici | S/I | P2/P3 | invito "Com'è andato l'appello?" in home; riga "ho spostato X ore" dopo inattività; verifica a gioco spento | M |
+| A-06/A-07/A-08/A-09/A-11 | tab/radio senza frecce; focus non portato su `<main>`; `Campo` senza `aria-describedby`/`aria-invalid`; `autoFocus` su data (iOS apre il selettore); password senza "mostra" | letto (V, A-09 I su iPhone) | P2 | roving tabindex; `focus()` su main al cambio pagina + link "Salta al contenuto"; collegare aiuto/errore; togliere `autoFocus`; pulsante mostra/nascondi | S ciascuno |
+| C-06…C-17 | Testi: buongiorno vago, esito ripetuto 6 volte, "bocca al lupo… il lavoro l'hai fatto" a un esame in ritardo, notifiche amici lunghe (tu/voi), conferma email senza "non è arrivata?", errori senza via d'uscita (`notifiche.js` può mostrare `e.message` in inglese), frase di 45 parole sui semestri, commento "tre passi" | letto (V) | P2/P3 | blocco unico di riscrittura (testi proposti dall'agente nel §Contenuti); richiami esito 1/7/30 giorni con testo variabile | S (blocco) |
+
+## Gruppo C · Design system
+
+| ID | Problema | Evidenza | Gr. | Soluzione | Cmpl. |
+|---|---|---|---|---|---|
+| D-05 | "+10" grigio in Turno vs oro in Ospedale; "Questa settimana" pallido come disabilitato | schermate (V) | P2 | "+10" a colori, grigio solo a sessione fatta; etichetta corrente in `--testo-2` peso 600 | S |
+| D-06 | Link di testo e pillole < 44 px (stima) | schermate (S; misura automatica: 0 a 390 px) | P2 | area di tocco `before:-inset-y-3` senza cambiare il look | S |
+| D-07 | Troppo testo informativo a 11–12 px in grigio-verde | conteggio classi + schermate (S) | P3 | pavimento 12 px; dati chiave in `--testo` peso 600 | M |
+| D-08/D-09/D-10 | Raggi fuori token (28/22/24/20…); checkbox e interruttore per lo stesso on/off; altezze pulsanti 48/44/40/46 | codice e schermate (V) | P3 | 4 token di raggio; solo interruttore; tre altezze (48/44/36 con area estesa) | M |
+| D-11…D-22 | Riga in anteprima di Costruisci poco evidente; etichetta "Pausa" in Focus 28 px più in basso; "luca.b" ripetuto tre volte; filtri Amici alti ~190 px; "Il tuo percorso" senza intestazione delle altre; blocchi brevi del Piano illeggibili; accesso con ~110 px vuoti; avatar sovrapposti con puntini da 8 px; lime del check-in fuori palette; 3D tagliato ai lati (I) | schermate (V/I) | P3 | rifiniture singole (vedi agente UI) | S ciascuna |
+
+## Gruppo D · Responsive (tablet e desktop: il punto debole)
+
+| ID | Problema | Evidenza | Gr. | Soluzione | Cmpl. |
+|---|---|---|---|---|---|
+| D-03 | Ospedale a 768–1024 px: colonna unica a tutta larghezza (banner 976×400, righe di 120+ caratteri, "Inizia la sessione" largo 910 px) | screenshot 1024 (V) | **P2** | due colonne già da ~900 px o contenitore max 720 px | M |
+| D-01 | Turno a 1280: colonna destra vuota per ~1.200 px, "Oggi cambia qualcosa?" lontano | screenshot 1280 (V) | P2 | colonna destra sticky o spostare lì "Oggi cambia qualcosa?" | M |
+| D-02/D-04 | Esami a 768/1280 con buchi tra schede; Profilo a 1280 con riga etichetta/controllo di ~600 px | screenshot (V) | P2 | righe di griglia allineate o colonna max 720 px; `max-w-[640px]` per i moduli | S |
+| Q-01 | (vedi Gruppo A) overflow a 320/375 | misura | P2 | – | S |
+
+## Gruppo E · Movimento e microinterazioni (solo funzionali)
+
+| ID | Problema | Evidenza | Gr. | Soluzione | Cmpl. |
+|---|---|---|---|---|---|
+| M-01 | Cambio scheda in sequenza (~0,55 s, `mode="wait"`) | `App.jsx:477` (V) | **P1** | uscita istantanea o `popLayout`; entrata solo opacità 0,16 s; scorrimento solo per Amici | S |
+| M-02 | "Segna fatta" senza pressione né esito (azione più frequente e premiante) | `Oggi.jsx` (V) | **P1** | scala 0,97 in 140 ms, spunta disegnata, moneta che salta 6 px, "+10" che sale (solo colore con riduci movimento) | M |
+| M-03/M-04/M-07/M-08 | Barra senza stato di pressione; chiusura del foglio lenta e senza trascinamento; attivazione notifiche senza "fatto"; barre che animano `width`/scattano | codice (V) | P2 | `:active` scala 0,94; uscita 0,22 s + `drag="y"` dall'intestazione; spunta 0,9 s; `scaleX` | M |
+| M-05/M-06 | Acquisto in due momenti staccati (I); conferme assenti (esito, accetta/rifiuta) e tre toast diversi | codice (V/I) | P2 | un solo toast globale; uscita animata delle righe; corona che mostra la foglia nuova | M |
+| M-10/M-11/M-13/M-14 | `saturate` in transizione, cascata di 0,7 s in Amici, contatore 1,1 s, transizione "apri Focus" (I) | codice | P3 | valori ridotti | S |
+
+## Gruppo F · Prestazioni e batteria
+
+| ID | Problema | Evidenza | Gr. | Soluzione | Cmpl. |
+|---|---|---|---|---|---|
+| M-09 | Focus: filtri SVG sfocati, orbite da 140/200 s e respiro sempre accesi (batteria) | codice (V), effetto su iPhone (I) | P2 | fermare in `visibilitychange`; togliere le orbite lente; sostituire il blur SVG con gradiente | M |
+| M-12 | Scena 3D a 60 fps con persone/acqua in vista | codice (V), effetto (I) | P3 | 30 fps per l'ambiente; fermare con foglio aperto | M |
+| P-01 | `mpe.json` + `piani.json` (68 KB) nel pacchetto principale | build (V) | P3 | caricare MPE con Piano › Esami | S |
+
+## Punti di forza da NON toccare
+Percorso quotidiano a 2 tocchi dall'Ospedale a Focus; il piano che spiega sé stesso ("Appello il 10 febbraio… Restano 149 h 30…"); rispetto di `prefers-reduced-motion` (animazioni infinite 6 → 0); form di accesso ben fatti; nessun segno "da template AI"; scena 3D come unico momento ricco; CLS ≈ 0 e LCP ≈ 2,3 s su mobile limitato; token e contrasti controllati dai test; dark mode coerente.
+
+## Valutazioni sintetiche (baseline per la Fase 8)
+
+| Area | Valutazione | Motivo principale |
+|---|---|---|
+| UX | **3,5 / 5** | uso quotidiano 5/5; primo avvio 2/5 e recupero da errori 2/5 |
+| UI | **4 / 5** | nessun P0/P1; coerenza componenti 3,5; tablet/desktop 2,5 |
+| Accessibilità | **3 / 5** | zoom bloccato (axe critical), Tab fuori dai fogli (34/40), 2 regole serious; punti forti: contrasto, focus visibile, riduci movimento |
+| Mobile | **4 / 5** | 390–430 px ottimi; 375 px con 8 px di overflow in Turno; 320 px con 3 viste che sbordano |
+| Tablet | **2,5 / 5** | Ospedale a colonna unica, righe lunghe, buchi in Esami |
+| Desktop | **3,5 / 5** | corretto dal 30/11 per Ospedale e Amici; Turno con colonna vuota, Profilo con righe larghe |
+| Prestazioni | **4 / 5** | LCP 2,26 s (4G, CPU ×4), CLS 0,001, 230 KB gzip all'apertura; batteria in Focus da misurare |
+| Stabilità | **4,5 / 5** | 488 test, 0 errori di pagina in 15 serie |
+
+## Strumenti effettivamente usati / mancanti
+- **Usati davvero**: Graphify (installato, grafo 5.889 nodi; usato per la mappa e le query dei revisori, uso limitato perché l'architettura era già documentata), Playwright (locale, backend simulato), axe-core 4.9.1, CDP per le metriche, 5 subagenti (movimento, accessibilità/standard, contenuti, UX, UI) che hanno consultato `emil-design-eng`, `motion`, `web-design-guidelines`, `ux-accessibility`, `ux-forms`, `ux-error-handling`, `ux-notifications`, `ux-content`, `ux-help-onboarding`, `ux-review`, `ux-navigation`, `ux-information-architecture`, `ux-settings`, `ux-visual-design`, `ui-ux-pro-max`, `frontend-design`, `impeccable`, `unslop`, `ponytail`. Test automatici e documento centrale per la gestione del contesto.
+- **Non usati / mancanti**: **uxaudit** (plugin installato, non caricabile in questa sessione e senza Node 24 nel PATH; non simulato), **chrome-devtools-mcp** (installato, non caricato: sostituito da CDP via Playwright), **Figma MCP** e **21st.dev MCP** (nessun file Figma né componente da sostituire: non necessari), **MotionScore** (Motion+, a pagamento: escluso). **Ponytail** è un modo di lavorare per scrivere codice: non pertinente a un audit in sola lettura. Il revisore UX non ha letto la rubrica di Impeccable.
+- **Plan Mode / code review nativa**: non attivati (nessun codice da rivedere in questa fase).
