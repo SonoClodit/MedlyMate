@@ -93,7 +93,12 @@ function Turno({ d, oggi, oraMin, onAvvia, onCheckin }) {
           <Pulsante onClick={() => onAvvia(a)} className="w-full"><Icona nome="avvia" size={16} />Inizia la sessione</Pulsante>
         </div>
       ) : (
-        <p className="text-[0.92rem] text-testo-2">{d.g.daFare.length ? 'Turno finito: tutte le sessioni di oggi sono fatte.' : 'Oggi niente studio in programma. Puoi comunque aprire Focus per una sessione libera.'}</p>
+        !d.conAppelli ? (
+          <div className="grid gap-3">
+            <p className="text-[0.92rem] text-testo-2">Il piano parte dagli appelli: scegli la data di almeno un esame e MedlyMate distribuisce le ore nei giorni liberi.</p>
+            <Pulsante onClick={() => { location.hash = '#planner-esami'; }} className="w-full">Scegli gli appelli</Pulsante>
+          </div>
+        ) : <p className="text-[0.92rem] text-testo-2">{d.g.daFare.length ? 'Tutte le sessioni di oggi sono fatte.' : 'Oggi niente studio in programma. Puoi comunque aprire Focus per una sessione libera.'}</p>
       )}
     </section>
   );

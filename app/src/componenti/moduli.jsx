@@ -7,6 +7,7 @@ export const CAMPO = 'campo h-12 w-full min-w-0 rounded-campo px-3.5 text-[1rem]
 export function Campo({ etichetta, aiuto, id, className = '', ...resto }) {
   const auto = useId();
   const i = id ?? auto;
+  if (aiuto) resto['aria-describedby'] = `${i}-aiuto`; // il suggerimento viene letto insieme al campo
   return (
     <div className={`grid min-w-0 gap-1.5 ${className}`}>
       <label htmlFor={i} className="text-[0.9rem] font-semibold text-testo-2">{etichetta}</label>
@@ -16,7 +17,7 @@ export function Campo({ etichetta, aiuto, id, className = '', ...resto }) {
           <Icona nome={resto.type === 'date' ? 'calendario' : 'orologio'} size={20} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-testo-3" />
         </div>
       ) : <input id={i} className={CAMPO} {...resto} />}
-      {aiuto && <p className="text-dettaglio text-testo-3">{aiuto}</p>}
+      {aiuto && <p id={`${i}-aiuto`} className="text-dettaglio text-testo-3">{aiuto}</p>}
     </div>
   );
 }

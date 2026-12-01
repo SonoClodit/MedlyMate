@@ -433,6 +433,12 @@ function AppPrincipale({ onEsci }) {
     return () => clearTimeout(t);
   }, [proposta.proposta, vista, foglioHome, chiediNotifiche, checkin]);
 
+  // Cambiando pagina il fuoco passa al contenuto (chi usa tastiera o lettore di schermo riparte dall'inizio della pagina nuova)
+  const primaVista = useRef(true);
+  useEffect(() => {
+    if (primaVista.current) { primaVista.current = false; return; }
+    if (vista !== 'focus') document.getElementById('contenuto')?.focus({ preventScroll: true });
+  }, [vista]);
   useEffect(() => { document.title = `${vista === 'amici' ? 'Classifica e amici' : VISTE.find((v) => v.id === vista)?.nome ?? 'Profilo'} · MedlyMate`; }, [vista]);
 
   // Dai link delle notifiche: il buongiorno apre il check-in nel turno, l'esito da segnare apre Piano › Esami
@@ -474,6 +480,8 @@ function AppPrincipale({ onEsci }) {
   return (
     <>
     <div className="min-h-dvh desktop:flex" aria-hidden={inFocus || undefined} inert={inFocus || undefined}>
+      <a href="#contenuto" onClick={(e) => { e.preventDefault(); document.getElementById('contenuto')?.focus(); }}
+        className="fixed left-3 top-3 z-50 -translate-y-24 rounded-full bg-azione px-4 py-2 font-bold text-su-azione focus:translate-y-0">Salta al contenuto</a>
       <Navigazione vista={vista === 'amici' ? 'ospedale' : vista} gioco={gioco} saldo={gioco ? ospedale.saldo : null} focusAttiva={Boolean(f.sessione)} />
       <div className="min-w-0 flex-1">
         <header className="gutter flex h-14 items-center justify-between desktop:hidden">

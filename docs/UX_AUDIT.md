@@ -314,3 +314,17 @@ Percorso quotidiano a 2 tocchi dall'Ospedale a Focus; il piano che spiega sé st
 | A-04, A-05, Q-02, Q-03, Q-04 | "Segna fatta: esame" (contiene il testo visibile), grafici `role="group"`, giorni della settimana `role="img"`, link "Scegli gli appelli" sottolineato, intestazione mobile `<header>` | axe su 19 viste: **0 violazioni** (prima 1 critica, 2 gravi, 2 moderate) |
 
 Residuo noto: con il testo al 200% restano 94 px di scorrimento orizzontale nel Turno e 57 in Esami (prima 342 e 238); Ospedale e Profilo sono a 0 (Ospedale era 24). Da chiudere nel Gruppo D. La sessione scaduta resta senza avviso dedicato (richiede di toccare `supabase.js`/`sincronia.js`, da decidere).
+
+### Gruppo B — usabilità, onboarding e testi (01/12/2026, parte fatta e verificata)
+
+| Voce | Cosa è cambiato | Verifica |
+|---|---|---|
+| Foglio notifiche (C-01/C-02/A-03) | si apre solo con almeno un appello scelto; "Non ora" lo rimanda di 3 giorni la prima volta e 7 poi (`src/core/richiestaNotifiche.js`, `medlymate.notificheNonOra` solo sul dispositivo, tolta all'uscita); prima riga "Ti avviso solo per queste cose:"; un solo pulsante "Non ora" al posto di "Continua nel browser per ora" / "Ho capito, continua" | 4 test nuovi; prova nel browser: foglio aperto, "Non ora" → chiuso anche dopo ricarica |
+| U-04 | sezione "Notifiche" in Profilo › App e account, con stato e pulsante Attiva | prova nel browser |
+| C-06…C-09 (testi) | il giorno dell'esame non si dà per scontato che abbia studiato; buongiorno e ripasso parlano di "piano di oggi"; i richiami dell'esito (1, 7, 14, 30, 60, 90 giorni) cambiano testo e l'ultimo offre "non sono andato" | 2 test nuovi in `test/promemoria.test.js` |
+| C-04/U-02 | nuovo utente senza appelli: in Ospedale la scheda del turno spiega che il piano parte dagli appelli e porta a "Scegli gli appelli" | lettura del codice e build |
+| U-09/C-05 | pulsante del check-in "Salva e vedi il piano di oggi" / "Aggiorna il piano di oggi"; tolto "Turno finito" | test 494 verdi |
+| A-07 | Salta al contenuto, e il fuoco passa al contenuto a ogni cambio di pagina | axe 0 violazioni |
+| A-08, A-09 | suggerimenti dei campi collegati con `aria-describedby`; tolto `autoFocus` dal campo data di Esami | axe 0 violazioni |
+
+Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi password), U-05, U-06, U-07/U-08, U-12, U-14, testi C-10…C-17. Le notifiche degli amici (C-12) sono scritte nella funzione `avvisa-amici` di Supabase: cambiarle vuol dire ridistribuire la funzione, quindi serve la tua autorizzazione.

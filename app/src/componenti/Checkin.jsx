@@ -109,7 +109,7 @@ export function FoglioCheckin({ d, oggi, onChiudi }) {
         </p>
       </div>
       <Esito esito={esito} />
-      <Pulsante onClick={salva} className="w-full">{fatto ? 'Aggiorna il turno' : 'Inizia il turno'}</Pulsante>
+      <Pulsante onClick={salva} className="w-full">{fatto ? 'Aggiorna il piano di oggi' : 'Salva e vedi il piano di oggi'}</Pulsante>
     </Foglio>
   );
 }

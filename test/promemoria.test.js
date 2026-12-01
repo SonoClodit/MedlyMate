@@ -84,3 +84,24 @@ test('ordinate per ora, solo nel futuro', () => {
   assert.ok(l.every((n) => n.quando > `${oggi}T08:00`));
   assert.deepEqual(l.map((n) => n.quando), [...l.map((n) => n.quando)].sort());
 });
+
+test('i testi non danno per scontato che lo studente abbia studiato e parlano di "piano di oggi", non di "turno"', () => {
+  const l = programmaNotifiche(base({ giorni: 20 }));
+  const e = di(l, 'esame')[0];
+  assert.doesNotMatch(e.testo, /il lavoro l’hai fatto/);
+  assert.match(e.testo, /fidati/i);
+  for (const n of [...di(l, 'mattino'), ...di(l, 'ripasso')]) {
+    assert.doesNotMatch(n.testo, /turno/i, `"turno" in: ${n.testo}`);
+    assert.match(n.testo, /piano di oggi/i);
+  }
+});
+
+test('i richiami dell’esito cambiano tono nel tempo, senza insistere uguale e senza ripetere il voto', () => {
+  const appelli = { IMMUNOLOGIA: { appelli: ['2026-11-24'], scelto: '2026-11-24' } };
+  const v = di(programmaNotifiche(base({ appelli })), 'esito');
+  assert.equal(new Set(v.map((n) => n.testo)).size, v.length, 'un testo diverso per ogni richiamo');
+  assert.match(v[0].titolo, /Com’è andato Immunologia/);
+  assert.match(v[1].titolo, /Immunologia/);
+  assert.match(v[v.length - 1].testo, /non sono andato/i, 'l’ultimo richiamo offre l’uscita: segnare "non sono andato"');
+  for (const n of v) assert.ok(n.testo.length <= 130, `testo troppo lungo (${n.testo.length}): ${n.testo}`);
+});
