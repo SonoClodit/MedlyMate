@@ -1,7 +1,7 @@
 // Le notifiche sono parte dell'app: buongiorno con il check-in, inizio del ripasso, in bocca al lupo, esito da segnare,
-// richieste di amicizia e inviti nelle stanze. Il foglio si apre a ogni apertura finché non sono attive su questo
-// dispositivo e non si chiude da solo: si esce attivandole. Restano due uscite oneste, perché il sistema a volte non
-// lo permette: su iPhone e iPad dal browser (servono l'app sulla Home) e con il permesso negato nelle impostazioni.
+// richieste di amicizia e inviti nelle stanze. Il foglio si apre quando c'è un appello scelto e non sono attive su
+// questo dispositivo; non si chiude con Esc o un tocco fuori, ma "Non ora" lo rimanda di 3 giorni la prima volta e di 7
+// poi (regole in src/core/richiestaNotifiche.js). Sempre disponibile anche da Profilo › Notifiche.
 import { useEffect, useState } from 'react';
 import { Foglio } from './Foglio.jsx';
 import { Pulsante } from './base.jsx';
@@ -33,7 +33,7 @@ export function useStatoNotifiche() {
   return { stato, rileggi: leggi };
 }
 
-export function FoglioNotifiche({ stato, onAttivate, onContinua, onIstruzioniHome }) {
+export function FoglioNotifiche({ stato, onAttivate, onNonOra, onIstruzioniHome }) {
   const [inCorso, setInCorso] = useState(false);
   const [errore, setErrore] = useState(null);
   const accendi = async () => {
@@ -44,7 +44,7 @@ export function FoglioNotifiche({ stato, onAttivate, onContinua, onIstruzioniHom
   };
   return (
     <Foglio titolo="Attiva le notifiche">
-      <p className="text-[0.95rem] text-testo-2">MedlyMate ti accompagna anche quando l’app è chiusa. Ti avvisa solo per queste cose:</p>
+      <p className="text-[0.95rem] text-testo-2">Ti avviso solo per queste cose:</p>
       <ul className="m-0 grid list-none gap-3 p-0">
         {COSA.map(([icona, titolo, testo]) => (
           <li key={titolo} className="flex gap-3">
@@ -57,17 +57,18 @@ export function FoglioNotifiche({ stato, onAttivate, onContinua, onIstruzioniHom
         <div className="grid gap-3">
           <p className="rounded-riga bg-tenue p-3 text-[0.92rem]">Su iPhone e iPad le notifiche arrivano solo con MedlyMate aggiunta alla schermata Home. Aggiungila, aprila dall’icona e attivale da lì.</p>
           <Pulsante onClick={onIstruzioniHome}><Icona nome="aggiungiHome" size={18} />Come aggiungerla alla Home</Pulsante>
-          <Pulsante variante="testo" onClick={onContinua}>Continua nel browser per ora</Pulsante>
+          <Pulsante variante="testo" onClick={onNonOra}>Non ora</Pulsante>
         </div>
       ) : stato === 'negate' ? (
         <div className="grid gap-3">
           <p className="rounded-riga bg-tenue p-3 text-[0.92rem]">Le notifiche sono bloccate per MedlyMate. Riattivale dalle impostazioni del dispositivo (su iPhone: Impostazioni › Notifiche › MedlyMate) e torna qui.</p>
-          <Pulsante variante="testo" onClick={onContinua}>Ho capito, continua</Pulsante>
+          <Pulsante variante="testo" onClick={onNonOra}>Non ora</Pulsante>
         </div>
       ) : (
         <div className="grid gap-2">
           <Pulsante onClick={accendi} disabled={inCorso} className="w-full"><Icona nome="campana" size={18} />{inCorso ? 'Un attimo…' : 'Attiva le notifiche'}</Pulsante>
           {errore && <p role="alert" className="text-dettaglio font-semibold text-recupero">{errore}</p>}
+          <Pulsante variante="testo" onClick={onNonOra}>Non ora</Pulsante>
         </div>
       )}
     </Foglio>

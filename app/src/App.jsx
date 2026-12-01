@@ -20,6 +20,7 @@ import { useStanze, useStanza, useSincroStanza, statoLocale, creaStanza, entraIn
 import { AvvisoStanza } from './componenti/Stanze.jsx';
 import { FoglioNotifiche, useStatoNotifiche } from './componenti/Notifiche.jsx';
 import { StatoRete } from './componenti/StatoRete.jsx';
+import { daChiedereNotifiche, dopoNonOra } from '@core/richiestaNotifiche.js';
 import { useProgrammaNotifiche } from './dati/promemoria.js';
 import { utente } from './dati/supabase.js';
 import { FoglioInvita } from './componenti/Invita.jsx';
@@ -387,9 +388,14 @@ function AppPrincipale({ onEsci }) {
   // Notifiche: si chiedono a ogni apertura finché non sono attive (fuori da Focus, prima del check-in);
   // il programma (buongiorno, ripasso, esame, esito) si carica nel database a ogni cambio del piano.
   const notifiche = useStatoNotifiche();
-  const [notificheRimandate, setNotificheRimandate] = useState(false); // solo dove il sistema non le permette ora
-  const chiediNotifiche = Boolean(d.imp.configurato) && vista !== 'focus' && !notificheRimandate
-    && ['da-attivare', 'negate', 'aggiungi-home'].includes(notifiche.stato);
+  // "Non ora": 3 giorni la prima volta, 7 le volte dopo; ricordato solo su questo dispositivo
+  const [nonOra, setNonOra] = useState(() => { try { return JSON.parse(localStorage.getItem('medlymate.notificheNonOra')) ?? {}; } catch { return {}; } });
+  const rimandaNotifiche = () => {
+    const n = dopoNonOra({ oggi, volte: nonOra.volte ?? 0 });
+    setNonOra(n);
+    try { localStorage.setItem('medlymate.notificheNonOra', JSON.stringify(n)); } catch { /* resta per questa apertura */ }
+  };
+  const chiediNotifiche = daChiedereNotifiche({ configurato: Boolean(d.imp.configurato), conAppelli: d.conAppelli, stato: notifiche.stato, inFocus: vista === 'focus', oggi, nonOraFinoA: nonOra.nonOraFinoA });
   useProgrammaNotifiche({ imp: d.imp, chiave: d.chiave, oggi, attivo: Boolean(d.imp.configurato) });
   // si propone una volta al giorno su questo dispositivo: chi lo chiude senza rispondere non lo rivede a ogni pagina
   const [propostoIl, setPropostoIl] = useState(() => { try { return localStorage.getItem('medlymate.checkinProposto'); } catch { return null; } });
@@ -524,7 +530,7 @@ function AppPrincipale({ onEsci }) {
       </AnimatePresence>
       <AnimatePresence>
         {chiediNotifiche && !foglioHome && (
-          <FoglioNotifiche stato={notifiche.stato} onAttivate={() => notifiche.rileggi()} onContinua={() => setNotificheRimandate(true)}
+          <FoglioNotifiche stato={notifiche.stato} onAttivate={() => notifiche.rileggi()} onNonOra={rimandaNotifiche}
             onIstruzioniHome={() => setFoglioHome('profilo')} />
         )}
       </AnimatePresence>
