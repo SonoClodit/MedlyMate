@@ -129,9 +129,9 @@ function Riga({ voce, oggi, d, onAvvia, onCambia }) {
             <Moneta size={18} className={a.fatto ? '' : 'opacity-60 grayscale'} />+{PUNTI.sessione}
           </span>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 max-[380px]:flex-wrap">
           <button type="button" onClick={() => cambiaFatto(a.id, d, oggi)} aria-pressed={Boolean(a.fatto)}
-            aria-label={a.fatto ? `${a.esame}: fatto, tocca per togliere la spunta` : `Segna ${a.esame} come fatto`}
+            aria-label={`${a.fatto ? 'Fatta' : 'Segna fatta'}: ${a.esame}`}
             className={`inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full pl-2.5 pr-4 text-[0.88rem] font-bold transition-colors ${a.fatto ? 'bg-grafica text-su-azione' : 'bg-superficie text-testo-2 bordo-sottile hover:text-azione'}`}>
             <Icona nome="spunta" size={18} />{a.fatto ? 'Fatta' : 'Segna fatta'}
           </button>
@@ -233,7 +233,7 @@ export function Libretto({ esami, compatto = false, percorso = null }) {
       })}
       {!compatto && senzaData > 0 && (
         <p className="pt-2 text-dettaglio text-testo-3">
-          {senzaData === 1 ? '1 esame non ha' : `${senzaData} esami non hanno`} ancora un appello scelto. <a href="#planner-esami">Scegli gli appelli</a>
+          {senzaData === 1 ? '1 esame non ha' : `${senzaData} esami non hanno`} ancora un appello scelto. <a href="#planner-esami" className="font-semibold underline underline-offset-2">Scegli gli appelli</a>
         </p>
       )}
     </Scheda>
@@ -272,9 +272,9 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
   const avvia = (x) => onAvvia({ esameId: x.esameId, argomento: x.etichetta, bloccoId: x.id, nome: nomeEsame(x.esameId), minuti: x.minuti });
   const cambio = useCambiaMateria();
   return (
-    <div className="grid gap-4 tablet:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] tablet:items-start tablet:gap-5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 tablet:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] tablet:items-start tablet:gap-5">
       <div className="grid gap-4 tablet:col-span-2"><Testa g={d.g} oraMin={oraMin} /></div>
-      <div className="grid gap-4">
+      <div className="grid min-w-0 gap-4">
         {!d.conAppelli ? <Vuoto lezioniScaricate={d.lezioniScaricate} /> : a && <Prossima a={a} esami={d.esami} onAvvia={avvia} inCorso={inCorso} />}
         {d.conAppelli && <ModalitaEsame d={d} oggi={oggi} />}
         <Avvisi avvisi={d.g.avvisi} />

@@ -136,6 +136,6 @@ export function pulisciDispositivo() {
   chiudiTempoReale();
   applica({});
   for (const k of [CHIAVI.aggiornato, CHIAVI.daCaricare, CHIAVE_BASE, CHIAVI.utente, CHIAVI.focus, CHIAVI.visti, CHIAVI.giocatore,
-    CHIAVI.orari, CHIAVI.corsi, CHIAVI.invito, 'medlymate.riepilogo', 'medlymate.appelliCondivisi', 'medlymate.corona', 'medlymate.checkinProposto', CHIAVI.stanza, 'medlymate.notificheFirma']) grezzo(k, null);
+    CHIAVI.orari, CHIAVI.corsi, CHIAVI.invito, 'medlymate.riepilogo', 'medlymate.appelliCondivisi', 'medlymate.corona', 'medlymate.checkinProposto', CHIAVI.stanza, 'medlymate.notificheFirma', 'medlymate.notificheNonOra']) grezzo(k, null);
   ricarica();
 }

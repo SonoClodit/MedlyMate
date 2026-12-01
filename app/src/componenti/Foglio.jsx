@@ -17,8 +17,18 @@ export function Foglio({ titolo, onChiudi, children }) {
     const prima = document.activeElement;
     pannello.current?.focus({ preventScroll: true }); // senza scorrere: se no l'entrata del foglio salta
     const esc = (e) => { if (e.key === 'Escape') chiudi.current?.(); };
+    // Tab resta dentro il foglio: senza, dal foglio si finiva nei controlli della pagina dietro.
+    const tab = (e) => {
+      if (e.key !== 'Tab' || !pannello.current) return;
+      const el = [...pannello.current.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled && x.offsetParent !== null);
+      if (!el.length) { e.preventDefault(); pannello.current.focus(); return; }
+      const att = document.activeElement, dentro = pannello.current.contains(att) && att !== pannello.current;
+      if (e.shiftKey && (!dentro || att === el[0])) { e.preventDefault(); el[el.length - 1].focus(); }
+      else if (!e.shiftKey && (!dentro || att === el[el.length - 1])) { e.preventDefault(); el[0].focus(); }
+    };
     document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('keydown', esc); prima?.focus?.(); };
+    document.addEventListener('keydown', tab);
+    return () => { document.removeEventListener('keydown', esc); document.removeEventListener('keydown', tab); prima?.focus?.(); };
   }, []);
   return (
     <motion.div className="fixed inset-0 z-40 grid items-end overflow-hidden overscroll-contain bg-black/40 tablet:items-center tablet:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onChiudi}>

@@ -36,13 +36,13 @@ export function programmaNotifiche({ imp = {}, appelli = {}, chiave, nomeDi = (x
     if (e.data >= oggi && e.data < fine) {
       speciali.add(e.data);
       aggiungi({ chiave: `esame|${e.data}|${e.id}`, tipo: 'esame', quando: `${e.data}T${ORA_ESAME}`,
-        titolo: `In bocca al lupo per ${e.nome}!`, testo: 'Oggi è il giorno dell’appello. Respira: il lavoro l’hai fatto.', url: '/#oggi' });
+        titolo: `In bocca al lupo per ${e.nome}!`, testo: 'Oggi è il giorno dell’appello. Respira, ripassa con calma e fidati di quello che sai.', url: '/#oggi' });
     }
     const r = addDays(e.data, -GIORNI_MODALITA);
     if (r >= oggi && r < fine && !speciali.has(r)) {
       speciali.add(r);
       aggiungi({ chiave: `ripasso|${r}|${e.id}`, tipo: 'ripasso', quando: `${r}T${hhmm(inizioDi(r))}`,
-        titolo: `Da oggi ripasso finale di ${e.nome}`, testo: `Mancano ${GIORNI_MODALITA} giorni all’appello del ${dataLunga(e.data)}. Imposta l’energia e parti dal turno.`, url: '/?azione=checkin' });
+        titolo: `Da oggi ripasso finale di ${e.nome}`, testo: `Mancano ${GIORNI_MODALITA} giorni all’appello del ${dataLunga(e.data)}. Apri il piano di oggi e parti dalla prima sessione.`, url: '/?azione=checkin' });
     }
   }
 
@@ -52,18 +52,29 @@ export function programmaNotifiche({ imp = {}, appelli = {}, chiave, nomeDi = (x
     if (ore <= 0 || !scelti.some((e) => e.data >= d)) continue;
     if (imp.perGiorno?.[d]?.checkin) continue; // check-in già fatto: la giornata è partita
     aggiungi({ chiave: `mattino|${d}`, tipo: 'mattino', quando: `${d}T${hhmm(inizioDi(d))}`,
-      titolo: 'Buongiorno, si comincia', testo: `Oggi circa ${formatoDurata(ore * 60)} di studio. Imposta l’energia e inizia la prima sessione.`, url: '/?azione=checkin' });
+      titolo: 'Buongiorno, si comincia', testo: `Oggi circa ${formatoDurata(ore * 60)} di studio. Apri il piano di oggi e inizia dalla prima sessione.`, url: '/?azione=checkin' });
   }
 
-  // esiti da segnare: anche oltre la finestra dei giorni, finché ci sono richiami davanti
+  // Il tono cambia con i richiami: all'inizio una domanda, poi un promemoria breve, alla fine l'uscita onesta
+// ("non sono andato") per chi non vuole più ricevere il richiamo.
+const testoEsito = (i, data) => [
+  `Segna l’esito dell’appello del ${dataLunga(data)}: il piano si aggiorna e il voto resta solo tuo.`,
+  'Ti serve un minuto: il piano riparte dall’esito vero e il voto resta solo tuo.',
+  'Manca ancora l’esito: con quello il piano sa cosa studiare dopo.',
+  'Segnalo quando vuoi, anche senza voto: il piano ne ha bisogno.',
+  'Se non l’hai più in programma, segna “non sono andato” e non ti ricordo più.',
+  'Ultimo promemoria: segna l’esito o “non sono andato” e la cosa è chiusa.',
+][i] ?? '';
+
+// esiti da segnare: anche oltre la finestra dei giorni, finché ci sono richiami davanti
   for (const e of scelti) {
     if (e.data > oggi || esitoDi(imp, chiave, e.id, e.data)) continue;
-    for (const n of RICHIAMI_ESITO) {
+    RICHIAMI_ESITO.forEach((n, i) => {
       const d = addDays(e.data, n);
-      if (daysBetween(oggi, d) < 0) continue;
+      if (daysBetween(oggi, d) < 0) return;
       aggiungi({ chiave: `esito|${e.data}|${e.id}|${n}`, tipo: 'esito', quando: `${d}T${ORA_ESITO}`,
-        titolo: `Com’è andato ${e.nome}?`, testo: `Segna l’esito dell’appello del ${dataLunga(e.data)}: il piano si aggiorna e il voto resta solo tuo.`, url: '/?azione=esiti' });
-    }
+        titolo: i === 0 ? `Com’è andato ${e.nome}?` : `${e.nome}: segna com’è andata`, testo: testoEsito(i, e.data), url: '/?azione=esiti' });
+    });
   }
 
   return out.sort((a, b) => a.quando.localeCompare(b.quando) || a.chiave.localeCompare(b.chiave));

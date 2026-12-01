@@ -99,7 +99,7 @@ function Appelli({ e, chiave, oggi }) {
       ) : (
       <form onSubmit={aggiungi} noValidate className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1">
-          <input type="date" autoFocus value={data} onChange={(ev) => setData(ev.target.value)} min={oggi} className={`${CAMPO} w-full`}
+          <input type="date" value={data} onChange={(ev) => setData(ev.target.value)} min={oggi} className={`${CAMPO} w-full`}
             aria-label={`Data del nuovo appello di ${e.nome}`} aria-describedby={idEsito} />
           <Icona nome="calendario" size={20} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-testo-3" />
         </div>

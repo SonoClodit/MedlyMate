@@ -19,6 +19,8 @@ import { useStudioInsieme } from './dati/insieme.js';
 import { useStanze, useStanza, useSincroStanza, statoLocale, creaStanza, entraInStanza, esciDaStanza, invitaInStanza, rispondiRichiesta, impostaAccesso, comandaStanza, proponiPausa, finisciTurno, lasciaProposta, scegliAttivitaStanza, dimenticaStanza, riapriTurno } from './dati/stanze.js';
 import { AvvisoStanza } from './componenti/Stanze.jsx';
 import { FoglioNotifiche, useStatoNotifiche } from './componenti/Notifiche.jsx';
+import { StatoRete } from './componenti/StatoRete.jsx';
+import { daChiedereNotifiche, dopoNonOra } from '@core/richiestaNotifiche.js';
 import { useProgrammaNotifiche } from './dati/promemoria.js';
 import { utente } from './dati/supabase.js';
 import { FoglioInvita } from './componenti/Invita.jsx';
@@ -239,7 +241,7 @@ function Planner({ d, oggi }) {
     return () => window.removeEventListener('hashchange', cambia);
   }, []);
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3 pt-2">
         <h1 className="text-titolo font-[650]">Piano</h1>
         <div role="tablist" aria-label="Sezioni del Piano" className="grid grid-cols-3 gap-1 rounded-full bg-superficie-2 p-1">
@@ -386,9 +388,14 @@ function AppPrincipale({ onEsci }) {
   // Notifiche: si chiedono a ogni apertura finché non sono attive (fuori da Focus, prima del check-in);
   // il programma (buongiorno, ripasso, esame, esito) si carica nel database a ogni cambio del piano.
   const notifiche = useStatoNotifiche();
-  const [notificheRimandate, setNotificheRimandate] = useState(false); // solo dove il sistema non le permette ora
-  const chiediNotifiche = Boolean(d.imp.configurato) && vista !== 'focus' && !notificheRimandate
-    && ['da-attivare', 'negate', 'aggiungi-home'].includes(notifiche.stato);
+  // "Non ora": 3 giorni la prima volta, 7 le volte dopo; ricordato solo su questo dispositivo
+  const [nonOra, setNonOra] = useState(() => { try { return JSON.parse(localStorage.getItem('medlymate.notificheNonOra')) ?? {}; } catch { return {}; } });
+  const rimandaNotifiche = () => {
+    const n = dopoNonOra({ oggi, volte: nonOra.volte ?? 0 });
+    setNonOra(n);
+    try { localStorage.setItem('medlymate.notificheNonOra', JSON.stringify(n)); } catch { /* resta per questa apertura */ }
+  };
+  const chiediNotifiche = daChiedereNotifiche({ configurato: Boolean(d.imp.configurato), conAppelli: d.conAppelli, stato: notifiche.stato, inFocus: vista === 'focus', oggi, nonOraFinoA: nonOra.nonOraFinoA });
   useProgrammaNotifiche({ imp: d.imp, chiave: d.chiave, oggi, attivo: Boolean(d.imp.configurato) });
   // si propone una volta al giorno su questo dispositivo: chi lo chiude senza rispondere non lo rivede a ogni pagina
   const [propostoIl, setPropostoIl] = useState(() => { try { return localStorage.getItem('medlymate.checkinProposto'); } catch { return null; } });
@@ -420,11 +427,18 @@ function AppPrincipale({ onEsci }) {
     return () => clearTimeout(t);
   }, [chiediGioco, checkin, foglioHome, vista]);
   useEffect(() => {
-    if (proposta.proposta !== 'primo' || vista !== 'oggi' || foglioHome) return undefined;
+    // Un foglio automatico alla volta: la proposta della Home aspetta che le notifiche siano a posto e il check-in chiuso
+    if (proposta.proposta !== 'primo' || vista !== 'oggi' || foglioHome || chiediNotifiche || checkin) return undefined;
     const t = setTimeout(() => setFoglioHome('proposta'), 1200);
     return () => clearTimeout(t);
-  }, [proposta.proposta, vista, foglioHome]);
+  }, [proposta.proposta, vista, foglioHome, chiediNotifiche, checkin]);
 
+  // Cambiando pagina il fuoco passa al contenuto (chi usa tastiera o lettore di schermo riparte dall'inizio della pagina nuova)
+  const primaVista = useRef(true);
+  useEffect(() => {
+    if (primaVista.current) { primaVista.current = false; return; }
+    if (vista !== 'focus') document.getElementById('contenuto')?.focus({ preventScroll: true });
+  }, [vista]);
   useEffect(() => { document.title = `${vista === 'amici' ? 'Classifica e amici' : VISTE.find((v) => v.id === vista)?.nome ?? 'Profilo'} · MedlyMate`; }, [vista]);
 
   // Dai link delle notifiche: il buongiorno apre il check-in nel turno, l'esito da segnare apre Piano › Esami
@@ -466,14 +480,17 @@ function AppPrincipale({ onEsci }) {
   return (
     <>
     <div className="min-h-dvh desktop:flex" aria-hidden={inFocus || undefined} inert={inFocus || undefined}>
+      <a href="#contenuto" onClick={(e) => { e.preventDefault(); document.getElementById('contenuto')?.focus(); }}
+        className="fixed left-3 top-3 z-50 -translate-y-24 rounded-full bg-azione px-4 py-2 font-bold text-su-azione focus:translate-y-0">Salta al contenuto</a>
       <Navigazione vista={vista === 'amici' ? 'ospedale' : vista} gioco={gioco} saldo={gioco ? ospedale.saldo : null} focusAttiva={Boolean(f.sessione)} />
       <div className="min-w-0 flex-1">
-        <div className="gutter flex h-14 items-center justify-between desktop:hidden">
+        <header className="gutter flex h-14 items-center justify-between desktop:hidden">
           <Marchio />
           <span className="flex items-center gap-1">
             {gioco ? <Saldo valore={ospedale.saldo} /> : <TastoTema />}
           </span>
-        </div>
+        </header>
+        <StatoRete />
         <AnimatePresence mode="wait" initial={false} custom={verso}>
           <motion.main key={inFocus ? ultima.current : vista} id="contenuto" tabIndex={-1} custom={verso}
             variants={{
@@ -521,7 +538,7 @@ function AppPrincipale({ onEsci }) {
       </AnimatePresence>
       <AnimatePresence>
         {chiediNotifiche && !foglioHome && (
-          <FoglioNotifiche stato={notifiche.stato} onAttivate={() => notifiche.rileggi()} onContinua={() => setNotificheRimandate(true)}
+          <FoglioNotifiche stato={notifiche.stato} onAttivate={() => notifiche.rileggi()} onNonOra={rimandaNotifiche}
             onIstruzioniHome={() => setFoglioHome('profilo')} />
         )}
       </AnimatePresence>

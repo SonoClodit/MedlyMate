@@ -12,6 +12,7 @@ import { aggiornaOrari, orariValidi, useStatoOrari } from '../dati/orari.js';
 import { account, eliminaAccount } from '../dati/sincronia.js';
 import { PassoCorso, PassoLezioni, PassoOre } from './Configurazione.jsx';
 import { SezionePercorso } from '../componenti/Percorso.jsx';
+import { InterruttoreNotifiche } from '../componenti/Insieme.jsx';
 
 const ORDINE_GIORNI = [1, 2, 3, 4, 5, 6, 0];
 const BREVI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
@@ -299,7 +300,7 @@ function Informazioni() {
 const GRUPPI = [
   ['grp-studio', 'Il tuo studio', 'Giornata e ore, impegni, sessione d’esami, tirocini'],
   ['grp-corso', 'Corso e lezioni', 'Corso, anno e lezioni da orari.units.it'],
-  ['grp-app', 'App e account', 'Aspetto, app sulla Home, account'],
+  ['grp-app', 'App e account', 'Aspetto, notifiche, app sulla Home, account'],
 ];
 
 function Gruppo({ id, titolo, sotto, icona, children }) {
@@ -372,6 +373,9 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
       <Gruppo id="grp-app" icona="profilo" titolo={GRUPPI[2][1]} sotto={GRUPPI[2][2]}>
         <div className="grid divide-y divide-linea">
           <Aspetto />
+          <Sezione id="sez-notifiche" titolo="Notifiche" descrizione="Il buongiorno con il check-in, l’inizio del ripasso, l’in bocca al lupo, il voto da segnare, gli amici e le stanze.">
+            <InterruttoreNotifiche />
+          </Sezione>
           <Sezione id="sez-home" titolo="App sulla schermata Home"
             descrizione={installata ? 'Stai usando MedlyMate dalla schermata Home.' : 'Aggiunta alla Home si apre a tutto schermo come un’app e funziona anche senza rete.'}>
             {!installata && <div><Pulsante variante="secondario" onClick={onIstruzioniHome}><Icona nome="aggiungiHome" size={18} />Come aggiungerla</Pulsante></div>}
