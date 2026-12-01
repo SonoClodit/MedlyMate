@@ -360,7 +360,7 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
   const conto = { punti: percorso.punti.totale, livello: percorso.livello.livello };
 
   return (
-    <div className="grid gap-4 pt-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 pt-2">
       <a href="#ospedale" className="-ml-2 inline-flex min-h-11 items-center gap-1 justify-self-start self-start rounded-full pl-2 pr-3 text-[0.92rem] font-semibold text-testo-2 no-underline hover:bg-superficie-2">
         <Icona nome="indietro" size={18} />Ospedale
       </a>

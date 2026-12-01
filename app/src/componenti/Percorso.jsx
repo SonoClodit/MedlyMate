@@ -77,7 +77,7 @@ function Settimana({ p, oggi }) {
         const futuro = i >= trascorsi;
         return (
           <li key={i} className="grid justify-items-center gap-1">
-            <span aria-label={`${NOMI_GIORNI[i]}: ${futuro ? 'deve ancora arrivare' : fatto ? 'studiato' : 'nessuno studio'}`}
+            <span role="img" aria-label={`${NOMI_GIORNI[i]}: ${futuro ? 'deve ancora arrivare' : fatto ? 'studiato' : 'nessuno studio'}`}
               className={`grid h-8 w-8 place-items-center rounded-full ${fatto ? 'bg-grafica text-su-azione' : data === oggi ? 'shadow-[inset_0_0_0_2px_var(--grafica)]' : futuro ? 'bordo-sottile opacity-50' : 'bordo-sottile'}`}>
               {fatto && <Icona nome="spunta" size={14} />}
             </span>

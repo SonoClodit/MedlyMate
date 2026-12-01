@@ -44,9 +44,9 @@ function BarreSettimane({ dati }) {
       <div className="relative max-tablet:-mx-4">
         <span className="absolute right-0 top-0 max-tablet:right-4 -translate-y-1/2 bg-superficie pl-1 text-[0.72rem] text-testo-3 numeri" aria-hidden="true">{tetto} h</span>
         <div className="border-t border-dashed border-linea" aria-hidden="true" />
-        <div role="list" aria-label="Ore di studio per settimana" className="flex h-[140px] items-end border-b border-linea" onMouseLeave={() => setSel(dati.length - 1)}>
+        <div role="group" aria-label="Ore di studio per settimana" className="flex h-[140px] items-end border-b border-linea" onMouseLeave={() => setSel(dati.length - 1)}>
           {dati.map((x, i) => (
-            <button key={x.dal} type="button" role="listitem" onMouseEnter={() => setSel(i)} onFocus={() => setSel(i)} onClick={() => setSel(i)}
+            <button key={x.dal} type="button" onMouseEnter={() => setSel(i)} onFocus={() => setSel(i)} onClick={() => setSel(i)}
               aria-label={`${x.inCorso ? 'Questa settimana' : `Settimana dal ${dataLunga(x.dal)}`}: ${ore(x.minuti)}`}
               className="group relative flex h-full min-w-0 flex-1 items-end justify-center px-[3px] outline-none">
               <motion.span className={`block w-full max-w-[44px] rounded-t-[4px] ${sel === i ? 'bg-grafica' : 'bg-grafica/70 group-hover:bg-grafica'}`}
@@ -78,7 +78,7 @@ function Calendario({ giorni, oggi }) {
     <div className="grid w-full max-w-[400px] gap-2">
       <Lettura><b className="text-testo">{sel === oggi ? 'Oggi' : `${giornoSettimana(sel)} ${dataLunga(sel)}`}</b>: {ore(mappa.get(sel) ?? 0)}</Lettura>
       <div className="grid grid-cols-7 text-center text-[0.72rem] text-testo-3" aria-hidden="true">{['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((g, i) => <span key={i}>{g}</span>)}</div>
-      <div role="list" aria-label="Studio negli ultimi 28 giorni" className="grid">
+      <div role="group" aria-label="Studio negli ultimi 28 giorni" className="grid">
         {ultime.map((r) => (
           <div key={r[0]} className="grid grid-cols-7">
             {r.map((d) => {
@@ -86,7 +86,7 @@ function Calendario({ giorni, oggi }) {
               const min = mappa.get(d) ?? 0;
               if (futuro) return <span key={d} aria-hidden="true" className="aspect-square p-[3px]"><span className="block h-full w-full rounded-[8px] bordo-sottile opacity-40" /></span>;
               return (
-                <button key={d} type="button" role="listitem" onMouseEnter={() => setSel(d)} onFocus={() => setSel(d)} onClick={() => setSel(d)}
+                <button key={d} type="button" onMouseEnter={() => setSel(d)} onFocus={() => setSel(d)} onClick={() => setSel(d)}
                   aria-label={`${giornoSettimana(d)} ${dataLunga(d)}: ${ore(min)}`}
                   className="group aspect-square min-h-11 p-[3px] outline-none">
                   <span className={`block h-full w-full rounded-[8px] group-focus-visible:outline-2 group-focus-visible:outline-offset-1 group-focus-visible:outline-grafica ${sel === d ? 'shadow-[0_0_0_2px_var(--testo)]' : ''} ${d === oggi ? 'shadow-[inset_0_0_0_1.5px_var(--testo-3)]' : ''}`}

@@ -239,7 +239,7 @@ function Planner({ d, oggi }) {
     return () => window.removeEventListener('hashchange', cambia);
   }, []);
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3 pt-2">
         <h1 className="text-titolo font-[650]">Piano</h1>
         <div role="tablist" aria-label="Sezioni del Piano" className="grid grid-cols-3 gap-1 rounded-full bg-superficie-2 p-1">
@@ -468,12 +468,12 @@ function AppPrincipale({ onEsci }) {
     <div className="min-h-dvh desktop:flex" aria-hidden={inFocus || undefined} inert={inFocus || undefined}>
       <Navigazione vista={vista === 'amici' ? 'ospedale' : vista} gioco={gioco} saldo={gioco ? ospedale.saldo : null} focusAttiva={Boolean(f.sessione)} />
       <div className="min-w-0 flex-1">
-        <div className="gutter flex h-14 items-center justify-between desktop:hidden">
+        <header className="gutter flex h-14 items-center justify-between desktop:hidden">
           <Marchio />
           <span className="flex items-center gap-1">
             {gioco ? <Saldo valore={ospedale.saldo} /> : <TastoTema />}
           </span>
-        </div>
+        </header>
         <AnimatePresence mode="wait" initial={false} custom={verso}>
           <motion.main key={inFocus ? ultima.current : vista} id="contenuto" tabIndex={-1} custom={verso}
             variants={{
