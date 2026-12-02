@@ -164,11 +164,11 @@ function Navigazione({ vista, gioco = true, saldo = null, focusAttiva = false, i
   const viste = gioco ? VISTE : VISTE.filter((v) => !SOLO_GIOCO.includes(v.id));
   return (
     <>
-      <nav aria-label="Principale" className="vetro bordo-sottile fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-[68px] max-w-[460px] items-center rounded-[28px] px-1.5 shadow-scheda desktop:hidden" style={{ gridTemplateColumns: `repeat(${viste.length}, minmax(0, 1fr))` }}>
+      <nav aria-label="Principale" className="vetro bordo-sottile fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-[68px] max-w-[460px] items-center rounded-[28px] px-1.5 shadow-scheda desktop:hidden" style={{ gridTemplateColumns: viste.length === 5 ? 'minmax(0, 1.14fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.14fr)' : `repeat(${viste.length}, minmax(0, 1fr))` }}>
         {viste.map((v) => (v.id === 'focus' ? <TastoFocus key="focus" attiva={focusAttiva} /> : (
           <a key={v.id} href={`#${v.id}`} aria-current={vista === v.id ? 'page' : undefined}
             className={`mx-0.5 flex h-14 flex-col items-center justify-end gap-0.5 rounded-[20px] pb-1.5 text-[0.7rem] font-bold leading-[1.2] no-underline transition-colors ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-3'}`}>
-            <Icona nome={v.icona} size={22} className="shrink-0" /><span className="block">{v.nome}</span>
+            <Icona nome={v.icona} size={22} className="shrink-0" /><span className={`block ${v.nome.length > 8 ? 'text-[0.66rem] tracking-[-0.005em] max-[340px]:text-[0.6rem]' : ''}`}>{v.nome}</span>
           </a>
         )))}
       </nav>

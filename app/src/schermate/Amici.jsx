@@ -297,49 +297,55 @@ function TraguardiAmici({ amici, invitati }) {
   );
 }
 
-// Testata: una fascia scura come la scena dell'ospedale, con chi sei, come va la settimana tra amici e le azioni.
+// Testata: il titolo della pagina sta da solo, sopra; sotto una fascia scura con chi sei (avatar, nome utente, ospedale e
+// "Modifica", che riguarda solo l'identità), la posizione della settimana, i tre numeri della community e l'invito.
 function Testata({ p, settimana, onInvita, onModifica, numeri = [] }) {
   const ridotto = useReducedMotion();
   const io = settimana?.findIndex((r) => r.sono_io) ?? -1;
   const frase = !p ? 'Scegli il tuo nome utente: poi inviti gli amici, vedete i vostri ospedali e chi studia di più.'
     : !settimana ? 'Guarda come va la settimana con i tuoi amici.'
     : settimana.length <= 1 ? 'Ancora nessun amico: invitane uno e confrontate la settimana.'
-    : `Questa settimana sei ${io + 1}° su ${settimana.length} tra i tuoi amici, con ${settimana[io]?.punti ?? 0} punti.`;
+    : `Settimana: ${io + 1}° su ${settimana.length} tra gli amici · ${settimana[io]?.punti ?? 0} punti`;
   return (
-    <motion.header initial={ridotto ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: curvaUscita }}
-      className="relative isolate grid gap-4 overflow-hidden rounded-scheda bg-scena-fondo p-5 text-luce shadow-scheda tablet:p-6">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(90%_120%_at_85%_-10%,var(--scena-alto)_0%,transparent_60%)]" />
-      <div className="flex items-center gap-4">
-        {p && <span aria-hidden="true" className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#36D995] font-display text-[1.5rem] font-bold uppercase text-[#0B2223]">{p.nome_utente.slice(0, 1)}</span>}
-        <div className="grid min-w-0 gap-0.5">
-          <h1 className="font-display text-[1.7rem] font-bold leading-tight tracking-[-0.02em] text-luce">Community</h1>
-          {p && <p className="truncate text-[0.92rem] text-[#B6CEC7]">{p.nome_utente} · {p.nome_ospedale}</p>}
-        </div>
-      </div>
-      <p className="max-w-[46ch] text-[0.98rem] text-[#DCEBE6]" aria-live="polite">{frase}</p>
-      {p && numeri.length > 0 && (
-        <dl className="m-0 flex flex-wrap gap-2" aria-label="La tua community in breve">
-          {numeri.map(([v, k]) => (
-            <div key={k} className="inline-flex items-baseline gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5">
-              <dd className="m-0 font-display text-[1.15rem] font-bold leading-none numeri">{v}</dd>
-              <dt className="text-[0.82rem] font-semibold text-[#DCEBE6]">{k}</dt>
+    <header className="grid gap-3">
+      <h1 className="pt-1 text-titolo font-[650] leading-tight">Community</h1>
+      <motion.div initial={ridotto ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: curvaUscita }}
+        className="relative isolate grid gap-3.5 overflow-hidden rounded-scheda bg-scena-fondo p-4 text-luce shadow-scheda tablet:p-5">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(90%_120%_at_85%_-10%,var(--scena-alto)_0%,transparent_60%)]" />
+        {p && (
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#36D995] font-display text-[1.15rem] font-bold uppercase text-[#0B2223]">{p.nome_utente.slice(0, 1)}</span>
+            <div className="grid min-w-0 flex-1 leading-tight">
+              <span className="truncate text-[1.05rem] font-bold">{p.nome_utente}</span>
+              <span className="truncate text-[0.85rem] text-[#B6CEC7]">{p.nome_ospedale}</span>
             </div>
-          ))}
-        </dl>
-      )}
-      {p && (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={onInvita}
-            className="inline-flex h-12 items-center gap-2 rounded-full bg-[#36D995] px-5 font-bold text-[#0B2223] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.8)] transition-transform active:scale-[0.97]">
-            <Icona nome="condividi" size={18} />Invita un amico
-          </button>
-          <button type="button" onClick={onModifica}
-            className="inline-flex h-12 items-center gap-2 rounded-full px-4 font-semibold text-luce shadow-[inset_0_0_0_1px_rgba(244,251,248,0.28)] hover:bg-white/5">
-            Modifica
-          </button>
-        </div>
-      )}
-    </motion.header>
+            <button type="button" onClick={onModifica} aria-label="Modifica il tuo profilo di gioco"
+              className="inline-flex h-11 shrink-0 items-center rounded-full px-4 text-[0.88rem] font-semibold text-luce shadow-[inset_0_0_0_1px_rgba(244,251,248,0.28)] hover:bg-white/5">
+              Modifica
+            </button>
+          </div>
+        )}
+        <p className={`max-w-[52ch] text-[0.92rem] ${p ? 'text-[#DCEBE6]' : 'text-[1rem]'}`} aria-live="polite">{frase}</p>
+        {p && (
+          <div className="grid gap-3 tablet:grid-cols-[minmax(0,1fr)_auto] tablet:items-center">
+            {numeri.length > 0 && (
+              <dl className="m-0 grid grid-cols-3 divide-x divide-white/15 tablet:max-w-[420px]" aria-label="La tua community in breve">
+                {numeri.map(([v, k], i) => (
+                  <div key={k} className={`grid gap-0.5 ${i === 0 ? 'pr-3' : i === numeri.length - 1 ? 'pl-3' : 'px-3'}`}>
+                    <dt className="order-2 text-[0.75rem] font-semibold leading-tight text-[#DCEBE6]">{k}</dt>
+                    <dd className="m-0 order-1 font-display text-[1.35rem] font-bold leading-none numeri">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <button type="button" onClick={onInvita}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#36D995] px-6 font-bold text-[#0B2223] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.8)] transition-transform active:scale-[0.97]">
+              <Icona nome="condividi" size={18} />Invita un amico
+            </button>
+          </div>
+        )}
+      </motion.div>
+    </header>
   );
 }
 
