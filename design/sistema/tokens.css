@@ -14,30 +14,30 @@
   --charcoal: #171C19;
 
   /* Tema chiaro */
-  --fondo: #EEF5F3;           /* sala illuminata */
+  --fondo: #F3F6F4;           /* sala illuminata */
   --superficie: #FFFFFF;      /* schede */
-  --superficie-2: #DCEBE7;    /* fasce, pillola attiva, avatar */
-  --traccia: #E1EDE9;         /* fondo di anelli e barre */
-  --testo: #0D2424;
-  --testo-2: #2F4A48;
-  --testo-3: #4B6663;
+  --superficie-2: #E8EEEB;    /* fasce, pillola attiva, avatar */
+  --traccia: #E3EBE7;         /* fondo di anelli e barre */
+  --testo: #0F1F1A;
+  --testo-2: #44574F;
+  --testo-3: #4F635B;
   --linea: rgba(23, 28, 25, 0.10);
-  --azione: #0B6B5C;          /* camice scuro: testo e pulsanti */
+  --azione: #0B7A52;          /* camice scuro: testo e pulsanti */
   --su-azione: #FFFFFF;
   --marchio: #0B7A52;          /* "MATE" della scritta: il verde del kit (#0E8F5B) scurito per leggersi sul fondo */
-  --grafica: #128470;         /* anello, barre, studio fatto */
-  --da-fare: #128470;         /* studio pianificato: lo stesso verde dello studio fatto, a righe (classe .tratteggio) */
-  --tenue: #D4ECE5;           /* fondo di chip e badge in verde */
-  --campo: #EEF5F3;           /* fondo dei campi: si stacca dalla scheda bianca */
+  --grafica: #0F8A5F;         /* anello, barre, studio fatto */
+  --da-fare: #0F8A5F;         /* studio pianificato: lo stesso verde dello studio fatto, a righe (classe .tratteggio) */
+  --tenue: #DDF1E8;           /* fondo di chip e badge in verde */
+  --campo: #F3F6F4;           /* fondo dei campi: si stacca dalla scheda bianca */
   --bordo-campo: #738B88;     /* bordo dei campi, ≥ 3:1 sul campo e sulla scheda */
   --recupero: #C2410C;         /* recupero: arancio mattone */
   --lezione: #2563C9;          /* lezioni e tirocini: blu */
   --impegno: #8B4FC2;          /* impegni personali: viola */
   --sigillo: #8F6200;          /* oro scuro: sigillo e timbri */
   --ombra: 0 1px 2px rgba(13, 36, 36, 0.06), 0 12px 30px -16px rgba(13, 52, 50, 0.28);
-  --ombra-azione: rgba(11, 107, 92, 0.55); /* sotto il tasto Focus: nel chiaro un verde, nel buio un'ombra scura */
+  --ombra-azione: rgba(11, 122, 82, 0.55); /* sotto il tasto Focus: nel chiaro un verde, nel buio un'ombra scura */
   --vetro: rgba(255, 255, 255, 0.74);
-  --moneta: #F0B94A;          /* MedlyPoints */
+  --moneta: #F5B800;          /* MedlyPoints */
   --moneta-scura: #6B4400;
   --moneta-testo: #8A5C00;    /* importi in oro su fondo chiaro */
   --camice: #2BA392;
@@ -101,59 +101,59 @@
 }
 
 :root[data-theme="dark"] {
-  --fondo: #0B2223;           /* telo di notte */
-  --superficie: #12302F;
-  --superficie-2: #183C3B;
-  --traccia: #1E4644;
-  --testo: #EEF7F3;
-  --testo-2: #B6CEC7;
-  --testo-3: #97B3AB;
+  --fondo: #0B1814;           /* telo di notte */
+  --superficie: #132520;
+  --superficie-2: #1B3029;
+  --traccia: #22382F;
+  --testo: #EAF4EF;
+  --testo-2: #A9C1B8;
+  --testo-3: #8DA89E;
   --linea: rgba(214, 245, 236, 0.11);
-  --azione: #36D995;          /* Bright Emerald */
-  --su-azione: #062018;
-  --marchio: #36D995;
-  --grafica: #36D995;
-  --da-fare: #36D995;
+  --azione: #34E29C;          /* Bright Emerald */
+  --su-azione: #05261A;
+  --marchio: #34E29C;
+  --grafica: #34E29C;
+  --da-fare: #34E29C;
   --tenue: rgba(54, 217, 149, 0.13);
-  --campo: #0B2223;           /* fondo dei campi: più scuro della scheda */
+  --campo: #0B1814;           /* fondo dei campi: più scuro della scheda */
   --bordo-campo: #6A9089;
-  --recupero: #FF8F5E;
+  --recupero: #FF9B66;
   --lezione: #6FA8FF;
   --impegno: #C59BF2;
-  --sigillo: #F0B94A;         /* oro */
+  --sigillo: #FFD25A;         /* oro */
   --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.75);
   --ombra-azione: rgba(0, 0, 0, 0.6);
-  --vetro: rgba(18, 48, 47, 0.74);
-  --moneta-testo: #F0B94A;
+  --vetro: rgba(19, 37, 32, 0.80);
+  --moneta-testo: #FFD25A;
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root[data-theme="auto"] {
-    --fondo: #0B2223;           /* telo di notte */
-    --superficie: #12302F;
-    --superficie-2: #183C3B;
-    --traccia: #1E4644;
-    --testo: #EEF7F3;
-    --testo-2: #B6CEC7;
-    --testo-3: #97B3AB;
+    --fondo: #0B1814;           /* telo di notte */
+    --superficie: #132520;
+    --superficie-2: #1B3029;
+    --traccia: #22382F;
+    --testo: #EAF4EF;
+    --testo-2: #A9C1B8;
+    --testo-3: #8DA89E;
     --linea: rgba(214, 245, 236, 0.11);
-    --azione: #36D995;          /* Bright Emerald */
-    --su-azione: #062018;
-    --marchio: #36D995;
-  --grafica: #36D995;
-    --da-fare: #36D995;
+    --azione: #34E29C;          /* Bright Emerald */
+    --su-azione: #05261A;
+    --marchio: #34E29C;
+  --grafica: #34E29C;
+    --da-fare: #34E29C;
     --tenue: rgba(54, 217, 149, 0.13);
-    --campo: #0B2223;           /* fondo dei campi: più scuro della scheda */
+    --campo: #0B1814;           /* fondo dei campi: più scuro della scheda */
     --bordo-campo: #6A9089;
-    --recupero: #FF8F5E;
+    --recupero: #FF9B66;
     --lezione: #6FA8FF;
     --impegno: #C59BF2;
-    --sigillo: #F0B94A;         /* oro */
+    --sigillo: #FFD25A;         /* oro */
     --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.75);
   --ombra-azione: rgba(0, 0, 0, 0.6);
-    --vetro: rgba(18, 48, 47, 0.74);
-    --moneta-testo: #F0B94A;
+    --vetro: rgba(19, 37, 32, 0.80);
+    --moneta-testo: #FFD25A;
     color-scheme: dark;
   }
 }
@@ -164,29 +164,29 @@
 
 /* Sala operatoria al buio in entrambi i temi: accesso e configurazione iniziale (come la scena e Focus). */
 .sempre-scuro {
-  --fondo: #0B2223;           /* telo di notte */
-  --superficie: #12302F;
-  --superficie-2: #183C3B;
-  --traccia: #1E4644;
-  --testo: #EEF7F3;
-  --testo-2: #B6CEC7;
-  --testo-3: #97B3AB;
+  --fondo: #0B1814;           /* telo di notte */
+  --superficie: #132520;
+  --superficie-2: #1B3029;
+  --traccia: #22382F;
+  --testo: #EAF4EF;
+  --testo-2: #A9C1B8;
+  --testo-3: #8DA89E;
   --linea: rgba(214, 245, 236, 0.11);
-  --azione: #36D995;          /* Bright Emerald */
-  --su-azione: #062018;
-  --marchio: #36D995;
-  --grafica: #36D995;
-  --da-fare: #36D995;
+  --azione: #34E29C;          /* Bright Emerald */
+  --su-azione: #05261A;
+  --marchio: #34E29C;
+  --grafica: #34E29C;
+  --da-fare: #34E29C;
   --tenue: rgba(54, 217, 149, 0.13);
-  --campo: #0B2223;           /* fondo dei campi: più scuro della scheda */
+  --campo: #0B1814;           /* fondo dei campi: più scuro della scheda */
   --bordo-campo: #6A9089;
-  --recupero: #FF8F5E;
+  --recupero: #FF9B66;
   --lezione: #6FA8FF;
   --impegno: #C59BF2;
-  --sigillo: #F0B94A;         /* oro */
+  --sigillo: #FFD25A;         /* oro */
   --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.75);
   --ombra-azione: rgba(0, 0, 0, 0.6);
-  --vetro: rgba(18, 48, 47, 0.74);
-  --moneta-testo: #F0B94A;
+  --vetro: rgba(19, 37, 32, 0.80);
+  --moneta-testo: #FFD25A;
   color-scheme: dark;
 }
