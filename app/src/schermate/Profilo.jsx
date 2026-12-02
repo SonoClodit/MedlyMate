@@ -12,6 +12,7 @@ import { aggiornaOrari, orariValidi, useStatoOrari } from '../dati/orari.js';
 import { account, eliminaAccount } from '../dati/sincronia.js';
 import { PassoCorso, PassoLezioni, PassoOre } from './Configurazione.jsx';
 import { SezionePercorso } from '../componenti/Percorso.jsx';
+import { riassunto } from '@core/statistiche.js';
 import { InterruttoreNotifiche } from '../componenti/Insieme.jsx';
 
 const ORDINE_GIORNI = [1, 2, 3, 4, 5, 6, 0];
@@ -296,11 +297,19 @@ function Informazioni() {
   );
 }
 
-// Gruppi del profilo: si aprono e si chiudono; le pillole in alto portano al gruppo e lo aprono.
+// Sezioni del profilo, in ordine: identità, progressi, percorso (in alto, sempre in vista); poi i gruppi che si aprono e
+// si chiudono, divisi in preferenze, impostazioni dell'app e account; infine le informazioni (sempre visibili).
 const GRUPPI = [
   ['grp-studio', 'Il tuo studio', 'Giornata e ore, impegni, sessione d’esami, tirocini'],
+  ['grp-aspetto', 'Aspetto e notifiche', 'Tema chiaro o scuro, avvisi del telefono'],
   ['grp-corso', 'Corso e lezioni', 'Corso, anno e lezioni da orari.units.it'],
-  ['grp-app', 'App e account', 'Aspetto, notifiche, app sulla Home, account'],
+  ['grp-app', 'App sulla Home', 'Aprila a tutto schermo, anche senza rete'],
+  ['grp-account', 'Account', 'Accesso, uscita ed eliminazione dei dati'],
+];
+const AREE = [
+  { id: 'area-preferenze', titolo: 'Preferenze e personalizzazione', gruppi: ['grp-studio', 'grp-aspetto'] },
+  { id: 'area-impostazioni', titolo: 'Impostazioni dell’app', gruppi: ['grp-corso', 'grp-app'] },
+  { id: 'area-account', titolo: 'Account e informazioni', gruppi: ['grp-account'] },
 ];
 
 function Gruppo({ id, titolo, sotto, icona, children }) {
@@ -319,7 +328,45 @@ function Gruppo({ id, titolo, sotto, icona, children }) {
   );
 }
 
-export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso = null, oggi }) {
+// Chi sei: iniziale, nome utente e ospedale (dal profilo di gioco, se c'è), email, corso e anno. Il livello sta nel Percorso.
+function Identita({ imp, giocatore, percorso, etichetta }) {
+  const io = account.utente();
+  const nome = giocatore?.profilo?.nome_utente ?? null;
+  const iniziale = (nome ?? io?.email ?? '?').slice(0, 1);
+  return (
+    <section aria-labelledby="titolo-identita" className="flex items-center gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+      <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-azione font-display text-[1.8rem] font-bold uppercase text-su-azione">{iniziale}</span>
+      <div className="grid min-w-0 flex-1 gap-0.5">
+        <h1 id="titolo-identita" className="truncate text-titolo font-[650] leading-tight">{nome ?? 'Profilo'}</h1>
+        {giocatore?.profilo?.nome_ospedale && <p className="truncate text-[0.92rem] text-testo-2">{giocatore.profilo.nome_ospedale}</p>}
+        <p className="truncate text-dettaglio font-semibold text-testo-3">{etichetta}{percorso?.attivo ? ` · livello ${percorso.livello.livello}` : ''}</p>
+        {io?.email && <p className="truncate text-dettaglio text-testo-3">{io.email}</p>}
+      </div>
+      <a href="#amici" className="hidden min-h-11 shrink-0 items-center rounded-full px-4 text-[0.88rem] font-semibold text-azione no-underline bordo-sottile tablet:inline-flex">{nome ? 'Modifica in Community' : 'Scegli il nome utente'}</a>
+    </section>
+  );
+}
+
+// Progressi in breve: gli stessi numeri di Piano › Andamento (src/core/statistiche.js), con il rimando per il dettaglio
+function Progressi({ oggi }) {
+  const r = riassunto({ fatti: leggi(CHIAVI.fatti, {}), sessioni: leggi(CHIAVI.sessioni, []), oggi });
+  const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
+  return (
+    <section aria-labelledby="titolo-progressi" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="titolo-progressi" className="text-sezione font-[650]">I tuoi progressi</h2>
+        <a href="#planner-andamento" className="-my-2 inline-flex min-h-11 items-center text-[0.88rem] font-semibold">Andamento</a>
+      </div>
+      <div role="group" aria-label="Progressi in breve" className="grid grid-cols-3 divide-x divide-linea">
+        <p className="m-0 grid gap-0.5 pr-3"><span className="font-display text-[1.4rem] font-bold leading-none numeri">{ore(r.settimana)}</span><span className="text-[0.75rem] font-semibold text-testo-3">questa settimana{r.scorsa ? `, la scorsa ${ore(r.scorsa)}` : ''}</span></p>
+        <p className="m-0 grid gap-0.5 px-3"><span className="font-display text-[1.4rem] font-bold leading-none numeri">{r.giorniUltimi28}</span><span className="text-[0.75rem] font-semibold text-testo-3">giorni di studio su 28</span></p>
+        <p className="m-0 grid gap-0.5 pl-3"><span className="font-display text-[1.4rem] font-bold leading-none numeri">{r.focusMedia ? ore(r.focusMedia) : '–'}</span><span className="text-[0.75rem] font-semibold text-testo-3">Focus in media</span></p>
+      </div>
+    </section>
+  );
+}
+
+export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso = null, oggi, giocatore = null }) {
   useVersioneDati();
   const imp = { ...IMPOSTAZIONI_INIZIALI, ...leggi(CHIAVI.impostazioni, {}) };
   const vai = (id) => {
@@ -328,35 +375,16 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
     el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     (el?.querySelector('summary') ?? el)?.focus({ preventScroll: true });
   };
-  // #profilo-percorso (dal link in Oggi): si apre direttamente sulla sezione del percorso
+  // #profilo-percorso (dal link in Oggi e dal Mondo): si apre direttamente sulla sezione del percorso
   useEffect(() => {
     if (location.hash !== '#profilo-percorso') return undefined;
     const t = setTimeout(() => document.getElementById('profilo-percorso')?.scrollIntoView({ block: 'start' }), 400); // dopo l'entrata della schermata
     return () => clearTimeout(t);
   }, []);
   const etichetta = `${imp.corso === 'odontoiatria' ? 'Odontoiatria' : 'Medicina'} · ${imp.anno}° anno`;
-  const io = account.utente();
-  return (
-    <div className="grid gap-5">
-      <header className="flex items-center gap-4 pt-2">
-        {percorso?.attivo && (
-          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-tenue text-azione shadow-[inset_0_0_0_2px_var(--grafica)]" aria-hidden="true">
-            <span className="font-display text-[1.6rem] font-bold leading-none numeri">{percorso.livello.livello}</span>
-          </span>
-        )}
-        <span className="grid min-w-0 gap-0.5">
-          <h1 className="text-titolo font-[650] leading-tight">Profilo</h1>
-          <span className="truncate text-[0.95rem] text-testo-2">{etichetta}{percorso?.attivo ? ` · livello ${percorso.livello.livello}` : ''}</span>
-          {io?.email && <span className="truncate text-dettaglio text-testo-3">{io.email}</span>}
-        </span>
-      </header>
-      <nav aria-label="Sezioni del profilo" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-        {[['profilo-percorso', 'Percorso'], ...GRUPPI.map(([id, nome]) => [id, nome]), ['sez-informazioni', 'Informazioni']].map(([id, nome]) => (
-          <button key={id} type="button" onClick={() => vai(id)} className="h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[0.88rem] font-semibold text-testo-2 bordo-sottile hover:text-azione">{nome}</button>
-        ))}
-      </nav>
-      {percorso && <SezionePercorso p={percorso} oggi={oggi} onAttiva={(v) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), gamification: v })} />}
-      <Gruppo id="grp-studio" icona="planner" titolo={GRUPPI[0][1]} sotto={`${GRUPPI[0][2]} · al massimo ${formatoDurata(ORDINE_GIORNI.reduce((t, g) => t + (imp.oreStudio[g] === 24 ? 0 : imp.oreStudio[g] ?? 0), 0) * 60)} a settimana`}>
+  const gruppo = {
+    'grp-studio': (
+      <Gruppo key="grp-studio" id="grp-studio" icona="planner" titolo={GRUPPI[0][1]} sotto={`${GRUPPI[0][2]} · al massimo ${formatoDurata(ORDINE_GIORNI.reduce((t, g) => t + (imp.oreStudio[g] === 24 ? 0 : imp.oreStudio[g] ?? 0), 0) * 60)} a settimana`}>
         <Sezione id="sez-giornata" titolo="Giornata e ore di studio"><PassoOre imp={imp} inProfilo /></Sezione>
         <div className="grid gap-4">
           <Impegni imp={imp} />
@@ -364,26 +392,60 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
           <Tirocini imp={imp} />
         </div>
       </Gruppo>
-      <Gruppo id="grp-corso" icona="oggi" titolo={GRUPPI[1][1]} sotto={`${etichetta} · ${GRUPPI[1][2]}`}>
+    ),
+    'grp-aspetto': (
+      <Gruppo key="grp-aspetto" id="grp-aspetto" icona="tema" titolo={GRUPPI[1][1]} sotto={GRUPPI[1][2]}>
+        <Aspetto />
+        <Sezione id="sez-notifiche" titolo="Notifiche" descrizione="Il buongiorno con il check-in, l’inizio del ripasso, l’in bocca al lupo, il voto da segnare, gli amici e le stanze.">
+          <InterruttoreNotifiche />
+        </Sezione>
+      </Gruppo>
+    ),
+    'grp-corso': (
+      <Gruppo key="grp-corso" id="grp-corso" icona="oggi" titolo={GRUPPI[2][1]} sotto={`${etichetta} · ${GRUPPI[2][2]}`}>
         <Sezione id="sez-corso" titolo="Corso e anno" descrizione="Cambiando corso o anno cambiano gli esami; gli appelli già inseriti restano salvati per quel corso e anno.">
           <PassoCorso imp={imp} />
         </Sezione>
         <Lezioni imp={imp} />
       </Gruppo>
-      <Gruppo id="grp-app" icona="profilo" titolo={GRUPPI[2][1]} sotto={GRUPPI[2][2]}>
-        <div className="grid divide-y divide-linea">
-          <Aspetto />
-          <Sezione id="sez-notifiche" titolo="Notifiche" descrizione="Il buongiorno con il check-in, l’inizio del ripasso, l’in bocca al lupo, il voto da segnare, gli amici e le stanze.">
-            <InterruttoreNotifiche />
-          </Sezione>
-          <Sezione id="sez-home" titolo="App sulla schermata Home"
-            descrizione={installata ? 'Stai usando MedlyMate dalla schermata Home.' : 'Aggiunta alla Home si apre a tutto schermo come un’app e funziona anche senza rete.'}>
-            {!installata && <div><Pulsante variante="secondario" onClick={onIstruzioniHome}><Icona nome="aggiungiHome" size={18} />Come aggiungerla</Pulsante></div>}
-          </Sezione>
-        </div>
+    ),
+    'grp-app': (
+      <Gruppo key="grp-app" id="grp-app" icona="aggiungiHome" titolo={GRUPPI[3][1]} sotto={installata ? 'Stai usando MedlyMate dalla schermata Home' : GRUPPI[3][2]}>
+        <Sezione id="sez-home" titolo="App sulla schermata Home"
+          descrizione={installata ? 'Stai usando MedlyMate dalla schermata Home.' : 'Aggiunta alla Home si apre a tutto schermo come un’app e funziona anche senza rete.'}>
+          {!installata && <div><Pulsante variante="secondario" onClick={onIstruzioniHome}><Icona nome="aggiungiHome" size={18} />Come aggiungerla</Pulsante></div>}
+        </Sezione>
+      </Gruppo>
+    ),
+    'grp-account': (
+      <Gruppo key="grp-account" id="grp-account" icona="profilo" titolo={GRUPPI[4][1]} sotto={account.utente()?.email ?? GRUPPI[4][2]}>
         <Account onEsci={onEsci} />
       </Gruppo>
-      <Informazioni />
+    ),
+  };
+  return (
+    <div className="grid gap-5 pt-2">
+      <Identita imp={imp} giocatore={giocatore} percorso={percorso} etichetta={etichetta} />
+      <nav aria-label="Sezioni del profilo" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        {[['profilo-percorso', 'Percorso'], ...GRUPPI.map(([id, nome]) => [id, nome]), ['sez-informazioni', 'Informazioni']].map(([id, nome]) => (
+          <button key={id} type="button" onClick={() => vai(id)} className="h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[0.88rem] font-semibold text-testo-2 bordo-sottile hover:text-azione">{nome}</button>
+        ))}
+      </nav>
+      <div className="grid gap-5 desktop:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] desktop:items-start desktop:gap-6">
+        <div className="grid content-start gap-5">
+          <Progressi oggi={oggi} />
+          {percorso && <SezionePercorso p={percorso} oggi={oggi} onAttiva={(v) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), gamification: v })} />}
+        </div>
+        <div className="grid content-start gap-5">
+          {AREE.map((area) => (
+            <section key={area.id} aria-labelledby={area.id} className="grid gap-3">
+              <h2 id={area.id} className="px-1 text-[0.95rem] font-bold text-testo-2">{area.titolo}</h2>
+              {area.gruppi.map((g) => gruppo[g])}
+              {area.id === 'area-account' && <Informazioni />}
+            </section>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

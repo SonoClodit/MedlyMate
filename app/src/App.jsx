@@ -529,7 +529,7 @@ function AppPrincipale({ onEsci }) {
                 {proposta.proposta === 'promemoria' && <div className="pt-2"><PromemoriaInstalla oggi={oggi} onApri={() => setFoglioHome('proposta')} /></div>}
                 <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} percorso={percorso} onCheckin={() => setCheckin(true)} ospedale={gioco ? ospedale : null} insieme={gioco && giocatore.profilo ? insieme : null} stanza={stanza} />
               </div>
-            ) : (inFocus ? ultima.current : vista) === 'profilo' ? <Suspense fallback={<Attesa />}><Profilo onEsci={onEsci} installata={proposta.installata} onIstruzioniHome={() => setFoglioHome('profilo')} percorso={percorso} oggi={oggi} /></Suspense> : <Planner d={d} oggi={oggi} />}
+            ) : (inFocus ? ultima.current : vista) === 'profilo' ? <Suspense fallback={<Attesa />}><Profilo onEsci={onEsci} installata={proposta.installata} onIstruzioniHome={() => setFoglioHome('profilo')} percorso={percorso} oggi={oggi} giocatore={giocatore} /></Suspense> : <Planner d={d} oggi={oggi} />}
           </motion.main>
         </AnimatePresence>
       </div>
