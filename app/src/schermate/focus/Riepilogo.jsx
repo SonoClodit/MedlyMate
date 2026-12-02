@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react';
 import { riepilogo } from '@core/focus.js';
+import { PUNTI, FOCUS_MINIMO_MIN } from '@core/traguardi.js';
 import { formatoDurata } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { Sigillo } from '../../componenti/base.jsx';
@@ -67,12 +68,14 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
         <p className="text-focus-testo-2">di studio effettivo</p>
       </motion.div>
 
-      <motion.dl className="focus-scheda m-0 grid grid-cols-2 gap-x-6 gap-y-4 rounded-[24px] p-5 tablet:grid-cols-4" {...entra(1)}>
+      <motion.dl className="focus-scheda m-0 grid grid-cols-2 gap-x-6 gap-y-4 rounded-[24px] p-5 tablet:grid-cols-[repeat(auto-fit,minmax(120px,1fr))]" {...entra(1)}>
         {[
           ['Pause', formatoDurata(r.pausaMin + r.interruzioniMin)],
           ['Segmenti', String(s.segmenti.length)],
           ['Materie', String(materie.length)],
           ['Obiettivo', obiettivo !== null ? `${obiettivo}% di ${formatoDurata(s.obiettivoMin)}` : s.ciclo ? `cicli ${s.ciclo.studioMin}+${s.ciclo.pausaMin}` : 'libero'],
+          // MedlyPoints della sessione: le stesse regole di punti() (15 da 10 minuti di studio, +10 da 90), solo con il gioco acceso
+          ...(d.imp.gamification !== false ? [['MedlyPoints', r.studioMin >= FOCUS_MINIMO_MIN ? `+${PUNTI.focus + (r.studioMin >= 90 ? PUNTI.focusProfondo : 0)}` : `da ${FOCUS_MINIMO_MIN} min`]] : []),
         ].map(([k, v]) => (
           <div key={k} className="grid gap-0.5"><dt className="text-[0.75rem] font-semibold text-focus-testo-2">{k}</dt><dd className="m-0 font-display text-[1.15rem] font-semibold numeri">{v}</dd></div>
         ))}
