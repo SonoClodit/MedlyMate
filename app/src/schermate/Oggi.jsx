@@ -89,7 +89,7 @@ function Metriche({ d, percorso }) {
         <p className="m-0 grid gap-0.5 pl-3"><span className="font-display text-[1.45rem] font-bold leading-none numeri">{percorso?.attivo ? percorso.livello.livello : '–'}</span><span className="text-[0.75rem] font-semibold text-testo-3">{percorso?.attivo ? 'livello' : 'gioco spento'}</span></p>
       </div>
       <div className="h-2.5 overflow-hidden rounded-full bg-traccia" role="progressbar" aria-label="Studio registrato oggi" aria-valuemin={0} aria-valuemax={pianificatoOggi} aria-valuenow={registratoOggi}>
-        <div className="h-full rounded-full bg-grafica transition-[width] duration-[900ms]" style={{ width: `${quota * 100}%` }} />
+        <div className="h-full rounded-full bg-grafica" style={{ width: `${quota * 100}%` }} />
       </div>
     </Scheda>
   );

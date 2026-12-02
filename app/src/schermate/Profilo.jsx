@@ -7,6 +7,7 @@ import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
 import { Pulsante } from '../componenti/base.jsx';
 import { Campo, Scelta, Segmenti, Esito } from '../componenti/moduli.jsx';
 import { Icona, Monogramma } from '../componenti/Icona.jsx';
+import { Indicatore } from '../componenti/Indicatore.jsx';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from '../dati/archivio.js';
 import { aggiornaOrari, orariValidi, useStatoOrari } from '../dati/orari.js';
 import { account, eliminaAccount } from '../dati/sincronia.js';
@@ -71,7 +72,7 @@ function Giorni({ etichetta, scelti, onCambia, giorni = ORDINE_GIORNI }) {
         {giorni.map((g) => (
           <label key={g} className="cursor-pointer">
             <input type="checkbox" className="peer sr-only" checked={scelti.includes(g)} onChange={(e) => onCambia(e.target.checked ? [...scelti, g] : scelti.filter((x) => x !== g))} />
-            <span className="grid h-11 min-w-12 place-items-center rounded-full px-3 text-[0.9rem] font-bold text-testo-2 bordo-sottile peer-checked:bg-azione peer-checked:text-su-azione peer-checked:shadow-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-grafica">{BREVI[g]}</span>
+            <span className="grid h-11 min-w-12 place-items-center rounded-full px-3 text-[0.9rem] font-bold text-testo-2 bordo-sottile transition-colors duration-200 peer-checked:bg-azione peer-checked:text-su-azione peer-checked:shadow-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-grafica">{BREVI[g]}</span>
           </label>
         ))}
       </div>
@@ -199,7 +200,9 @@ function Aspetto() {
         {TEMI.map(([v, n]) => (
           <button key={v} type="button" role="radio" aria-checked={tema === v}
             onClick={() => { document.documentElement.dataset.theme = v; scrivi(CHIAVI.tema, v); setTema(v); }}
-            className={`h-11 rounded-full text-[0.9rem] font-bold ${tema === v ? 'bg-azione text-su-azione' : 'text-testo-2'}`}>{n}</button>
+            className={`relative h-11 rounded-full text-[0.9rem] font-bold transition-colors duration-200 ${tema === v ? 'text-su-azione' : 'text-testo-2'}`}>
+            <Indicatore attivo={tema === v} gruppo="seg-tema" className="bg-azione" /><span className="relative">{n}</span>
+          </button>
         ))}
       </div>
     </Sezione>

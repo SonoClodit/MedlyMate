@@ -59,7 +59,7 @@ function OggiInFocus({ d, storico, oggi }) {
         <p className="pb-1 text-[0.85rem] text-focus-testo-2 numeri">di studio registrato{d.pianificatoOggi ? ` su ${formatoDurata(d.pianificatoOggi)}` : ''}</p>
       </div>
       <div className="h-1 overflow-hidden rounded-full bg-[var(--focus-traccia)]" aria-hidden="true">
-        <div className="h-full rounded-full bg-focus-accento transition-[width] duration-700" style={{ width: `${quota * 100}%` }} />
+        <div className="h-full rounded-full bg-focus-accento" style={{ width: `${quota * 100}%` }} />
       </div>
       <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 text-[0.88rem]">
         <div><dt className="text-focus-testo-2">Sessioni</dt><dd className="m-0 font-display text-[1.25rem] font-semibold numeri">{r.sessioni}</dd></div>

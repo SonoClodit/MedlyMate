@@ -114,7 +114,7 @@ export function ProfiloGioco({ profilo, punti = 0, livello = 1, onFatto, testoSa
 
       <label className="flex min-h-12 cursor-pointer items-start gap-3">
         <input type="checkbox" checked={inClassifica} onChange={(e) => setInClassifica(e.target.checked)} className="peer sr-only" />
-        <span aria-hidden="true" className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-[7px] text-su-azione bordo-sottile peer-checked:bg-grafica peer-checked:shadow-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-grafica [&>svg]:opacity-0 peer-checked:[&>svg]:opacity-100">
+        <span aria-hidden="true" className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-[7px] text-su-azione bordo-sottile peer-checked:bg-grafica transition-colors duration-200 peer-checked:shadow-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-grafica [&>svg]:scale-50 [&>svg]:opacity-0 [&>svg]:transition-[opacity,transform] [&>svg]:duration-200 [&>svg]:ease-[cubic-bezier(0.32,0.72,0,1)] peer-checked:[&>svg]:scale-100 peer-checked:[&>svg]:opacity-100">
           <Icona nome="spunta" size={16} />
         </span>
         <span className="grid gap-0.5">

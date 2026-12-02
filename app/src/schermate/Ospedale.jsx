@@ -83,7 +83,7 @@ function Meta({ etichetta, valore, serve }) {
     <div className="grid gap-1">
       <div className="flex items-baseline justify-between text-[0.88rem]"><span className="font-semibold">{etichetta}</span><span className="font-semibold text-testo-2 numeri">{Math.min(valore, serve)} di {serve}</span></div>
       <div className="h-2 overflow-hidden rounded-full bg-traccia" role="progressbar" aria-label={etichetta} aria-valuemin={0} aria-valuemax={serve} aria-valuenow={Math.min(valore, serve)}>
-        <div className="h-full rounded-full bg-grafica transition-[width] duration-[900ms]" style={{ width: `${Math.max(quota ? 3 : 0, quota * 100)}%` }} />
+        <div className="h-full rounded-full bg-grafica" style={{ width: `${Math.max(quota ? 3 : 0, quota * 100)}%` }} />
       </div>
     </div>
   );

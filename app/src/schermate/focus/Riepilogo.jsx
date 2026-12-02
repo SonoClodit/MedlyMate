@@ -1,5 +1,6 @@
 // Session Summary: cosa è successo nella sessione e cosa ha fatto lo studente. Nulla viene dato per "padroneggiato":
 // lo studente dice se un'attività è completata o fatta in parte; i minuti reali si registrano comunque.
+import { Indicatore } from '../../componenti/Indicatore.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react';
 import { riepilogo } from '@core/focus.js';
@@ -27,7 +28,8 @@ function Segmentato({ valore, onCambia, etichetta }) {
     <div role="radiogroup" aria-label={etichetta} className="grid grid-cols-2 gap-1 rounded-full bg-[var(--focus-tasto)] p-1 shadow-[inset_0_0_0_1px_var(--focus-linea)]">
       {[['completata', 'Completata'], ['parziale', 'In parte']].map(([v, n]) => (
         <button key={v} type="button" role="radio" aria-checked={valore === v} onClick={() => onCambia(v)}
-          className={`focus-premi h-11 rounded-full text-[0.88rem] font-bold transition-colors ${valore === v ? 'bg-focus-accento-2 text-[#0B1511]' : 'text-focus-testo-2'}`}>{n}</button>
+          className={`focus-premi relative h-11 rounded-full text-[0.88rem] font-bold transition-colors duration-200 ${valore === v ? 'text-[#0B1511]' : 'text-focus-testo-2'}`}>
+          <Indicatore attivo={valore === v} gruppo={`seg-${etichetta}`} className="bg-focus-accento-2" /><span className="relative">{n}</span></button>
       ))}
     </div>
   );

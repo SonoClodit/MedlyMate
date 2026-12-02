@@ -156,7 +156,7 @@ export function SezionePercorso({ p, oggi, onAttiva }) {
       <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 border-t border-linea pt-3 text-[0.95rem]">
         Mostra livelli, punti e traguardi
         <input type="checkbox" role="switch" checked={p.attivo} onChange={(e) => onAttiva(e.target.checked)}
-          className="h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-[var(--traccia)] transition-colors duration-[250ms] before:block before:h-5 before:w-5 before:translate-x-0.5 before:translate-y-0.5 before:rounded-full before:bg-superficie before:shadow before:transition-transform before:duration-[250ms] checked:bg-grafica checked:before:translate-x-[22px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grafica" />
+          className="h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-[var(--traccia)] transition-colors duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] before:block before:h-5 before:w-5 before:translate-x-0.5 before:translate-y-0.5 before:rounded-full before:bg-superficie before:shadow before:transition-transform before:duration-[280ms] before:ease-[cubic-bezier(0.32,0.72,0,1)] checked:bg-grafica checked:before:translate-x-[22px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grafica" />
       </label>
     </section>
   );

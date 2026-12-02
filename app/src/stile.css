@@ -112,8 +112,19 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
   .caricamento-alone { opacity: 0.5; }
 
   /* sezioni comprimibili: mentre si chiudono la freccia è già girata; il titolo risponde al tocco */
-  details[data-chiude] > summary svg.rotate-90 { rotate: 90deg !important; }
   details > summary { transition: background-color 140ms cubic-bezier(0.23, 1, 0.32, 1); }
   details > summary:active { background-color: var(--tenue, rgba(127, 127, 127, 0.1)); }
   details > summary::-webkit-details-marker { display: none; }
+  /* contenuto di una scheda che cambia (Piano, Community): arriva da lato mentre l'indicatore scivola */
+  .pannello-entra { animation: pannello-entra 280ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  @keyframes pannello-entra { from { opacity: 0; transform: translateX(var(--dx, 0px)) translateY(4px); } }
+  /* tocco: ogni controllo risponde subito, poi torna con la curva da foglio (solo dove c'è un dito) */
+  @media (hover: none) {
+    a[href], button:not(:disabled), summary { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+    a[href]:active, button:not(:disabled):active { transform: scale(0.975); }
+  }
+  @media (prefers-reduced-motion: reduce) { .pannello-entra { animation: none; } a[href]:active, button:not(:disabled):active { transform: none; } }
+  /* barre di avanzamento: quando il valore cambia scorrono con la curva da foglio (stessa per tutte) */
+  [style*="width"].bg-grafica, [style*="width"].bg-moneta, [style*="width"].bg-focus-accento, [style*="width"].tratteggio, [style*="width"][class*="bg-grafica/"] { transition: width 700ms cubic-bezier(0.32, 0.72, 0, 1); }
+  @media (prefers-reduced-motion: reduce) { [style*="width"].bg-grafica, [style*="width"].bg-moneta, [style*="width"].bg-focus-accento, [style*="width"].tratteggio, [style*="width"][class*="bg-grafica/"] { transition: none; } }
 }

@@ -1,5 +1,6 @@
 // Controlli dei moduli: campi di testo, selettori nativi, scelte a segmenti, spunte. Bersagli ≥ 44 px.
 import { useId } from 'react';
+import { Indicatore } from './Indicatore.jsx';
 import { Icona } from './Icona.jsx';
 
 export const CAMPO = 'campo h-12 w-full min-w-0 rounded-campo px-3.5 text-[1rem] outline-none transition-shadow focus:shadow-[inset_0_0_0_2px_var(--grafica)]';
@@ -40,14 +41,16 @@ export function Scelta({ etichetta, valore, onCambia, opzioni, id, inRiga = fals
 
 export function Segmenti({ etichetta, valore, onCambia, opzioni }) {
   const id = useId();
+  const gruppo = `seg-${id}`;
   return (
     <div role="radiogroup" aria-labelledby={id} className="grid gap-1.5">
       <span id={id} className="text-[0.9rem] font-semibold text-testo-2">{etichetta}</span>
       <div className="grid gap-1 rounded-full bg-superficie-2 p-1" style={{ gridTemplateColumns: `repeat(${opzioni.length}, minmax(0, 1fr))` }}>
         {opzioni.map((o) => (
           <button key={o.valore} type="button" role="radio" aria-checked={valore === o.valore} onClick={() => onCambia(o.valore)}
-            className={`h-11 rounded-full px-3 text-[0.9rem] font-bold transition-colors ${valore === o.valore ? 'bg-azione text-su-azione' : 'text-testo-2'}`}>
-            {o.testo}
+            className={`relative h-11 rounded-full px-3 text-[0.9rem] font-bold transition-colors duration-200 ${valore === o.valore ? 'text-su-azione' : 'text-testo-2'}`}>
+            <Indicatore attivo={valore === o.valore} gruppo={gruppo} className="bg-azione" />
+            <span className="relative">{o.testo}</span>
           </button>
         ))}
       </div>
@@ -59,7 +62,7 @@ export function Spunta({ etichetta, checked, onChange }) {
   return (
     <label className="flex min-h-12 cursor-pointer items-center gap-3 text-[0.95rem]">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
-      <span aria-hidden="true" className="grid h-6 w-6 shrink-0 place-items-center rounded-[7px] text-su-azione bordo-sottile peer-checked:bg-grafica peer-checked:shadow-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-grafica [&>svg]:opacity-0 peer-checked:[&>svg]:opacity-100">
+      <span aria-hidden="true" className="grid h-6 w-6 shrink-0 place-items-center rounded-[7px] text-su-azione bordo-sottile peer-checked:bg-grafica transition-colors duration-200 peer-checked:shadow-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-grafica [&>svg]:scale-50 [&>svg]:opacity-0 [&>svg]:transition-[opacity,transform] [&>svg]:duration-200 [&>svg]:ease-[cubic-bezier(0.32,0.72,0,1)] peer-checked:[&>svg]:scale-100 peer-checked:[&>svg]:opacity-100">
         <Icona nome="spunta" size={16} />
       </span>
       <span>{etichetta}</span>

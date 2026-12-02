@@ -1,7 +1,8 @@
 // Classifica e amici (base, da sviluppare insieme): classifica degli amici e di tutti (solo chi lo sceglie),
 // richieste per nome utente, amici, ospedale di un amico in 3D, segnalazione di un nome.
 // Dati da src/dati/gioco.js; gli altri vedono solo dati di gioco, mai lo studio (supabase/gioco.sql).
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { Indicatore } from '../componenti/Indicatore.jsx';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { curvaUscita } from '@sistema/movimento.js';
 import { esitoAmicizia, statoDaProfilo } from '@core/gioco.js';
@@ -373,6 +374,9 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
   const [modifica, setModifica] = useState(false);
   const daHash = () => { const v = location.hash.slice(1).split('-')[1]; return SCHEDE.some(([k]) => k === v) ? v : null; };
   const [scheda, setScheda] = useState(() => daHash() ?? 'insieme');
+  const prima = useRef(SCHEDE.findIndex(([k]) => k === scheda));
+  const dx = 14 * (Math.sign(SCHEDE.findIndex(([k]) => k === scheda) - prima.current) || 0); // da che parte arriva il contenuto
+  useEffect(() => { prima.current = SCHEDE.findIndex(([k]) => k === scheda); }, [scheda]);
   const scegli = (v) => { setScheda(v); history.replaceState(null, '', `#amici-${v}`); };
   useEffect(() => {
     const cambia = () => { const v = daHash(); if (v) setScheda(v); };
@@ -390,7 +394,7 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
   const inStudio = (insieme?.amici ?? []).filter((x) => statoAmico(x)).length;
   const stanzeAperte = stanza?.elenco?.length ?? 0;
   const numeri = [[amiciIds.size, amiciIds.size === 1 ? 'amico' : 'amici'], [inStudio, 'in Focus ora'], [stanzeAperte, stanzeAperte === 1 ? 'stanza aperta' : 'stanze aperte']];
-  const mostra = (k) => (scheda === k ? 'grid' : 'hidden desktop:grid');
+  const mostra = (k) => (scheda === k ? 'grid pannello-entra' : 'hidden desktop:grid');
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 pt-2">
@@ -407,13 +411,14 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
           <div role="tablist" aria-label="Sezioni di Community" className="grid grid-cols-3 gap-1 rounded-full bg-superficie-2 p-1 desktop:hidden">
             {SCHEDE.map(([k, n]) => (
               <button key={k} type="button" role="tab" id={`tab-com-${k}`} aria-selected={scheda === k} aria-controls={`pannello-com-${k}`} onClick={() => scegli(k)}
-                className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[0.9rem] font-bold ${scheda === k ? 'bg-azione text-su-azione' : 'text-testo-2'}`}>
-                {n}
-                {k === 'amici' && richieste > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#C7343A] px-1 text-[0.7rem] font-bold text-white numeri" aria-label={`${richieste} richieste`}>{richieste}</span>}
+                className={`relative inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[0.9rem] font-bold transition-colors duration-200 ${scheda === k ? 'text-su-azione' : 'text-testo-2'}`}>
+                <Indicatore attivo={scheda === k} gruppo="tab-community" className="bg-azione" />
+                <span className="relative">{n}</span>
+                {k === 'amici' && richieste > 0 && <span className="relative grid h-5 min-w-5 place-items-center rounded-full bg-[#C7343A] px-1 text-[0.7rem] font-bold text-white numeri" aria-label={`${richieste} richieste`}>{richieste}</span>}
               </button>
             ))}
           </div>
-          <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start">
+          <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start" style={{ '--dx': `${dx}px` }}>
             <div className="grid content-start gap-4">
               <div role="tabpanel" id="pannello-com-insieme" aria-labelledby="tab-com-insieme" className={`${mostra('insieme')} content-start gap-4`}>
                 {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} titolo="Stanze di studio" />}

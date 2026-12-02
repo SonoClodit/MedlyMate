@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { nomeLeggibile } from '@core/testi.js';
 import { tempi } from '@core/focus.js';
-import { schermata, curvaUscita, pressione, molle } from '@sistema/movimento.js';
+import { schermata, curvaUscita, curvaIos, pressione } from '@sistema/movimento.js';
 import { useGiornata } from './dati/useGiornata.js';
 import { useFocus } from './dati/useFocus.js';
 import { oggiLocale, oraLocale, useOrologio } from './dati/tempo.js';
@@ -31,6 +31,7 @@ import { FoglioCheckin } from './componenti/Checkin.jsx';
 import { FoglioRiepilogo, riepilogoDaAprire } from './componenti/RiepilogoSettimana.jsx';
 import { serveCheckin } from '@core/giorno.js';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
+import { Indicatore } from './componenti/Indicatore.jsx';
 import { Icona, Monogramma } from './componenti/Icona.jsx';
 import { Oggi, prossimaAttivita } from './schermate/Oggi.jsx';
 import { Pulsante } from './componenti/base.jsx';
@@ -169,7 +170,7 @@ function Navigazione({ vista, gioco = true, saldo = null, focusAttiva = false, i
         {viste.map((v) => (v.id === 'focus' ? <TastoFocus key="focus" attiva={focusAttiva} /> : (
           <motion.a key={v.id} href={`#${v.id}`} aria-current={vista === v.id ? 'page' : undefined} whileTap={ridotto ? undefined : { scale: 0.94 }} transition={pressione.transition}
             className={`relative mx-0.5 flex h-14 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[0.7rem] font-bold leading-[1.2] no-underline transition-colors ${vista === v.id ? 'text-azione' : 'text-testo-3'}`}>
-            {vista === v.id && <motion.span layoutId="voce-attiva" aria-hidden="true" className="absolute inset-0 rounded-[20px] bg-superficie-2" transition={ridotto ? { duration: 0 } : molle.foglio} />}
+            {vista === v.id && <Indicatore attivo gruppo="voce-attiva" raggio={20} className="bg-superficie-2" />}
             <Icona nome={v.icona} size={22} className="relative shrink-0" /><span className={`relative block ${v.nome.length > 8 ? 'text-[0.66rem] tracking-[-0.005em] max-[340px]:text-[0.6rem]' : ''}`}>{v.nome}</span>
           </motion.a>
         )))}
@@ -258,6 +259,10 @@ function Planner({ d, oggi }) {
   // #planner-esami (o -settimana, -andamento) apre direttamente quella scheda; se no l'ultima usata
   const daHash = () => { const v = location.hash.slice(1).split('-')[1]; return SCHEDE_PLANNER.some(([k]) => k === v) ? v : null; };
   const [scheda, setScheda] = useState(() => { try { const v = daHash() ?? localStorage.getItem('medlymate.schedaPlanner'); return SCHEDE_PLANNER.some(([k]) => k === v) ? v : 'settimana'; } catch { return 'settimana'; } });
+  const ordine = SCHEDE_PLANNER.map(([k]) => k);
+  const prima = useRef(ordine.indexOf(scheda));
+  const dx = 14 * (Math.sign(ordine.indexOf(scheda) - prima.current) || 0); // da che parte arriva il contenuto
+  useEffect(() => { prima.current = ordine.indexOf(scheda); }, [scheda]); // eslint-disable-line react-hooks/exhaustive-deps
   const scegli = (v) => { setScheda(v); try { localStorage.setItem('medlymate.schedaPlanner', v); } catch { /* solo per questa visita */ } };
   useEffect(() => {
     const cambia = () => { const v = daHash(); if (v) scegli(v); };
@@ -274,11 +279,12 @@ function Planner({ d, oggi }) {
         <div role="tablist" aria-label="Sezioni del Piano" className="grid grid-cols-3 gap-1 rounded-full bg-superficie-2 p-1">
           {SCHEDE_PLANNER.map(([v, n]) => (
             <button key={v} type="button" role="tab" id={`tab-${v}`} aria-selected={scheda === v} aria-controls={`pannello-${v}`} onClick={() => scegli(v)}
-              className={`h-11 rounded-full px-3.5 text-[0.9rem] font-bold tablet:px-5 ${scheda === v ? 'bg-azione text-su-azione' : 'text-testo-2'}`}>{n}</button>
+              className={`relative h-11 rounded-full px-3.5 text-[0.9rem] font-bold transition-colors duration-200 tablet:px-5 ${scheda === v ? 'text-su-azione' : 'text-testo-2'}`}>
+              <Indicatore attivo={scheda === v} gruppo="tab-piano" className="bg-azione" /><span className="relative">{n}</span></button>
           ))}
         </div>
       </header>
-      <div role="tabpanel" id={`pannello-${scheda}`} aria-labelledby={`tab-${scheda}`}>
+      <div key={scheda} role="tabpanel" id={`pannello-${scheda}`} aria-labelledby={`tab-${scheda}`} className="pannello-entra" style={{ '--dx': `${dx}px` }}>
         <Suspense fallback={<Attesa />}>
           {scheda === 'settimana' ? <Settimana d={d} oggi={oggi} /> : scheda === 'esami' ? <Esami d={d} oggi={oggi} /> : <Andamento d={d} oggi={oggi} />}
         </Suspense>
@@ -518,9 +524,9 @@ function AppPrincipale({ onEsci }) {
         <AnimatePresence mode="wait" initial={false} custom={verso}>
           <motion.main key={inFocus ? ultima.current : vista} id="contenuto" tabIndex={-1} custom={verso}
             variants={{
-              entra: (v) => (ridotto ? schermata.ridotto : v ? { opacity: 0, x: v * 36 } : schermata.iniziale),
-              visibile: ridotto ? schermata.ridotto : { opacity: 1, x: 0, y: 0, transition: { duration: verso ? 0.42 : schermata.visibile.transition.duration, ease: curvaUscita } },
-              esce: (v) => ({ opacity: 0, x: ridotto ? 0 : v * -28, transition: { duration: v ? 0.22 : 0.16, ease: curvaUscita } }),
+              entra: (v) => (ridotto ? schermata.ridotto : v ? { opacity: 0, x: v * 36 } : { opacity: 0, y: 10 }),
+              visibile: ridotto ? schermata.ridotto : { opacity: 1, x: 0, y: 0, transition: { duration: verso ? 0.42 : 0.3, ease: curvaIos } },
+              esce: (v) => ({ opacity: 0, x: ridotto ? 0 : v * -28, transition: { duration: v ? 0.22 : 0.11, ease: curvaUscita } }),
             }}
             initial="entra" animate="visibile" exit="esce"
             className="gutter mx-auto w-full max-w-[1080px] pb-[calc(120px+env(safe-area-inset-bottom))] outline-none desktop:pt-8 desktop:pb-16">

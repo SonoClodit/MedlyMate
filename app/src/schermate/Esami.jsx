@@ -24,6 +24,7 @@ import { Esito, Scelta } from '../componenti/moduli.jsx';
 import { Foglio } from '../componenti/Foglio.jsx';
 import { AnimatePresence } from 'motion/react';
 import { Collassabile } from '../componenti/Collassabile.jsx';
+import { Chevron } from '../componenti/Chevron.jsx';
 import { Icona } from '../componenti/Icona.jsx';
 import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 
@@ -275,7 +276,7 @@ function AppelliConAmici({ imp, condividi }) {
         <span className="text-dettaglio text-testo-3">Condividi solo esame e data degli appelli che inserisci; in cambio vedi quelli dei tuoi amici e li aggiungi con un tocco.</span>
       </span>
       <input type="checkbox" role="switch" checked={condividi} onChange={(e) => cambia(e.target.checked)}
-        className="h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-[var(--traccia)] transition-colors duration-[250ms] before:block before:h-5 before:w-5 before:translate-x-0.5 before:translate-y-0.5 before:rounded-full before:bg-superficie before:shadow before:transition-transform before:duration-[250ms] checked:bg-grafica checked:before:translate-x-[22px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grafica" />
+        className="h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-[var(--traccia)] transition-colors duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] before:block before:h-5 before:w-5 before:translate-x-0.5 before:translate-y-0.5 before:rounded-full before:bg-superficie before:shadow before:transition-transform before:duration-[280ms] before:ease-[cubic-bezier(0.32,0.72,0,1)] checked:bg-grafica checked:before:translate-x-[22px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grafica" />
     </label>
   );
 }
@@ -359,7 +360,7 @@ function Dettagli({ titolo, nome, children }) {
         aria-label={`${titolo} di ${nomeLeggibile(nome)}`}
         className="-mx-1 flex min-h-11 items-center justify-between gap-2 rounded-riga px-1 text-left text-[0.92rem] font-semibold text-azione hover:bg-tenue">
         <span>{titolo}</span>
-        <Icona nome="freccia" size={16} className={`shrink-0 transition-transform duration-200 ${aperto ? '-rotate-90' : 'rotate-90'}`} />
+        <Chevron aperto={aperto} />
       </button>
       <Collassabile aperto={aperto} id={id} className="grid gap-3">{children}</Collassabile>
     </div>
@@ -555,7 +556,7 @@ function SezioneEsami({ id, titolo, quanti, apertaDi, children }) {
         <button type="button" aria-expanded={aperta} aria-controls={corpo} onClick={() => setAperta(!aperta)}
           className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-riga px-2 text-left hover:bg-tenue">
           <span>{titolo} <span className="ml-1 text-[0.9rem] font-semibold text-testo-3 numeri">{quanti} {quanti === 1 ? 'esame' : 'esami'}</span></span>
-          <Icona nome="freccia" size={18} className={`shrink-0 text-azione transition-transform duration-200 ${aperta ? '-rotate-90' : 'rotate-90'}`} />
+          <Chevron aperto={aperta} size={18} className="text-azione" />
         </button>
       </h2>
       <Collassabile aperto={aperta} id={corpo} className="grid gap-4 tablet:grid-cols-2 tablet:items-start">{children}</Collassabile>

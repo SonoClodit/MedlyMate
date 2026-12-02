@@ -3,6 +3,8 @@
 // Con "riduci movimento" usare useReducedMotion() e le varianti `ridotto`.
 
 export const curvaUscita = [0.23, 1, 0.32, 1];
+// Curva "da foglio iOS": parte decisa e si posa lentamente. Per aperture, pannelli, interruttori.
+export const curvaIos = [0.32, 0.72, 0, 1];
 
 export const durate = {
   pressione: 0.14,
@@ -17,6 +19,10 @@ export const durate = {
 export const molle = {
   foglio: { type: 'spring', stiffness: 300, damping: 36, mass: 1 },
   tasto: { type: 'spring', stiffness: 460, damping: 30 },
+  // Indicatore che scivola sotto il dito (barra, schede, segmenti): rapido, senza rimbalzo percettibile.
+  indicatore: { type: 'spring', stiffness: 560, damping: 42, mass: 0.85 },
+  // Sezioni che si aprono e si chiudono, con la freccia che gira insieme: morbide, appena elastiche.
+  sezione: { type: 'spring', stiffness: 380, damping: 32, mass: 0.9 },
 };
 
 // Pressione dei pulsanti: piccola, rapida, mai su un'azione ripetuta di continuo.
