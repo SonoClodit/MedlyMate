@@ -24,6 +24,10 @@ export const LIVELLI_ENERGIA = [
 // La batteria: 5 tacche, si tocca o si trascina; con la tastiera è un gruppo di scelte (frecce).
 const fascia = (n) => { const [da, a] = intervalloEnergia(n); return n === 5 ? `${formatoDurata(da * 60)} e oltre` : da === 0 ? `fino a ${formatoDurata(a * 60)}` : `${formatoDurata(da * 60)}–${formatoDurata(a * 60)}`; };
 
+// Fascia di ore in breve, sotto ogni tacca: "≤ 2 h", "2–4 h", … "8+ h" (stessi intervalli del calcolo, giorno.js)
+const num = (x) => String(x).replace('.', ',');
+const fasciaBreve = (n) => { const [da, a] = intervalloEnergia(n); return n === 5 ? `${num(da)}+\u00A0h` : da === 0 ? `≤\u00A0${num(a)}\u00A0h` : `${num(da)}–${num(a)}\u00A0h`; };
+
 function Batteria({ valore, onCambia }) {
   const ridotto = useReducedMotion();
   const box = useRef(null);
@@ -57,8 +61,8 @@ function Batteria({ valore, onCambia }) {
         </div>
         <span aria-hidden="true" className="h-9 w-2.5 rounded-r-md bg-testo-3" />
       </div>
-      <div aria-hidden="true" className="grid w-[min(78vw,300px)] grid-cols-5 gap-1.5 pr-4 text-center text-[0.75rem] font-bold text-testo-3 numeri">
-        {LIVELLI_ENERGIA.map((l) => <span key={l.n} className={l.n === valore ? 'text-testo' : ''}>{l.n}</span>)}
+      <div aria-hidden="true" className="grid w-[min(78vw,300px)] grid-cols-5 gap-1.5 pr-4 text-center text-[0.72rem] font-bold text-testo-3 numeri">
+        {LIVELLI_ENERGIA.map((l) => <span key={l.n} className={l.n === valore ? 'text-testo' : ''}>{fasciaBreve(l.n)}</span>)}
       </div>
       <motion.p key={valore} initial={ridotto ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="grid justify-items-center">
         <span className="inline-flex items-center gap-2 font-display text-[1.5rem] font-bold text-testo"><span className="h-3 w-3 rounded-full" style={{ background: livello.colore }} aria-hidden="true" />{livello.nome}</span>
@@ -129,10 +133,10 @@ export function RigaCheckin({ d, oggi, onApri }) {
   return (
     <button type="button" onClick={onApri} aria-label={`Energia ${l.nome}, ${c.ore ? formatoDurata(c.ore * 60) : 'riposo'} oggi: cambia`}
       className="flex min-h-12 w-full items-center gap-3 rounded-riga bg-superficie-2 px-3 text-left text-[0.92rem]">
-      <span aria-hidden="true" className="flex h-5 w-9 items-center gap-[2px] rounded-[5px] p-[2px] shadow-[inset_0_0_0_1.5px_var(--testo-3)]">
-        {[1, 2, 3, 4, 5].map((n) => <span key={n} className="h-full flex-1 rounded-[2px]" style={{ background: n <= c.energia ? l.colore : 'transparent' }} />)}
+      <span aria-hidden="true" className="flex h-5 w-9 shrink-0 items-center gap-[2px] rounded-[5px] p-[2px] shadow-[inset_0_0_0_1.5px_var(--testo-3)]">
+        {[1, 2, 3, 4, 5].map((n) => <span key={n} className={`h-full flex-1 rounded-[2px] ${n <= c.energia ? '' : 'border border-dashed border-testo-3/60'}`} style={{ background: n <= c.energia ? l.colore : 'transparent' }} />)}
       </span>
-      <span><b>{l.nome}</b> <span className="text-testo-3">· {c.ore ? formatoDurata(c.ore * 60) : 'riposo'} oggi</span></span>
+      <span><b>{l.nome}</b> <span className="text-testo-3">· {c.ore ? formatoDurata(c.ore * 60) : 'riposo'} oggi · <span className="whitespace-nowrap">fascia {fasciaBreve(c.energia)}</span></span></span>
       <span className="ml-auto text-[0.88rem] font-semibold text-azione">Cambia</span>
     </button>
   );

@@ -11,6 +11,9 @@ import { RigaCheckin } from '../componenti/Checkin.jsx';
 import { ModalitaEsame } from '../componenti/ModalitaEsame.jsx';
 import { argomentiDi, argomentiPerSessioni } from '@core/argomenti.js';
 import { CHIAVI, leggi } from '../dati/archivio.js';
+import { STADI } from '@core/ospedale.js';
+import { ChiStudia } from '../componenti/Insieme.jsx';
+import { ElencoStanze } from '../componenti/Stanze.jsx';
 
 const saluto = (min) => (min < 13 * 60 ? 'Buongiorno' : min < 18 * 60 ? 'Buon pomeriggio' : 'Buonasera');
 const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
@@ -38,27 +41,74 @@ function Testa({ g, oraMin }) {
   );
 }
 
-function Prossima({ a, esami, onAvvia, inCorso }) {
+// Il prossimo passo: la sola scheda piena della pagina, con il perché e l'avvio di Focus in un tocco.
+function Prossima({ a, esami, onAvvia, inCorso, conPunti }) {
   return (
-    <Scheda aria-labelledby="prossima-titolo" className="grid gap-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="grid min-w-0 gap-0.5">
-          <h2 id="prossima-titolo" className="text-sezione font-[650] leading-snug">{a.esame}</h2>
-          <p className="text-[0.9rem] text-testo-2">{a.etichetta} · prossima attività</p>
-        </div>
-        <Badge tono={a.tipo === 'recupero' ? 'recupero' : 'verde'}>{orario(a.daMin)}–{orario(a.aMin)}</Badge>
-      </div>
-      <p className="flex gap-2 text-dettaglio leading-relaxed text-testo-3">
-        <Icona nome="info" size={16} className="mt-0.5 shrink-0" />
-        <span>{perche(a, esami)}</span>
+    <section aria-labelledby="prossima-titolo" className="grid gap-3 rounded-[28px] bg-azione p-5 text-su-azione shadow-scheda tablet:p-6">
+      <p className="text-[0.9rem] font-bold opacity-90">{inCorso ? 'Sessione in corso' : 'Prossimo passo'}</p>
+      <h2 id="prossima-titolo" className="font-display text-[clamp(1.7rem,5.5vw,2.1rem)] font-bold leading-[1.1] [text-wrap:balance]">{a.esame}</h2>
+      <p className="flex flex-wrap gap-2 text-[0.85rem] font-bold numeri">
+        <span className="rounded-full bg-black/20 px-3 py-1">{orario(a.daMin)}–{orario(a.aMin)}</span>
+        <span className="rounded-full bg-black/20 px-3 py-1">{ore(a.minuti)}</span>
+        <span className="rounded-full bg-black/20 px-3 py-1">{a.tipo === 'recupero' ? 'Recupero' : a.etichetta}</span>
       </p>
-      <div className="flex flex-wrap items-center gap-2">
-        {inCorso
-          ? <Pulsante onClick={() => { location.hash = '#focus'; }}><Icona nome="focus" size={18} />Torna a Focus</Pulsante>
-          : <Pulsante onClick={() => onAvvia(a)}><Icona nome="avvia" size={16} />Avvia Focus</Pulsante>}
-        <span className="ml-auto font-display text-[1rem] font-semibold text-testo-2 numeri">{ore(a.minuti)}</span>
+      <p className="text-[0.95rem] leading-relaxed"><b>Perché: </b>{perche(a, esami)}</p>
+      {inCorso
+        ? <button type="button" onClick={() => { location.hash = '#focus'; }} className="mt-1 inline-flex h-14 items-center justify-center gap-2 rounded-full bg-superficie px-6 text-[1.05rem] font-bold text-azione transition-transform active:scale-[0.98] tablet:w-fit"><Icona nome="focus" size={20} />Torna a Focus</button>
+        : <button type="button" onClick={() => onAvvia(a)} className="mt-1 inline-flex h-14 items-center justify-center gap-2 rounded-full bg-superficie px-6 text-[1.05rem] font-bold text-azione transition-transform active:scale-[0.98] tablet:w-fit"><Icona nome="avvia" size={18} />Inizia Focus{conPunti && <span className="ml-1 rounded-full bg-tenue px-2 py-0.5 text-[0.78rem] numeri">+{PUNTI.focus}</span>}</button>}
+    </section>
+  );
+}
+
+// Giornata chiusa o senza studio: non c'è una "prossima attività", ma la pagina dice com'è andata e cosa fare
+function SenzaProssima({ d }) {
+  const fatte = d.g.daFare.length > 0;
+  return (
+    <Scheda aria-labelledby="chiusa-titolo" className="grid justify-items-start gap-3 p-5">
+      {fatte && <Sigillo size={52} />}
+      <h2 id="chiusa-titolo" className="font-display text-[1.4rem] font-bold leading-tight">{fatte ? 'Piano di oggi completato' : 'Oggi niente studio in programma'}</h2>
+      <p className="text-[0.95rem] text-testo-2">{fatte ? 'Hai fatto tutte le sessioni previste: il resto passa ai prossimi giorni.' : 'Puoi comunque aprire Focus per una sessione libera: conta nel tuo piano e nei tuoi progressi.'}</p>
+      <div className="flex flex-wrap gap-2">
+        <Pulsante onClick={() => { location.hash = '#focus'; }}><Icona nome="focus" size={18} />{fatte ? 'Sessione libera' : 'Apri Focus'}</Pulsante>
+        <Pulsante variante="secondario" onClick={() => { location.hash = '#planner-settimana'; }}>Guarda la settimana</Pulsante>
       </div>
     </Scheda>
+  );
+}
+
+// Come sta andando: tempo registrato su quello previsto, sessioni, livello (tutto dai dati veri)
+function Metriche({ d, percorso }) {
+  const { g, registratoOggi, pianificatoOggi } = d;
+  const fatte = g.daFare.filter((a) => a.fatto).length;
+  const quota = pianificatoOggi ? Math.min(1, registratoOggi / pianificatoOggi) : 0;
+  return (
+    <Scheda aria-label="Come stai procedendo" className="grid gap-3">
+      <div role="group" aria-label="Studio, sessioni e livello di oggi" className="grid grid-cols-3 divide-x divide-linea">
+        <p className="m-0 grid gap-0.5 pr-3"><span className="font-display text-[1.45rem] font-bold leading-none numeri">{ore(registratoOggi)}</span><span className="text-[0.75rem] font-semibold text-testo-3">di {ore(pianificatoOggi)}</span></p>
+        <p className="m-0 grid gap-0.5 px-3"><span className="font-display text-[1.45rem] font-bold leading-none numeri">{fatte}/{g.daFare.length}</span><span className="text-[0.75rem] font-semibold text-testo-3">sessioni</span></p>
+        <p className="m-0 grid gap-0.5 pl-3"><span className="font-display text-[1.45rem] font-bold leading-none numeri">{percorso?.attivo ? percorso.livello.livello : '–'}</span><span className="text-[0.75rem] font-semibold text-testo-3">{percorso?.attivo ? 'livello' : 'gioco spento'}</span></p>
+      </div>
+      <div className="h-2.5 overflow-hidden rounded-full bg-traccia" role="progressbar" aria-label="Studio registrato oggi" aria-valuemin={0} aria-valuemax={pianificatoOggi} aria-valuenow={registratoOggi}>
+        <div className="h-full rounded-full bg-grafica transition-[width] duration-[900ms]" style={{ width: `${quota * 100}%` }} />
+      </div>
+    </Scheda>
+  );
+}
+
+// Il Mondo in breve: il nome dell'ospedale, lo stadio e i MedlyPoints, con un tasto per aprirlo (niente 3D qui: Three.js resta nel Mondo)
+function MondoCard({ ospedale }) {
+  if (!ospedale) return null;
+  const { stato, saldo } = ospedale;
+  const n = stato.reparti.length;
+  return (
+    <section aria-label="Il tuo ospedale" className="relative isolate flex items-center gap-3 overflow-hidden rounded-scheda bg-scena-fondo p-4 text-luce shadow-scheda">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(90%_140%_at_90%_-20%,var(--scena-alto)_0%,transparent_65%)]" />
+      <div className="grid min-w-0 flex-1 gap-0.5">
+        <h2 className="truncate font-display text-[1.1rem] font-bold">{stato.nome}</h2>
+        <p className="text-dettaglio font-semibold text-[#B6CEC7]">{STADI[stato.indiceStadio].nome} · {n} {n === 1 ? 'reparto' : 'reparti'} · <span className="inline-flex items-center gap-1 align-middle text-moneta"><Moneta size={16} /><span className="numeri">{saldo}</span></span></p>
+      </div>
+      <a href="#ospedale" className="inline-flex h-11 shrink-0 items-center rounded-full bg-azione px-4 text-[0.9rem] font-bold text-su-azione no-underline">Apri Mondo</a>
+    </section>
   );
 }
 
@@ -151,7 +201,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia }) {
 }
 
 function Giornata({ d, oggi, oraMin, onAvvia, onCambia }) {
-  const { g, registratoOggi, pianificatoOggi } = d;
+  const { g } = d;
   const fatti = g.daFare.filter((a) => a.fatto).length;
   // argomenti del programma (pagina Esami) divisi tra le sessioni di oggi
   const imp = leggi(CHIAVI.impostazioni, {});
@@ -159,7 +209,6 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia }) {
   const restanti = Object.fromEntries(d.esami.map((e) => [e.id, Math.max(0, (e.fabbisognoMin ?? 0) - (e.fattiMin ?? 0))]));
   const perSessione = argomentiPerSessioni(g.daFare, liste, restanti);
   const completa = g.daFare.length > 0 && fatti === g.daFare.length;
-  const quota = pianificatoOggi ? Math.min(1, registratoOggi / pianificatoOggi) : 0;
   const voci = [
     ...g.lezioni.map((l) => ({ daMin: l.daMin, lezione: l })),
     ...g.daFare.map((a) => ({ daMin: a.daMin, studio: a, argomenti: perSessione.get(a.id) })),
@@ -172,15 +221,9 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia }) {
   }
   return (
     <Scheda aria-labelledby="giornata-titolo" className="grid gap-4">
-      <div className="flex items-center gap-4">
-        <div className="grid min-w-0 flex-1 gap-1.5">
-          <h2 id="giornata-titolo" className="text-sezione font-[650]">Il turno</h2>
-          <div className="h-2.5 overflow-hidden rounded-full bg-traccia" role="progressbar" aria-label="Studio registrato oggi" aria-valuemin={0} aria-valuemax={pianificatoOggi} aria-valuenow={registratoOggi}>
-            <div className="h-full rounded-full bg-grafica transition-[width] duration-[900ms]" style={{ width: `${quota * 100}%` }} />
-          </div>
-          <p className="text-dettaglio font-semibold text-testo-3 numeri">{ore(registratoOggi)} di {ore(pianificatoOggi)} · {fatti} di {g.daFare.length} sessioni</p>
-        </div>
-        {completa && <Sigillo size={56} className="shrink-0" />}
+      <div className="flex items-center justify-between gap-4">
+        <h2 id="giornata-titolo" className="text-sezione font-[650]">Il percorso di oggi</h2>
+        {completa ? <Sigillo size={48} className="shrink-0" /> : g.daFare.length > 0 && <span className="text-dettaglio font-semibold text-testo-3 numeri">{fatti} di {g.daFare.length} sessioni</span>}
       </div>
       {voci.length > 0 ? (
         <ol className="relative m-0 grid list-none p-0 before:absolute before:bottom-3 before:left-[4.15rem] before:top-3 before:w-px before:bg-linea">
@@ -193,7 +236,7 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia }) {
   );
 }
 
-export function Libretto({ esami, compatto = false, percorso = null }) {
+export function Libretto({ esami, compatto = false, percorso = null, larga = false }) {
   const attivi = esami.filter((e) => e.stato === 'in-linea' || e.stato === 'a-rischio');
   const senzaData = esami.filter((e) => e.stato === 'senza-data').length;
   return (
@@ -205,6 +248,7 @@ export function Libretto({ esami, compatto = false, percorso = null }) {
       <div className="grid grid-cols-[minmax(0,1fr)_40px_60px] gap-2 border-b border-linea pb-2 text-[0.72rem] font-semibold text-testo-3">
         <span>Esame</span><span className="text-right">CFU</span><span className="text-right">Appello</span>
       </div>
+      <div className={larga ? 'grid gap-x-8 tablet:grid-cols-2' : 'grid'}>
       {attivi.map((e) => {
         const coperto = e.fattiMin >= e.fabbisognoMin;
         return (
@@ -231,6 +275,7 @@ export function Libretto({ esami, compatto = false, percorso = null }) {
           </article>
         );
       })}
+      </div>
       {!compatto && senzaData > 0 && (
         <p className="pt-2 text-dettaglio text-testo-3">
           {senzaData === 1 ? '1 esame non ha' : `${senzaData} esami non hanno`} ancora un appello scelto. <a href="#planner-esami" className="font-semibold underline underline-offset-2">Scegli gli appelli</a>
@@ -266,25 +311,32 @@ function Vuoto({ lezioniScaricate }) {
   );
 }
 
-export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = null, onCheckin }) {
+export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = null, onCheckin, ospedale = null, insieme = null, stanza = null }) {
   const a = prossimaAttivita(d.g, oraMin);
   const nomeEsame = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id);
   const avvia = (x) => onAvvia({ esameId: x.esameId, argomento: x.etichetta, bloccoId: x.id, nome: nomeEsame(x.esameId), minuti: x.minuti });
   const cambio = useCambiaMateria();
+  const conGioco = Boolean(percorso?.attivo);
+  // Telefono: una colonna in ordine di importanza. Tablet e computer: a sinistra cosa fare adesso e la giornata,
+  // a destra come va e il resto (sticky); gli esami occupano tutta la larghezza sotto.
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 tablet:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] tablet:items-start tablet:gap-5">
-      <div className="grid gap-4 tablet:col-span-2"><Testa g={d.g} oraMin={oraMin} /></div>
-      <div className="grid min-w-0 gap-4">
-        {!d.conAppelli ? <Vuoto lezioniScaricate={d.lezioniScaricate} /> : a && <Prossima a={a} esami={d.esami} onAvvia={avvia} inCorso={inCorso} />}
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 tablet:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] tablet:items-start tablet:gap-5 desktop:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)]">
+      <div className="grid gap-3 tablet:col-span-2"><Testa g={d.g} oraMin={oraMin} />{d.conAppelli && <RigaCheckin d={d} oggi={oggi} onApri={onCheckin} />}</div>
+      <div className="grid min-w-0 content-start gap-4">
+        {!d.conAppelli ? <Vuoto lezioniScaricate={d.lezioniScaricate} /> : a ? <Prossima a={a} esami={d.esami} onAvvia={avvia} inCorso={inCorso} conPunti={conGioco} /> : <SenzaProssima d={d} />}
         {d.conAppelli && <ModalitaEsame d={d} oggi={oggi} />}
         <Avvisi avvisi={d.g.avvisi} />
-        {d.conAppelli && <RigaCheckin d={d} oggi={oggi} onApri={onCheckin} />}
+        {d.conAppelli && <Metriche d={d} percorso={percorso} />}
         {(d.g.daFare.length > 0 || d.g.lezioni.length > 0) && <Giornata d={d} oggi={oggi} oraMin={oraMin} onAvvia={avvia} onCambia={cambio.apri} />}
+      </div>
+      <div className="grid min-w-0 content-start gap-4 tablet:sticky tablet:top-6">
+        {conGioco && <MondoCard ospedale={ospedale} />}
+        {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} conNuova={false} />}
+        {insieme && <ChiStudia amici={insieme.amici} />}
         {d.conAppelli && <PastiAbituali d={d} oggi={oggi} oraMin={oraMin} />}
         {d.conAppelli && <OggiCambia d={d} oggi={oggi} oraMin={oraMin} />}
       </div>
-      {/* colonna destra corta: su tablet e computer resta in vista mentre il turno scorre */}
-      {d.conAppelli && <div className="tablet:sticky tablet:top-6"><Libretto esami={d.esami} percorso={percorso} /></div>}
+      {d.conAppelli && <div className="tablet:col-span-2"><Libretto esami={d.esami} percorso={percorso} larga /></div>}
       {cambio.foglio(d, oggi)}
     </div>
   );

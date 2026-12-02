@@ -63,7 +63,12 @@ const Configurazione = pigra('configurazione', 'Configurazione');
 const Esami = pigra('esami', 'Esami');
 const Andamento = pigra('andamento', 'Andamento');
 const Profilo = pigra('profilo', 'Profilo');
-const Attesa = () => <div aria-busy="true" className="min-h-[50dvh]" />;
+// Caricamento di una schermata a parte: blocchi sagomati al posto del vuoto (fermi con "riduci movimento", solo opacità che pulsa piano)
+const Attesa = () => (
+  <div aria-busy="true" aria-label="Caricamento in corso" role="status" className="grid min-h-[50dvh] content-start gap-4 pt-4">
+    {[120, 200, 160].map((h, i) => <div key={i} style={{ height: h }} className="animate-pulse rounded-scheda bg-superficie-2 motion-reduce:animate-none" />)}
+  </div>
+);
 const precarica = () => {
   const vai = () => Object.values(carica).forEach((f) => f().catch(() => {}));
   if ('requestIdleCallback' in window) requestIdleCallback(vai, { timeout: 4000 }); else setTimeout(vai, 2500);
@@ -518,7 +523,7 @@ function AppPrincipale({ onEsci }) {
             ) : ['oggi', 'ospedale'].includes(inFocus ? ultima.current : vista) ? (
               <div className="grid gap-4">
                 {proposta.proposta === 'promemoria' && <div className="pt-2"><PromemoriaInstalla oggi={oggi} onApri={() => setFoglioHome('proposta')} /></div>}
-                <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} percorso={percorso} onCheckin={() => setCheckin(true)} />
+                <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} percorso={percorso} onCheckin={() => setCheckin(true)} ospedale={gioco ? ospedale : null} insieme={gioco && giocatore.profilo ? insieme : null} stanza={stanza} />
               </div>
             ) : (inFocus ? ultima.current : vista) === 'profilo' ? <Suspense fallback={<Attesa />}><Profilo onEsci={onEsci} installata={proposta.installata} onIstruzioniHome={() => setFoglioHome('profilo')} percorso={percorso} oggi={oggi} /></Suspense> : <Planner d={d} oggi={oggi} />}
           </motion.main>
