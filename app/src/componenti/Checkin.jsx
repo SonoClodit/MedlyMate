@@ -133,8 +133,11 @@ export function RigaCheckin({ d, oggi, onApri }) {
   return (
     <button type="button" onClick={onApri} aria-label={`Energia ${l.nome}, ${c.ore ? formatoDurata(c.ore * 60) : 'riposo'} oggi: cambia`}
       className="flex min-h-12 w-full items-center gap-3 rounded-riga bg-superficie-2 px-3 text-left text-[0.92rem]">
-      <span aria-hidden="true" className="flex h-5 w-9 shrink-0 items-center gap-[2px] rounded-[5px] p-[2px] shadow-[inset_0_0_0_1.5px_var(--testo-3)]">
-        {[1, 2, 3, 4, 5].map((n) => <span key={n} className={`h-full flex-1 rounded-[2px] ${n <= c.energia ? '' : 'border border-dashed border-testo-3/60'}`} style={{ background: n <= c.energia ? l.colore : 'transparent' }} />)}
+      <span aria-hidden="true" className="flex shrink-0 items-center">
+        <span className="flex h-[22px] w-[46px] items-stretch gap-[2px] rounded-[7px] p-[4px] shadow-[inset_0_0_0_2px_var(--testo-3)]">
+          {[1, 2, 3, 4, 5].map((n) => <span key={n} className={`min-w-0 flex-1 rounded-[2px] border ${n <= c.energia ? 'border-transparent' : 'border-dashed border-testo-3/70'}`} style={{ background: n <= c.energia ? l.colore : 'transparent' }} />)}
+        </span>
+        <span className="ml-px h-[8px] w-[3px] rounded-r-[2px] bg-testo-3" />
       </span>
       <span><b>{l.nome}</b> <span className="text-testo-3">· {c.ore ? formatoDurata(c.ore * 60) : 'riposo'} oggi · <span className="whitespace-nowrap">fascia {fasciaBreve(c.energia)}</span></span></span>
       <span className="ml-auto text-[0.88rem] font-semibold text-azione">Cambia</span>
