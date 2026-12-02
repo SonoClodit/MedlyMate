@@ -130,7 +130,7 @@ function Marchio() {
 function TastoFocus({ laterale = false, attiva = false }) {
   if (laterale) {
     return (
-      <a href="#focus" id="tasto-focus-laterale" className="focus-premi mb-4 flex h-14 items-center gap-3 rounded-full bg-azione px-5 text-[1.05rem] font-bold text-su-azione no-underline shadow-[0_14px_30px_-14px_var(--ombra-azione)]">
+      <a href="#focus" id="tasto-focus-laterale" className="focus-premi mb-[clamp(0.25rem,1.5dvh,1rem)] flex h-[clamp(2.75rem,7dvh,3.5rem)] shrink-0 items-center gap-3 rounded-full bg-azione px-5 text-[1.05rem] font-bold text-su-azione no-underline shadow-[0_14px_30px_-14px_var(--ombra-azione)]">
         <Icona nome="focus" size={24} />{attiva ? 'Torna a Focus' : 'Focus'}
         {attiva && <span className="ml-auto h-2.5 w-2.5 rounded-full bg-su-azione focus-respiro" aria-hidden="true" />}
       </a>
@@ -175,16 +175,16 @@ function Navigazione({ vista, gioco = true, saldo = null, focusAttiva = false, i
           </motion.a>
         )))}
       </nav>
-      <nav aria-label="Principale" className="hidden desktop:sticky desktop:top-0 desktop:flex desktop:h-dvh desktop:w-64 desktop:shrink-0 desktop:flex-col desktop:gap-1 desktop:border-r desktop:border-linea desktop:p-5">
-        <div className="mb-4 px-2 py-1"><Marchio /></div>
+      <nav aria-label="Principale" className="hidden desktop:flex desktop:h-full desktop:min-h-0 desktop:w-64 desktop:shrink-0 desktop:flex-col desktop:gap-[clamp(2px,0.5dvh,4px)] desktop:overflow-hidden desktop:border-r desktop:border-linea desktop:p-[clamp(0.75rem,2.5dvh,1.25rem)]">
+        <div className="mb-[clamp(0.25rem,1.5dvh,1rem)] shrink-0 px-2 py-1"><Marchio /></div>
         <TastoFocus laterale attiva={focusAttiva} />
         {viste.filter((v) => v.id !== 'focus').map((v) => (
           <a key={v.id} href={`#${v.id}`} aria-current={vista === v.id ? 'page' : undefined}
-            className={`flex h-12 items-center gap-3 rounded-full px-4 text-[0.98rem] font-semibold no-underline ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-2 hover:bg-superficie'}`}>
+            className={`flex h-[clamp(2.25rem,6dvh,3rem)] shrink-0 items-center gap-3 rounded-full px-4 text-[0.98rem] font-semibold no-underline ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-2 hover:bg-superficie'}`}>
             <Icona nome={v.icona} size={22} />{v.nome}
           </a>
         ))}
-        <div className="mt-auto flex items-center justify-between gap-2 px-1">
+        <div className="mt-auto flex shrink-0 items-center justify-between gap-2 px-1">
           {saldo !== null ? <Saldo valore={saldo} /> : <span />}
           <span className="flex items-center gap-1"><TastoTema /><Avatar iniziale={iniziale} attivo={vista === 'profilo'} /></span>
         </div>
@@ -503,16 +503,25 @@ function AppPrincipale({ onEsci }) {
   const inFocus = vista === 'focus';
   const verso = 0; // le cinque voci sono pari: nessuna direzione di scorrimento tra una e l'altra
   const ultima = useRef('oggi');
+  // Su computer e iPad orizzontale scorre solo la colonna del contenuto (la barra laterale è fissa): a ogni pagina nuova si riparte dall'alto,
+  // tornando da Focus la pagina resta dov'era.
+  const colonna = useRef(null);
+  const mostrata = useRef(vista);
+  useEffect(() => {
+    if (vista === 'focus' || vista === mostrata.current) return;
+    mostrata.current = vista;
+    colonna.current?.scrollTo?.(0, 0);
+  }, [vista]);
   if (!inFocus) ultima.current = vista;
   const esciDaFocus = () => { location.hash = `#${ultima.current}`; };
 
   return (
     <>
-    <div className="min-h-dvh desktop:flex" aria-hidden={inFocus || undefined} inert={inFocus || undefined}>
+    <div className="min-h-dvh desktop:flex desktop:h-dvh desktop:overflow-hidden" aria-hidden={inFocus || undefined} inert={inFocus || undefined}>
       <a href="#contenuto" onClick={(e) => { e.preventDefault(); document.getElementById('contenuto')?.focus(); }}
         className="fixed left-3 top-3 z-50 -translate-y-24 rounded-full bg-azione px-4 py-2 font-bold text-su-azione focus:translate-y-0">Salta al contenuto</a>
       <Navigazione vista={vista} iniziale={iniziale} gioco={gioco} saldo={gioco ? ospedale.saldo : null} focusAttiva={Boolean(f.sessione)} />
-      <div className="min-w-0 flex-1">
+      <div ref={colonna} className="min-w-0 flex-1 desktop:h-full desktop:min-h-0 desktop:overflow-y-auto desktop:overscroll-contain">
         <header className="gutter flex h-14 items-center justify-between desktop:hidden">
           <Marchio />
           <span className="flex items-center gap-1">
