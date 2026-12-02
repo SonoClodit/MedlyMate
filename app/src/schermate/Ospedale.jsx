@@ -5,26 +5,18 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NOMI_FACCIATE, COLORI_FACCIATE } from '../componenti/ProfiloGioco.jsx';
 import { STADI, SPECIALI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponibili, verificaSpeciale, costruisciSpeciale, OSPEDALE_INIZIALE } from '@core/ospedale.js';
-import { PUNTI } from '@core/traguardi.js';
 import { censura } from '@core/moderazione.js';
-import { formatoDurata, orario } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { Pulsante, PulsanteSalva } from '../componenti/base.jsx';
 import { Esito } from '../componenti/moduli.jsx';
 import { Icona } from '../componenti/Icona.jsx';
 import { Foglio } from '../componenti/Foglio.jsx';
-import { Moneta, Contatore } from '../componenti/Moneta.jsx';
+import { Moneta } from '../componenti/Moneta.jsx';
 import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
-import { prossimaAttivita } from './Oggi.jsx';
-import { RigaCheckin } from '../componenti/Checkin.jsx';
-import { ModalitaEsame } from '../componenti/ModalitaEsame.jsx';
-import { ChiStudia } from '../componenti/Insieme.jsx';
-import { ElencoStanze } from '../componenti/Stanze.jsx';
 import { PITTOGRAMMI, inchiostro } from '../componenti/pittogrammi.js';
 
 const Ospedale3D = lazy(() => import('../ospedale3d/Ospedale3D.jsx'));
 const Anteprima3D = lazy(() => import('../ospedale3d/Anteprima3D.jsx'));
-const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
 
 export function useOspedale(percorso) {
   const dati = leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE);
@@ -33,20 +25,31 @@ export function useOspedale(percorso) {
   return { dati, stato, conto, saldo: saldo(conto.guadagnati, dati), negozio: disponibili(dati, conto) };
 }
 
-// La scena: il plastico sul telo, la luce della scialitica in alto che cresce con lo studio di oggi.
-// Su telefono prende lo spazio che resta lasciando in vista il turno fino a "Inizia la sessione", sopra la barra e il cerchio di Focus.
-function Scena({ o, luce, oraMin, onCostruisci, pronti }) {
+// La scena: il plastico 3D sul telo, protagonista della pagina. In alto il livello con la strada verso il successivo,
+// in basso nome, stadio e "Costruisci". La luce della scialitica in alto cresce con lo studio di oggi; la luce
+// dell'ambiente (giorno, tramonto, sera) segue l'ora. Sempre il 3D vero: niente immagini al suo posto.
+function Scena({ o, luce, oraMin, percorso, onCostruisci, pronti }) {
   const s = STADI[o.stato.indiceStadio];
   const descrizione = `${o.stato.nome}: ${s.nome.toLowerCase()} con ${o.stato.reparti.length} ${o.stato.reparti.length === 1 ? 'reparto' : 'reparti'}. Trascina per girarlo.`;
+  const lv = percorso.livello;
+  const quota = (lv.punti - (lv.livello - 1) * 200) / 200;
   return (
-    <section data-scena aria-labelledby="nome-ospedale" className="relative isolate h-[clamp(170px,calc(100dvh-500px),460px)] overflow-hidden rounded-scheda bg-scena-fondo text-luce shadow-scheda tablet:h-[min(52dvh,460px)] tablet:min-h-[300px] desktop:h-[560px]">
+    <section data-scena aria-labelledby="nome-ospedale" className="relative isolate h-[clamp(320px,58dvh,560px)] overflow-hidden rounded-scheda bg-scena-fondo text-luce shadow-scheda tablet:h-[min(54dvh,620px)] tablet:landscape:h-[calc(100dvh-152px)] tablet:landscape:min-h-[420px] desktop:h-[min(calc(100dvh-64px),780px)]">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_75%_at_50%_0%,var(--scena-alto)_0%,var(--scena-fondo)_60%,#071717_100%)]" />
       {/* la scialitica: la sua luce è lo studio di oggi */}
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[-70px] h-[260px] w-[360px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(244,251,248,0.55),rgba(244,251,248,0)_70%)] transition-opacity duration-700"
         style={{ opacity: 0.25 + 0.75 * luce }} />
-      <Suspense fallback={<div className="grid h-full place-items-center text-dettaglio text-luce/70">Preparo il tuo ospedale…</div>}>
+      <Suspense fallback={<CaricamentoScena />}>
         <Ospedale3D stato={o.stato} etichetta={descrizione} luce={oraMin} />
       </Suspense>
+      <a href="#profilo-percorso" aria-label={`Livello ${lv.livello}, ${lv.manca} punti al ${lv.livello + 1}: apri il tuo percorso`}
+        className="focus-premi absolute left-3 top-3 flex min-h-11 items-center gap-2.5 rounded-full bg-[rgba(7,23,23,0.62)] py-1.5 pl-1.5 pr-4 text-luce no-underline shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] backdrop-blur-md">
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-moneta font-display text-[1rem] font-bold text-[#3A2600] numeri" aria-hidden="true">{lv.livello}</span>
+        <span className="grid gap-1">
+          <span className="text-[0.8rem] font-bold leading-none">Livello {lv.livello}</span>
+          <span className="h-1 w-20 overflow-hidden rounded-full bg-white/20" aria-hidden="true"><span className="block h-full rounded-full bg-moneta" style={{ width: `${Math.max(4, quota * 100)}%` }} /></span>
+        </span>
+      </a>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-[#071717]/85 to-transparent p-4 pt-12">
         <div className="grid min-w-0">
           <h2 id="nome-ospedale" className="line-clamp-2 font-display text-[1.3rem] font-bold leading-tight text-luce [text-wrap:balance]">{o.stato.nome}</h2>
@@ -55,45 +58,99 @@ function Scena({ o, luce, oraMin, onCostruisci, pronti }) {
         <button type="button" onClick={onCostruisci}
           className="pointer-events-auto relative inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-moneta px-4 font-bold text-[#3A2600] shadow-[0_10px_24px_-12px_rgba(240,185,74,0.8)] transition-transform active:scale-[0.97]">
           <Icona nome="costruisci" size={20} />Costruisci
-          {pronti > 0 && <span className="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-[#E5484D] px-1.5 text-[0.75rem] font-bold text-white numeri" aria-label={`${pronti} da costruire`}>{pronti}</span>}
+          {pronti > 0 && <span className="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-[#C7343A] px-1.5 text-[0.75rem] font-bold text-white numeri" aria-label={`${pronti} da costruire`}>{pronti}</span>}
         </button>
       </div>
     </section>
   );
 }
 
-// Il turno di oggi: prossima sessione, quanto vale, avvio in un tocco.
-function Turno({ d, oggi, oraMin, onAvvia, onCheckin }) {
-  const a = prossimaAttivita(d.g, oraMin);
-  const quota = d.pianificatoOggi ? Math.min(1, d.registratoOggi / d.pianificatoOggi) : 0;
+// Mentre Three.js e i modelli arrivano: una cupola che respira piano (ferma con "riduci movimento")
+function CaricamentoScena() {
   return (
-    <section aria-labelledby="turno-titolo" className="grid gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="turno-titolo" className="text-sezione font-[650]">Oggi in programma</h2>
-        <a href="#oggi" className="-my-2 inline-flex min-h-11 items-center text-[0.88rem] font-semibold">Tutta la giornata</a>
+    <div role="status" className="grid h-full place-items-center content-center gap-3 text-center text-dettaglio font-semibold text-luce/80">
+      <span aria-hidden="true" className="h-24 w-24 animate-pulse rounded-full bg-[radial-gradient(closest-side,rgba(244,251,248,0.35),transparent)] motion-reduce:animate-none" />
+      Preparo il tuo ospedale…
+    </div>
+  );
+}
+
+// La crescita: dove sei, che cosa serve per lo stadio dopo, quanti MedlyPoints hai e che cosa puoi costruire adesso.
+// Tutto dai dati dell'ospedale (src/core/ospedale.js): qui non si calcola niente.
+function Meta({ etichetta, valore, serve }) {
+  const quota = serve ? Math.min(1, valore / serve) : 1;
+  return (
+    <div className="grid gap-1">
+      <div className="flex items-baseline justify-between text-[0.88rem]"><span className="font-semibold">{etichetta}</span><span className="font-semibold text-testo-2 numeri">{Math.min(valore, serve)} di {serve}</span></div>
+      <div className="h-2 overflow-hidden rounded-full bg-traccia" role="progressbar" aria-label={etichetta} aria-valuemin={0} aria-valuemax={serve} aria-valuenow={Math.min(valore, serve)}>
+        <div className="h-full rounded-full bg-grafica transition-[width] duration-[900ms]" style={{ width: `${Math.max(quota ? 3 : 0, quota * 100)}%` }} />
       </div>
-      <div className="grid gap-1.5">
-        <div className="h-3 overflow-hidden rounded-full bg-traccia" role="progressbar" aria-label="Studio di oggi" aria-valuemin={0} aria-valuemax={d.pianificatoOggi} aria-valuenow={d.registratoOggi}>
-          <motion.div className="h-full rounded-full bg-grafica" initial={false} animate={{ width: `${Math.max(quota * 100, quota ? 3 : 0)}%` }} transition={{ duration: 0.75, ease: curvaUscita }} />
+    </div>
+  );
+}
+
+function Crescita({ o, pronti, onCostruisci }) {
+  const s = STADI[o.stato.indiceStadio];
+  const p = o.stato.prossimo;
+  const prossimo = p ? STADI.find((x) => x.id === p.id) : null;
+  return (
+    <section aria-labelledby="crescita-titolo" className="grid gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="grid min-w-0">
+          <h2 id="crescita-titolo" className="text-sezione font-[650]">{s.nome}</h2>
+          <p className="text-dettaglio font-semibold text-testo-3">{prossimo ? `Verso ${prossimo.nome.toLowerCase()}` : 'Hai raggiunto lo stadio più alto'}</p>
         </div>
-        <p className="text-dettaglio font-semibold text-testo-3 numeri">{ore(d.registratoOggi)} di {ore(d.pianificatoOggi)} · {d.g.daFare.filter((x) => x.fatto).length} di {d.g.daFare.length} sessioni</p>
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-tenue py-1 pl-1 pr-3 font-display text-[1.05rem] font-bold text-moneta-testo numeri" aria-label={`${o.saldo.toLocaleString('it-IT')} MedlyPoints da spendere`}>
+          <Moneta size={26} />{o.saldo.toLocaleString('it-IT')}
+        </span>
       </div>
-      <RigaCheckin d={d} oggi={oggi} onApri={onCheckin} />
-      {a ? (
-        <div className="grid gap-3 rounded-riga bg-superficie-2 p-3.5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="grid min-w-0">
-              <span className="truncate font-display text-[1.15rem] font-bold">{a.esame}</span>
-              <span className="text-dettaglio text-testo-3 numeri">{orario(a.daMin)}–{orario(a.aMin)} · {a.etichetta} · {ore(a.minuti)}</span>
-            </div>
-            <span className="inline-flex shrink-0 items-center gap-1 font-display font-bold text-moneta-testo" aria-label={`Vale ${PUNTI.sessione} MedlyPoints`}>
-              <Moneta size={20} />+{PUNTI.sessione}
-            </span>
-          </div>
-          <Pulsante onClick={() => onAvvia(a)} className="w-full"><Icona nome="avvia" size={16} />Inizia la sessione</Pulsante>
+      {p && (
+        <div className="grid gap-3">
+          <Meta etichetta={`Livello per ${prossimo.nome.toLowerCase()}`} valore={o.conto.livello} serve={p.livello} />
+          <Meta etichetta="Reparti costruiti" valore={o.stato.reparti.length} serve={p.reparti} />
+          <p className="text-dettaglio text-testo-3">Lo stadio non si compra: arriva da solo quando hai il livello e i reparti, studiando e costruendo.</p>
+        </div>
+      )}
+      <div className="flex items-center justify-between gap-3 rounded-riga bg-superficie-2 p-2 pl-4">
+        <p className="m-0 text-[0.9rem] font-semibold">{pronti > 0 ? `${pronti} ${pronti === 1 ? 'reparto che puoi costruire' : 'reparti che puoi costruire'} adesso` : 'Nessun reparto alla tua portata: studia e guadagna MedlyPoints'}</p>
+        <Pulsante variante="secondario" onClick={onCostruisci} className="shrink-0">Apri</Pulsante>
+      </div>
+    </section>
+  );
+}
+
+// I reparti già costruiti, con il loro segno: l'ospedale in elenco accanto a quello in 3D
+function Reparti({ o, onCostruisci }) {
+  const fatti = o.negozio.filter((x) => x.tipo === 'reparto' && x.stato === 'fatto');
+  const speciali = SPECIALI.filter((x) => o.stato.speciali.includes(x.id));
+  return (
+    <section aria-labelledby="reparti-titolo" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="reparti-titolo" className="text-sezione font-[650]">I tuoi reparti</h2>
+        <span className="text-dettaglio font-semibold text-testo-3 numeri">{fatti.length + speciali.length}</span>
+      </div>
+      {fatti.length + speciali.length === 0 ? (
+        <div className="grid justify-items-start gap-3">
+          <p className="text-[0.92rem] text-testo-2">L’ospedale è ancora un ambulatorio vuoto: il primo reparto costa pochi MedlyPoints.</p>
+          <Pulsante variante="secondario" onClick={onCostruisci}>Vedi i reparti</Pulsante>
         </div>
       ) : (
-        <p className="text-[0.92rem] text-testo-2">{d.g.daFare.length ? 'Giornata finita: tutte le sessioni di oggi sono fatte.' : 'Oggi niente studio in programma. Puoi comunque aprire Focus per una sessione libera.'}</p>
+        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2 p-0">
+          {fatti.map((x) => (
+            <li key={x.id} className="flex items-center gap-2.5 rounded-riga bg-superficie-2 p-2">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px]" style={{ background: x.colore }} aria-hidden="true">
+                {PITTOGRAMMI[x.id] && <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={inchiostro(x.colore)} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={PITTOGRAMMI[x.id]} /></svg>}
+              </span>
+              <span className="min-w-0 text-[0.88rem] font-semibold leading-tight">{x.nome}</span>
+            </li>
+          ))}
+          {speciali.map((x) => (
+            <li key={x.id} className="flex items-center gap-2.5 rounded-riga bg-tenue p-2">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-moneta" aria-hidden="true"><Icona nome="amici" size={20} className="text-[#3A2600]" /></span>
+              <span className="min-w-0 text-[0.88rem] font-semibold leading-tight">{x.nome}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );
@@ -324,7 +381,7 @@ function useLargo() {
   return Boolean(v);
 }
 
-export function Ospedale({ d, oggi, oraMin, percorso, giocatore, insieme, stanza = null, onAvvia, onCheckin, onInvita }) {
+export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita }) {
   const ridotto = useReducedMotion();
   const o = useOspedale(percorso);
   const [negozio, setNegozio] = useState(() => location.hash === '#ospedale-costruisci');
@@ -334,45 +391,27 @@ export function Ospedale({ d, oggi, oraMin, percorso, giocatore, insieme, stanza
   const apri = () => setNegozio(true);
   const chiudi = () => { setNegozio(false); if (location.hash === '#ospedale-costruisci') history.replaceState(null, '', '#ospedale'); };
   const fatto = (testo) => { setAvviso(testo); setTimeout(() => setAvviso(null), 3200); };
-  const largo = useLargo();
-  const sotto = (
-    <>
+  // Mondo = crescita dell'ospedale. La giornata sta in Oggi, gli amici e le stanze in Community: qui solo i collegamenti.
+  // Telefono e iPad verticale: una colonna (scena grande, poi i pannelli). iPad orizzontale e computer: la scena a sinistra
+  // resta ferma mentre a destra scorrono i pannelli.
+  return (
+    <div className="grid gap-4 pt-2 tablet:landscape:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)] tablet:landscape:items-start tablet:landscape:gap-5 desktop:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)] desktop:gap-6">
+      <h1 className="sr-only">Il tuo ospedale</h1>
+      <div className="tablet:landscape:sticky tablet:landscape:top-4"><Scena o={o} luce={luce} oraMin={oraMin} percorso={percorso} onCostruisci={apri} pronti={pronti} /></div>
+      <div className="grid content-start gap-4 tablet:grid-cols-2 tablet:items-start tablet:landscape:grid-cols-1 desktop:grid-cols-1">
+        <Crescita o={o} pronti={pronti} onCostruisci={apri} />
+        <Reparti o={o} onCostruisci={apri} />
         {percorso.attivo && <Percorso p={percorso} />}
         <div className="grid overflow-hidden rounded-scheda bg-superficie shadow-scheda">
-        <a href="#amici" className="flex items-center gap-3 p-4 text-testo no-underline tablet:p-5">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tenue text-azione" aria-hidden="true"><Icona nome="classifica" size={22} /></span>
-          <span className="grid min-w-0 flex-1 gap-0.5">
-            <span className="font-bold">Classifica e amici</span>
-            <span className="text-dettaglio text-testo-3">{giocatore?.profilo ? 'La settimana tra amici e i loro ospedali' : 'Scegli il tuo nome utente e sfida i tuoi amici'}</span>
-          </span>
-          <Icona nome="freccia" size={16} className="text-testo-3" />
-        </a>
-          <button type="button" onClick={onInvita} className="flex min-h-[64px] items-center gap-3 border-t border-linea px-4 py-3 text-left tablet:px-5">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-azione text-su-azione" aria-hidden="true"><Icona nome="amici" size={22} /></span>
+          <a href="#amici" className="flex items-center gap-3 p-4 text-testo no-underline tablet:p-5">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tenue text-azione" aria-hidden="true"><Icona nome="classifica" size={22} /></span>
             <span className="grid min-w-0 flex-1 gap-0.5">
-              <span className="font-bold">Invita un amico</span>
-              <span className="text-dettaglio text-testo-3">Link o QR code: chi lo apre diventa subito tuo amico</span>
+              <span className="font-bold">Community</span>
+              <span className="text-dettaglio text-testo-3">{giocatore?.profilo ? 'Classifica, amici e ospedali degli altri' : 'Scegli il tuo nome utente e sfida i tuoi amici'}</span>
             </span>
-            <Icona nome="condividi" size={18} className="shrink-0 text-azione" />
-          </button>
+            <Icona nome="freccia" size={16} className="text-testo-3" />
+          </a>
         </div>
-    </>
-  );
-  return (
-    <div className="grid gap-4 pt-2 desktop:grid-cols-[minmax(0,1.35fr)_minmax(320px,1fr)] desktop:items-start desktop:gap-6">
-      <h1 className="sr-only">Il tuo ospedale</h1>
-      {/* su computer percorso e amici vanno sotto la scena: le due colonne finiscono più o meno insieme */}
-      <div className="grid content-start gap-4">
-        <Scena o={o} luce={luce} oraMin={oraMin} onCostruisci={apri} pronti={pronti} />
-        {largo && sotto}
-      </div>
-      <div className="grid gap-4">
-        {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} conNuova={false} />}
-        {/* prima il turno con il suo "Inizia": è il motivo per cui si apre l'app; amici e conto alla rovescia dopo */}
-        <Turno d={d} oggi={oggi} oraMin={oraMin} onAvvia={onAvvia} onCheckin={onCheckin} />
-        {d.conAppelli && <ModalitaEsame d={d} oggi={oggi} />}
-        {insieme && <ChiStudia amici={insieme.amici} />}
-        {!largo && sotto}
       </div>
       <AnimatePresence>{negozio && <Costruisci o={o} onChiudi={chiudi} onFatto={fatto} sessioniInsieme={insieme?.sessioni ?? 0} onInvita={onInvita ? () => { chiudi(); onInvita(); } : undefined} />}</AnimatePresence>
       <AnimatePresence>

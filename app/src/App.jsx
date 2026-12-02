@@ -523,7 +523,7 @@ function AppPrincipale({ onEsci }) {
             {(inFocus ? ultima.current : vista) === 'amici' && gioco ? (
               <Suspense fallback={<Attesa />}><Amici giocatore={giocatore} percorso={percorso} insieme={insieme} stanza={stanza} onStudia={(id) => nuovaStanza([id])} mostraStudio={d.imp.mostraStudio !== false} onInvita={() => setFoglioInvita(true)} /></Suspense>
             ) : ['ospedale', 'amici'].includes(inFocus ? ultima.current : vista) && gioco ? (
-              <Ospedale d={d} oggi={oggi} oraMin={oraMin} percorso={percorso} giocatore={giocatore} insieme={insieme} stanza={stanza} onInvita={() => setFoglioInvita(true)} onCheckin={() => setCheckin(true)} onAvvia={(a) => avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti })} />
+              <Ospedale d={d} oraMin={oraMin} percorso={percorso} giocatore={giocatore} insieme={insieme} onInvita={() => setFoglioInvita(true)} />
             ) : ['oggi', 'ospedale'].includes(inFocus ? ultima.current : vista) ? (
               <div className="grid gap-4">
                 {proposta.proposta === 'promemoria' && <div className="pt-2"><PromemoriaInstalla oggi={oggi} onApri={() => setFoglioHome('proposta')} /></div>}
