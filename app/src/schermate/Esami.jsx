@@ -489,7 +489,7 @@ function UnisciModuli({ esame, gruppi, chiave }) {
 
 // Panoramica del Piano: quanti esami si preparano, quanto è fatto, i prossimi appelli (i tre più vicini) e gli appelli
 // già passati da segnare. Solo lettura dei dati di d.esami: nessun calcolo nuovo. Toccando un appello si va alla sua scheda.
-function Panoramica({ esami }) {
+function Panoramica({ esami, senza = 0 }) {
   const inPiano = esami.filter((e) => e.stato === 'in-linea' || e.stato === 'a-rischio');
   const daSegnare = esami.filter((e) => e.stato === 'passato');
   if (!inPiano.length && !daSegnare.length) return null;
@@ -509,6 +509,7 @@ function Panoramica({ esami }) {
       </div>
       <BarraTreParti fatto={fatti} pianificato={pianificati} fabbisogno={fabbisogno}
         etichetta={`Preparazione complessiva: ${ore(fatti)} fatte, ${ore(pianificati)} nel piano, su ${ore(fabbisogno)} consigliate`} />
+      {senza > 0 && <p className="m-0 text-[0.9rem] text-testo-2">{senza === 1 ? 'Un esame è ancora senza data' : `${senza} esami sono ancora senza data`}: aprili qui sotto per aggiungere un appello.</p>}
       {daSegnare.length > 0 && (
         <p role="status" className="m-0 flex items-start gap-2 rounded-riga bg-tenue p-3 text-[0.9rem] text-testo-2">
           <Icona nome="info" size={18} className="mt-0.5 shrink-0 text-azione" />
@@ -595,8 +596,8 @@ export function Esami({ d, oggi }) {
   return (
     <Proposte.Provider value={proposte}>
     <div className="grid gap-6">
-      <p className="max-w-[60ch] text-[1.05rem] font-semibold text-testo">{frase}</p>
-      <Panoramica esami={esami} />
+      {!inPiano.length && <p className="max-w-[60ch] text-[1.05rem] font-semibold text-testo">{frase}</p>}
+      <Panoramica esami={esami} senza={senza} />
       <CoronaEsami imp={imp} oggi={oggi} />
       {amici.attivo && <AppelliConAmici imp={imp} condividi={amici.condividi} />}
       {SEMESTRI.map(([n, titolo]) => {
