@@ -8,6 +8,7 @@ import { modelloSpeciale } from './speciali.js';
 import { modelloReparto, modelloGiardino, modelloEliporto, modelloPerAnteprima, animaAcqua } from './reparti.js';
 import { zoccolo, parapetto, impianti, pensilina, insegna, vialetti } from './dettagli.js';
 import { caricaAmbiente, alberiGiardino, arredi } from './ambiente.js';
+import { PRESET, luceAllOra, mescola, prestazioniLimitate } from './luce.js';
 
 const FACCIATE = {
   acciaio: { colore: '#DCE6E4', metallo: 0.15, ruvido: 0.55 },
@@ -30,6 +31,20 @@ function texturaFinestre() {
   t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
+  return t;
+}
+
+// Luci delle finestre di sera: stessa disposizione della texture di giorno, nero ovunque tranne i vetri.
+function texturaLuci() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000000'; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#FFC46B'; g.fillRect(14, 18, 36, 26);
+  g.fillStyle = '#FFE2A8'; g.fillRect(14, 18, 36, 8);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
@@ -79,7 +94,7 @@ export function parti({ indiceStadio = 0, reparti = [], speciali = [], nome = 'I
   return out;
 }
 
-export function creaScena(contenitore, { ridotto = false, vicino = false } = {}) { // vicino: anteprime del nome, inquadratura stretta
+export function creaScena(contenitore, { ridotto = false, vicino = false, luceDinamica = false } = {}) { // vicino: anteprime del nome, inquadratura stretta
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
@@ -96,7 +111,8 @@ export function creaScena(contenitore, { ridotto = false, vicino = false } = {})
   camera.position.set(14, 12, 16);
 
   // luce della scialitica: un faro dall'alto, morbido, più una luce d'ambiente verde acqua
-  scena.add(new THREE.HemisphereLight('#E8FFF8', '#0B2524', 1.1));
+  const emisfero = new THREE.HemisphereLight('#E8FFF8', '#0B2524', 1.1);
+  scena.add(emisfero);
   const faro = new THREE.SpotLight('#FFFFFF', 260, 60, Math.PI / 5, 0.6, 1.6);
   faro.position.set(3, 22, 6);
   faro.castShadow = true;
@@ -134,6 +150,9 @@ export function creaScena(contenitore, { ridotto = false, vicino = false } = {})
   controlli.addEventListener('end', () => { if (!ridotto) ripresa = setTimeout(() => { controlli.autoRotate = true; }, 4000); });
 
   const finestre = texturaFinestre();
+  // luce dinamica: si accende solo con luceDinamica; con poche risorse niente luci dalle finestre né passaggi graduali
+  const leggera = prestazioniLimitate();
+  const luciFinestre = luceDinamica && !leggera ? texturaLuci() : null;
   const gruppo = new THREE.Group();
   scena.add(gruppo);
   const oggetti = new Map(); // chiave → { obj, nascita }
@@ -145,6 +164,13 @@ export function creaScena(contenitore, { ridotto = false, vicino = false } = {})
     t.repeat.set(Math.max(1, Math.round(w * 1.4)), piani);
     const m = new THREE.MeshStandardMaterial({ color: facciata.colore, map: t, metalness: facciata.metallo, roughness: facciata.ruvido });
     m.userData.usaEGetta = true;
+    if (luciFinestre) { // le finestre di sera: stessa ripetizione della texture di giorno
+      const l = luciFinestre.clone();
+      l.needsUpdate = true;
+      l.repeat.copy(t.repeat);
+      m.emissiveMap = l; m.emissive = new THREE.Color('#FFFFFF'); m.emissiveIntensity = luce.finestre * 1.1;
+      m.userData.finestre = true;
+    }
     return m;
   };
 
@@ -182,6 +208,38 @@ export function creaScena(contenitore, { ridotto = false, vicino = false } = {})
     }
     g.position.set(p.x, 0, p.z);
     return g;
+  }
+
+  // Luce: valore corrente e valore verso cui va; i passaggi sono graduali (0,8 s), subito con "riduci movimento"
+  let luce = PRESET.attuale;
+  let luceDa = luce; let luceA = luce; let luceInizio = 0; const LUCE_MS = 800;
+  const cieloAlto = new THREE.Color(); const cieloBasso = new THREE.Color();
+  function applicaLuce(p) {
+    luce = p;
+    emisfero.color.set(p.emisfero.cielo); emisfero.groundColor.set(p.emisfero.terra); emisfero.intensity = p.emisfero.i;
+    faro.color.set(p.faro.colore); faro.intensity = p.faro.i;
+    riempimento.color.set(p.riempimento.colore); riempimento.intensity = p.riempimento.i;
+    renderer.toneMappingExposure = p.esposizione;
+    if (luciFinestre) gruppo.traverse((o) => {
+      for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) if (m.userData?.finestre && !lampo) m.emissiveIntensity = p.finestre * 1.1;
+    });
+    // il fondo dietro la scena (trasparente) lo dà il CSS: si passano i colori al riquadro che li usa
+    const riquadro = contenitore.closest('[data-scena]');
+    if (riquadro) { riquadro.style.setProperty('--scena-alto', p.fondo.alto); riquadro.style.setProperty('--scena-fondo', p.fondo.basso); }
+  }
+  // imposta la luce per l'ora data (minuti dalla mezzanotte); null = com'era prima
+  function impostaLuce(minuti, subito = false) {
+    if (!luceDinamica) return;
+    luceA = minuti == null ? PRESET.attuale : luceAllOra(minuti);
+    if (subito || ridotto || leggera) { applicaLuce(luceA); luceDa = luceA; } else { luceDa = luce; luceInizio = performance.now(); }
+    disegna();
+  }
+  function animaLuce(ora) {
+    if (luce === luceA) return false;
+    const t = Math.min(1, (ora - luceInizio) / LUCE_MS);
+    applicaLuce(t >= 1 ? luceA : mescola(luceDa, luceA, t * t * (3 - 2 * t)));
+    if (t >= 1) luce = luceA;
+    return t < 1;
   }
 
   // modelli già pronti (ambiente.js): arrivano dopo il primo disegno e poi rifanno giardino e arredi
@@ -231,7 +289,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false } = {})
         v.obj.traverse((x) => {
           x.geometry?.dispose?.();
           for (const m of Array.isArray(x.material) ? x.material : x.material ? [x.material] : []) {
-            if (m.userData?.usaEGetta) { m.map?.dispose?.(); m.dispose(); }
+            if (m.userData?.usaEGetta) { m.map?.dispose?.(); m.emissiveMap?.dispose?.(); m.dispose(); }
           }
         });
       }
@@ -303,7 +361,8 @@ export function creaScena(contenitore, { ridotto = false, vicino = false } = {})
     const originali = new Map();
     gruppo.traverse((o) => {
       (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach((m) => {
-        if (m.emissive && !originali.has(m)) originali.set(m, { colore: m.emissive.clone(), intensita: m.emissiveIntensity });
+        if (m.emissive && !originali.has(m)) originali.set(m, { colore: m.emissive.clone(), intensita: m.emissiveIntensity, mappa: m.emissiveMap });
+        if (m.emissiveMap && m.userData?.finestre) { m.emissiveMap = null; m.needsUpdate = true; } // il lampo bianca tutta la facciata, come prima
       });
     });
     lampo = { inizio: ora, originali };
@@ -339,7 +398,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false } = {})
         m.emissiveIntensity = o.intensita + (1.3 - o.intensita) * f;
       }
       if (t >= 1) {
-        for (const [m, o] of lampo.originali) { m.emissive.copy(o.colore); m.emissiveIntensity = o.intensita; }
+        for (const [m, o] of lampo.originali) { m.emissive.copy(o.colore); m.emissiveIntensity = o.intensita; if (o.mappa && !m.emissiveMap) { m.emissiveMap = o.mappa; m.needsUpdate = true; } }
         lampo = null;
       } else ancora = true;
     }
@@ -349,7 +408,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false } = {})
   let attivo = true;
   let inVista = true;
   function giro(ora) {
-    const crescita = anima(ora ?? performance.now());
+    const crescita = anima(ora ?? performance.now()) || animaLuce(ora ?? performance.now());
     const dt = Math.min(0.1, orologio.getDelta());
     arredo?.aggiorna(dt);
     if (!ridotto) animaAcqua((ora ?? performance.now()) / 1000);
@@ -384,6 +443,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false } = {})
 
   return {
     aggiorna,
+    impostaLuce,
     distruggi() {
       attivo = false;
       distrutta = true;
@@ -396,7 +456,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false } = {})
         o.geometry?.dispose?.();
         (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m?.map?.dispose?.(); m?.dispose?.(); });
       });
-      finestre.dispose();
+      finestre.dispose(); luciFinestre?.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     },

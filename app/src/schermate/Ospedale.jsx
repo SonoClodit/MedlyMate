@@ -35,17 +35,17 @@ export function useOspedale(percorso) {
 
 // La scena: il plastico sul telo, la luce della scialitica in alto che cresce con lo studio di oggi.
 // Su telefono prende lo spazio che resta lasciando in vista il turno fino a "Inizia la sessione", sopra la barra e il cerchio di Focus.
-function Scena({ o, luce, onCostruisci, pronti }) {
+function Scena({ o, luce, oraMin, onCostruisci, pronti }) {
   const s = STADI[o.stato.indiceStadio];
   const descrizione = `${o.stato.nome}: ${s.nome.toLowerCase()} con ${o.stato.reparti.length} ${o.stato.reparti.length === 1 ? 'reparto' : 'reparti'}. Trascina per girarlo.`;
   return (
-    <section aria-labelledby="nome-ospedale" className="relative isolate h-[clamp(170px,calc(100dvh-500px),460px)] overflow-hidden rounded-scheda bg-scena-fondo text-luce shadow-scheda tablet:h-[min(52dvh,460px)] tablet:min-h-[300px] desktop:h-[560px]">
+    <section data-scena aria-labelledby="nome-ospedale" className="relative isolate h-[clamp(170px,calc(100dvh-500px),460px)] overflow-hidden rounded-scheda bg-scena-fondo text-luce shadow-scheda tablet:h-[min(52dvh,460px)] tablet:min-h-[300px] desktop:h-[560px]">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_75%_at_50%_0%,var(--scena-alto)_0%,var(--scena-fondo)_60%,#071717_100%)]" />
       {/* la scialitica: la sua luce è lo studio di oggi */}
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[-70px] h-[260px] w-[360px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(244,251,248,0.55),rgba(244,251,248,0)_70%)] transition-opacity duration-700"
         style={{ opacity: 0.25 + 0.75 * luce }} />
       <Suspense fallback={<div className="grid h-full place-items-center text-dettaglio text-luce/70">Preparo il tuo ospedale…</div>}>
-        <Ospedale3D stato={o.stato} etichetta={descrizione} />
+        <Ospedale3D stato={o.stato} etichetta={descrizione} luce={oraMin} />
       </Suspense>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-[#071717]/85 to-transparent p-4 pt-12">
         <div className="grid min-w-0">
@@ -363,7 +363,7 @@ export function Ospedale({ d, oggi, oraMin, percorso, giocatore, insieme, stanza
       <h1 className="sr-only">Il tuo ospedale</h1>
       {/* su computer percorso e amici vanno sotto la scena: le due colonne finiscono più o meno insieme */}
       <div className="grid content-start gap-4">
-        <Scena o={o} luce={luce} onCostruisci={apri} pronti={pronti} />
+        <Scena o={o} luce={luce} oraMin={oraMin} onCostruisci={apri} pronti={pronti} />
         {largo && sotto}
       </div>
       <div className="grid gap-4">

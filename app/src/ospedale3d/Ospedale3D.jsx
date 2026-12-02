@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { creaScena } from './scena.js';
 
-export default function Ospedale3D({ stato, etichetta, className = '', vicino = false }) {
+// luce: minuti dalla mezzanotte per la luce dinamica giorno/sera (solo nel Mondo); senza, la luce è quella di sempre
+export default function Ospedale3D({ stato, etichetta, className = '', vicino = false, luce }) {
+  const luceDinamica = luce != null;
+  const primaLuce = useRef(true);
   const box = useRef(null);
   const scena = useRef(null);
   const ridotto = useReducedMotion();
@@ -12,15 +15,17 @@ export default function Ospedale3D({ stato, etichetta, className = '', vicino = 
 
   useEffect(() => {
     try {
-      scena.current = creaScena(box.current, { ridotto, vicino });
+      scena.current = creaScena(box.current, { ridotto, vicino, luceDinamica }); primaLuce.current = true;
     } catch {
       setErrore(true);
     }
     return () => { scena.current?.distruggi(); scena.current = null; };
-  }, [ridotto, vicino]);
+  }, [ridotto, vicino, luceDinamica]);
 
   const firma = JSON.stringify({ i: stato.indiceStadio, r: stato.reparti, f: stato.facciata, n: stato.nome }); // il nome: l'insegna si aggiorna mentre si scrive
   useEffect(() => { scena.current?.aggiorna(stato); }, [firma, ridotto]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { if (luceDinamica) { scena.current?.impostaLuce(luce, primaLuce.current); primaLuce.current = false; } }, [luce, luceDinamica, ridotto, vicino]);
 
   return (
     <div ref={box} role="img" aria-label={etichetta} className={`relative h-full w-full ${className}`}>

@@ -557,7 +557,7 @@ export function Esami({ d, oggi }) {
       })}
       <Superati chiave={chiave} imp={imp} />
       <p className="max-w-[56ch] text-dettaglio text-testo-3">
-        Gli esami sono quelli del piano di studi 2025/26 di UniTS. Semestri e moduli sono quelli del piano ufficiale. Le ore di studio vengono da un sondaggio anonimo tra studenti del 1° anno di Medicina: per gli esami misurati le loro ore per CFU, per gli altri un valore per tipo di studio, mai meno di 15 ore per CFU (3 per tirocini e laboratori). Si aggiorneranno con più risposte.
+        Gli esami sono quelli del piano di studi 2025/26 di UniTS. Semestri e moduli sono quelli del piano ufficiale. Le ore consigliate sono una stima per una preparazione solida, non una garanzia: partono da un sondaggio anonimo tra studenti (per gli esami misurati le loro ore, per gli altri un valore per tipo di studio) e non scendono mai sotto lo studio individuale indicato nella scheda ufficiale dell’insegnamento. Tirocini e laboratori contano 3 ore per CFU. Si aggiorneranno con più risposte.
       </p>
     </div>
     </Proposte.Provider>
