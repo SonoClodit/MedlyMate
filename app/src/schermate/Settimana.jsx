@@ -5,6 +5,7 @@ import { settimana } from '@core/settimana.js';
 import { formatoDurata, orario } from '@core/testi.js';
 import { Pulsante } from '../componenti/base.jsx';
 import { Icona } from '../componenti/Icona.jsx';
+import { PulsanteRiepilogo } from '../componenti/PulsanteRiepilogo.jsx';
 import { eventiCalendario, creaIcs } from '@core/ics.js';
 import { CHIAVI, leggi } from '../dati/archivio.js';
 
@@ -131,6 +132,11 @@ export function Settimana({ d, oggi }) {
         ) : <p className="text-[0.92rem] text-testo-3">Niente studio in questa settimana.</p>}
       </section>
       <EsportaCalendario d={d} oggi={oggi} />
+      <section aria-labelledby="titolo-riepilogo" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+        <h2 id="titolo-riepilogo" className="text-sezione font-[650]">Com’è andata la settimana</h2>
+        <p className="text-[0.92rem] text-testo-2">Ore, giorni di studio, esami e punti della settimana, con il confronto con la scorsa.</p>
+        <div><PulsanteRiepilogo oggi={oggi} /></div>
+      </section>
       </div>
     </div>
   );

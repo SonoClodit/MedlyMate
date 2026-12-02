@@ -250,6 +250,7 @@ function PillolaFocus({ sessione, nomeDi }) {
   );
 }
 
+const NOMI_CORSO = { medicina: 'Medicina e Chirurgia', odontoiatria: 'Odontoiatria e Protesi Dentaria' };
 const SCHEDE_PLANNER = [['settimana', 'Settimana'], ['esami', 'Esami'], ['andamento', 'Andamento']];
 function Planner({ d, oggi }) {
   // #planner-esami (o -settimana, -andamento) apre direttamente quella scheda; se no l'ultima usata
@@ -264,7 +265,10 @@ function Planner({ d, oggi }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3 pt-2">
-        <h1 className="text-titolo font-[650]">Piano</h1>
+        <div className="grid gap-0.5">
+          <p className="text-dettaglio font-semibold text-testo-3">{d.imp.anno}° anno · {NOMI_CORSO[d.imp.corso] ?? 'Il tuo corso'}</p>
+          <h1 className="text-titolo font-[650]">Piano</h1>
+        </div>
         <div role="tablist" aria-label="Sezioni del Piano" className="grid grid-cols-3 gap-1 rounded-full bg-superficie-2 p-1">
           {SCHEDE_PLANNER.map(([v, n]) => (
             <button key={v} type="button" role="tab" id={`tab-${v}`} aria-selected={scheda === v} aria-controls={`pannello-${v}`} onClick={() => scegli(v)}

@@ -371,7 +371,7 @@ function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0, percorso 
   const conData = e.stato === 'in-linea' || e.stato === 'a-rischio';
   const ultimo = esitoDi(leggi(CHIAVI.impostazioni, {}), chiave, e.id);
   return (
-    <article className={`grid gap-3 ${sotto ? 'border-t border-linea pt-4' : 'rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5'}`}>
+    <article id={`esame-${e.id}`} className={`grid gap-3 scroll-mt-4 ${sotto ? 'border-t border-linea pt-4' : 'rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5'}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="grid min-w-0 gap-0.5">
           <Titolo className={`${sotto ? 'font-sans text-[1rem] font-bold tracking-normal' : 'text-sezione font-[650]'} leading-snug`}>{titolo ?? e.nome}</Titolo>
@@ -487,6 +487,80 @@ function UnisciModuli({ esame, gruppi, chiave }) {
   );
 }
 
+// Panoramica del Piano: quanti esami si preparano, quanto è fatto, i prossimi appelli (i tre più vicini) e gli appelli
+// già passati da segnare. Solo lettura dei dati di d.esami: nessun calcolo nuovo. Toccando un appello si va alla sua scheda.
+function Panoramica({ esami }) {
+  const inPiano = esami.filter((e) => e.stato === 'in-linea' || e.stato === 'a-rischio');
+  const daSegnare = esami.filter((e) => e.stato === 'passato');
+  if (!inPiano.length && !daSegnare.length) return null;
+  const fatti = inPiano.reduce((t, e) => t + e.fattiMin, 0);
+  const pianificati = inPiano.reduce((t, e) => t + e.pianificatiMin, 0);
+  const fabbisogno = inPiano.reduce((t, e) => t + e.fabbisognoMin, 0);
+  const aRischio = inPiano.filter((e) => e.stato === 'a-rischio').length;
+  const prossimi = [...inPiano].sort((a, b) => a.data.localeCompare(b.data)).slice(0, 3);
+  const vai = (id) => document.getElementById(`esame-${id}`)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  return (
+    <section aria-labelledby="titolo-panoramica" className="grid gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+      <h2 id="titolo-panoramica" className="text-sezione font-[650]">Come stai andando</h2>
+      <div role="group" aria-label="Riepilogo degli esami nel piano" className="grid grid-cols-3 divide-x divide-linea">
+        <p className="m-0 grid gap-0.5 pr-3"><span className="font-display text-[1.5rem] font-bold leading-none numeri">{inPiano.length}</span><span className="text-[0.75rem] font-semibold text-testo-3">{inPiano.length === 1 ? 'esame nel piano' : 'esami nel piano'}</span></p>
+        <p className="m-0 grid gap-0.5 px-3"><span className={`font-display text-[1.5rem] font-bold leading-none numeri ${aRischio ? 'text-recupero' : ''}`}>{aRischio}</span><span className="text-[0.75rem] font-semibold text-testo-3">{aRischio === 1 ? 'a rischio' : 'a rischio'}</span></p>
+        <p className="m-0 grid gap-0.5 pl-3"><span className="font-display text-[1.5rem] font-bold leading-none numeri">{ore(fatti)}</span><span className="text-[0.75rem] font-semibold text-testo-3">fatte su {ore(fabbisogno)}</span></p>
+      </div>
+      <BarraTreParti fatto={fatti} pianificato={pianificati} fabbisogno={fabbisogno}
+        etichetta={`Preparazione complessiva: ${ore(fatti)} fatte, ${ore(pianificati)} nel piano, su ${ore(fabbisogno)} consigliate`} />
+      {daSegnare.length > 0 && (
+        <p role="status" className="m-0 flex items-start gap-2 rounded-riga bg-tenue p-3 text-[0.9rem] text-testo-2">
+          <Icona nome="info" size={18} className="mt-0.5 shrink-0 text-azione" />
+          <span><b className="text-testo">{daSegnare.length === 1 ? 'Un appello è passato' : `${daSegnare.length} appelli sono passati`}.</b> Segna com’è andato: {daSegnare.map((e, i) => (
+            <span key={e.id}>{i > 0 && ', '}<button type="button" onClick={() => vai(e.id)} className="font-semibold text-azione underline underline-offset-2">{nomeLeggibile(e.nome)}</button></span>
+          ))}.</span>
+        </p>
+      )}
+      {prossimi.length > 0 && (
+        <div className="grid gap-2">
+          <h3 className="font-sans text-[0.9rem] font-bold tracking-normal text-testo-2">Prossimi appelli</h3>
+          <ul className="m-0 grid list-none gap-2 p-0 tablet:grid-cols-3">
+            {prossimi.map((e) => {
+              const quota = e.fabbisognoMin ? Math.min(100, Math.round((e.fattiMin / e.fabbisognoMin) * 100)) : 0;
+              return (
+                <li key={e.id}>
+                  <button type="button" onClick={() => vai(e.id)} aria-label={`${nomeLeggibile(e.nome)}, appello ${dataLunga(e.data)}, ${quando(e.giorniMancanti)}, ${quota}% studiato${e.stato === 'a-rischio' ? ', a rischio' : ''}. Vai alla scheda`}
+                    className="grid h-full w-full gap-1.5 rounded-riga bg-fondo p-3 text-left bordo-sottile transition-colors hover:bg-tenue">
+                    <span className="flex items-start justify-between gap-2"><b className="min-w-0 text-[0.95rem] leading-snug">{nomeLeggibile(e.nome)}</b>{e.stato === 'a-rischio' && <Badge tono="recupero">A rischio</Badge>}</span>
+                    <span className="text-dettaglio font-semibold text-testo-3 numeri">{dataLunga(e.data)} · {quando(e.giorniMancanti)}</span>
+                    <span className="h-1.5 overflow-hidden rounded-full bg-traccia" aria-hidden="true"><span className="block h-full rounded-full bg-grafica" style={{ width: `${quota}%` }} /></span>
+                    <span className="text-dettaglio font-semibold text-testo-2 numeri">{quota}% · {ore(e.fattiMin)} su {ore(e.fabbisognoMin)}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// Sezione di semestre che si apre e si chiude: "Con appello" è sempre aperta, le altre partono chiuse se c'è già
+// qualcosa con appello (gli esami senza data si aprono quando servono).
+function SezioneEsami({ id, titolo, quanti, apertaDi, children }) {
+  const [aperta, setAperta] = useState(apertaDi);
+  const corpo = useId();
+  return (
+    <section aria-labelledby={`semestre-${id}`} className="grid gap-3">
+      <h2 id={`semestre-${id}`} className="text-sezione font-[650]">
+        <button type="button" aria-expanded={aperta} aria-controls={corpo} onClick={() => setAperta(!aperta)}
+          className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-riga px-2 text-left hover:bg-tenue">
+          <span>{titolo} <span className="ml-1 text-[0.9rem] font-semibold text-testo-3 numeri">{quanti} {quanti === 1 ? 'esame' : 'esami'}</span></span>
+          <Icona nome="freccia" size={18} className={`shrink-0 text-azione transition-transform duration-200 ${aperta ? '-rotate-90' : 'rotate-90'}`} />
+        </button>
+      </h2>
+      {aperta && <div id={corpo} className="grid gap-4 tablet:grid-cols-2 tablet:items-start">{children}</div>}
+    </section>
+  );
+}
+
 // In cima gli esami con un appello scelto (dal più vicino), tolti dal loro semestre; poi 1°, 2° semestre e annuali.
 const SEMESTRI = [['appello', 'Con appello'], [1, '1° semestre'], [2, '2° semestre'], ['annuale', 'Annuali']];
 
@@ -522,15 +596,15 @@ export function Esami({ d, oggi }) {
     <Proposte.Provider value={proposte}>
     <div className="grid gap-6">
       <p className="max-w-[60ch] text-[1.05rem] font-semibold text-testo">{frase}</p>
+      <Panoramica esami={esami} />
       <CoronaEsami imp={imp} oggi={oggi} />
       {amici.attivo && <AppelliConAmici imp={imp} condividi={amici.condividi} />}
       {SEMESTRI.map(([n, titolo]) => {
         const del = gruppi.filter((g) => (n === 'appello' ? conAppello(g) : !conAppello(g) && g.semestre === n));
         if (!del.length) return null;
         return (
-          <section key={n} aria-labelledby={`semestre-${n}`} className="grid gap-3">
-            <h2 id={`semestre-${n}`} className="text-sezione font-[650]">{titolo}</h2>
-            <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start">
+          <SezioneEsami key={n} id={n} titolo={titolo} quanti={del.length} apertaDi={n === 'appello' || !gruppi.some(conAppello)}>
+            <>
               {del.map((g) => {
                 if (!g.moduli) return <Scheda key={g.esame.nome} e={g.parti[0]} chiave={chiave} oggi={oggi} percorso={percorso} />;
                 const n = g.esame.moduli.length;
@@ -551,8 +625,8 @@ export function Esami({ d, oggi }) {
                   </article>
                 );
               })}
-            </div>
-          </section>
+            </>
+          </SezioneEsami>
         );
       })}
       <Superati chiave={chiave} imp={imp} />

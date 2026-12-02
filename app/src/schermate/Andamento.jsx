@@ -8,9 +8,7 @@ import { addDays } from '@core/dates.js';
 import { formatoDurata, nomeLeggibile, dataLunga, giornoSettimana } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { CHIAVI, leggi } from '../dati/archivio.js';
-import { settimanaPerAndamento } from '../componenti/RiepilogoSettimana.jsx';
-import { Pulsante } from '../componenti/base.jsx';
-import { oraLocale } from '../dati/tempo.js';
+import { PulsanteRiepilogo } from '../componenti/PulsanteRiepilogo.jsx';
 
 const ore = (min) => (min === 0 ? '0 min' : formatoDurata(Math.round(min / 5) * 5));
 const breve = (iso) => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`;
@@ -154,8 +152,7 @@ export function Andamento({ d, oggi }) {
       <div className="grid gap-1 text-[0.95rem] text-testo-2">
         <p className="text-[1.05rem] font-semibold text-testo">{confronto}</p>
         <p>Hai studiato in {r.giorniUltimi28} degli ultimi 28 giorni{r.focusMedia ? `; in Focus una sessione dura in media ${ore(r.focusMedia)}` : ''}.</p>
-        <div className="pt-1"><Pulsante variante="secondario" className="!h-11"
-          onClick={() => window.dispatchEvent(new CustomEvent('medlymate:riepilogo', { detail: settimanaPerAndamento(oggi, oraLocale(new Date())) }))}>Riepilogo della settimana</Pulsante></div>
+        <div className="pt-1"><PulsanteRiepilogo oggi={oggi} /></div>
       </div>
       <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start">
         <Scheda titolo="Ore per settimana" id="titolo-sett" nota="Le ultime 8 settimane, da lunedì. Contano i blocchi spuntati e il Focus; le ore inserite a mano in Esami no.">
