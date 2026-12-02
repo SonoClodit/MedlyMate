@@ -10,7 +10,7 @@ import { useOrologio } from '../../dati/tempo.js';
 import { Quadrante, letturaQuadrante } from './Quadrante.jsx';
 import { SceltaAttivita } from './Attivita.jsx';
 import { CHIAVI, leggi } from '../../dati/archivio.js';
-import { Conferma, MarchioFocus, TastoEsci, TastoTondo, cronometro, oraDi } from './parti.jsx';
+import { Conferma, FoglioScuro, MarchioFocus, TastoEsci, TastoTondo, cronometro, oraDi } from './parti.jsx';
 import { vistaMembri, proposteVisibili } from '@core/stanza.js';
 import { Volto } from './Stanza.jsx';
 
@@ -139,6 +139,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
   const inPausa = s.stato === 'pausa';
   const [foglio, setFoglio] = useState(false);
   const [conferma, setConferma] = useState(false);
+  const [dettagli, setDettagli] = useState(false);
   useSchermoAcceso(s.stato === 'attiva');
   const studioOra = tempi(s, Date.now()).studioMs;
   const obiettivo = s.ciclo ? `Cicli ${formatoDurata(s.ciclo.studioMin)} + ${formatoDurata(s.ciclo.pausaMin)}` : s.obiettivoMin ? `Obiettivo ${formatoDurata(s.obiettivoMin)}` : 'Studio libero';
@@ -194,6 +195,10 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
                 : <TastoTondo grande etichetta={guida ? 'Pausa per tutti' : 'Pausa'} sotto="Pausa" onClick={perTutti(f.pausa, 'pausa')}><Icona nome="pausa" size={28} /></TastoTondo>}
               <TastoTondo etichetta={guida ? 'Termina la sessione per tutti' : inStanza ? 'Termina la tua sessione' : 'Termina sessione'} sotto="Termina" onClick={() => setConferma(true)}><Icona nome="ferma" size={18} /></TastoTondo>
             </div>
+            {/* telefono e iPad: le schede laterali del computer stanno qui, a richiesta, così il timer resta solo in scena */}
+            <button type="button" onClick={() => setDettagli(true)} aria-haspopup="dialog" className="focus-premi inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.85rem] font-semibold text-focus-testo-2 hover:text-focus-testo desktop:hidden">
+              <Icona nome="info" size={16} />Dettagli della sessione
+            </button>
             {inStanza && !guida && (
               <button type="button" onClick={() => setUscita(true)} className="focus-premi inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.85rem] font-semibold text-focus-testo-2 hover:text-focus-testo">
                 <Icona nome="esci" size={16} />Esci dalla stanza e continua da solo
@@ -206,6 +211,12 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
       </div>
 
       <AnimatePresence>
+        {dettagli && (
+          <FoglioScuro titolo="Dettagli della sessione" onChiudi={() => setDettagli(false)}>
+            <Segmenti sessione={s} nomeDi={nomeDi} />
+            <RestoDelGiorno d={d} nomeDi={nomeDi} />
+          </FoglioScuro>
+        )}
         {foglio && (
           <SceltaAttivita titolo="Cambia attività" d={d} storico={storico} attuale={corrente} onChiudi={() => setFoglio(false)}
             nota={`Il tempo fatto finora resta su ${nomeDi(corrente?.esameId)}; da adesso conta per la nuova attività.`}

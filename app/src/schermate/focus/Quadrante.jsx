@@ -52,7 +52,7 @@ export function Quadrante({ sessione }) {
 
   return (
     <div className="relative grid aspect-square w-full place-items-center" data-stato={inPausa ? 'pausa' : 'attiva'}>
-      <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full" aria-hidden="true">
+      <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
         <defs>
           <filter id="bagliore" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" /></filter>
         </defs>
@@ -90,7 +90,7 @@ export function Quadrante({ sessione }) {
       <div className="relative grid justify-items-center gap-2 px-6 text-center">
         <span role="timer" aria-live="off" aria-label={`Studio ${cronometro(l.t.studioMs)}`}
           className={`font-display font-light leading-none tracking-[-0.035em] numeri transition-opacity duration-500 [font-variation-settings:'opsz'_96] ${inPausa ? 'opacity-55' : ''}`}
-          style={{ fontSize: 'clamp(3.4rem, 16vw, 5.6rem)' }}>
+          style={{ fontSize: 'clamp(3.6rem, 17vw, 6.2rem)' }}>
           {cronometro(l.t.studioMs)}
         </span>
         <span className={`max-w-[22ch] text-[0.82rem] font-semibold numeri ${inPausa || l.raggiunto ? 'text-focus-accento' : 'text-focus-testo-2'}`}>{sotto}</span>

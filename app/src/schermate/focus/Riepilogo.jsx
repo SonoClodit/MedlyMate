@@ -7,6 +7,7 @@ import { PUNTI, FOCUS_MINIMO_MIN } from '@core/traguardi.js';
 import { formatoDurata } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { Sigillo } from '../../componenti/base.jsx';
+import { Moneta } from '../../componenti/Moneta.jsx';
 import { Conferma, FPulsante, MarchioFocus, oraDi } from './parti.jsx';
 
 // Numero che cresce da 0 al valore (animate di Motion, gratuito); con "riduci movimento" compare subito.
@@ -66,6 +67,11 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
         <h1 className="text-[clamp(1.9rem,6vw,2.6rem)] font-[650] leading-tight">{r.studioMin > 0 ? 'Sessione completata' : 'Sessione finita'}</h1>
         <p className="font-display text-[clamp(3rem,13vw,4.4rem)] font-light leading-none tracking-[-0.03em] text-focus-accento numeri"><Cresce minuti={r.studioMin} /></p>
         <p className="text-focus-testo-2">di studio effettivo</p>
+        {d.imp.gamification !== false && (r.studioMin >= FOCUS_MINIMO_MIN
+          ? <p className="mt-1 inline-flex items-center gap-2 rounded-full bg-focus-elevata py-1.5 pl-1.5 pr-4 font-display text-[1.05rem] font-bold text-moneta numeri" aria-label={`${PUNTI.focus + (r.studioMin >= 90 ? PUNTI.focusProfondo : 0)} MedlyPoints per questa sessione`}>
+              <Moneta size={28} />+{PUNTI.focus + (r.studioMin >= 90 ? PUNTI.focusProfondo : 0)} MedlyPoints
+            </p>
+          : r.studioMin > 0 && <p className="text-[0.85rem] text-focus-testo-2">I MedlyPoints arrivano da {FOCUS_MINIMO_MIN} minuti di studio.</p>)}
       </motion.div>
 
       <motion.dl className="focus-scheda m-0 grid grid-cols-2 gap-x-6 gap-y-4 rounded-[24px] p-5 tablet:grid-cols-[repeat(auto-fit,minmax(120px,1fr))]" {...entra(1)}>
@@ -74,8 +80,6 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
           ['Segmenti', String(s.segmenti.length)],
           ['Materie', String(materie.length)],
           ['Obiettivo', obiettivo !== null ? `${obiettivo}% di ${formatoDurata(s.obiettivoMin)}` : s.ciclo ? `cicli ${s.ciclo.studioMin}+${s.ciclo.pausaMin}` : 'libero'],
-          // MedlyPoints della sessione: le stesse regole di punti() (15 da 10 minuti di studio, +10 da 90), solo con il gioco acceso
-          ...(d.imp.gamification !== false ? [['MedlyPoints', r.studioMin >= FOCUS_MINIMO_MIN ? `+${PUNTI.focus + (r.studioMin >= 90 ? PUNTI.focusProfondo : 0)}` : `da ${FOCUS_MINIMO_MIN} min`]] : []),
         ].map(([k, v]) => (
           <div key={k} className="grid gap-0.5"><dt className="text-[0.75rem] font-semibold text-focus-testo-2">{k}</dt><dd className="m-0 font-display text-[1.15rem] font-semibold numeri">{v}</dd></div>
         ))}
