@@ -6,7 +6,7 @@ App web installabile (PWA) per studenti di Medicina e Odontoiatria di UniTS Trie
 - **`docs/PRD.md`** (PRD 1.0 del 24/11/2026) è la specifica ufficiale. Le decisioni sui punti in conflitto sono in fondo ("Note di adozione"): palette del PRD §4.2 (logo del kit invariato), navigazione Oggi / Planner / Focus, nessuna chat AI Mate (solo funzioni calcolabili dai dati), React + Vite + Tailwind con `motion/react`, desktop incluso, direzione artistica "Libretto". Riferimenti visivi in `docs/riferimenti/`.
 - **Direzione attuale (25/11/2026, PRD nota 9)**: gioco professionale "Sala operatoria" con l'ospedale 3D al centro e i MedlyPoints (simbolo Moneta MM). Tavola: https://claude.ai/artifact/Tjpx9ked4zDkqB3ixCnbDT. Sostituisce "Libretto" (il libretto resta come scheda in Oggi). Livelli, punti, traguardi e ospedale escono in produzione tutti insieme, con il permesso dell'utente.
 - `PRODUCT.md`: scheda del prodotto per il lavoro di design. Contratto della direzione in `.impeccable/surfaces/index-html.md`. Tavola della direzione: https://claude.ai/artifact/6D3WdmKZUCPzyoeBqyMk5J.
-- Strumenti di design: skill in `.agents/skills` e `.claude/skills` (Impeccable, Emil Design Engineering, Vercel Web Design Guidelines, Motion, UI UX Pro Max); MCP in `.mcp.json` (Motion, 21st.dev, Playwright). Ambiente cloud "medlymate". Motion+ è a pagamento: escluso. 21st.dev: piano gratuito, ricerca libera, 2 componenti al giorno, niente generazione AI.
+- Strumenti di design: skill in `.agents/skills` e `.claude/skills` (Impeccable, Emil Design Engineering, Vercel Web Design Guidelines, Motion, UI UX Pro Max, e dal 01/12/2026 le 18 skill UX `ux-*` di parhamb/design-skills (MIT, licenza in `.claude/skills/LICENSE-design-skills.txt`; punto d'ingresso `ux-review`, in particolare `ux-notifications` per le notifiche)); plugin dell'utente (non nel repository): uxaudit (gotalab, serve Node 24, qui c'è Node 22) e chrome-devtools-mcp; MCP in `.mcp.json` (Motion, 21st.dev, Playwright). Ambiente cloud "medlymate". Motion+ è a pagamento: escluso. 21st.dev: piano gratuito, ricerca libera, 2 componenti al giorno, niente generazione AI.
 
 ## Regole che non si discutono
 - Costo zero: solo piani gratuiti di Vercel e Supabase. Se qualcosa chiede un pagamento, fermarsi e avvisare.
@@ -66,3 +66,14 @@ App web installabile (PWA) per studenti di Medicina e Odontoiatria di UniTS Trie
 
 ## Dati d'esempio
 Le schermate di design e le prove usano esami e date inventati. Non vanno copiati nell'app.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.

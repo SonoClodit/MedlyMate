@@ -30,7 +30,7 @@ export function ElencoStanze({ elenco = [], io = null, onEntra, onNuova, scuro =
                   <Icona nome="stanza" size={20} />
                 </span>
                 <span className="grid min-w-0 flex-1 basis-[11rem] leading-tight">
-                  <span className="font-bold [overflow-wrap:anywhere]">{s.mio === 'membro' ? (s.host === io ? 'La tua stanza' : `${v.titolo} · ci sei`) : v.titolo}</span>
+                  <span className="font-bold [overflow-wrap:anywhere]">{s.mio === 'membro' ? (s.host === io ? 'La tua stanza' : `Stanza di ${s.nome_host} · ci sei`) : `${s.nome_host} ha aperto una stanza`}</span>
                   <span className={`text-dettaglio ${secondario}`}>{v.stato} · {v.nota}</span>
                 </span>
                 {v.azione && <button type="button" className={`${tasto(s.mio !== 'su_richiesta')} ml-auto`} onClick={() => onEntra(s, v.azione.id)}>{v.azione.testo}</button>}

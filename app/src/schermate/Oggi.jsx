@@ -179,7 +179,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia }) {
             <Moneta size={18} className={a.fatto ? '' : 'opacity-60 grayscale'} />+{PUNTI.sessione}
           </span>
         </div>
-        <div className="flex items-center gap-1 max-[380px]:flex-wrap">
+        <div className="flex flex-wrap items-center gap-1">
           <button type="button" onClick={() => cambiaFatto(a.id, d, oggi)} aria-pressed={Boolean(a.fatto)}
             aria-label={`${a.fatto ? 'Fatta' : 'Segna fatta'}: ${a.esame}`}
             className={`inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full pl-2.5 pr-4 text-[0.88rem] font-bold transition-colors ${a.fatto ? 'bg-grafica text-su-azione' : 'bg-superficie text-testo-2 bordo-sottile hover:text-azione'}`}>
