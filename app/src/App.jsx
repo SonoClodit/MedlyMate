@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { nomeLeggibile } from '@core/testi.js';
 import { tempi } from '@core/focus.js';
-import { schermata, curvaUscita } from '@sistema/movimento.js';
+import { schermata, curvaUscita, pressione, molle } from '@sistema/movimento.js';
 import { useGiornata } from './dati/useGiornata.js';
 import { useFocus } from './dati/useFocus.js';
 import { oggiLocale, oraLocale, useOrologio } from './dati/tempo.js';
@@ -141,8 +141,8 @@ function TastoFocus({ laterale = false, attiva = false }) {
     <a href="#focus" id="tasto-focus" aria-label={attiva ? 'Torna a Focus, sessione in corso' : 'Focus'}
       className="relative mx-0.5 flex h-14 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-bold leading-[1.2] text-azione no-underline">
       <span aria-hidden="true" className="block h-[22px] w-[22px] shrink-0" />
-      <span className="focus-premi absolute -top-[28px] left-1/2 grid h-[58px] w-[58px] -translate-x-1/2 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#6EF0B8,#1FB87A_70%)] text-[#05231A] shadow-[0_0_0_5px_var(--fondo),0_14px_28px_-10px_var(--ombra-azione)]">
-        <Icona nome="focus" size={28} />
+      <span className="focus-premi absolute -top-[31px] left-1/2 grid h-[58px] w-[58px] -translate-x-1/2 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#6EF0B8,#1FB87A_70%)] text-[#05231A] shadow-[0_0_0_3px_var(--fondo),0_14px_28px_-10px_var(--ombra-azione)]">
+        <Icona nome="focus" size={26} />
         {attiva && <span className="absolute right-0.5 top-0.5 h-3.5 w-3.5 rounded-full bg-[#F4FBF8] shadow-[0_0_0_3px_var(--fondo)] focus-respiro" aria-hidden="true" />}
       </span>
       <span className="block">Focus</span>
@@ -161,15 +161,17 @@ function Avatar({ iniziale, attivo, grande = false }) {
 }
 
 function Navigazione({ vista, gioco = true, saldo = null, focusAttiva = false, iniziale = '?' }) {
+  const ridotto = useReducedMotion();
   const viste = gioco ? VISTE : VISTE.filter((v) => !SOLO_GIOCO.includes(v.id));
   return (
     <>
       <nav aria-label="Principale" className="vetro bordo-sottile fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-[68px] max-w-[460px] items-center rounded-[28px] px-1.5 shadow-scheda desktop:hidden" style={{ gridTemplateColumns: viste.length === 5 ? 'minmax(0, 1.14fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.14fr)' : `repeat(${viste.length}, minmax(0, 1fr))` }}>
         {viste.map((v) => (v.id === 'focus' ? <TastoFocus key="focus" attiva={focusAttiva} /> : (
-          <a key={v.id} href={`#${v.id}`} aria-current={vista === v.id ? 'page' : undefined}
-            className={`mx-0.5 flex h-14 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[0.7rem] font-bold leading-[1.2] no-underline transition-colors ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-3'}`}>
-            <Icona nome={v.icona} size={22} className="shrink-0" /><span className={`block ${v.nome.length > 8 ? 'text-[0.66rem] tracking-[-0.005em] max-[340px]:text-[0.6rem]' : ''}`}>{v.nome}</span>
-          </a>
+          <motion.a key={v.id} href={`#${v.id}`} aria-current={vista === v.id ? 'page' : undefined} whileTap={ridotto ? undefined : { scale: 0.94 }} transition={pressione.transition}
+            className={`relative mx-0.5 flex h-14 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[0.7rem] font-bold leading-[1.2] no-underline transition-colors ${vista === v.id ? 'text-azione' : 'text-testo-3'}`}>
+            {vista === v.id && <motion.span layoutId="voce-attiva" aria-hidden="true" className="absolute inset-0 rounded-[20px] bg-superficie-2" transition={ridotto ? { duration: 0 } : molle.foglio} />}
+            <Icona nome={v.icona} size={22} className="relative shrink-0" /><span className={`relative block ${v.nome.length > 8 ? 'text-[0.66rem] tracking-[-0.005em] max-[340px]:text-[0.6rem]' : ''}`}>{v.nome}</span>
+          </motion.a>
         )))}
       </nav>
       <nav aria-label="Principale" className="hidden desktop:sticky desktop:top-0 desktop:flex desktop:h-dvh desktop:w-64 desktop:shrink-0 desktop:flex-col desktop:gap-1 desktop:border-r desktop:border-linea desktop:p-5">

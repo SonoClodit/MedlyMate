@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { voceStanza } from '@core/stanza.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { Icona } from './Icona.jsx';
+import { TastoChiudi } from './base.jsx';
 
 // elenco: righe di stanze_per_me; onEntra(voce, azione) con azione 'entra' | 'chiedi'
 export function ElencoStanze({ elenco = [], io = null, onEntra, onNuova, scuro = false, titolo = 'Studia con gli amici', conNuova = true }) {
@@ -61,7 +62,7 @@ export function AvvisoStanza({ avviso, onEntra, onChiudi }) {
             <span className="truncate text-dettaglio opacity-85">{avviso.tipo === 'accolto' ? 'Ti ha fatto entrare' : 'Nella sua stanza, con lo stesso Focus'}</span>
           </span>
           <button type="button" onClick={onEntra} className="inline-flex h-11 shrink-0 items-center rounded-full bg-su-azione px-4 font-bold text-azione">{avviso.tipo === 'accolto' ? 'Apri' : 'Entra'}</button>
-          <button type="button" onClick={onChiudi} aria-label="Chiudi l’avviso" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-white/10"><Icona nome="chiudi" size={18} /></button>
+          <TastoChiudi onClick={onChiudi} etichetta="Chiudi l’avviso" tono="azione" size={18} />
         </motion.div>
       )}
     </AnimatePresence>

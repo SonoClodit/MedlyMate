@@ -1,7 +1,7 @@
 // Aggiungere MedlyMate alla schermata Home: istruzioni per dispositivo, pulsante "Installa" dove il browser lo
 // permette, scheda di promemoria in Oggi. Regole su quando proporlo in src/core/installa.js.
 import { daProporre, dopoRisposta } from '@core/installa.js';
-import { Pulsante } from './base.jsx';
+import { Pulsante, TastoChiudi } from './base.jsx';
 import { Icona, Monogramma } from './Icona.jsx';
 import { Foglio } from './Foglio.jsx';
 import { leggi, scrivi } from '../dati/archivio.js';
@@ -107,9 +107,7 @@ export function PromemoriaInstalla({ oggi, onApri }) {
         <p className="text-dettaglio text-testo-3">A tutto schermo e anche senza rete.</p>
         <Pulsante variante="testo" className="-ml-0 !h-11 !px-0" onClick={onApri}>Come si fa</Pulsante>
       </div>
-      <button type="button" onClick={() => rispondi('piu-tardi', oggi)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-testo-3 hover:bg-superficie-2" aria-label="Ricordamelo più avanti">
-        <Icona nome="chiudi" size={18} />
-      </button>
+      <TastoChiudi onClick={() => rispondi('piu-tardi', oggi)} etichetta="Ricordamelo più avanti" size={18} />
     </section>
   );
 }

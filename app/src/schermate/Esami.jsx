@@ -23,6 +23,7 @@ import { Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx'
 import { Esito, Scelta } from '../componenti/moduli.jsx';
 import { Foglio } from '../componenti/Foglio.jsx';
 import { AnimatePresence } from 'motion/react';
+import { Collassabile } from '../componenti/Collassabile.jsx';
 import { Icona } from '../componenti/Icona.jsx';
 import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 
@@ -360,7 +361,7 @@ function Dettagli({ titolo, nome, children }) {
         <span>{titolo}</span>
         <Icona nome="freccia" size={16} className={`shrink-0 transition-transform duration-200 ${aperto ? '-rotate-90' : 'rotate-90'}`} />
       </button>
-      {aperto && <div id={id} className="grid gap-3">{children}</div>}
+      <Collassabile aperto={aperto} id={id} className="grid gap-3">{children}</Collassabile>
     </div>
   );
 }
@@ -557,7 +558,7 @@ function SezioneEsami({ id, titolo, quanti, apertaDi, children }) {
           <Icona nome="freccia" size={18} className={`shrink-0 text-azione transition-transform duration-200 ${aperta ? '-rotate-90' : 'rotate-90'}`} />
         </button>
       </h2>
-      {aperta && <div id={corpo} className="grid gap-4 tablet:grid-cols-2 tablet:items-start">{children}</div>}
+      <Collassabile aperto={aperta} id={corpo} className="grid gap-4 tablet:grid-cols-2 tablet:items-start">{children}</Collassabile>
     </section>
   );
 }

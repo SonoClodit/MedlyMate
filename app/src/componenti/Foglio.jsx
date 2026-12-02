@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { molle } from '@sistema/movimento.js';
-import { Icona } from './Icona.jsx';
+import { TastoChiudi } from './base.jsx';
 import { useBloccaPagina } from './bloccoPagina.js';
 
 export function Foglio({ titolo, onChiudi, children }) {
@@ -37,7 +37,7 @@ export function Foglio({ titolo, onChiudi, children }) {
         className="mx-auto grid max-h-[85dvh] w-full max-w-[560px] touch-pan-y gap-3 overflow-y-auto overscroll-contain rounded-t-[28px] bg-superficie p-5 pb-[max(20px,env(safe-area-inset-bottom))] text-testo shadow-scheda outline-none tablet:rounded-[28px]">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sezione font-[650]">{titolo}</h2>
-          {onChiudi && <button type="button" onClick={onChiudi} className="grid h-11 w-11 place-items-center rounded-full text-testo-2 hover:bg-superficie-2" aria-label="Chiudi"><Icona nome="chiudi" /></button>}
+          {onChiudi && <TastoChiudi onClick={onChiudi} />}
         </div>
         {children}
       </motion.div>

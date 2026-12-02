@@ -7,7 +7,7 @@ import { addDays } from '@core/dates.js';
 import { novita } from '@core/traguardi.js';
 import { formatoDurata, nomeLeggibile } from '@core/testi.js';
 import { sigillo as varSigillo, curvaUscita } from '@sistema/movimento.js';
-import { Sigillo } from './base.jsx';
+import { Sigillo, TastoChiudi } from './base.jsx';
 import { Icona, PERCORSO_MM } from './Icona.jsx';
 import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 
@@ -202,8 +202,7 @@ export function FestaPercorso({ p, nomeDi }) {
             <span className="font-bold leading-snug">{testo.titolo}</span>
             <span className="text-dettaglio text-testo-3">{testo.sotto}</span>
           </span>
-          <button type="button" onClick={() => setCoda((c) => c.slice(1))} aria-label="Chiudi"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-testo-3 hover:bg-superficie-2"><Icona nome="chiudi" size={18} /></button>
+          <TastoChiudi onClick={() => setCoda((c) => c.slice(1))} size={18} />
         </motion.div>
       )}
     </AnimatePresence>

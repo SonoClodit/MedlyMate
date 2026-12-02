@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { orario } from '@core/testi.js';
 import { molle, curvaUscita } from '@sistema/movimento.js';
 import { Icona, Monogramma } from '../../componenti/Icona.jsx';
+import { TastoChiudi } from '../../componenti/base.jsx';
 
 const due = (n) => String(n).padStart(2, '0');
 
@@ -79,7 +80,7 @@ export function FoglioScuro({ titolo, onChiudi, children, largo = false }) {
         <div className="mx-auto h-1 w-10 rounded-full bg-white/15 tablet:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sezione font-[650]">{titolo}</h2>
-          <button type="button" onClick={onChiudi} className="grid h-11 w-11 place-items-center rounded-full text-focus-testo-2 hover:bg-white/5" aria-label="Chiudi"><Icona nome="chiudi" /></button>
+          <TastoChiudi onClick={onChiudi} tono="focus" />
         </div>
         {children}
       </motion.div>

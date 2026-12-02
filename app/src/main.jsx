@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'motion/react';
+import { attivaAnimazioneDetails } from './componenti/animaDetails.js';
 import './dati/installazione.js'; // prima di tutto: il browser offre "Installa" una sola volta, subito
 import App from './App.jsx';
 import './stile.css';
@@ -21,6 +22,7 @@ createRoot(document.getElementById('radice')).render(
 );
 
 // App installabile e apribile senza rete (solo nella versione pubblicata, su https o in prova su localhost).
+attivaAnimazioneDetails();
 if (import.meta.env.PROD && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => { /* senza service worker funziona lo stesso, solo online */ }); });
 }

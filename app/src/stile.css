@@ -110,4 +110,10 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 @media (prefers-reduced-motion: reduce) {
   .caricamento-alone, .caricamento-riflesso { animation: none; }
   .caricamento-alone { opacity: 0.5; }
+
+  /* sezioni comprimibili: mentre si chiudono la freccia è già girata; il titolo risponde al tocco */
+  details[data-chiude] > summary svg.rotate-90 { rotate: 90deg !important; }
+  details > summary { transition: background-color 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+  details > summary:active { background-color: var(--tenue, rgba(127, 127, 127, 0.1)); }
+  details > summary::-webkit-details-marker { display: none; }
 }

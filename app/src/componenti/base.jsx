@@ -2,7 +2,24 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { pressione, durate, curvaUscita, sigillo as varSigillo } from '@sistema/movimento.js';
-import { PERCORSO_MM } from './Icona.jsx';
+import { Icona, PERCORSO_MM } from './Icona.jsx';
+
+// Chiusura (X) di fogli, avvisi e pannelli: stesso bersaglio da 44 px, fondo tenue sempre visibile, feedback al tocco.
+// tono: 'chiaro' (schede), 'focus' (Focus, scuro), 'azione' (su fondo verde).
+const TONI_CHIUDI = {
+  chiaro: 'bg-superficie-2 text-testo-2 hover:text-testo',
+  focus: 'bg-white/10 text-focus-testo-2 hover:text-focus-testo',
+  azione: 'bg-white/15 text-su-azione hover:bg-white/25',
+};
+export function TastoChiudi({ onClick, etichetta = 'Chiudi', tono = 'chiaro', size = 20, className = '' }) {
+  const ridotto = useReducedMotion();
+  return (
+    <motion.button type="button" onClick={onClick} aria-label={etichetta} whileTap={ridotto ? undefined : { scale: 0.9 }} transition={pressione.transition}
+      className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors ${TONI_CHIUDI[tono]} ${className}`}>
+      <Icona nome="chiudi" size={size} />
+    </motion.button>
+  );
+}
 
 export function Scheda({ as: Tag = 'section', className = '', children, ...resto }) {
   return (
