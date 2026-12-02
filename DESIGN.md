@@ -2,27 +2,27 @@
 name: MedlyMate
 description: Il piano di studio per Medicina e Odontoiatria a Trieste, nello stile di una sala operatoria.
 colors:
-  sala-illuminata: "#EEF5F3"
+  sala-illuminata: "#F3F6F4"
   camice-bianco: "#FFFFFF"
-  telo-chiaro: "#DCEBE7"
-  traccia: "#E1EDE9"
-  inchiostro-sala: "#0D2424"
-  inchiostro-secondario: "#2F4A48"
-  inchiostro-terzo: "#4B6663"
-  camice-scuro: "#0B6B5C"
-  verde-grafica: "#128470"
+  telo-chiaro: "#E8EEEB"
+  traccia: "#E3EBE7"
+  inchiostro-sala: "#0F1F1A"
+  inchiostro-secondario: "#44574F"
+  inchiostro-terzo: "#4F635B"
+  camice-scuro: "#0B7A52"
+  verde-grafica: "#0C7A54"
   verde-marchio: "#0B7A52"
-  verde-tenue: "#D4ECE5"
+  verde-tenue: "#DDF1E8"
   recupero-mattone: "#C2410C"
   lezione-blu: "#2563C9"
   impegno-viola: "#8B4FC2"
   oro-sigillo: "#8F6200"
-  oro-medlypoints: "#F0B94A"
+  oro-medlypoints: "#F5B800"
   oro-testo: "#8A5C00"
-  telo-di-notte: "#0B2223"
-  superficie-notte: "#12302F"
-  superficie-notte-2: "#183C3B"
-  smeraldo-acceso: "#36D995"
+  telo-di-notte: "#0B1814"
+  superficie-notte: "#132520"
+  superficie-notte-2: "#1B3029"
+  smeraldo-acceso: "#34E29C"
   scena-fondo: "#0E2A2B"
   scena-alto: "#1D4C4A"
   focus-fondo: "#071A1A"
@@ -121,7 +121,7 @@ components:
 
 <!-- impeccable:design-map -->
 Name: MedlyMate
-Colors: primary: camice-scuro #0B6B5C; secondary: oro-medlypoints #F0B94A; tertiary: lezione-blu #2563C9; neutral: sala-illuminata #EEF5F3; primary: verde-grafica #128470 (+3 more in the sidecar)
+Colors: primary: camice-scuro #0B7A52; secondary: oro-medlypoints #F5B800; tertiary: lezione-blu #2563C9; neutral: sala-illuminata #F3F6F4; primary: verde-grafica #0C7A54 (+3 more in the sidecar)
 Fonts: Bricolage Grotesque (display, headline, title); Manrope (body, detail)
 Spacing: s-1 4px, s-2 8px, s-3 12px, s-4 16px, s-5 24px, s-6 32px, s-7 48px, s-8 72px
 Radius: campo 10px, riga 16px, scheda 22px, focus 40px, pillola 999px
@@ -149,3 +149,7 @@ Map: test/sistema.test.js
 Map: design/sistema/tokens.css
 Map: design/brand/kit/
 Full: .impeccable/design-full.md (read a section when you need its detail)
+
+## Fase C (02/12/2026)
+
+I valori di colore qui sopra sono quelli di `design/sistema/tokens.css` dopo la Fase C (stessi nomi di token, valori nuovi: sala illuminata #F3F6F4, azione #0B7A52, grafica #0C7A54, sala di notte #0B1814, accento notte #34E29C, oro #F5B800). Il verde della grafica è stato scurito rispetto al prototipo per leggersi anche come testo (4,5:1) su bianco, fondo e fasce. Navigazione: Oggi, Piano, Focus (al centro), Mondo, Community; Profilo dall'avatar. La luce dell'ospedale 3D segue l'ora (giorno, tramonto, sera) solo nel Mondo. Contrasti controllati da `test/sistema.test.js`. Il dettaglio delle schermate è in `CLAUDE.md`.

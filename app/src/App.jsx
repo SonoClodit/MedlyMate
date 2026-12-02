@@ -297,6 +297,8 @@ function AppPrincipale({ onEsci }) {
   const nomeDi = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id ?? 'Studio');
   const percorso = usePercorso(d, oggi);
   const gioco = percorso.attivo;
+  // A gioco spento Mondo e Community non esistono: i vecchi link (#ospedale, #amici, #community) portano a Oggi
+  useEffect(() => { if (!gioco && SOLO_GIOCO.includes(vista)) location.replace(`${location.pathname}${location.search}#oggi`); }, [gioco, vista]);
   const ospedale = useOspedale(percorso);
   // Profilo di gioco pubblico (classifica e amici): tenuto allineato a ospedale, punti e livello.
   const giocatore = useGiocatore({ ospedale: ospedale.dati, punti: percorso.punti.totale, livello: percorso.livello.livello, attivo: gioco });

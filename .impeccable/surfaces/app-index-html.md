@@ -17,9 +17,9 @@ Tavola di riferimento: https://claude.ai/artifact/Tjpx9ked4zDkqB3ixCnbDT
 
 THESIS: lo studio fa crescere il tuo ospedale. Ogni sessione vale MedlyPoints, che costruiscono reparti e stadi, da ambulatorio a policlinico. Rifiuta la dashboard di focus in vetro uguale a tutte le altre e il gestionale universitario.
 
-OWN-WORLD: il mondo della sala operatoria. Telo verde petrolio (sala di notte #0B2223, superfici #12302F e #183C3B), sala illuminata nel chiaro (#EEF5F3), acciaio per i neutri, luce bianca della scialitica, smeraldo #36D995 per azione e progresso, oro #F0B94A solo per MedlyPoints, sigillo e premi. La scena dell'ospedale e Focus restano scure nei due temi. Colori di reparto (segnaletica) solo per i reparti.
+OWN-WORLD: il mondo della sala operatoria. Telo verde petrolio (sala di notte #0B1814, superfici #132520 e #1B3029), sala illuminata nel chiaro (#F3F6F4), acciaio per i neutri, luce bianca della scialitica, smeraldo #34E29C per azione e progresso, oro #F5B800 solo per MedlyPoints, sigillo e premi. La scena dell'ospedale e Focus restano scure nei due temi. Colori di reparto (segnaletica) solo per i reparti.
 
-STORY: lo studente apre l'app sull'Ospedale, vede il suo ospedale e il saldo, legge il turno di oggi e quanto vale la prossima sessione, la avvia; in Focus la scialitica si accende; finita la sessione le monete arrivano nel saldo e, quando bastano, costruisce un reparto che cresce sul telo.
+STORY: lo studente apre l'app su Oggi, legge il prossimo passo e quanto vale la sessione, la avvia; il suo ospedale e il saldo stanno nel Mondo; in Focus la scialitica si accende; finita la sessione le monete arrivano nel saldo e, quando bastano, costruisce un reparto che cresce sul telo.
 
 FIRST VIEWPORT: testata con marchio, saldo (Moneta MM e numero che scorre) e profilo; la scena 3D sul telo con la luce della scialitica in alto, nome e stadio dell'ospedale, pulsante oro "Costruisci" con il numero di cose costruibili; sotto, "Turno di oggi" con barra del giorno, prossima sessione, MedlyPoints che vale e "Inizia la sessione". Navigazione in vetro in basso: Ospedale, Oggi, Planner, Focus.
 

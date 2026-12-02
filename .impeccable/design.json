@@ -7,12 +7,12 @@
       "camice-scuro": {
         "role": "primary",
         "displayName": "Camice scuro",
-        "darkTheme": "#36D995"
+        "darkTheme": "#34E29C"
       },
       "verde-grafica": {
         "role": "primary",
         "displayName": "Verde grafica",
-        "darkTheme": "#36D995"
+        "darkTheme": "#34E29C"
       },
       "oro-medlypoints": {
         "role": "secondary",
@@ -36,12 +36,12 @@
       "sala-illuminata": {
         "role": "neutral",
         "displayName": "Sala illuminata",
-        "darkTheme": "#0B2223"
+        "darkTheme": "#0B1814"
       },
       "inchiostro-sala": {
         "role": "neutral",
         "displayName": "Inchiostro sala",
-        "darkTheme": "#EEF7F3"
+        "darkTheme": "#EAF4EF"
       },
       "bordo-campo": {
         "role": "neutral",
