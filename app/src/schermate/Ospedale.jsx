@@ -43,7 +43,7 @@ function Scena({ o, luce, oraMin, percorso, onCostruisci, pronti }) {
         <Ospedale3D stato={o.stato} etichetta={descrizione} luce={oraMin} />
       </Suspense>
       <a href="#profilo-percorso" aria-label={`Livello ${lv.livello}, ${lv.manca} punti al ${lv.livello + 1}: apri il tuo percorso`}
-        className="focus-premi absolute left-3 top-3 flex min-h-11 items-center gap-2.5 rounded-full bg-[rgba(7,23,23,0.62)] py-1.5 pl-1.5 pr-4 text-luce no-underline shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] backdrop-blur-md">
+        className="focus-premi absolute left-3 top-3 flex min-h-11 items-center gap-2.5 rounded-full bg-[rgba(7,23,23,0.78)] py-1.5 pl-1.5 pr-4 text-luce no-underline shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)]">
         <span className="grid h-8 w-8 place-items-center rounded-full bg-moneta font-display text-[1rem] font-bold text-[#3A2600] numeri" aria-hidden="true">{lv.livello}</span>
         <span className="grid gap-1">
           <span className="text-[0.8rem] font-bold leading-none">Livello {lv.livello}</span>
@@ -391,7 +391,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita }) 
   const apri = () => setNegozio(true);
   const chiudi = () => { setNegozio(false); if (location.hash === '#ospedale-costruisci') history.replaceState(null, '', '#ospedale'); };
   const fatto = (testo) => { setAvviso(testo); setTimeout(() => setAvviso(null), 3200); };
-  // Mondo = crescita dell'ospedale. La giornata sta in Oggi, gli amici e le stanze in Community: qui solo i collegamenti.
+  // Ospedale = crescita dell'ospedale. La giornata sta in Oggi, gli amici e le stanze in Community: qui solo i collegamenti.
   // Telefono e iPad verticale: una colonna (scena grande, poi i pannelli). iPad orizzontale e computer: la scena a sinistra
   // resta ferma mentre a destra scorrono i pannelli.
   return (

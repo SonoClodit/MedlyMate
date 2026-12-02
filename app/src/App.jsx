@@ -74,16 +74,16 @@ const precarica = () => {
   if ('requestIdleCallback' in window) requestIdleCallback(vai, { timeout: 4000 }); else setTimeout(vai, 2500);
 };
 
-// Navigazione (Fase C): Oggi, Piano, Focus al centro (grande, come il "+" delle app), Mondo, Community; Profilo dall'avatar.
+// Navigazione (Fase C): Oggi, Piano, Focus al centro (grande, come il "+" delle app), Ospedale, Community; Profilo dall'avatar.
 // Gli id restano quelli di sempre (#oggi, #planner) perché link e preferenze salvate continuino a funzionare.
-// Fase C: Oggi, Piano, Focus (al centro), Mondo (l'ospedale 3D e il gioco) e Community (amici, classifica, stanze).
+// Fase C: Oggi, Piano, Focus (al centro), Ospedale (l'ospedale 3D e il gioco) e Community (amici, classifica, stanze).
 // Il Profilo si apre dall'avatar. Gli id interni restano quelli di sempre (#oggi, #planner, #ospedale, #amici,
 // #profilo): i nomi nuovi (#piano, #mondo, #community) sono alias, così nessun link già in uso smette di funzionare.
 const VISTE = [
   { id: 'oggi', nome: 'Oggi', icona: 'oggi' },
   { id: 'planner', nome: 'Piano', icona: 'planner' },
   { id: 'focus', nome: 'Focus', icona: 'focus' },
-  { id: 'ospedale', nome: 'Mondo', icona: 'ospedale' },
+  { id: 'ospedale', nome: 'Ospedale', icona: 'ospedale' },
   { id: 'amici', nome: 'Community', icona: 'amici' },
 ];
 const SOLO_GIOCO = ['ospedale', 'amici'];
@@ -139,7 +139,7 @@ function TastoFocus({ laterale = false, attiva = false }) {
   // span), così "Focus" sta alla stessa altezza di Ospedale, Turno, Piano e Profilo anche in Safari
   return (
     <a href="#focus" id="tasto-focus" aria-label={attiva ? 'Torna a Focus, sessione in corso' : 'Focus'}
-      className="relative mx-0.5 flex h-14 flex-col items-center justify-end gap-0.5 pb-1.5 text-[0.7rem] font-bold leading-[1.2] text-azione no-underline">
+      className="relative mx-0.5 flex h-14 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-bold leading-[1.2] text-azione no-underline">
       <span aria-hidden="true" className="block h-[22px] w-[22px] shrink-0" />
       <span className="focus-premi absolute -top-[28px] left-1/2 grid h-[58px] w-[58px] -translate-x-1/2 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#6EF0B8,#1FB87A_70%)] text-[#05231A] shadow-[0_0_0_5px_var(--fondo),0_14px_28px_-10px_var(--ombra-azione)]">
         <Icona nome="focus" size={28} />
@@ -167,7 +167,7 @@ function Navigazione({ vista, gioco = true, saldo = null, focusAttiva = false, i
       <nav aria-label="Principale" className="vetro bordo-sottile fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-[68px] max-w-[460px] items-center rounded-[28px] px-1.5 shadow-scheda desktop:hidden" style={{ gridTemplateColumns: viste.length === 5 ? 'minmax(0, 1.14fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.14fr)' : `repeat(${viste.length}, minmax(0, 1fr))` }}>
         {viste.map((v) => (v.id === 'focus' ? <TastoFocus key="focus" attiva={focusAttiva} /> : (
           <a key={v.id} href={`#${v.id}`} aria-current={vista === v.id ? 'page' : undefined}
-            className={`mx-0.5 flex h-14 flex-col items-center justify-end gap-0.5 rounded-[20px] pb-1.5 text-[0.7rem] font-bold leading-[1.2] no-underline transition-colors ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-3'}`}>
+            className={`mx-0.5 flex h-14 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[0.7rem] font-bold leading-[1.2] no-underline transition-colors ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-3'}`}>
             <Icona nome={v.icona} size={22} className="shrink-0" /><span className={`block ${v.nome.length > 8 ? 'text-[0.66rem] tracking-[-0.005em] max-[340px]:text-[0.6rem]' : ''}`}>{v.nome}</span>
           </a>
         )))}
@@ -297,7 +297,7 @@ function AppPrincipale({ onEsci }) {
   const nomeDi = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id ?? 'Studio');
   const percorso = usePercorso(d, oggi);
   const gioco = percorso.attivo;
-  // A gioco spento Mondo e Community non esistono: i vecchi link (#ospedale, #amici, #community) portano a Oggi
+  // A gioco spento Ospedale e Community non esistono: i vecchi link (#ospedale, #amici, #community) portano a Oggi
   useEffect(() => { if (!gioco && SOLO_GIOCO.includes(vista)) location.replace(`${location.pathname}${location.search}#oggi`); }, [gioco, vista]);
   const ospedale = useOspedale(percorso);
   // Profilo di gioco pubblico (classifica e amici): tenuto allineato a ospedale, punti e livello.

@@ -375,7 +375,7 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
     el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     (el?.querySelector('summary') ?? el)?.focus({ preventScroll: true });
   };
-  // #profilo-percorso (dal link in Oggi e dal Mondo): si apre direttamente sulla sezione del percorso
+  // #profilo-percorso (dal link in Oggi e dall'Ospedale): si apre direttamente sulla sezione del percorso
   useEffect(() => {
     if (location.hash !== '#profilo-percorso') return undefined;
     const t = setTimeout(() => document.getElementById('profilo-percorso')?.scrollIntoView({ block: 'start' }), 400); // dopo l'entrata della schermata

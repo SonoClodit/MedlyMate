@@ -95,8 +95,8 @@ function Metriche({ d, percorso }) {
   );
 }
 
-// Il Mondo in breve: il nome dell'ospedale, lo stadio e i MedlyPoints, con un tasto per aprirlo (niente 3D qui: Three.js resta nel Mondo)
-function MondoCard({ ospedale }) {
+// L'ospedale in breve: il nome dell'ospedale, lo stadio e i MedlyPoints, con un tasto per aprirlo (niente 3D qui: Three.js resta nell'Ospedale)
+function OspedaleCard({ ospedale }) {
   if (!ospedale) return null;
   const { stato, saldo } = ospedale;
   const n = stato.reparti.length;
@@ -107,7 +107,7 @@ function MondoCard({ ospedale }) {
         <h2 className="truncate font-display text-[1.1rem] font-bold">{stato.nome}</h2>
         <p className="text-dettaglio font-semibold text-[#B6CEC7]">{STADI[stato.indiceStadio].nome} · {n} {n === 1 ? 'reparto' : 'reparti'} · <span className="inline-flex items-center gap-1 align-middle text-moneta"><Moneta size={16} /><span className="numeri">{saldo}</span></span></p>
       </div>
-      <a href="#ospedale" className="inline-flex h-11 shrink-0 items-center rounded-full bg-azione px-4 text-[0.9rem] font-bold text-su-azione no-underline">Apri Mondo</a>
+      <a href="#ospedale" className="inline-flex h-11 shrink-0 items-center rounded-full bg-azione px-4 text-[0.9rem] font-bold text-su-azione no-underline">Apri l’ospedale</a>
     </section>
   );
 }
@@ -330,7 +330,7 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
         {(d.g.daFare.length > 0 || d.g.lezioni.length > 0) && <Giornata d={d} oggi={oggi} oraMin={oraMin} onAvvia={avvia} onCambia={cambio.apri} />}
       </div>
       <div className="grid min-w-0 content-start gap-4 tablet:sticky tablet:top-6">
-        {conGioco && <MondoCard ospedale={ospedale} />}
+        {conGioco && <OspedaleCard ospedale={ospedale} />}
         {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} conNuova={false} />}
         {insieme && <ChiStudia amici={insieme.amici} />}
         {d.conAppelli && <PastiAbituali d={d} oggi={oggi} oraMin={oraMin} />}

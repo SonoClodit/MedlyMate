@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { creaScena } from './scena.js';
 
-// luce: minuti dalla mezzanotte per la luce dinamica giorno/sera (solo nel Mondo); senza, la luce è quella di sempre
+// luce: minuti dalla mezzanotte per la luce dinamica giorno/sera (solo nell'Ospedale); senza, la luce è quella di sempre
 export default function Ospedale3D({ stato, etichetta, className = '', vicino = false, luce }) {
   const luceDinamica = luce != null;
   const primaLuce = useRef(true);

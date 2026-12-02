@@ -66,6 +66,7 @@ export function FoglioRiepilogo({ dal, d, oggi, gioco, onChiudi }) {
   const nomeDi = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id.split(' › ')[0]);
   const prossimi = prossimiAppelli(d.calcolo.esami, r.al < oggi ? addDays(oggi, -1) : r.al).filter((e) => e.data >= oggi).slice(0, 3);
   const finita = r.al < oggi;
+  const inPiano = /^#(planner|piano)/.test(location.hash); // già nel Piano «Vai al piano» non serve
   const diff = r.minuti - r.prima;
   const titolo = `Dal ${r.dal.slice(5, 7) === r.al.slice(5, 7) ? Number(r.dal.slice(8)) : dataLunga(r.dal)} al ${dataLunga(r.al)}`;
   return (
@@ -131,8 +132,8 @@ export function FoglioRiepilogo({ dal, d, oggi, gioco, onChiudi }) {
       )}
 
       <div className="grid gap-2 pt-1">
-        <Pulsante onClick={() => { onChiudi(); location.hash = '#planner'; }}>Vai al piano</Pulsante>
-        <Pulsante variante="testo" onClick={onChiudi}>Chiudi</Pulsante>
+        {!inPiano && <Pulsante onClick={() => { onChiudi(); location.hash = '#planner-settimana'; }}>Vai al piano</Pulsante>}
+        {inPiano ? <Pulsante onClick={onChiudi}>Chiudi</Pulsante> : <Pulsante variante="testo" onClick={onChiudi}>Chiudi</Pulsante>}
       </div>
     </Foglio>
   );
