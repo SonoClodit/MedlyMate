@@ -6,12 +6,15 @@ import { filtraSeguite } from './orari.js';
 import { minutiLiberi, espandiTirocinio, espandiImpegno, giornataDi, occupazioniDaGiorni } from './occupazioni.js';
 import { costruisciStato, pianoPrecedente, daSalvare } from './stato.js';
 import { profiloDaImpostazioni } from './mpe/personale.js';
+import { occupazioniPasti } from './abitudini.js';
 
 export function calcolaGiornata({ oggi, imp, lezioni = [], piani, appelli = {}, moduli = {}, fatti = {}, pianoSalvato = null, chiave }) {
   const tirocini = (imp.tirocini ?? []).flatMap((t) => espandiTirocinio(t));
   const impegni = (imp.impegni ?? []).flatMap((x) => espandiImpegno(x, addDays(oggi, -14), addDays(oggi, 400)));
   const eventi = occupazioniDaGiorni(imp.perGiorno ?? {});
-  const occupazioni = [...filtraSeguite(lezioni, imp.seguiti ?? null, imp.nonSeguiti ?? []), ...tirocini, ...impegni, ...eventi];
+  // pranzo e cena previsti dalle abitudini (dopo 14 registrazioni) fanno parte del piano di ogni giorno
+  const pasti = occupazioniPasti(imp, oggi, addDays(oggi, 400));
+  const occupazioni = [...filtraSeguite(lezioni, imp.seguiti ?? null, imp.nonSeguiti ?? []), ...tirocini, ...impegni, ...eventi, ...pasti];
   const opzioni = giornataDi({ ...(imp.giornata ?? {}), sessioni: imp.sessioni ?? [], oreSessione: imp.oreSessione ?? null, perGiorno: imp.perGiorno ?? {} });
   const liberi = (d) => minutiLiberi(d, imp.oreStudio, occupazioni, opzioni);
   const precedente = pianoPrecedente(pianoSalvato, oggi);

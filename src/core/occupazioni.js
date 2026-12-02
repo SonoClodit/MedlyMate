@@ -101,8 +101,9 @@ export function validaTirocinio({ reparto, dal, al, giorni, daMin, aMin }) {
 }
 
 // Impegni personali (sport, uscite, feste…): ogni settimana in certi giorni, oppure una volta sola.
-export function espandiImpegno({ nome, ricorrente, giorni = [], data, daMin, aMin }, dal, al) {
-  const occ = (d) => ({ data: d, daMin, aMin, tipo: 'impegno', titolo: nome });
+// senzaMargine: lo studente toglie i margini standard (30 minuti attorno e tempo per prepararsi) per quell'impegno.
+export function espandiImpegno({ nome, ricorrente, giorni = [], data, daMin, aMin, senzaMargine = false }, dal, al) {
+  const occ = (d) => ({ data: d, daMin, aMin, tipo: 'impegno', titolo: nome, ...(senzaMargine ? { margine: 0, viaggio: false } : {}) });
   if (!ricorrente) return data >= dal && data <= al ? [occ(data)] : [];
   return eachDay(dal, al).filter((d) => giorni.includes(weekdayOf(d))).map(occ);
 }

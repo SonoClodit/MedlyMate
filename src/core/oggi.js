@@ -181,7 +181,23 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
     ...recuperi.map((b) => ({ id: idBlocco(b), esameId: b.esameId, tipo: 'recupero', minuti: b.minuti, fatto: b.fatto, etichetta: etichettaRecupero(b.daData, oggi) })),
     ...diOggi.map((b) => ({ id: idBlocco(b), esameId: b.esameId, tipo: b.tipo, minuti: b.minuti, fatto: b.fatto, etichetta: NOME_TIPO[b.tipo] })),
   ];
-  const { pezzi, pause, nonCollocati } = collocaStudio({ occupazioni: valide, attivita, opzioni: opzioniDel(oggi, opzioni) });
+  // Sessioni già fatte con il loro orario (segnato quando si spunta): restano dove sono. Si ricalcola solo il resto,
+  // attorno a loro; le sessioni nuove non riusano i loro numeri.
+  const fisse = [];
+  const usati = new Map();
+  for (const a of attivita) {
+    for (const [id, f] of Object.entries(fatti)) {
+      if (!id.startsWith(`${a.id}#`) || !/^\d+$/.test(id.slice(a.id.length + 1))) continue;
+      const n = Number(id.slice(a.id.length + 1));
+      if (Number.isFinite(f?.daMin) && Number.isFinite(f?.aMin) && f.aMin > f.daMin) usati.set(a.id, new Set([...(usati.get(a.id) ?? []), n]));
+      if (Number.isFinite(f?.daMin) && Number.isFinite(f?.aMin) && f.aMin > f.daMin) fisse.push({ id, bloccoId: a.id, attivita: a, daMin: f.daMin, aMin: f.aMin });
+    }
+  }
+  const restanti = attivita.map((a) => ({ ...a, minuti: Math.max(0, a.minuti - fisse.filter((x) => x.bloccoId === a.id).reduce((t, x) => t + (x.aMin - x.daMin), 0)) }));
+  const { pezzi, pause, nonCollocati } = collocaStudio({
+    occupazioni: [...valide, ...fisse.map((x) => ({ daMin: x.daMin, aMin: x.aMin, tipo: 'impegno', margine: 0, viaggio: false }))],
+    attivita: restanti, opzioni: opzioniDel(oggi, opzioni),
+  });
 
   const numero = new Map();
   const inRitardo = new Set(rischi.map((r) => r.esameId));
@@ -189,7 +205,8 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
   const daFare = pezzi.map((p) => {
     const e = esame.get(p.esameId);
     const inModalita = finale.has(p.esameId) && p.tipo === 'studio';
-    const n = numero.get(p.id) ?? 0;
+    let n = numero.get(p.id) ?? 0;
+    while (usati.get(p.id)?.has(n)) n++;
     numero.set(p.id, n + 1);
     const id = idSessione(p.id, n);
     return {
@@ -199,6 +216,16 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
       dettaglio: [e?.data ? `Esame il ${dataLunga(e.data)}` : '', formatoDurata(p.aMin - p.daMin)].filter(Boolean).join(' · '),
     };
   });
+  for (const x of fisse) {
+    const e = esame.get(x.attivita.esameId);
+    const inModalita = finale.has(x.attivita.esameId) && x.attivita.tipo === 'studio';
+    daFare.push({
+      id: x.id, blocco: x.bloccoId, esameId: x.attivita.esameId, tipo: x.attivita.tipo, etichetta: inModalita ? 'Ripasso finale' : x.attivita.etichetta, modalitaEsame: inModalita, fatto: true,
+      esame: nomeEsame(x.attivita.esameId), dataEsame: e?.data ?? null, daMin: x.daMin, aMin: x.aMin, minuti: x.aMin - x.daMin,
+      dettaglio: [e?.data ? `Esame il ${dataLunga(e.data)}` : '', formatoDurata(x.aMin - x.daMin)].filter(Boolean).join(' · '),
+    });
+  }
+  daFare.sort((p, q) => p.daMin - q.daMin);
   const daFareAperti = daFare.filter((a) => !a.fatto);
   const titoloDaFare = daFareAperti.length && daFareAperti.every((a) => a.daMin >= 17 * 60) ? 'Da fare stasera' : 'Da fare oggi';
 
