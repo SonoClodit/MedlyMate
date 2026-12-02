@@ -69,17 +69,23 @@ const precarica = () => {
   if ('requestIdleCallback' in window) requestIdleCallback(vai, { timeout: 4000 }); else setTimeout(vai, 2500);
 };
 
-// Navigazione: Ospedale, Turno, Focus al centro (grande, come il "+" delle app), Piano, Profilo.
+// Navigazione (Fase C): Oggi, Piano, Focus al centro (grande, come il "+" delle app), Mondo, Community; Profilo dall'avatar.
 // Gli id restano quelli di sempre (#oggi, #planner) perché link e preferenze salvate continuino a funzionare.
+// Fase C: Oggi, Piano, Focus (al centro), Mondo (l'ospedale 3D e il gioco) e Community (amici, classifica, stanze).
+// Il Profilo si apre dall'avatar. Gli id interni restano quelli di sempre (#oggi, #planner, #ospedale, #amici,
+// #profilo): i nomi nuovi (#piano, #mondo, #community) sono alias, così nessun link già in uso smette di funzionare.
 const VISTE = [
-  { id: 'ospedale', nome: 'Ospedale', icona: 'ospedale' },
-  { id: 'oggi', nome: 'Turno', icona: 'oggi' },
-  { id: 'focus', nome: 'Focus', icona: 'focus' },
+  { id: 'oggi', nome: 'Oggi', icona: 'oggi' },
   { id: 'planner', nome: 'Piano', icona: 'planner' },
-  { id: 'profilo', nome: 'Profilo', icona: 'profilo' },
+  { id: 'focus', nome: 'Focus', icona: 'focus' },
+  { id: 'ospedale', nome: 'Mondo', icona: 'ospedale' },
+  { id: 'amici', nome: 'Community', icona: 'amici' },
 ];
-const TUTTE = [...VISTE.map((v) => v.id), 'amici']; // #amici: Classifica e amici, dall'Ospedale
-const vistaDa = (hash) => { const v = hash.slice(1).split('-')[0]; return TUTTE.includes(v) ? v : 'ospedale'; }; // #profilo-percorso apre il Profilo su quella sezione
+const SOLO_GIOCO = ['ospedale', 'amici'];
+const ALIAS = { piano: 'planner', mondo: 'ospedale', community: 'amici' };
+const TUTTE = [...VISTE.map((v) => v.id), 'profilo'];
+// #profilo-percorso apre il Profilo su quella sezione; senza hash o con un hash sconosciuto si parte da Oggi
+const vistaDa = (hash) => { const g = hash.slice(1).split('-')[0]; const v = ALIAS[g] ?? g; return TUTTE.includes(v) ? v : 'oggi'; };
 
 function useVista() {
   const [vista, setVista] = useState(() => vistaDa(location.hash));
@@ -139,8 +145,18 @@ function TastoFocus({ laterale = false, attiva = false }) {
   );
 }
 
-function Navigazione({ vista, gioco = true, saldo = null, focusAttiva = false }) {
-  const viste = gioco ? VISTE : VISTE.filter((v) => v.id !== 'ospedale');
+// L'avatar apre il Profilo: l'iniziale del nome utente (o dell'email), mai altri dati.
+function Avatar({ iniziale, attivo, grande = false }) {
+  return (
+    <a href="#profilo" aria-label="Profilo" aria-current={attivo ? 'page' : undefined}
+      className={`grid shrink-0 place-items-center rounded-full bg-azione font-display font-bold uppercase text-su-azione no-underline ${grande ? 'h-11 w-11 text-[1.1rem]' : 'h-11 w-11 text-[1.05rem]'} ${attivo ? 'shadow-[0_0_0_3px_var(--fondo),0_0_0_5px_var(--azione)]' : ''}`}>
+      {iniziale}
+    </a>
+  );
+}
+
+function Navigazione({ vista, gioco = true, saldo = null, focusAttiva = false, iniziale = '?' }) {
+  const viste = gioco ? VISTE : VISTE.filter((v) => !SOLO_GIOCO.includes(v.id));
   return (
     <>
       <nav aria-label="Principale" className="vetro bordo-sottile fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-[68px] max-w-[460px] items-center rounded-[28px] px-1.5 shadow-scheda desktop:hidden" style={{ gridTemplateColumns: `repeat(${viste.length}, minmax(0, 1fr))` }}>
@@ -162,7 +178,7 @@ function Navigazione({ vista, gioco = true, saldo = null, focusAttiva = false })
         ))}
         <div className="mt-auto flex items-center justify-between gap-2 px-1">
           {saldo !== null ? <Saldo valore={saldo} /> : <span />}
-          <TastoTema />
+          <span className="flex items-center gap-1"><TastoTema /><Avatar iniziale={iniziale} attivo={vista === 'profilo'} /></span>
         </div>
       </nav>
     </>
@@ -277,6 +293,7 @@ function AppPrincipale({ onEsci }) {
   const giocatore = useGiocatore({ ospedale: ospedale.dati, punti: percorso.punti.totale, livello: percorso.livello.livello, attivo: gioco });
   // Chi usava già l'app sceglie una volta nome utente, nome e facciata (si può rimandare).
   // Studiare insieme: la mia presenza in Focus agli amici, chi di loro studia, gli inviti a studiare ricevuti
+  const iniziale = (giocatore.profilo?.nome_utente ?? utente()?.email ?? '?').slice(0, 1);
   const insieme = useStudioInsieme({ sessione: f.sessione, attivo: gioco && Boolean(giocatore.profilo), mostra: d.imp.mostraStudio !== false });
   const [foglioGioco, setFoglioGioco] = useState(false);
   const [foglioInvita, setFoglioInvita] = useState(false);
@@ -439,11 +456,11 @@ function AppPrincipale({ onEsci }) {
     if (primaVista.current) { primaVista.current = false; return; }
     if (vista !== 'focus') document.getElementById('contenuto')?.focus({ preventScroll: true });
   }, [vista]);
-  useEffect(() => { document.title = `${vista === 'amici' ? 'Classifica e amici' : VISTE.find((v) => v.id === vista)?.nome ?? 'Profilo'} · MedlyMate`; }, [vista]);
+  useEffect(() => { document.title = `${VISTE.find((v) => v.id === vista)?.nome ?? 'Profilo'} · MedlyMate`; }, [vista]);
 
   // Dai link delle notifiche: il buongiorno apre il check-in nel turno, l'esito da segnare apre Piano › Esami
   const apriAzione = (a) => {
-    if (a === 'checkin') { location.hash = gioco ? '#ospedale' : '#oggi'; setCheckin(true); }
+    if (a === 'checkin') { location.hash = '#oggi'; setCheckin(true); }
     if (a === 'esiti') location.hash = '#planner-esami';
   };
 
@@ -465,15 +482,8 @@ function AppPrincipale({ onEsci }) {
 
   // Focus si apre sopra l'app: l'app resta sotto, ferma dove era. L'ultima pagina diversa da Focus è quella a cui si torna.
   const inFocus = vista === 'focus';
-  // Classifica e amici è una sotto-pagina dell'Ospedale: ci si entra scorrendo da destra e si torna da sinistra
-  const vistaPrima = useRef(vista);
-  const versoRef = useRef(0);
-  if (vistaPrima.current !== vista) { // si calcola una volta al cambio di pagina e resta finché non si cambia di nuovo
-    versoRef.current = vista === 'amici' && vistaPrima.current === 'ospedale' ? 1 : vista === 'ospedale' && vistaPrima.current === 'amici' ? -1 : 0;
-    vistaPrima.current = vista;
-  }
-  const verso = versoRef.current;
-  const ultima = useRef(gioco ? 'ospedale' : 'oggi');
+  const verso = 0; // le cinque voci sono pari: nessuna direzione di scorrimento tra una e l'altra
+  const ultima = useRef('oggi');
   if (!inFocus) ultima.current = vista;
   const esciDaFocus = () => { location.hash = `#${ultima.current}`; };
 
@@ -482,12 +492,13 @@ function AppPrincipale({ onEsci }) {
     <div className="min-h-dvh desktop:flex" aria-hidden={inFocus || undefined} inert={inFocus || undefined}>
       <a href="#contenuto" onClick={(e) => { e.preventDefault(); document.getElementById('contenuto')?.focus(); }}
         className="fixed left-3 top-3 z-50 -translate-y-24 rounded-full bg-azione px-4 py-2 font-bold text-su-azione focus:translate-y-0">Salta al contenuto</a>
-      <Navigazione vista={vista === 'amici' ? 'ospedale' : vista} gioco={gioco} saldo={gioco ? ospedale.saldo : null} focusAttiva={Boolean(f.sessione)} />
+      <Navigazione vista={vista} iniziale={iniziale} gioco={gioco} saldo={gioco ? ospedale.saldo : null} focusAttiva={Boolean(f.sessione)} />
       <div className="min-w-0 flex-1">
         <header className="gutter flex h-14 items-center justify-between desktop:hidden">
           <Marchio />
           <span className="flex items-center gap-1">
             {gioco ? <Saldo valore={ospedale.saldo} /> : <TastoTema />}
+            <Avatar iniziale={iniziale} attivo={vista === 'profilo'} />
           </span>
         </header>
         <StatoRete />

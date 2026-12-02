@@ -69,7 +69,7 @@ function Turno({ d, oggi, oraMin, onAvvia, onCheckin }) {
   return (
     <section aria-labelledby="turno-titolo" className="grid gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="turno-titolo" className="text-sezione font-[650]">Turno di oggi</h2>
+        <h2 id="turno-titolo" className="text-sezione font-[650]">Oggi in programma</h2>
         <a href="#oggi" className="-my-2 inline-flex min-h-11 items-center text-[0.88rem] font-semibold">Tutta la giornata</a>
       </div>
       <div className="grid gap-1.5">
@@ -93,7 +93,7 @@ function Turno({ d, oggi, oraMin, onAvvia, onCheckin }) {
           <Pulsante onClick={() => onAvvia(a)} className="w-full"><Icona nome="avvia" size={16} />Inizia la sessione</Pulsante>
         </div>
       ) : (
-        <p className="text-[0.92rem] text-testo-2">{d.g.daFare.length ? 'Turno finito: tutte le sessioni di oggi sono fatte.' : 'Oggi niente studio in programma. Puoi comunque aprire Focus per una sessione libera.'}</p>
+        <p className="text-[0.92rem] text-testo-2">{d.g.daFare.length ? 'Giornata finita: tutte le sessioni di oggi sono fatte.' : 'Oggi niente studio in programma. Puoi comunque aprire Focus per una sessione libera.'}</p>
       )}
     </section>
   );

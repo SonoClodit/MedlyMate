@@ -140,7 +140,7 @@ export function Andamento({ d, oggi }) {
     return (
       <div className="grid gap-3 rounded-scheda bg-superficie p-5 shadow-scheda">
         <h2 className="text-[1.1rem] font-[650]">Ancora niente da mostrare</h2>
-        <p className="max-w-[60ch] text-[0.95rem] text-testo-2">L’andamento si riempie con lo studio che segni nel Turno e con le sessioni di Focus. Le ore inserite a mano in Esami contano per il piano, non qui.</p>
+        <p className="max-w-[60ch] text-[0.95rem] text-testo-2">L’andamento si riempie con lo studio che segni in Oggi e con le sessioni di Focus. Le ore inserite a mano in Esami contano per il piano, non qui.</p>
       </div>
     );
   }
