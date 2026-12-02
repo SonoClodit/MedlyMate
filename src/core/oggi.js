@@ -258,7 +258,7 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
       recuperi: recuperi.filter((b) => !b.fatto), oggi,
     }),
     impegni: valide.map((o) => ({ daMin: o.daMin, aMin: o.aMin, tipo: o.tipo })),
-    lezioni: delGiorno.map((o) => ({ daMin: o.daMin, aMin: o.aMin, tipo: o.tipo, stato: o.stato ?? 'normale', titolo: nomeLeggibile(o.titolo), luogo: luogo(o) })),
+    lezioni: delGiorno.map((o) => ({ daMin: o.daMin, aMin: o.aMin, tipo: o.tipo, stato: o.stato ?? 'normale', previsto: Boolean(o.previsto), titolo: nomeLeggibile(o.titolo), luogo: luogo(o) })),
     daFare, pause, titoloDaFare, avvisi,
   };
 }

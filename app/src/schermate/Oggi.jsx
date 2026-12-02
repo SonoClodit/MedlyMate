@@ -5,7 +5,7 @@ import { Moneta } from '../componenti/Moneta.jsx';
 import { PUNTI } from '@core/traguardi.js';
 import { Icona } from '../componenti/Icona.jsx';
 import { cambiaFatto } from '../dati/useGiornata.js';
-import { OggiCambia, PastiAbituali, useCambiaMateria } from './Ritocchi.jsx';
+import { OggiCambia, useCambiaMateria } from './Ritocchi.jsx';
 import { Timbri } from '../componenti/Percorso.jsx';
 import { RigaCheckin } from '../componenti/Checkin.jsx';
 import { ModalitaEsame } from '../componenti/ModalitaEsame.jsx';
@@ -155,7 +155,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia }) {
         <Nodo tipo={evento ? 'evento' : 'lezione'} />
         <span className="grid min-w-0">
           <span className={`text-[0.92rem] ${evento ? 'text-testo-2' : 'font-semibold text-testo'} ${l.stato === 'annullata' ? 'line-through' : ''}`}>{l.titolo}</span>
-          <span className="text-dettaglio text-testo-3 numeri">fino alle {orario(l.aMin)}{l.stato === 'annullata' ? ' · annullata' : l.luogo ? ` · ${l.luogo}` : ''}</span>
+          <span className="text-dettaglio text-testo-3 numeri">fino alle {orario(l.aMin)}{l.previsto ? ' · previsto dalle tue abitudini' : ''}{l.stato === 'annullata' ? ' · annullata' : l.luogo ? ` · ${l.luogo}` : ''}</span>
         </span>
       </li>
     );
@@ -333,7 +333,6 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
         {conGioco && <OspedaleCard ospedale={ospedale} />}
         {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} conNuova={false} />}
         {insieme && <ChiStudia amici={insieme.amici} />}
-        {d.conAppelli && <PastiAbituali d={d} oggi={oggi} oraMin={oraMin} />}
         {d.conAppelli && <OggiCambia d={d} oggi={oggi} oraMin={oraMin} />}
       </div>
       {d.conAppelli && <div className="tablet:col-span-2"><Libretto esami={d.esami} percorso={percorso} larga /></div>}

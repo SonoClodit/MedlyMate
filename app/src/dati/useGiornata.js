@@ -52,6 +52,6 @@ export function cambiaFatto(id, d, oggi) {
     const intero = fatti[s.blocco];
     delete fatti[s.blocco];
     for (const x of d.g.daFare.filter((y) => y.blocco === s.blocco && y.id !== id)) fatti[x.id] = { esameId: intero.esameId, minuti: x.minuti, data: intero.data };
-  } else fatti[id] = { esameId: s.esameId, minuti: s.minuti, data: oggi };
+  } else fatti[id] = { esameId: s.esameId, minuti: s.minuti, data: oggi, daMin: s.daMin, aMin: s.aMin };
   scrivi(CHIAVI.fatti, fatti);
 }
