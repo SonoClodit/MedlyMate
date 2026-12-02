@@ -25,15 +25,15 @@ export function ElencoStanze({ elenco = [], io = null, onEntra, onNuova, scuro =
           {[...(mia ? [mia] : []), ...altre].map((s) => {
             const v = voceStanza(s);
             return (
-              <li key={s.id} className={`flex items-center gap-3 rounded-[20px] p-2.5 pl-3.5 ${scuro ? 'bg-white/[0.05]' : 'bg-tenue'}`}>
+              <li key={s.id} className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[20px] p-2.5 pl-3.5 ${scuro ? 'bg-white/[0.05]' : 'bg-tenue'}`}>
                 <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${s.fase !== 'attesa' ? (scuro ? 'bg-focus-accento text-[#0B1511]' : 'bg-grafica text-su-azione') : (scuro ? 'bg-white/[0.08]' : 'bg-superficie')}`} aria-hidden="true">
                   <Icona nome="stanza" size={20} />
                 </span>
-                <span className="grid min-w-0 flex-1 leading-tight">
-                  <span className="truncate font-bold">{s.mio === 'membro' ? (s.host === io ? 'La tua stanza' : `${v.titolo} · ci sei`) : v.titolo}</span>
-                  <span className={`truncate text-dettaglio ${secondario}`}>{v.stato} · {v.nota}</span>
+                <span className="grid min-w-0 flex-1 basis-[11rem] leading-tight">
+                  <span className="font-bold [overflow-wrap:anywhere]">{s.mio === 'membro' ? (s.host === io ? 'La tua stanza' : `${v.titolo} · ci sei`) : v.titolo}</span>
+                  <span className={`text-dettaglio ${secondario}`}>{v.stato} · {v.nota}</span>
                 </span>
-                {v.azione && <button type="button" className={tasto(s.mio !== 'su_richiesta')} onClick={() => onEntra(s, v.azione.id)}>{v.azione.testo}</button>}
+                {v.azione && <button type="button" className={`${tasto(s.mio !== 'su_richiesta')} ml-auto`} onClick={() => onEntra(s, v.azione.id)}>{v.azione.testo}</button>}
               </li>
             );
           })}

@@ -121,7 +121,7 @@ function Invita({ dentro, invitati, onInvita }) {
     <section aria-labelledby="invita-stanza" className="grid gap-2">
       <h2 id="invita-stanza" className="font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2">Invita</h2>
       {amici === null ? <p className="text-[0.88rem] text-focus-testo-2">Carico i tuoi amici…</p>
-        : !lista.length ? <p className="text-[0.88rem] text-focus-testo-2">{amici.length ? 'Tutti i tuoi amici sono già qui.' : 'Non hai ancora amici: aggiungili da Classifica e amici.'}</p>
+        : !lista.length ? <p className="text-[0.88rem] text-focus-testo-2">{amici.length ? 'Tutti i tuoi amici sono già qui.' : 'Non hai ancora amici: aggiungili da Community.'}</p>
         : (
           <ul className="m-0 grid list-none gap-1 p-0">
             {lista.map((a) => {

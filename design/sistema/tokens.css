@@ -25,8 +25,8 @@
   --azione: #0B7A52;          /* camice scuro: testo e pulsanti */
   --su-azione: #FFFFFF;
   --marchio: #0B7A52;          /* "MATE" della scritta: il verde del kit (#0E8F5B) scurito per leggersi sul fondo */
-  --grafica: #0F8A5F;         /* anello, barre, studio fatto */
-  --da-fare: #0F8A5F;         /* studio pianificato: lo stesso verde dello studio fatto, a righe (classe .tratteggio) */
+  --grafica: #0C7A54;         /* anello, barre, studio fatto */
+  --da-fare: #0C7A54;         /* studio pianificato: lo stesso verde dello studio fatto, a righe (classe .tratteggio) */
   --tenue: #DDF1E8;           /* fondo di chip e badge in verde */
   --campo: #F3F6F4;           /* fondo dei campi: si stacca dalla scheda bianca */
   --bordo-campo: #738B88;     /* bordo dei campi, ≥ 3:1 sul campo e sulla scheda */

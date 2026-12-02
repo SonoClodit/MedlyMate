@@ -138,7 +138,7 @@ function AggiungiAmico({ onFatto }) {
         <Pulsante type="submit" disabled={inCorso || !nome.trim()}>Chiedi</Pulsante>
       </div>
       <p role="status" aria-live="polite" className={`text-dettaglio ${esito ? (esito.ok ? 'font-semibold text-grafica' : 'font-semibold text-recupero') : 'text-testo-3'}`}>
-        {esito?.testo ?? 'Chiedi all’amico il suo nome utente: lo trova in Classifica e amici.'}
+        {esito?.testo ?? 'Chiedi all’amico il suo nome utente: lo trova in Community.'}
       </p>
     </form>
   );
@@ -298,7 +298,7 @@ function TraguardiAmici({ amici, invitati }) {
 }
 
 // Testata: una fascia scura come la scena dell'ospedale, con chi sei, come va la settimana tra amici e le azioni.
-function Testata({ p, settimana, onInvita, onModifica }) {
+function Testata({ p, settimana, onInvita, onModifica, numeri = [] }) {
   const ridotto = useReducedMotion();
   const io = settimana?.findIndex((r) => r.sono_io) ?? -1;
   const frase = !p ? 'Scegli il tuo nome utente: poi inviti gli amici, vedete i vostri ospedali e chi studia di più.'
@@ -312,11 +312,21 @@ function Testata({ p, settimana, onInvita, onModifica }) {
       <div className="flex items-center gap-4">
         {p && <span aria-hidden="true" className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#36D995] font-display text-[1.5rem] font-bold uppercase text-[#0B2223]">{p.nome_utente.slice(0, 1)}</span>}
         <div className="grid min-w-0 gap-0.5">
-          <h1 className="font-display text-[1.7rem] font-bold leading-tight tracking-[-0.02em] text-luce">I tuoi amici</h1>
+          <h1 className="font-display text-[1.7rem] font-bold leading-tight tracking-[-0.02em] text-luce">Community</h1>
           {p && <p className="truncate text-[0.92rem] text-[#B6CEC7]">{p.nome_utente} · {p.nome_ospedale}</p>}
         </div>
       </div>
       <p className="max-w-[46ch] text-[0.98rem] text-[#DCEBE6]" aria-live="polite">{frase}</p>
+      {p && numeri.length > 0 && (
+        <dl className="m-0 flex flex-wrap gap-2" aria-label="La tua community in breve">
+          {numeri.map(([v, k]) => (
+            <div key={k} className="inline-flex items-baseline gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5">
+              <dd className="m-0 font-display text-[1.15rem] font-bold leading-none numeri">{v}</dd>
+              <dt className="text-[0.82rem] font-semibold text-[#DCEBE6]">{k}</dt>
+            </div>
+          ))}
+        </dl>
+      )}
       {p && (
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={onInvita}
@@ -346,22 +356,39 @@ function QuandoStudi({ mostra, notifiche }) {
   );
 }
 
+// Le tre parti di Community. Su telefono e iPad si scelgono con le schede (#amici-insieme, #amici-classifica,
+// #amici-amici); da 1180 px stanno tutte in vista, in due colonne. Gli id interni restano quelli di sempre (#amici).
+const SCHEDE = [['insieme', 'Insieme'], ['classifica', 'Classifica'], ['amici', 'Amici']];
+
 export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, mostraStudio = true, onInvita }) {
   const [versione, setVersione] = useState(0);
   const [vedi, setVedi] = useState(null);
   const [daSegnalare, setDaSegnalare] = useState(null);
   const [modifica, setModifica] = useState(false);
+  const daHash = () => { const v = location.hash.slice(1).split('-')[1]; return SCHEDE.some(([k]) => k === v) ? v : null; };
+  const [scheda, setScheda] = useState(() => daHash() ?? 'insieme');
+  const scegli = (v) => { setScheda(v); history.replaceState(null, '', `#amici-${v}`); };
+  useEffect(() => {
+    const cambia = () => { const v = daHash(); if (v) setScheda(v); };
+    window.addEventListener('hashchange', cambia);
+    return () => window.removeEventListener('hashchange', cambia);
+  }, []);
   const a = useCarica(() => (giocatore.profilo ? leMieAmicizie() : Promise.resolve([])), [versione, giocatore.profilo?.nome_utente]);
   const inv = useCarica(() => (giocatore.profilo ? mieiInvitati() : Promise.resolve(0)), [versione, giocatore.profilo?.nome_utente]);
   const sett = useCarica(() => (giocatore.profilo ? classificaSettimana('amici') : Promise.resolve(null)), [versione, giocatore.profilo?.nome_utente]);
   const amiciIds = new Set((a.dati ?? []).filter((r) => r.stato === 'accettata').map((r) => r.user_id));
+  const richieste = (a.dati ?? []).filter((r) => r.stato === 'attesa' && r.verso === 'ricevuta').length;
   const ricarica = () => setVersione((v) => v + 1);
   const p = giocatore.profilo;
   const conto = { punti: percorso.punti.totale, livello: percorso.livello.livello };
+  const inStudio = (insieme?.amici ?? []).filter((x) => statoAmico(x)).length;
+  const stanzeAperte = stanza?.elenco?.length ?? 0;
+  const numeri = [[amiciIds.size, amiciIds.size === 1 ? 'amico' : 'amici'], [inStudio, 'in Focus ora'], [stanzeAperte, stanzeAperte === 1 ? 'stanza aperta' : 'stanze aperte']];
+  const mostra = (k) => (scheda === k ? 'grid' : 'hidden desktop:grid');
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 pt-2">
-      <Testata p={p} settimana={sett.dati} onInvita={onInvita} onModifica={() => setModifica(true)} />
+      <Testata p={p} settimana={sett.dati} onInvita={onInvita} onModifica={() => setModifica(true)} numeri={numeri} />
 
       {!p ? (
         <section aria-labelledby="titolo-crea" className={SCHEDA}>
@@ -370,20 +397,34 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
           <ProfiloGioco profilo={null} punti={conto.punti} livello={conto.livello} testoSalva="Crea il profilo" />
         </section>
       ) : (
-        <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start">
-          <div className="grid gap-4">
-            <Classifica amiciIds={amiciIds} onVedi={setVedi} onSegnala={setDaSegnalare} versione={versione} />
-            <div className="hidden desktop:grid"><TraguardiAmici amici={amiciIds.size} invitati={inv.dati ?? 0} /></div>
+        <>
+          <div role="tablist" aria-label="Sezioni di Community" className="grid grid-cols-3 gap-1 rounded-full bg-superficie-2 p-1 desktop:hidden">
+            {SCHEDE.map(([k, n]) => (
+              <button key={k} type="button" role="tab" id={`tab-com-${k}`} aria-selected={scheda === k} aria-controls={`pannello-com-${k}`} onClick={() => scegli(k)}
+                className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[0.9rem] font-bold ${scheda === k ? 'bg-azione text-su-azione' : 'text-testo-2'}`}>
+                {n}
+                {k === 'amici' && richieste > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#C7343A] px-1 text-[0.7rem] font-bold text-white numeri" aria-label={`${richieste} richieste`}>{richieste}</span>}
+              </button>
+            ))}
           </div>
-          <div className="grid gap-4">
-            {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} />}
-            {insieme && <ChiStudia amici={insieme.amici} conBonus={false} />}
-            <Amicizie a={a} onVedi={setVedi} onCambia={ricarica} presenze={insieme?.amici ?? []} onStudia={onStudia} />
-            {/* i traguardi: su telefono e iPad qui, su computer sotto la classifica */}
-            <div className="grid desktop:hidden"><TraguardiAmici amici={amiciIds.size} invitati={inv.dati ?? 0} /></div>
-            <QuandoStudi mostra={mostraStudio} notifiche={<InterruttoreNotifiche />} />
+          <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start">
+            <div className="grid content-start gap-4">
+              <div role="tabpanel" id="pannello-com-insieme" aria-labelledby="tab-com-insieme" className={`${mostra('insieme')} content-start gap-4`}>
+                {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} titolo="Stanze di studio" />}
+                {insieme && <ChiStudia amici={insieme.amici} conBonus={false} />}
+                {!stanza && !insieme && <p className="rounded-scheda bg-superficie p-4 text-[0.95rem] text-testo-2 shadow-scheda">Le stanze di studio si aprono dopo aver scelto il nome utente.</p>}
+                <QuandoStudi mostra={mostraStudio} notifiche={<InterruttoreNotifiche />} />
+              </div>
+              <div role="tabpanel" id="pannello-com-amici" aria-labelledby="tab-com-amici" className={`${mostra('amici')} content-start gap-4`}>
+                <Amicizie a={a} onVedi={setVedi} onCambia={ricarica} presenze={insieme?.amici ?? []} onStudia={onStudia} />
+              </div>
+            </div>
+            <div role="tabpanel" id="pannello-com-classifica" aria-labelledby="tab-com-classifica" className={`${mostra('classifica')} content-start gap-4`}>
+              <Classifica amiciIds={amiciIds} onVedi={setVedi} onSegnala={setDaSegnalare} versione={versione} />
+              <TraguardiAmici amici={amiciIds.size} invitati={inv.dati ?? 0} />
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       <AnimatePresence>{vedi && <OspedaleAmico key={vedi} id={vedi} onChiudi={() => setVedi(null)} onTolto={() => { setVedi(null); ricarica(); }} />}</AnimatePresence>
