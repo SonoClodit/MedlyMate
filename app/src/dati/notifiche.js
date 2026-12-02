@@ -3,10 +3,11 @@
 // Su iPhone e iPad funzionano solo con l'app aggiunta alla schermata Home (iOS 16.4 o più recente).
 // Le invia la funzione avvisa-amici di Supabase (supabase/functions/avvisa-amici), che ha le chiavi: qui solo la pubblica.
 import { dati, utente } from './supabase.js';
+import { apertaDallaHome } from './installazione.js';
 
 const FUNZIONE = '/functions/v1/avvisa-amici';
 const daBase64 = (b) => { const p = '='.repeat((4 - (b.length % 4)) % 4); const s = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, (c) => c.charCodeAt(0)); };
-const inApp = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+const inApp = apertaDallaHome; // lo stesso rilevamento del suggerimento e del Profilo
 const ios = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 // 'si' | 'aggiungi-home' (iOS dal browser) | 'no'

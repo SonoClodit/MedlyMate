@@ -464,10 +464,10 @@ function AppPrincipale({ onEsci }) {
   }, [chiediGioco, checkin, foglioHome, vista]);
   useEffect(() => {
     // Un foglio automatico alla volta: la proposta della Home aspetta che le notifiche siano a posto e il check-in chiuso
-    if (proposta.proposta !== 'primo' || vista !== 'oggi' || foglioHome || chiediNotifiche || checkin) return undefined;
+    if (proposta.proposta !== 'primo' || ['focus', 'profilo'].includes(vista) || foglioHome || chiediNotifiche || checkin) return undefined;
     const t = setTimeout(() => setFoglioHome('proposta'), 1200);
     return () => clearTimeout(t);
-  }, [proposta.proposta, vista, foglioHome, chiediNotifiche, checkin]);
+  }, [proposta.proposta, vista, foglioHome, chiediNotifiche, checkin]); // dal Profilo c'è già il pulsante "Come aggiungerla"
 
   // Cambiando pagina il fuoco passa al contenuto (chi usa tastiera o lettore di schermo riparte dall'inizio della pagina nuova)
   const primaVista = useRef(true);
