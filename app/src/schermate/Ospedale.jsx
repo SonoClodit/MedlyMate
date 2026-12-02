@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NOMI_FACCIATE, COLORI_FACCIATE } from '../componenti/ProfiloGioco.jsx';
 import { STADI, SPECIALI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponibili, verificaSpeciale, costruisciSpeciale, OSPEDALE_INIZIALE } from '@core/ospedale.js';
 import { censura } from '@core/moderazione.js';
-import { curvaUscita } from '@sistema/movimento.js';
+import { curvaUscita, motoAvviso } from '@sistema/movimento.js';
 import { Pulsante, PulsanteSalva } from '../componenti/base.jsx';
 import { Esito } from '../componenti/moduli.jsx';
 import { Icona } from '../componenti/Icona.jsx';
@@ -416,7 +416,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita }) 
       <AnimatePresence>{negozio && <Costruisci o={o} onChiudi={chiudi} onFatto={fatto} sessioniInsieme={insieme?.sessioni ?? 0} onInvita={onInvita ? () => { chiudi(); onInvita(); } : undefined} />}</AnimatePresence>
       <AnimatePresence>
         {avviso && (
-          <motion.p role="status" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: curvaUscita }}
+          <motion.p role="status" {...motoAvviso(ridotto)}
             className="fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[420px] items-center gap-3 rounded-full bg-superficie px-4 py-3 font-bold shadow-scheda desktop:bottom-8">
             <Icona nome="costruisci" size={20} className="text-grafica" />{avviso}
           </motion.p>

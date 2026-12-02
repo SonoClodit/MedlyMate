@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { addDays } from '@core/dates.js';
 import { novita } from '@core/traguardi.js';
 import { formatoDurata, nomeLeggibile } from '@core/testi.js';
-import { sigillo as varSigillo, curvaUscita } from '@sistema/movimento.js';
+import { sigillo as varSigillo, curvaUscita, motoAvviso } from '@sistema/movimento.js';
 import { Sigillo, TastoChiudi } from './base.jsx';
 import { Icona, PERCORSO_MM } from './Icona.jsx';
 import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
@@ -188,8 +188,7 @@ export function FestaPercorso({ p, nomeDi }) {
     <AnimatePresence>
       {ora && (
         <motion.div key={`${ora.tipo}-${ora.esameId ?? ora.id}-${ora.numero ?? ''}`} role="status"
-          initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12, transition: { duration: 0.22 } }}
-          transition={{ duration: 0.36, ease: curvaUscita }}
+          {...motoAvviso(ridotto)}
           className="fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[440px] items-center gap-4 rounded-scheda bg-superficie p-4 shadow-[0_18px_40px_-18px_rgba(16,39,31,0.45)] desktop:bottom-8">
           <span className="grid h-14 w-14 shrink-0 place-items-center">
             {ora.tipo === 'sigillo' ? <Sigillo size={52} /> : (

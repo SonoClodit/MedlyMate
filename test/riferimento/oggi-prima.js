@@ -1,0 +1,203 @@
+// La giornata di oggi: dove cade lo studio tra le lezioni e cosa dire allo studente.
+// Regola d'oro: i minuti richiesti sono sempre = minuti collocati + minuti dichiarati come senza spazio.
+import { modalitaEsame } from '../../src/core/modalitaesame.js';
+import { addDays, daysBetween } from '../../src/core/dates.js';
+import { INIZIO_MIN, FINE_MIN, MINIMO_MIN, finestreStudio, giornataDi, opzioniDel } from '../../src/core/occupazioni.js';
+import { singolare, formatoDurata, nomeLeggibile, dataLunga, giornoSettimana } from '../../src/core/testi.js';
+
+export { INIZIO_MIN, FINE_MIN };
+
+// Sessioni di studio e pause consigliate: dopo SESSIONE_MAX minuti di studio di fila l'app propone una pausa
+// (corta, poi lunga ogni due sessioni). Se la giornata non ha spazio per tutto, le pause si accorciano fino a
+// sparire: i minuti di studio non si perdono mai per far posto a una pausa.
+export const SESSIONE_MAX = 90;
+export const PAUSE_CONSIGLIATE = [[15, 30], [10, 15], [5, 5], [0, 0]]; // [corta, lunga], dalla più comoda alla più stretta
+
+// Pause, pasti e uscite segnati dallo studente: non sono impegni da cui "inizia la sera".
+const EVENTI_STUDENTE = new Set(['pausa', 'pasto', 'uscita']);
+
+// Mette le attività (già in ordine di priorità) nelle finestre di studio, in sessioni di al massimo
+// SESSIONE_MAX minuti separate da pause consigliate. Un'attività può essere divisa in più pezzi.
+// Primo giro: pezzi di almeno MINIMO_MIN; secondo giro: anche ritagli, così se lo spazio totale basta
+// nessun minuto resta fuori.
+// Preferenza "sera": prima dopo l'ultimo impegno (lezioni, tirocini, impegni; non pasti e pause), poi i buchi
+// precedenti dal più tardi, riempiti dalla fine. Preferenza "mattina": dal primo buco in avanti.
+// Cambia solo l'ordine, mai le quantità.
+export function collocaStudio({ occupazioni, attivita, opzioni = {}, minimoMin = MINIMO_MIN }) {
+  let ultimo = null;
+  for (const [corta, lunga] of PAUSE_CONSIGLIATE) {
+    ultimo = colloca({ occupazioni, attivita, opzioni, minimoMin, corta, lunga });
+    if (!ultimo.nonCollocati.length) return ultimo;
+  }
+  return ultimo;
+}
+
+function colloca({ occupazioni, attivita, opzioni, minimoMin, corta, lunga }) {
+  const g = giornataDi(opzioni);
+  const massimo = g.sessioneMax ?? SESSIONE_MAX; // più corte con poca energia (check-in)
+  const validi = occupazioni.filter((o) => o.stato !== 'annullata');
+  const impegni = validi.filter((o) => !EVENTI_STUDENTE.has(o.tipo));
+  const ultimaFine = impegni.length ? Math.max(...impegni.map((o) => o.aMin)) : -Infinity;
+  const tutti = finestreStudio(occupazioni, { ...g, minimoMin });
+  const sera = tutti.filter(([a]) => a >= ultimaFine);
+  const prima = tutti.filter(([a]) => a < ultimaFine).reverse();
+  const finestra = (a, b, dallaFine) => ({ inizio: a, fine: b, dallaFine, diFila: 0, sessioni: 0 });
+  // con preferenza sera i buchi prima dell'ultimo impegno si riempiono dalla fine (il più tardi possibile)
+  const ordine = g.preferenza === 'mattina'
+    ? tutti.map(([a, b]) => finestra(a, b, false))
+    : [...sera.map(([a, b]) => finestra(a, b, false)), ...prima.map(([a, b]) => finestra(a, b, true))];
+
+  const pezzi = [];
+  const pause = [];
+  const nonCollocati = [];
+  for (const att of attivita) {
+    let residuo = att.minuti;
+    for (const soglia of [minimoMin, 1]) {
+      for (const b of ordine) {
+        while (residuo > 0) {
+          // sessione piena: prima di continuare, la pausa consigliata
+          if (b.diFila >= massimo) {
+            b.sessioni += 1;
+            const p = b.sessioni % 2 === 0 ? lunga : corta;
+            if (b.fine - b.inizio <= p) { b.inizio = b.fine; break; }
+            if (p > 0) {
+              if (b.dallaFine) { pause.push({ daMin: b.fine - p, aMin: b.fine }); b.fine -= p; }
+              else { pause.push({ daMin: b.inizio, aMin: b.inizio + p }); b.inizio += p; }
+            }
+            b.diFila = 0;
+          }
+          const spazio = b.fine - b.inizio;
+          if (spazio <= 0 || spazio < Math.min(soglia, residuo)) break;
+          const m = Math.min(spazio, residuo, massimo - b.diFila);
+          if (b.dallaFine) {
+            const vicino = pezzi.find((x) => x.id === att.id && x.daMin === b.fine);
+            if (vicino) vicino.daMin -= m; else pezzi.push({ ...att, daMin: b.fine - m, aMin: b.fine });
+            b.fine -= m;
+          } else {
+            const vicino = pezzi.find((x) => x.id === att.id && x.aMin === b.inizio);
+            if (vicino) vicino.aMin += m; else pezzi.push({ ...att, daMin: b.inizio, aMin: b.inizio + m });
+            b.inizio += m;
+          }
+          b.diFila += m;
+          residuo -= m;
+        }
+        if (residuo <= 0) break;
+      }
+    }
+    if (residuo > 0) nonCollocati.push({ id: att.id, minuti: residuo });
+  }
+  pezzi.sort((x, y) => x.daMin - y.daMin);
+  // una pausa resta solo se separa due pezzi di studio
+  const tra = pause.filter((p) => pezzi.some((x) => x.aMin === p.daMin) && pezzi.some((x) => x.daMin === p.aMin)).sort((x, y) => x.daMin - y.daMin);
+  return { pezzi, pause: tra, nonCollocati };
+}
+
+const PRIORITA = { recupero: 0, scelto: 0.5, ripasso: 1, prova: 2, studio: 3 };
+const NOME_TIPO = { studio: 'Studio', ripasso: 'Ripasso', prova: 'Simulazione d’esame', scelto: 'Scelto da te' };
+export const idBlocco = (b) => `${b.esameId}|${b.data}|${b.tipo}${b.daData ? `|${b.daData}` : ''}`;
+// Le sessioni di un blocco si spuntano una per una: id "blocco#n" (n = ordine nella giornata), con i loro minuti.
+export const idSessione = (bloccoId, n) => `${bloccoId}#${n}`;
+// Minuti registrati su un blocco: spunta del blocco intero (o Focus) più quelle delle sue sessioni.
+export function minutiFatti(fatti, bloccoId) {
+  let tot = fatti[bloccoId]?.minuti ?? 0;
+  for (const [id, f] of Object.entries(fatti)) if (id.startsWith(`${bloccoId}#`) && /^\d+$/.test(id.slice(bloccoId.length + 1))) tot += f?.minuti ?? 0;
+  return tot;
+}
+
+function etichettaRecupero(dataOrigine, oggi) {
+  const giorni = daysBetween(dataOrigine, oggi);
+  if (giorni === 1) return 'Recupero da ieri';
+  if (giorni < 7) return `Recupero di ${giornoSettimana(dataOrigine).toLowerCase()}`;
+  return `Recupero dal ${dataLunga(dataOrigine)}`;
+}
+
+const verboResta = (min) => (singolare(min) ? 'Resta' : 'Restano');
+const conta = (n, uno, molti) => `${n} ${n === 1 ? uno : molti}`;
+
+function frase({ lezioni, tirocini, studioMin, recuperi, oggi }) {
+  const impegni = [];
+  for (const t of tirocini) impegni.push(`Tirocinio in ${t.titolo}`);
+  if (lezioni.length) impegni.push(conta(lezioni.length, 'lezione', 'lezioni'));
+  const prima = impegni.length ? impegni.join(', ') : 'Nessuna lezione';
+  const studio = studioMin > 0 ? `${formatoDurata(studioMin)} di studio` : 'nessuno studio in programma';
+  let s = `${prima} e ${studio}.`;
+  const recMin = recuperi.reduce((t, r) => t + r.minuti, 0);
+  if (recMin > 0) {
+    const tuttiIeri = recuperi.every((r) => r.daData === addDays(oggi, -1));
+    const v = verboResta(recMin);
+    s += tuttiIeri ? ` Da ieri ${v.toLowerCase()} ${formatoDurata(recMin)} da recuperare.` : ` ${v} ${formatoDurata(recMin)} da recuperare.`;
+  }
+  return s;
+}
+
+const luogo = (o) => [o.docente ? nomeLeggibileParole(o.docente) : '', (o.aula ?? '').replace(/\s*\[([^\]]*)\]/, ', $1')].filter(Boolean).join(' · ');
+const nomeLeggibileParole = (s) => s.toLowerCase().replace(/(^|\s)(\S)/g, (_, sp, c) => sp + c.toUpperCase());
+
+export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], opzioni = {}, fatti = {} }) {
+  const esame = new Map(esami.map((e) => [e.id, e]));
+  const nomeEsame = (id) => nomeLeggibile(esame.get(id)?.nome ?? id);
+  const delGiorno = occupazioni.filter((o) => o.data === oggi).sort((a, b) => a.daMin - b.daMin);
+  const valide = delGiorno.filter((o) => o.stato !== 'annullata');
+
+  // il piano di oggi: i recuperi sono blocchi di oggi con `daData`, il giorno in cui erano previsti
+  const recuperi = pianificati.filter((b) => b.data === oggi && b.tipo === 'recupero').sort((a, b) => a.daData.localeCompare(b.daData));
+  const diOggi = pianificati.filter((b) => b.data === oggi && b.tipo !== 'recupero').sort((a, b) => PRIORITA[a.tipo] - PRIORITA[b.tipo]);
+
+  const attivita = [
+    ...recuperi.map((b) => ({ id: idBlocco(b), esameId: b.esameId, tipo: 'recupero', minuti: b.minuti, fatto: b.fatto, etichetta: etichettaRecupero(b.daData, oggi) })),
+    ...diOggi.map((b) => ({ id: idBlocco(b), esameId: b.esameId, tipo: b.tipo, minuti: b.minuti, fatto: b.fatto, etichetta: NOME_TIPO[b.tipo] })),
+  ];
+  const { pezzi, pause, nonCollocati } = collocaStudio({ occupazioni: valide, attivita, opzioni: opzioniDel(oggi, opzioni) });
+
+  const numero = new Map();
+  const inRitardo = new Set(rischi.map((r) => r.esameId));
+  const finale = new Set(modalitaEsame(esami, oggi).map((e) => e.id).filter((id) => !inRitardo.has(id)));
+  const daFare = pezzi.map((p) => {
+    const e = esame.get(p.esameId);
+    const inModalita = finale.has(p.esameId) && p.tipo === 'studio';
+    const n = numero.get(p.id) ?? 0;
+    numero.set(p.id, n + 1);
+    const id = idSessione(p.id, n);
+    return {
+      id, blocco: p.id, esameId: p.esameId, tipo: p.tipo, etichetta: inModalita ? 'Ripasso finale' : p.etichetta, modalitaEsame: inModalita, fatto: Boolean(p.fatto || fatti[id]),
+      esame: nomeEsame(p.esameId), dataEsame: e?.data ?? null,
+      daMin: p.daMin, aMin: p.aMin, minuti: p.aMin - p.daMin,
+      dettaglio: [e?.data ? `Esame il ${dataLunga(e.data)}` : '', formatoDurata(p.aMin - p.daMin)].filter(Boolean).join(' · '),
+    };
+  });
+  const daFareAperti = daFare.filter((a) => !a.fatto);
+  const titoloDaFare = daFareAperti.length && daFareAperti.every((a) => a.daMin >= 17 * 60) ? 'Da fare stasera' : 'Da fare oggi';
+
+  const avvisi = [];
+  for (const r of rischi) {
+    const e = esame.get(r.esameId);
+    avvisi.push({
+      tipo: 'ritardo',
+      titolo: `${nomeEsame(r.esameId)} è in ritardo`,
+      testo: `Al ${dataLunga(e.data)} mancano ${formatoDurata(r.mancantiMin)} anche usando tutto il tempo libero. Aumenta le ore di studio in Profilo o valuta un appello successivo.`,
+    });
+  }
+  const senzaSpazio = nonCollocati.reduce((s, n) => s + n.minuti, 0);
+  if (senzaSpazio > 0) {
+    avvisi.push({
+      tipo: 'senza-spazio',
+      titolo: `${formatoDurata(senzaSpazio)} ${singolare(senzaSpazio) ? 'non entra' : 'non entrano'} nella giornata`,
+      testo: 'Tra lezioni e pause oggi non c’è spazio per tutto lo studio previsto. Restano da recuperare nei prossimi giorni.',
+    });
+  }
+
+  return {
+    oggi,
+    giorno: giornoSettimana(oggi),
+    titolo: dataLunga(oggi),
+    frase: frase({
+      lezioni: valide.filter((o) => o.tipo === 'lezione'),
+      tirocini: valide.filter((o) => o.tipo === 'tirocinio'),
+      studioMin: diOggi.reduce((s, b) => s + b.minuti, 0),
+      recuperi: recuperi.filter((b) => !b.fatto), oggi,
+    }),
+    impegni: valide.map((o) => ({ daMin: o.daMin, aMin: o.aMin, tipo: o.tipo })),
+    lezioni: delGiorno.map((o) => ({ daMin: o.daMin, aMin: o.aMin, tipo: o.tipo, stato: o.stato ?? 'normale', titolo: nomeLeggibile(o.titolo), luogo: luogo(o) })),
+    daFare, pause, titoloDaFare, avvisi,
+  };
+}

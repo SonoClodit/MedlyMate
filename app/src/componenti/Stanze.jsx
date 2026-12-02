@@ -2,7 +2,7 @@
 // "X ti invita nella sua stanza" che compare in qualunque pagina. "scuro" per Focus (sempre scuro).
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { voceStanza } from '@core/stanza.js';
-import { curvaUscita } from '@sistema/movimento.js';
+import { curvaUscita, motoAvviso } from '@sistema/movimento.js';
 import { Icona } from './Icona.jsx';
 import { TastoChiudi } from './base.jsx';
 
@@ -53,8 +53,7 @@ export function AvvisoStanza({ avviso, onEntra, onChiudi }) {
   return (
     <AnimatePresence>
       {avviso && (
-        <motion.div key={avviso.quando} role="alert" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: ridotto ? 0 : -12 }}
-          transition={{ duration: 0.32, ease: curvaUscita }}
+        <motion.div key={avviso.quando} role="alert" {...motoAvviso(ridotto, -1)}
           className="fixed inset-x-3 top-[max(10px,env(safe-area-inset-top))] z-[60] mx-auto flex max-w-[480px] items-center gap-3 rounded-[22px] bg-azione p-2.5 pl-4 text-su-azione shadow-scheda">
           <Icona nome="stanza" size={22} className="shrink-0" />
           <span className="grid min-w-0 flex-1 leading-tight">

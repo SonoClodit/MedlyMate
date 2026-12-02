@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { nomeLeggibile } from '@core/testi.js';
 import { tempi } from '@core/focus.js';
-import { schermata, curvaUscita, curvaIos, pressione } from '@sistema/movimento.js';
+import { schermata, curvaUscita, curvaIos, pressione, motoAvviso } from '@sistema/movimento.js';
 import { useGiornata } from './dati/useGiornata.js';
 import { useFocus } from './dati/useFocus.js';
 import { oggiLocale, oraLocale, useOrologio } from './dati/tempo.js';
@@ -569,7 +569,7 @@ function AppPrincipale({ onEsci }) {
       <AnimatePresence>{foglioInvita && <FoglioInvita profilo={giocatore.profilo} onChiudi={() => setFoglioInvita(false)} onCreaProfilo={() => { setFoglioInvita(false); setFoglioGioco(true); }} />}</AnimatePresence>
       <AnimatePresence>
         {avviso && (
-          <motion.p role="status" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: curvaUscita }}
+          <motion.p role="status" {...motoAvviso(ridotto)}
             className="fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[420px] items-center gap-3 rounded-full bg-superficie px-4 py-3 font-bold shadow-scheda desktop:bottom-8">
             <Icona nome="amici" size={20} className="shrink-0 text-grafica" />{avviso}
           </motion.p>

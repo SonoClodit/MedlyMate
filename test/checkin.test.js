@@ -66,7 +66,7 @@ test('minutiLiberi: le ore del check-in sostituiscono quelle abituali di oggi, s
 test('collocaStudio: con poca energia sessioni da 45 minuti', () => {
   const perGiorno = modificaGiorno({}, oggi, (g) => impostaCheckin(g, { energia: 1, ore: 2 }).giorno);
   const r = collocaStudio({ occupazioni: [], attivita: [{ id: 's', minuti: 120 }], opzioni: opzioniDel(oggi, { perGiorno }) });
-  assert.deepEqual(r.pezzi.map((p) => p.aMin - p.daMin), [45, 45, 30]);
+  assert.deepEqual(r.pezzi.map((p) => p.aMin - p.daMin), [45, 40, 35]); // le ultime due sessioni quasi uguali (prima 45 + 45 + 30)
   assert.equal(r.pause.length, 2);
 });
 

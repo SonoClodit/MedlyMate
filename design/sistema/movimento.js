@@ -25,6 +25,15 @@ export const molle = {
   sezione: { type: 'spring', stiffness: 380, damping: 32, mass: 0.9 },
 };
 
+// Avvisi (toast, banner): arrivano e se ne vanno dallo stesso lato; l'uscita è più rapida dell'entrata.
+// verso: 1 dal basso (toast), -1 dall'alto (banner). Uso: <motion.div {...motoAvviso(ridotto)} />
+export const motoAvviso = (ridotto, verso = 1) => ({
+  initial: ridotto ? { opacity: 0 } : { opacity: 0, y: 14 * verso },
+  animate: { opacity: 1, y: 0 },
+  exit: ridotto ? { opacity: 0, transition: { duration: 0.12 } } : { opacity: 0, y: 10 * verso, transition: { duration: 0.2, ease: curvaUscita } },
+  transition: { duration: 0.32, ease: curvaIos },
+});
+
 // Pressione dei pulsanti: piccola, rapida, mai su un'azione ripetuta di continuo.
 export const pressione = { scale: 0.97, transition: { duration: durate.pressione, ease: curvaUscita } };
 

@@ -32,9 +32,22 @@ export function collocaStudio({ occupazioni, attivita, opzioni = {}, minimoMin =
   return ultimo;
 }
 
+// Sessioni intere: ogni attività di m minuti si divide in k = ⌈m / massimo⌉ sessioni (nessun taglio in più del
+// necessario): le prime piene, le ultime due quasi uguali (mai una coda corta); ogni sessione si colloca intera nella prima
+// finestra in cui entra. Una sessione che non entra intera in nessuna finestra si spezza come prima, così lo spazio
+// totale si usa tutto e nessun minuto resta fuori. Mai pezzi fusi oltre il massimo.
+export function paiDi(m, massimo) {
+  const k = Math.max(1, Math.ceil(m / massimo));
+  const interi = Math.max(0, k - 2); // le prime sessioni restano lunghe quanto il massimo
+  const r = m - interi * massimo;     // il resto si divide in due (o resta uno solo) quasi uguali, mai una coda corta
+  const meta = k === 1 ? r : Math.round(r / 2 / 5) * 5;
+  const parti = [...Array(interi).fill(massimo), ...(k === 1 ? [r] : [meta, r - meta])];
+  return parti.filter((x) => x > 0);
+}
+
 function colloca({ occupazioni, attivita, opzioni, minimoMin, corta, lunga }) {
   const g = giornataDi(opzioni);
-  const massimo = g.sessioneMax ?? SESSIONE_MAX; // più corte con poca energia (check-in)
+  const massimo = g.sessioneMax ?? SESSIONE_MAX;
   const validi = occupazioni.filter((o) => o.stato !== 'annullata');
   const impegni = validi.filter((o) => !EVENTI_STUDENTE.has(o.tipo));
   const ultimaFine = impegni.length ? Math.max(...impegni.map((o) => o.aMin)) : -Infinity;
@@ -42,7 +55,6 @@ function colloca({ occupazioni, attivita, opzioni, minimoMin, corta, lunga }) {
   const sera = tutti.filter(([a]) => a >= ultimaFine);
   const prima = tutti.filter(([a]) => a < ultimaFine).reverse();
   const finestra = (a, b, dallaFine) => ({ inizio: a, fine: b, dallaFine, diFila: 0, sessioni: 0 });
-  // con preferenza sera i buchi prima dell'ultimo impegno si riempiono dalla fine (il più tardi possibile)
   const ordine = g.preferenza === 'mattina'
     ? tutti.map(([a, b]) => finestra(a, b, false))
     : [...sera.map(([a, b]) => finestra(a, b, false)), ...prima.map(([a, b]) => finestra(a, b, true))];
@@ -50,44 +62,66 @@ function colloca({ occupazioni, attivita, opzioni, minimoMin, corta, lunga }) {
   const pezzi = [];
   const pause = [];
   const nonCollocati = [];
-  for (const att of attivita) {
-    let residuo = att.minuti;
+  const pausaDi = (b) => ((b.sessioni + 1) % 2 === 0 ? lunga : corta);
+  // unisce al pezzo vicino della stessa attività solo se il risultato resta entro il massimo
+  const metti = (b, att, m, unisci = false) => {
+    if (b.dallaFine) {
+      const vicino = unisci && pezzi.find((x) => x.id === att.id && x.daMin === b.fine && x.aMin - x.daMin + m <= massimo);
+      if (vicino) vicino.daMin -= m; else pezzi.push({ ...att, daMin: b.fine - m, aMin: b.fine });
+      b.fine -= m;
+    } else {
+      const vicino = unisci && pezzi.find((x) => x.id === att.id && x.aMin === b.inizio && x.aMin - x.daMin + m <= massimo);
+      if (vicino) vicino.aMin += m; else pezzi.push({ ...att, daMin: b.inizio, aMin: b.inizio + m });
+      b.inizio += m;
+    }
+    b.diFila += m;
+  };
+  const pausa = (b, p) => {
+    b.sessioni += 1;
+    if (p > 0) {
+      if (b.dallaFine) { pause.push({ daMin: b.fine - p, aMin: b.fine }); b.fine -= p; }
+      else { pause.push({ daMin: b.inizio, aMin: b.inizio + p }); b.inizio += p; }
+    }
+    b.diFila = 0;
+  };
+  const interaIn = (att, s) => {
+    for (const b of ordine) {
+      const serve = b.diFila > 0 && b.diFila + s > massimo;
+      const p = serve ? pausaDi(b) : 0;
+      if (b.fine - b.inizio < s + p) continue;
+      if (serve) pausa(b, p);
+      metti(b, att, s);
+      return true;
+    }
+    return false;
+  };
+  // come prima: riempimento a minuti (solo per ciò che non entra intero)
+  const aPezzi = (att, residuo) => {
     for (const soglia of [minimoMin, 1]) {
       for (const b of ordine) {
         while (residuo > 0) {
-          // sessione piena: prima di continuare, la pausa consigliata
           if (b.diFila >= massimo) {
-            b.sessioni += 1;
-            const p = b.sessioni % 2 === 0 ? lunga : corta;
+            const p = (b.sessioni + 1) % 2 === 0 ? lunga : corta;
             if (b.fine - b.inizio <= p) { b.inizio = b.fine; break; }
-            if (p > 0) {
-              if (b.dallaFine) { pause.push({ daMin: b.fine - p, aMin: b.fine }); b.fine -= p; }
-              else { pause.push({ daMin: b.inizio, aMin: b.inizio + p }); b.inizio += p; }
-            }
-            b.diFila = 0;
+            pausa(b, p);
           }
           const spazio = b.fine - b.inizio;
           if (spazio <= 0 || spazio < Math.min(soglia, residuo)) break;
           const m = Math.min(spazio, residuo, massimo - b.diFila);
-          if (b.dallaFine) {
-            const vicino = pezzi.find((x) => x.id === att.id && x.daMin === b.fine);
-            if (vicino) vicino.daMin -= m; else pezzi.push({ ...att, daMin: b.fine - m, aMin: b.fine });
-            b.fine -= m;
-          } else {
-            const vicino = pezzi.find((x) => x.id === att.id && x.aMin === b.inizio);
-            if (vicino) vicino.aMin += m; else pezzi.push({ ...att, daMin: b.inizio, aMin: b.inizio + m });
-            b.inizio += m;
-          }
-          b.diFila += m;
+          metti(b, att, m, true);
           residuo -= m;
         }
         if (residuo <= 0) break;
       }
     }
-    if (residuo > 0) nonCollocati.push({ id: att.id, minuti: residuo });
+    return residuo;
+  };
+  for (const att of attivita) {
+    let resto = 0;
+    for (const s of paiDi(att.minuti, massimo)) if (!interaIn(att, s)) resto += aPezzi(att, s);
+    if (resto > 0) nonCollocati.push({ id: att.id, minuti: resto });
   }
   pezzi.sort((x, y) => x.daMin - y.daMin);
-  // una pausa resta solo se separa due pezzi di studio
   const tra = pause.filter((p) => pezzi.some((x) => x.aMin === p.daMin) && pezzi.some((x) => x.daMin === p.aMin)).sort((x, y) => x.daMin - y.daMin);
   return { pezzi, pause: tra, nonCollocati };
 }
