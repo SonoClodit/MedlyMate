@@ -11,6 +11,8 @@ Stato: **non applicata** al database condiviso. Proposta in `supabase/proposte/p
 | u3 | amico di u2, sessioni sovrapposte | 53 | 53 | 53 / 0 | 1 | invariati |
 Dopo sessioni nuove (dopo T): u2 308 (218 storici + 90 Focus), u3 61 (53 + 8): nessun punto perso, il livello non scende, i reparti sono identici.
 
+**Perché u2 passa da 198 a 218 storici (+20).** Sono due scenari diversi della stessa prova. Alla riga "198 → 198" non c'è ancora nessuna sessione nuova. Poi la prova aggiunge a u2 una sessione `v1` di 50 minuti iniziata 3 ore *prima* di T e arrivata dopo l'attivazione (altro dispositivo sincronizzato in ritardo). Essendo di prima di T conta nello storico con le vecchie regole: 15 punti (sessione Focus da almeno 10 minuti) + 5 (giorno con studio, giorno nuovo) = 20. Il test lo verifica (`vecchie_regole_sul_giorno_di_v1 = 20`, differenza 20). I 90 Focus sono i soli punti nuovi: n1+n2 sovrapposte a metà = 90 minuti non sovrapposti (30 punti), n3 limitata a 180 minuti (60 punti), n4 sotto 10 minuti esclusa. Nessun punto è perso né contato due volte.
+
 ## Verifiche fatte (automatiche, locali)
 - 683/683 test, build ok. `puntiFocus` JS e `privato.punti_focus` SQL identici su 300 casi casuali con sovrapposizioni, duplicati e arrotondamenti (`supabase/prove/equivalenza.mjs`).
 - Minuti residui cumulati (un solo arrotondamento sul totale), sovrapposizioni parziali ripartite in proporzione, tetto 180 min per sessione e 480 al giorno, minimo 10 min, id duplicati contati una volta.

@@ -63,6 +63,13 @@ select left(g.user_id::text,2) u, g.punti, g.punti_storici, g.punti_focus, g.liv
 update public.stato_utente set dati = jsonb_set(dati, '{sessioni}', dati->'sessioni' || '[{"id":"y","inizio":"abc","fine":5,"studioMin":"xyz"},{"id":"z","inizio":1,"fine":2,"studioMin":null}]'::jsonb) where user_id='11111111-0000-0000-0000-000000000001';
 select 'dati malformati dopo T: nessun errore, punti_focus u1 =' as nota, punti_focus from public.giocatori where user_id='11111111-0000-0000-0000-000000000001';
 update public.stato_utente set dati = jsonb_set(dati, '{sessioni}', (dati->'sessioni') - 3 - 3) where user_id='11111111-0000-0000-0000-000000000001';   -- ripulisce (le vecchie regole non reggono valori non numerici: limite già presente oggi)
+\echo === Spiegazione dei 20 punti: la sessione v1 (50 min, iniziata prima di T, sincronizzata dopo) vale con le vecchie regole 15 (sessione Focus da 10 min) + 5 (giorno con studio, giorno nuovo) ===
+select (select punti_storici from public.giocatori where user_id='22222222-0000-0000-0000-000000000002')
+       as storici_u2_con_v1,
+       (select punti from prima where user_id='22222222-0000-0000-0000-000000000002') as punti_prima,
+       (select punti_storici from public.giocatori where user_id='22222222-0000-0000-0000-000000000002')
+     - (select punti from prima where user_id='22222222-0000-0000-0000-000000000002') as differenza,
+       privato.punti_base_tra('22222222-0000-0000-0000-000000000002', ((:'t'::timestamptz at time zone 'Europe/Rome')::date - 1), ((:'t'::timestamptz at time zone 'Europe/Rome')::date)) as vecchie_regole_sul_giorno_di_v1;
 \echo === Controllo di partizione: la sessione v1 (prima di T) va nello storico, non nei punti nuovi ===
 select (select punti_storici from public.giocatori where user_id='22222222-0000-0000-0000-000000000002') > (select punti from prima where user_id='22222222-0000-0000-0000-000000000002') as v1_in_ritardo_conta_nello_storico,
        privato.punti_focus('22222222-0000-0000-0000-000000000002', extract(epoch from :'t'::timestamptz)*1000) as focus_u2_atteso_calcolato_ora;
