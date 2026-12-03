@@ -34,7 +34,7 @@ export function statoDaProfilo(p, { terreno = false } = {}) {
     nome: p?.nome_ospedale ?? OSPEDALE_INIZIALE.nome,
     facciata: FACCIATE.includes(p?.facciata) ? p.facciata : OSPEDALE_INIZIALE.facciata,
     spesi: 0,
-    ...(terreno ? (() => { const ids = (p?.reparti ?? []).filter((r) => PIANO_BASE[r] && !FISSI.includes(r)); return { terreno: { posti: Object.fromEntries(ids.map((r) => [r, PIANO_BASE[r]])), cantieri: {}, arrivi: {} } }; })() : {}),
+    ...(terreno ? (() => { const ids = (p?.reparti ?? []).filter((r) => esistono.has(r) && Object.hasOwn(PIANO_BASE, r) && !FISSI.includes(r)); return { terreno: { posti: Object.fromEntries(ids.map((r) => [r, PIANO_BASE[r]])), cantieri: {}, arrivi: {} } }; })() : {}),
   };
 }
 

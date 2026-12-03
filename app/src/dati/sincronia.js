@@ -110,13 +110,18 @@ export async function entra() {
 }
 
 // Uscendo i dati in sospeso partono (se c'è rete) e poi vengono tolti dal dispositivo.
-export async function esci() {
+// Se non riescono a partire (senza rete) e c'è qualcosa non ancora salvato, NON si esce e non si toglie nulla:
+// l'interfaccia lo dice e lascia scegliere (`forza` = esci comunque, perdendo quelle modifiche).
+export async function esci({ forza = false } = {}) {
   clearTimeout(timer);
-  try { await sincronizza(); } catch { /* pazienza */ }
+  let caricato = true;
+  try { await sincronizza(); } catch { caricato = false; }
+  if (!caricato && !forza && leggiGrezzo(CHIAVI.daCaricare, null)) { programmaSincronia(); return { ok: false, inSospeso: true }; }
   // le notifiche di questo dispositivo non devono arrivare a chi entra dopo con un altro account
   try { await disattivaNotifiche(); } catch { /* già spente */ }
   await account.esci();
   pulisciDispositivo();
+  return { ok: true };
 }
 
 // Eliminazione dell'account (supabase: elimina_account): l'account e tutti i dati spariscono dal database, poi dal

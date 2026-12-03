@@ -680,8 +680,11 @@ function Fasi() {
     return () => { smetti(); document.removeEventListener('visibilitychange', visibile); };
   }, [fase]);
 
-  const onEsci = async (eliminato = false) => {
-    if (!eliminato) await esci();
+  const onEsci = async (eliminato = false, forza = false) => {
+    if (!eliminato) {
+      const r = await esci({ forza });
+      if (r && !r.ok) return r; // modifiche non ancora salvate: si resta dentro e il Profilo lo spiega
+    }
     setEsitoAccesso({ ok: eliminato ? 'Account eliminato, con tutti i tuoi dati' : 'Sei uscito. I tuoi dati restano nel tuo account' });
     history.replaceState(null, '', `${location.pathname}${location.search}`);
     setFase('accesso');

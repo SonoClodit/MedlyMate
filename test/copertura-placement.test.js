@@ -52,3 +52,11 @@ test('annullamento: un tentativo non valido non produce nessun ospedale nuovo da
   assert.ok(s.errore); assert.equal(s.ospedale, base);
   assert.equal(validaPosizione('oculistica', sul_corpo, []).ok, false);
 });
+
+test('profilo pubblico ostile: id inventati o di sistema non entrano mai nello stato dell’ospedale di un amico', async () => {
+  const { statoDaProfilo } = await import('../src/core/gioco.js');
+  const s = statoDaProfilo({ reparti: ['__proto__', 'constructor', 'toString', 'inventato', 'oculistica', 42, null], stadio: 'x', nome_ospedale: 'N', facciata: 'y' }, { terreno: true });
+  assert.deepEqual(s.reparti, ['oculistica']);
+  assert.deepEqual(Object.keys(s.terreno.posti), ['oculistica']);
+  assert.equal(statoDaProfilo(null, { terreno: true }).reparti.length, 0);
+});

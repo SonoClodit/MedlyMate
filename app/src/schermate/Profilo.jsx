@@ -132,11 +132,27 @@ function Lezioni({ imp }) {
 
 function Account({ onEsci }) {
   const [inCorso, setInCorso] = useState(false);
+  const [inSospeso, setInSospeso] = useState(false);
   const io = account.utente();
   if (!io) return null;
+  const esci = async (forza = false) => {
+    setInCorso(true);
+    const r = await onEsci(false, forza);
+    if (r && !r.ok) { setInSospeso(Boolean(r.inSospeso)); setInCorso(false); }
+  };
   return (
     <Sezione id="sez-account" titolo="Account" descrizione={<>Sei entrato come <b className="text-testo">{io.email}</b>. I dati si salvano anche nel tuo account e passano tra iPhone e iPad.</>}>
-      <div><Pulsante variante="secondario" disabled={inCorso} onClick={async () => { setInCorso(true); await onEsci(); }}>{inCorso ? 'Esco…' : 'Esci'}</Pulsante></div>
+      <div><Pulsante variante="secondario" disabled={inCorso} onClick={() => esci(false)}>{inCorso ? 'Esco…' : 'Esci'}</Pulsante></div>
+      {inSospeso && (
+        <div role="alert" ref={(e) => e?.scrollIntoView({ block: 'center', behavior: 'smooth' })} className="scroll-mt-24 rounded-2xl border-2 border-recupero p-3 text-dettaglio text-testo">
+          <p className="font-semibold">Alcune modifiche non sono ancora nel tuo account.</p>
+          <p className="mt-1 text-testo-2">Sei senza rete o il salvataggio non è riuscito. Se esci adesso le perdi. Torna online e riprova, oppure esci comunque.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Pulsante variante="secondario" className="!h-11" disabled={inCorso} onClick={() => esci(false)}>Riprova</Pulsante>
+            <Pulsante variante="secondario" className="!h-11" disabled={inCorso} onClick={() => esci(true)}>Esci comunque</Pulsante>
+          </div>
+        </div>
+      )}
       <p className="text-dettaglio text-testo-3">Uscendo, i dati vengono tolti da questo dispositivo e restano nel tuo account.</p>
       <EliminaAccount onEliminato={() => onEsci(true)} />
     </Sezione>
