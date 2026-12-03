@@ -3,6 +3,7 @@
 // Mai esami, ore, appelli, lezioni o email (le regole RLS in supabase/gioco.sql fanno lo stesso dal database).
 import { STADI, REPARTI, SPECIALI, FACCIATE, OSPEDALE_INIZIALE, statoOspedale } from './ospedale.js';
 import { moderaNome } from './moderazione.js';
+import { PIANO_BASE, FISSI } from './terreno.js';
 
 export function profiloPubblico({ nomeUtente, ospedale, punti, livello, inClassifica = false, indiceStadio }) {
   const s = statoOspedale(ospedale, livello ?? 1);
@@ -21,7 +22,9 @@ export function profiloPubblico({ nomeUtente, ospedale, punti, livello, inClassi
 }
 
 // Dal profilo pubblico di un amico allo stato che disegna la scena 3D
-export function statoDaProfilo(p) {
+// Dopo l'attivazione dei punti da Focus l'ospedale è un terreno libero; il profilo pubblico non contiene le posizioni (servirebbe una colonna nel database,
+// vedi docs/PROPOSTA-VALIDAZIONE-SERVER.md): agli amici i reparti si mostrano nel piano regolatore, uguale per tutti e su ogni dispositivo.
+export function statoDaProfilo(p, { terreno = false } = {}) {
   const i = Math.max(0, STADI.findIndex((s) => s.id === p?.stadio));
   const esistono = new Set(REPARTI.map((r) => r.id));
   return {
@@ -31,6 +34,7 @@ export function statoDaProfilo(p) {
     nome: p?.nome_ospedale ?? OSPEDALE_INIZIALE.nome,
     facciata: FACCIATE.includes(p?.facciata) ? p.facciata : OSPEDALE_INIZIALE.facciata,
     spesi: 0,
+    ...(terreno ? (() => { const ids = (p?.reparti ?? []).filter((r) => PIANO_BASE[r] && !FISSI.includes(r)); return { terreno: { posti: Object.fromEntries(ids.map((r) => [r, PIANO_BASE[r]])), cantieri: {}, arrivi: {} } }; })() : {}),
   };
 }
 

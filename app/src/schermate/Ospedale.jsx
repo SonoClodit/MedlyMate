@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NOMI_FACCIATE, COLORI_FACCIATE } from '../componenti/ProfiloGioco.jsx';
 import { STADI, REPARTI, SPECIALI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponibili, verificaSpeciale, costruisciSpeciale, OSPEDALE_INIZIALE } from '@core/ospedale.js';
 import { censura } from '@core/moderazione.js';
-import { negozioFocus, acquistaFocus, potenziaFocus, statoPotenziamento, livelloReparto, occupazione, spostaReparto, riconcilia, sinergieDi, sinergiePerPosizione } from '@core/economia.js';
+import { negozioFocus, acquistaFocus, potenziaFocus, statoPotenziamento, livelloReparto, occupazione, spostaReparto, riconcilia, sinergieDi, sinergiePerPosizione, avvisiAperti, vistoAvviso, ricolloca, costruisciSpecialeSuTerreno } from '@core/economia.js';
 import { validaPosizione, trovaPosto, ingombroDi, nomeArea, PIANO_BASE } from '@core/terreno.js';
 import { progettiInCorso } from '@core/costruzione.js';
 import { principaliRichiesti } from '@core/progressione.js';
@@ -40,12 +40,12 @@ function ospedaleFocus(dati, percorso, eco, adesso) {
     prossimo: prossimoStadio ? { ...prossimoStadio, mancaLivello: Math.max(0, prossimoStadio.livello - c.livello), mancanoReparti, principali: true, richiesti: principaliRichiesti(c.stadio + 1, eco.corso).length } : null };
   const cantieri = progettiInCorso(dati.progetti, adesso);
   // il terreno libero: i reparti finiti nel loro posto, quelli in costruzione come cantiere sul loro ingombro
-  const { posti, lista } = occupazione(dati, adesso);
+  const { posti, lista, riservati } = occupazione(dati, adesso);
   const finiti = Object.fromEntries(Object.entries(posti).filter(([k]) => c.costruiti.includes(k) || SPECIALI.some((x) => x.id === k)));
   const inCantiere = Object.fromEntries(cantieri.filter((p) => p.tipo === 'reparto' && posti[p.reparto]).map((p) => [p.reparto, posti[p.reparto]]));
-  stato.terreno = { posti: finiti, cantieri: inCantiere };
+  stato.terreno = { posti: finiti, cantieri: inCantiere, arrivi: riservati };
   const pubblico = { ...dati, acquisti: (dati.acquisti ?? []).filter((a) => a.tipo !== 'reparto' || c.costruiti.includes(a.voce)) }; // gli amici vedono solo i reparti finiti
-  return { dati, pubblico, stato, conto: { ...c, guadagnati: c.guadagnati }, saldo: c.saldo, negozio: negozioFocus({ ospedale: dati, conto: c, adesso }), focus: true, cantieri, adesso, T: eco.T, posti, ingombri: lista, terreno: stato.terreno };
+  return { dati, pubblico, stato, conto: { ...c, guadagnati: c.guadagnati }, saldo: c.saldo, negozio: negozioFocus({ ospedale: dati, conto: c, adesso }), focus: true, cantieri, avvisi: avvisiAperti(dati, adesso), adesso, T: eco.T, posti, ingombri: lista, terreno: stato.terreno };
 }
 
 // La scena: il plastico 3D sul telo, protagonista della pagina. In alto il livello con la strada verso il successivo,
@@ -209,6 +209,30 @@ function Percorso({ p }) {
   );
 }
 
+// Quello che è successo da solo: un reparto spostato d'ufficio dopo un conflitto tra dispositivi, un reparto senza più posto, saldo o costruttori
+// oltre il limite per due acquisti fatti insieme. Niente avviene in silenzio: si legge, e si può scegliere un altro posto (gratis).
+function AvvisiTerreno({ o, onScegli, onVisto }) {
+  const nome = (id) => REPARTI.find((r) => r.id === id)?.nome ?? SPECIALI.find((r) => r.id === id)?.nome ?? id;
+  const c = o.conto;
+  if (!o.avvisi.length && !c.debito && !c.costruttoriOltre) return null;
+  return (
+    <section aria-label="Cose da sapere sul tuo ospedale" className="grid gap-2 rounded-scheda bg-superficie p-4 shadow-[var(--ombra-scheda,0_1px_2px_rgba(0,0,0,0.06)),inset_0_0_0_2px_#E8A06A] tablet:landscape:col-span-full desktop:col-span-full">
+      {o.avvisi.map((v) => (
+        <div key={v.id} role="status" className="grid gap-2">
+          <p className="m-0 font-semibold">{v.tipo === 'spostato'
+            ? `${nome(v.reparto)} è stato spostato: due dispositivi lo avevano messo dove stava già ${nome(v.con)}. Nessun progresso è andato perso.`
+            : `Non c’è più posto per ${nome(v.reparto)}: non è sparito, ma per ora non è sulla mappa.`}</p>
+          <div className="flex flex-wrap gap-2">
+            <Pulsante variante="secondario" className="!h-11 !px-3.5" onClick={() => onScegli({ modo: 'ricolloca', x: { id: v.reparto, nome: nome(v.reparto), colore: REPARTI.find((r) => r.id === v.reparto)?.colore ?? SPECIALI.find((r) => r.id === v.reparto)?.colore }, da: v.tipo === 'spostato' ? o.posti[v.reparto] : null })}>Scegli tu dove</Pulsante>
+            {v.tipo === 'spostato' && <Pulsante variante="secondario" className="!h-11 !px-3.5" onClick={() => onVisto(v.id)}>Va bene così</Pulsante>}
+          </div>
+        </div>))}
+      {c.debito > 0 && <p role="status" className="m-0 text-dettaglio text-testo-2">Due acquisti fatti insieme hanno superato i tuoi punti di <b className="numeri">{c.debito.toLocaleString('it-IT')}</b>: li coprono i prossimi MedlyPoints guadagnati. Nessun reparto è stato tolto.</p>}
+      {c.costruttoriOltre > 0 && <p role="status" className="m-0 text-dettaglio text-testo-2">Due dispositivi hanno avviato lavori insieme: ci sono {c.costruttoriOltre === 1 ? 'un lavoro' : `${c.costruttoriOltre} lavori`} in più dei costruttori. Nessuno viene annullato; i nuovi lavori ripartono quando si libera un costruttore.</p>}
+    </section>
+  );
+}
+
 // I lavori in corso (solo dopo l'attivazione dei punti da Focus): un costruttore per cantiere, il tempo viene dai timestamp.
 function Cantieri({ o }) {
   const tot = o.conto.costruttoriLiberi + o.cantieri.length;
@@ -241,7 +265,8 @@ const FRECCE = [
 ];
 function BarraPiazzamento({ p, saldo, onAnnulla, onConferma, onRuota, onSposta }) {
   const [frecce, setFrecce] = useState(false);
-  const nuovo = p.modo === 'nuovo';
+  const nuovo = p.modo === 'nuovo' || p.modo === 'nuovo-speciale';
+  const verbo = nuovo ? 'Costruisci' : p.modo === 'ricolloca' ? 'Risistema' : 'Sposta';
   const e = p.esito;
   const valido = Boolean(e?.ok) && !e?.uguale;
   const n = e?.partner?.length ?? 0;
@@ -251,7 +276,7 @@ function BarraPiazzamento({ p, saldo, onAnnulla, onConferma, onRuota, onSposta }
   const rosso = Boolean(p.errore) || (p.mosso && e && !e.ok);
   const mancano = nuovo && saldo < p.costo;
   return (
-    <div role="region" aria-label={nuovo ? `Costruisci ${p.nome}` : `Sposta ${p.nome}`} className="absolute inset-x-2 bottom-2 z-10 grid gap-2.5 rounded-scheda bg-[rgba(7,23,23,0.93)] p-3 text-luce shadow-[0_-10px_30px_-12px_rgba(0,0,0,0.6),inset_0_0_0_1px_rgba(255,255,255,0.14)]">
+    <div role="region" aria-label={`${verbo} ${p.nome}`} className="absolute inset-x-2 bottom-2 z-10 grid gap-2.5 rounded-scheda bg-[rgba(7,23,23,0.93)] p-3 text-luce shadow-[0_-10px_30px_-12px_rgba(0,0,0,0.6),inset_0_0_0_1px_rgba(255,255,255,0.14)]">
       {frecce && (
         <div className="absolute bottom-full right-0 mb-2 grid grid-cols-3 gap-1 rounded-scheda bg-[rgba(7,23,23,0.93)] p-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]" role="group" aria-label="Sposta di una cella">
           {FRECCE.map((f) => (
@@ -266,7 +291,7 @@ function BarraPiazzamento({ p, saldo, onAnnulla, onConferma, onRuota, onSposta }
           {PITTOGRAMMI[p.id] && <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={inchiostro(p.colore)} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={PITTOGRAMMI[p.id]} /></svg>}
         </span>
         <div className="grid min-w-0 flex-1">
-          <p className="m-0 truncate font-bold">{nuovo ? 'Costruisci' : 'Sposta'} {p.nome.toLowerCase()}</p>
+          <p className="m-0 truncate font-bold">{verbo} {p.nome.toLowerCase()}</p>
           <p role="status" className={`m-0 min-h-[1.25rem] text-dettaglio font-semibold leading-snug ${rosso ? 'text-[#FFA3A3]' : p.mosso && valido ? 'text-[#7FF0C0]' : 'text-[#B6CEC7]'}`}>{messaggio}</p>
         </div>
       </div>
@@ -276,7 +301,7 @@ function BarraPiazzamento({ p, saldo, onAnnulla, onConferma, onRuota, onSposta }
         <button type="button" onClick={() => setFrecce((v) => !v)} aria-pressed={frecce} aria-label="Frecce per spostare di una cella" className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${frecce ? 'bg-white/30' : 'bg-white/10'}`}><Icona nome="cambia" size={20} /></button>
         <button type="button" disabled={!valido || mancano} onClick={onConferma}
           className="ml-auto inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-moneta px-3.5 font-bold text-[#3A2600] disabled:cursor-not-allowed disabled:opacity-45">
-          {nuovo ? <>Costruisci<Moneta size={18} /><span className="numeri">{p.costo.toLocaleString('it-IT')}</span></> : <><Icona nome="spunta" size={18} />Sposta qui</>}
+          {nuovo ? <>Costruisci{p.costo > 0 && <><Moneta size={18} /><span className="numeri">{p.costo.toLocaleString('it-IT')}</span></>}</> : <><Icona nome="spunta" size={18} />{p.modo === 'ricolloca' ? 'Metti qui' : 'Sposta qui'}</>}
         </button>
       </div>
       {mancano && <p className="m-0 text-dettaglio font-semibold text-[#FFA3A3]">Ti mancano {(p.costo - saldo).toLocaleString('it-IT')} MedlyPoints</p>}
@@ -286,7 +311,21 @@ function BarraPiazzamento({ p, saldo, onAnnulla, onConferma, onRuota, onSposta }
 
 // Il reparto: livello, requisiti per il successivo, ore di Focus fatte, lavori in corso. Il potenziamento non costa MedlyPoints
 // e non cambia i punti che si guadagnano: usa un costruttore e le ore di Focus fatte dopo la costruzione.
+function FoglioSpeciale({ o, x, onChiudi, onPiazza }) {
+  const qui = o.posti[x.id];
+  const partner = qui ? sinergieDi(o.dati, x.id, o.adesso) : [];
+  return (
+    <Foglio titolo={x.nome} onChiudi={onChiudi}>
+      <p className="m-0 text-testo-2">{x.descrizione} Si è sbloccato studiando con gli amici.</p>
+      <p className="m-0 text-testo-2">Area: {nomeArea(x.id) ?? 'libera'}{partner.length ? ` · sinergie: ${partner.length}` : ''}.</p>
+      <Pulsante variante="secondario" onClick={() => onPiazza({ modo: 'sposta', x, da: qui })}><Icona nome="cambia" size={18} />Sposta il reparto</Pulsante>
+      <p className="m-0 text-dettaglio text-testo-3">Gratis e subito: non usa costruttori né MedlyPoints.</p>
+    </Foglio>
+  );
+}
+
 function FoglioReparto({ o, x, onChiudi, onFatto, onPiazza }) {
+  if (SPECIALI.some((q) => q.id === x.id)) return <FoglioSpeciale o={o} x={x} onChiudi={onChiudi} onPiazza={onPiazza} />;
   const st = statoPotenziamento({ ospedale: o.dati, id: x.id, sessioni: leggi(CHIAVI.sessioni, []), T: o.T, adesso: o.adesso });
   const ore = (min) => `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')} min`;
   const resta = (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)); return m >= 1440 ? `${Math.floor(m / 1440)} g ${Math.floor((m % 1440) / 60)} h` : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
@@ -368,6 +407,7 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita, onPia
   const ordine = (x) => STADI.findIndex((st) => st.id === x.stadio);
   const speciali = SPECIALI.map((x) => { const v = verificaSpeciale(o.dati, x.id, sessioniInsieme); return { ...x, tipo: 'speciale', stato: v.stato, motivo: v.errore }; });
   const costruisciInsieme = (x) => {
+    if (o.focus) { onPiazza({ modo: 'nuovo-speciale', x }); return; }
     const r = costruisciSpeciale(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), x.id, sessioniInsieme, new Date().toISOString());
     if (r.errore) { setEsito({ errore: r.errore }); return; }
     setTimeout(() => scrivi(CHIAVI.ospedale, r.ospedale), 420);
@@ -555,7 +595,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
   const [reparto, setReparto] = useState(null); // il reparto aperto (potenziamenti, spostamento)
   const [piazza, setPiazza] = useState(null); // il reparto che si sta mettendo o spostando sulla mappa
   const comando = useRef(null);
-  const oScena = piazza?.modo === 'sposta' && o.terreno // mentre si sposta, il reparto non è più al suo posto: c'è il fantasma
+  const oScena = (piazza?.modo === 'sposta' || piazza?.modo === 'ricolloca') && o.terreno // mentre si sposta, il reparto non è più al suo posto: c'è il fantasma
     ? { ...o, stato: { ...o.stato, terreno: { ...o.terreno, posti: Object.fromEntries(Object.entries(o.terreno.posti).filter(([k]) => k !== piazza.id)) } } } : o;
   const luce = d.pianificatoOggi ? Math.min(1, d.registratoOggi / d.pianificatoOggi) : 0;
   const pronti = o.negozio.filter((x) => x.stato === 'pronto').length;
@@ -575,12 +615,12 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
   // Piazzamento sulla mappa (dopo l'attivazione): si sceglie il reparto, si trascina il fantasma sul terreno, si conferma o si annulla lì
   const inizia = ({ modo, x, da }) => {
     let pos0 = da;
-    if (modo === 'nuovo') {
-      pos0 = trovaPosto(x.id, PIANO_BASE[x.id], o.ingombri, { accesso: true });
+    if (modo === 'nuovo' || modo === 'nuovo-speciale' || (modo === 'ricolloca' && !da)) {
+      pos0 = trovaPosto(x.id, PIANO_BASE[x.id], o.ingombri.filter((q) => q.id !== x.id), { accesso: true });
       if (!pos0) { fatto('Non c’è più spazio sul terreno'); return; }
     }
     setReparto(null); chiudi();
-    setPiazza({ modo, id: x.id, nome: x.nome, colore: x.colore, costo: x.costo ?? 0, da: modo === 'sposta' ? da : null, pos0, pos: pos0, esito: null, mosso: false, errore: null, avvio: Date.now() });
+    setPiazza({ modo, id: x.id, nome: x.nome, colore: x.colore, costo: modo === 'nuovo' ? x.costo ?? 0 : 0, da: modo === 'sposta' || modo === 'ricolloca' ? da ?? null : null, pos0, pos: pos0, esito: null, mosso: false, errore: null, avvio: Date.now() });
   };
   const altri = piazza ? o.ingombri.filter((q) => q.id !== piazza.id) : [];
   const modifica = piazza ? {
@@ -597,12 +637,13 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
     const pos = comando.current?.posizione() ?? piazza.pos;
     const adesso = Date.now();
     const dati = leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE);
-    const r = piazza.modo === 'nuovo'
-      ? acquistaFocus(dati, piazza.id, o.conto, adesso, `cantiere:${piazza.id}:${adesso}`, pos)
+    const r = piazza.modo === 'nuovo' ? acquistaFocus(dati, piazza.id, o.conto, adesso, `cantiere:${piazza.id}:${adesso}`, pos)
+      : piazza.modo === 'nuovo-speciale' ? costruisciSpecialeSuTerreno(dati, piazza.id, insieme?.sessioni ?? 0, new Date(adesso).toISOString(), pos)
+      : piazza.modo === 'ricolloca' ? ricolloca({ ospedale: dati, id: piazza.id, a: pos, adesso })
       : spostaReparto({ ospedale: dati, id: piazza.id, a: pos, conto: o.conto, adesso, idProgetto: `spostamento:${piazza.id}:${adesso}` });
     if (r.errore) { setPiazza((p) => ({ ...p, errore: r.errore })); return; }
     scrivi(CHIAVI.ospedale, r.ospedale);
-    fatto(piazza.modo === 'nuovo' ? `${piazza.nome}: i lavori sono iniziati` : r.ospedale.mappa?.[piazza.id]?.fino ? `${piazza.nome}: spostamento iniziato` : `${piazza.nome}: spostato`);
+    fatto(piazza.modo === 'nuovo' ? `${piazza.nome}: i lavori sono iniziati` : piazza.modo === 'nuovo-speciale' ? `${piazza.nome} costruita studiando con gli amici` : piazza.modo === 'ricolloca' ? `${piazza.nome}: rimesso dove hai scelto` : r.ospedale.mappa?.[piazza.id]?.fino ? `${piazza.nome}: spostamento iniziato` : `${piazza.nome}: spostato`);
     setPiazza(null);
   };
   useEffect(() => { // Esc annulla il piazzamento
@@ -612,13 +653,14 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
     return () => window.removeEventListener('keydown', f);
   }, [piazza?.avvio]); // eslint-disable-line react-hooks/exhaustive-deps
   // il tocco su un reparto della mappa lo apre (reparti finiti e in costruzione)
-  const tocca = (id) => { if (piazza) return; const x = o.negozio.find((r) => r.id === id && (r.stato === 'fatto' || r.stato === 'incorso')); if (x) setReparto(x); };
+  const tocca = (id) => { if (piazza) return; const x = o.negozio.find((r) => r.id === id && (r.stato === 'fatto' || r.stato === 'incorso')) ?? SPECIALI.find((r) => r.id === id && o.posti[id]); if (x) setReparto(x); };
   // Ospedale = crescita dell'ospedale. La giornata sta in Oggi, gli amici e le stanze in Community: qui solo i collegamenti.
   // Telefono e iPad verticale: una colonna (scena grande, poi i pannelli). iPad orizzontale e computer: la scena a sinistra
   // resta ferma mentre a destra scorrono i pannelli.
   return (
     <div className="grid gap-4 pt-2 tablet:landscape:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)] tablet:landscape:items-start tablet:landscape:gap-5 desktop:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)] desktop:gap-6">
       <h1 className="sr-only">Il tuo ospedale</h1>
+      {o.focus && !piazza && <AvvisiTerreno o={o} onScegli={inizia} onVisto={(id) => scrivi(CHIAVI.ospedale, vistoAvviso(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), id))} />}
       <div className="tablet:landscape:sticky tablet:landscape:top-4"><Scena o={oScena} luce={luce} oraMin={oraMin} percorso={percorso} onCostruisci={apri} pronti={pronti} piazza={piazza} modifica={modifica} comando={comando} onTocco={o.focus ? tocca : null}
         barra={piazza && <BarraPiazzamento p={piazza} saldo={o.saldo} onAnnulla={() => setPiazza(null)} onConferma={conferma} onRuota={() => comando.current?.ruota()} onSposta={(dc, dr) => comando.current?.sposta(dc, dr)} />} /></div>
       <div className="grid content-start gap-4 tablet:grid-cols-2 tablet:items-start tablet:landscape:grid-cols-1 desktop:grid-cols-1">

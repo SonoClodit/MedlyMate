@@ -1,5 +1,6 @@
 // Guscio dell'app: Ospedale, Oggi, Planner, Focus (PRD, note di adozione 6 e 9). Navigazione a hash.
 // L'ospedale è la pagina iniziale; se lo studente spegne il gioco dal Profilo, si parte da Oggi.
+import { impostaTerreno } from './dati/terreno.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { nomeLeggibile } from '@core/testi.js';
@@ -309,6 +310,7 @@ function AppPrincipale({ onEsci }) {
   // Punti da Focus: con T nullo (oggi) eco.percorso è il percorso di sempre, identico
   const eco = useEconomia({ percorso: percorsoBase, profilo: cacheG.profilo, attivazione: cacheG.attivazione, corso: d.imp.corso, adesso: ora });
   const percorso = eco.percorso;
+  impostaTerreno(eco.attivo);
   const gioco = percorso.attivo;
   // A gioco spento Ospedale e Community non esistono: i vecchi link (#ospedale, #amici, #community) portano a Oggi
   useEffect(() => { if (!gioco && SOLO_GIOCO.includes(vista)) location.replace(`${location.pathname}${location.search}#oggi`); }, [gioco, vista]);

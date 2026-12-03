@@ -1,6 +1,7 @@
 // Classifica e amici (base, da sviluppare insieme): classifica degli amici e di tutti (solo chi lo sceglie),
 // richieste per nome utente, amici, ospedale di un amico in 3D, segnalazione di un nome.
 // Dati da src/dati/gioco.js; gli altri vedono solo dati di gioco, mai lo studio (supabase/gioco.sql).
+import { terrenoAttivo } from '../dati/terreno.js';
 import { Indicatore } from '../componenti/Indicatore.jsx';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -221,7 +222,7 @@ function OspedaleAmico({ id, onChiudi, onTolto }) {
   const p = useCarica(() => profiloDi(id), [id]);
   const [togliere, setTogliere] = useState(false);
   const [segnalato, setSegnalato] = useState(false);
-  const stato = p.dati ? statoDaProfilo(p.dati) : null;
+  const stato = p.dati ? statoDaProfilo(p.dati, { terreno: terrenoAttivo() }) : null;
   return (
     <Foglio titolo={p.dati ? `L’ospedale di ${p.dati.nome_utente}` : 'Ospedale'} onChiudi={onChiudi}>
       {p.errore && <p role="alert" className="font-semibold text-recupero">{p.errore}</p>}

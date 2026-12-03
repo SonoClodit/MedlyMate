@@ -2,6 +2,7 @@
 // quello dell'host; quando entra qualcuno si vede il suo per qualche secondo), sotto chi c'è. L'host sceglie se la
 // stanza è aperta agli amici o solo su invito, accoglie le richieste, invita e avvia Focus per tutti.
 // Dati e comandi: app/src/dati/stanze.js; regole: supabase/stanze.sql.
+import { terrenoAttivo } from '../../dati/terreno.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { statoDaProfilo } from '@core/gioco.js';
@@ -35,7 +36,7 @@ function Palco({ membri, scelto, onScegli, nuovo }) {
   const ridotto = useReducedMotion();
   const m = membri.find((x) => x.user_id === scelto) ?? membri[0];
   if (!m) return null;
-  const stato = statoDaProfilo(m);
+  const stato = statoDaProfilo(m, { terreno: terrenoAttivo() });
   return (
     <section aria-label="Gli ospedali della stanza" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
       <div className="focus-scheda relative h-[min(46dvh,460px)] min-h-[260px] overflow-hidden rounded-[28px] desktop:h-[min(58dvh,560px)]">

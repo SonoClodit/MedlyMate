@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { REPARTI, SPECIALI } from '@core/ospedale.js';
-import { META, AREA, CORPO, INGRESSO, dimensioni, centro } from '@core/terreno.js';
+import { META, AREA, CORPO, INGRESSO, dimensioni, centro, rettangolo, percorsi } from '@core/terreno.js';
 import { modelloSpeciale } from './speciali.js';
 import { modelloReparto, modelloGiardino, modelloEliporto, modelloPerAnteprima, animaAcqua } from './reparti.js';
 import { zoccolo, parapetto, impianti, pensilina, insegna, vialetti } from './dettagli.js';
@@ -89,9 +89,15 @@ export function parti({ indiceStadio = 0, reparti = [], speciali = [], nome = 'I
   if (libero) {
     const dove = (id) => { const q = terreno.posti?.[id] ?? terreno.cantieri?.[id]; if (!q) return null; const d = dimensioni(id, q.rot); return d ? { q, ...d, ...centro(id, q) } : null; };
     const firma = (d) => `${d.q.c},${d.q.r},${d.q.rot ? 1 : 0}`;
-    for (const id of reparti3d) { const d = terreno.posti?.[id] && dove(id); if (d) out.push({ chiave: `reparto-${id}@${firma(d)}`, x: d.x, z: d.z, tipo: 'reparto', id, w: d.w, h: d.h, rot: d.q.rot ? 1 : 0 }); }
-    for (const id of speciali3d) { const d = terreno.posti?.[id] && dove(id); if (d) out.push({ chiave: `speciale-${id}@${firma(d)}`, x: d.x, z: d.z, tipo: 'speciale', id, w: d.w, h: d.h, rot: d.q.rot ? 1 : 0 }); }
+    for (const id of reparti3d) { const d = terreno.posti?.[id] && dove(id); if (d) out.push({ chiave: `reparto-${id}`, x: d.x, z: d.z, tipo: 'reparto', id, w: d.w, h: d.h, rot: d.q.rot ? 1 : 0 }); }
+    for (const id of speciali3d) { const d = terreno.posti?.[id] && dove(id); if (d) out.push({ chiave: `speciale-${id}`, x: d.x, z: d.z, tipo: 'speciale', id, w: d.w, h: d.h, rot: d.q.rot ? 1 : 0 }); }
+    // dove sta per arrivare un reparto che si sta spostando (l'arrivo è riservato mentre durano i lavori)
+    for (const [id, q] of Object.entries(terreno.arrivi ?? {})) { const dd = dimensioni(id, q.rot); if (dd) { const c = centro(id, q); out.push({ chiave: `arrivo-${id}@${q.c},${q.r},${q.rot ? 1 : 0}`, x: c.x, z: c.z, tipo: 'cantiere', id, w: dd.w, h: dd.h, rot: q.rot ? 1 : 0 }); } }
     for (const id of Object.keys(terreno.cantieri ?? {})) { const d = dove(id); if (d) out.push({ chiave: `cantiere-${id}@${firma(d)}`, x: d.x, z: d.z, tipo: 'cantiere', id, w: d.w, h: d.h, rot: d.q.rot ? 1 : 0 }); }
+    // i sentieri: dal viale a ogni edificio, calcolati dalle posizioni (uguali su ogni dispositivo)
+    const rett = [...Object.entries(terreno.posti ?? {}), ...Object.entries(terreno.cantieri ?? {})].filter(([id]) => dimensioni(id, 0)).map(([id, q]) => ({ id, ...rettangolo(id, q) }));
+    const sent = percorsi(rett).celle;
+    if (sent.length) out.push({ chiave: `sentieri@${sent.length}:${sent.reduce((h, { c, r }) => (h * 31 + c * 37 + r) % 1000003, 7)}`, tipo: 'sentieri', celle: sent });
   } else {
     reparti3d.forEach((id, n) => { const [x, z] = posti[n]; out.push({ chiave: `reparto-${id}`, x, z, tipo: 'reparto', id }); });
     speciali3d.forEach((id, n) => { const [x, z] = posti[reparti3d.length + n]; out.push({ chiave: `speciale-${id}-${x.toFixed(1)}-${z.toFixed(1)}`, x, z, tipo: 'speciale', id }); });
@@ -112,6 +118,9 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // la mappa delle ombre si rifà solo quando qualcosa si muove o cambia (non a ogni gesto della camera): con 40 reparti dimezza il lavoro della GPU mentre si scorre e si zooma
+  renderer.shadowMap.autoUpdate = false;
+  let ombraSporca = true; let ultimaOmbra = 0;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -242,6 +251,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   }
   // imposta la luce per l'ora data (minuti dalla mezzanotte); null = com'era prima
   function impostaLuce(minuti, subito = false) {
+    ombraSporca = true;
     if (!luceDinamica) return;
     luceA = minuti == null ? PRESET.attuale : luceAllOra(minuti);
     if (subito || ridotto || leggera) { applicaLuce(luceA); luceDa = luceA; } else { luceDa = luce; luceInizio = performance.now(); }
@@ -286,6 +296,15 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     g.userData.reparto = p.id;
     return g;
   }
+  // i sentieri: lastre chiare a terra, un'istanza per cella
+  function sentieri(p) {
+    const g = new THREE.Group();
+    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.94, 0.05, 0.94), new THREE.MeshStandardMaterial({ color: '#CDBF9F', roughness: 0.95 }), p.celle.length);
+    const tmp = new THREE.Object3D();
+    p.celle.forEach(({ c, r }, i) => { tmp.position.set(c + 0.5 - META, 0.03, r + 0.5 - META); tmp.updateMatrix(); m.setMatrixAt(i, tmp.matrix); });
+    m.receiveShadow = true; g.add(m);
+    return g;
+  }
   function eliporto(p) {
     const g = modelloEliporto();
     g.position.set(p.x ?? 0, p.y * 0.9 + 0.12, p.z ?? 0);
@@ -296,7 +315,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   let viali = null;
   let vialiFirma = '';
   function aggiorna(stato) {
-    ultimoStato = stato;
+    ultimoStato = stato; ombraSporca = true;
     facciata = FACCIATE[stato.facciata] ?? FACCIATE.acciaio;
     const nuove = parti(stato);
     const scalaFaro = nuove.libero ? 3.6 : 1;
@@ -335,7 +354,18 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     const prima = oggetti.size === 0;
     for (const p of nuove) {
       const k = chiaveDi(p, stato);
-      if (oggetti.has(k)) continue;
+      if (oggetti.has(k)) {
+        // un reparto che cambia posto scivola nel nuovo (non rifà l'arrivo dall'alto)
+        const v = oggetti.get(k);
+        if (p.w && v.obj.userData.reparto && (p.tipo === 'reparto' || p.tipo === 'speciale')) {
+          const rot = -(p.rot ?? 0) * Math.PI / 2; const o = v.obj;
+          if (Math.abs(o.position.x - p.x) > 1e-3 || Math.abs(o.position.z - p.z) > 1e-3 || Math.abs(o.rotation.y - rot) > 1e-3) {
+            if (ridotto) { o.position.x = p.x; o.position.z = p.z; o.rotation.y = rot; }
+            else v.scivola = { x0: o.position.x, z0: o.position.z, r0: o.rotation.y, x1: p.x, z1: p.z, r1: rot, t0: performance.now() };
+          }
+        }
+        continue;
+      }
       let obj;
       if (p.tipo === 'reparto' || p.tipo === 'speciale') {
         const modello = p.tipo === 'reparto' ? modelloReparto(p.id) : modelloSpeciale(p.id);
@@ -347,6 +377,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
         } else { obj = modello; obj.position.set(p.x, 0, p.z); obj.rotation.y = Math.atan2(p.x, p.z) * 0.15; }
       }
       else if (p.tipo === 'cantiere') { obj = cantiere(p); }
+      else if (p.tipo === 'sentieri') { obj = sentieri(p); }
       else obj = p.tipo === 'giardino' ? giardino(p) : p.tipo === 'eliporto' ? eliporto(p) : edificio(p);
       gruppo.add(obj);
       // le parti nuove: i reparti arrivano dall'alto e si attaccano (poi l'ospedale lampeggia di bianco), il resto
@@ -476,6 +507,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     let esito = null;
     const misure = () => dimensioni(id, pos.rot);
     function imposta(nuova, notifica = true) {
+      ombraSporca = true;
       const d0 = dimensioni(id, nuova.rot);
       const prima = pos;
       pos = { c: Math.max(AREA.c0 - 3, Math.min(AREA.c1 + 3 - d0.w, Math.round(nuova.c))), r: Math.max(AREA.r0 - 3, Math.min(AREA.r1 + 3 - d0.h, Math.round(nuova.r))), rot: nuova.rot ? 1 : 0 };
@@ -627,6 +659,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
 
   const CRESCITA_MS = 1150;
   const ARRIVO_MS = 1350;
+  const SCIVOLA_MS = 650;
   const LAMPO_MS = 1100;
   const esce = (t) => 1 - (1 - t) ** 3;
   let lampo = null; // { inizio, originali: Map(materiale → { colore, intensita }) }
@@ -645,6 +678,12 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     let ancora = false;
     for (const v of oggetti.values()) {
       const { obj, nascita } = v;
+      if (v.scivola) { // lo spostamento: il reparto si alza un poco, scivola e si posa
+        const s = v.scivola; const t = Math.min(1, (ora - s.t0) / SCIVOLA_MS); const e = esce(t);
+        const dr = ((s.r1 - s.r0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        obj.position.set(s.x0 + (s.x1 - s.x0) * e, v.yFinale + 0.6 * Math.sin(Math.PI * t), s.z0 + (s.z1 - s.z0) * e); obj.rotation.y = s.r0 + dr * e;
+        if (t >= 1) { obj.position.y = v.yFinale; v.scivola = null; } else ancora = true;
+      }
       if (nascita === -Infinity) continue;
       if (v.arrivo) {
         const t = Math.min(1, (ora - nascita) / ARRIVO_MS);
@@ -687,6 +726,9 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     arredo?.aggiorna(dt);
     if (!ridotto) animaAcqua((ora ?? performance.now()) / 1000);
     const muove = controlli.update();
+    const t = ora ?? performance.now();
+    // gli arrivi sono fluidi; le persone che camminano hanno un'ombra piccola: ogni 300 ms bastano
+    if (ombraSporca || ((crescita || lampo) && t - ultimaOmbra > 60) || (arredo?.vivo && t - ultimaOmbra > 300)) { renderer.shadowMap.needsUpdate = true; ultimaOmbra = t; ombraSporca = false; }
     renderer.render(scena, camera);
     // il ciclo gira solo quando serve: rotazione automatica, smorzamento o crescita
     if (attivo && inVista && (controlli.autoRotate || muove || crescita || arredo?.vivo)) renderer.setAnimationLoop(giro);

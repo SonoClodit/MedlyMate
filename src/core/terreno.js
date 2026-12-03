@@ -80,6 +80,35 @@ export function accessoGarantito(rett) {
   });
 }
 
+// I sentieri: per ogni edificio il cammino più breve dal viale d'ingresso a una cella libera accanto a lui (a parità: riga, poi colonna), tutti insieme
+// formano la rete di collegamenti che la scena disegna. Dipende solo dalle posizioni, quindi è uguale su ogni dispositivo. Un edificio senza
+// accesso resta in `isolati` (non si nasconde). `rett` = [{ id, c0, r0, c1, r1 }].
+const VICINI = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+export function percorsi(rett) {
+  const occ = celleLibere(rett);
+  const dist = new Map(); const padre = new Map(); const coda = [];
+  const k = (c, r) => r * CELLE + c;
+  for (let r = INGRESSO.r0; r < INGRESSO.r1; r++) for (let c = INGRESSO.c0; c < INGRESSO.c1; c++) { dist.set(k(c, r), 0); coda.push([c, r]); }
+  for (let i = 0; i < coda.length; i++) {
+    const [c, r] = coda[i];
+    for (const [dc, dr] of VICINI) {
+      const x = c + dc, y = r + dr;
+      if (x < 0 || y < 0 || x >= CELLE || y >= CELLE || dist.has(k(x, y)) || occ.has(k(x, y))) continue;
+      dist.set(k(x, y), dist.get(k(c, r)) + 1); padre.set(k(x, y), k(c, r)); coda.push([x, y]);
+    }
+  }
+  const celle = new Set(); const isolati = [];
+  for (const q of [...rett].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+    let meglio = null;
+    const prova = (c, r) => { const d = dist.get(k(c, r)); if (c < 0 || r < 0 || c >= CELLE || r >= CELLE || d === undefined) return; if (!meglio || d < meglio.d || (d === meglio.d && (r < meglio.r || (r === meglio.r && c < meglio.c)))) meglio = { c, r, d }; };
+    for (let c = q.c0; c < q.c1; c++) { prova(c, q.r0 - 1); prova(c, q.r1); }
+    for (let r = q.r0; r < q.r1; r++) { prova(q.c0 - 1, r); prova(q.c1, r); }
+    if (!meglio) { isolati.push(q.id); continue; }
+    for (let v = k(meglio.c, meglio.r); v !== undefined && dist.get(v) > 0; v = padre.get(v)) celle.add(v);
+  }
+  return { celle: [...celle].sort((a, b) => a - b).map((v) => ({ c: v % CELLE, r: Math.floor(v / CELLE) })), isolati };
+}
+
 // Validazione completa per una nuova posizione o uno spostamento: regole dure + accesso. `altri` = ingombri degli altri edifici ({ id, c0, r0, c1, r1 }).
 export function validaPosizione(id, p, altri) {
   const d = liberoDuro(id, p, altri);
