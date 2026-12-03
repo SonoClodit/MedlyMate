@@ -192,3 +192,14 @@ begin
   return t;
 end $f$;
 revoke all on function privato.attiva_punti_focus() from public, anon, authenticated;
+
+-- 8. Permessi: le funzioni nuove in `privato` come quelle esistenti (solo il proprietario); l'unica funzione che l'app può chiamare è la lettura di T.
+revoke all on function privato.attivazione_focus() from public, anon, authenticated;
+revoke all on function privato.num(text) from public, anon, authenticated;
+revoke all on function privato.punti_base_tra(uuid, date, date) from public, anon, authenticated;
+revoke all on function privato.bonus_insieme_tra(uuid, date, date) from public, anon, authenticated;
+revoke all on function privato.punti_focus(uuid, numeric) from public, anon, authenticated;
+create or replace function public.attivazione_punti_focus() returns timestamptz
+language sql stable security definer set search_path to '' as $$ select privato.attivazione_focus() $$;
+revoke all on function public.attivazione_punti_focus() from public, anon;
+grant execute on function public.attivazione_punti_focus() to authenticated;

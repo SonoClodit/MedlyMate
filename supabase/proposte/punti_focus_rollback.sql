@@ -41,6 +41,7 @@ select set_config('mm.ricalcolo', '1', true);
 update public.giocatori set aggiornato = now();
 select set_config('mm.ricalcolo', '', true);
 -- (3) togliere le funzioni nuove, solo se non servono più
+drop function if exists public.attivazione_punti_focus();
 drop function if exists privato.attiva_punti_focus();
 drop function if exists privato.punti_focus(uuid, numeric);
 drop function if exists privato.punti_base_tra(uuid, date, date);
