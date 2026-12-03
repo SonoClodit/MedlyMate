@@ -31,7 +31,7 @@ Le prove sono state fatte con **Chromium emulato** (Playwright) e Supabase simul
 
 ## 3. Verifiche eseguite
 
-- **Test automatici:** `npm test` **765/765**. Nuovi in questa fase: `test/conflitti.test.js` (15), `test/percorsi.test.js` (4), `test/copertura-placement.test.js` (3), più `test/terreno.test.js` della fase precedente (22).
+- **Test automatici:** `npm test` **768/768**. Nuovi in questa fase: `test/conflitti.test.js` (15), `test/percorsi.test.js` (4), `test/copertura-placement.test.js` (3), più `test/terreno.test.js` della fase precedente (22).
 - **Build:** `npm run build --prefix app` riuscita.
 - **Collaudo browser, piazzamento** (`collaudo-placement.mjs`): desktop, iPad e iPhone emulati, nessun errore.
 - **Collaudo browser, due dispositivi** (`collaudo-sync.mjs`, nuovo): due contesti con lo stesso account finto. Il dispositivo A compra, B (offline) ha comprato un altro reparto sullo stesso posto con scelta più recente. Verificato: nessuna sovrapposizione, nessun reparto né cantiere perso, avviso visibile, avviso salvato e uguale per tutti, "Risistema" gratuito senza nuovi lavori, avviso chiuso, **stessa disposizione dopo il ricaricamento** e nessun avviso. Eseguito su desktop, iPhone e iPad emulati, tutti i controlli passati. Il dispositivo B ha mostrato anche l'avviso sul debito di punti.
