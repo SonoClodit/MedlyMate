@@ -132,3 +132,11 @@ test('unione: posizioni e progetti uguali qualunque sia l’ordine; potenziament
   assert.equal(unisciOspedale(x, y).progetti.length, 1);
   assert.equal(unisciOspedale(x, y).mappa.laboratorio.slot, 3, 'vale la scelta più recente');
 });
+
+test('T nullo: un ospedale senza progetti né mappa si unisce esattamente come prima (nessuna chiave nuova)', () => {
+  const a = { nome: 'A', facciata: 'acciaio', acquisti: [{ id: 'reparto:laboratorio', tipo: 'reparto', voce: 'laboratorio', costo: 250, quando: '2026-11-20T10:00:00Z' }] };
+  const b = { nome: 'B', facciata: 'acciaio', acquisti: [{ id: 'reparto:giardino', tipo: 'reparto', voce: 'giardino', costo: 250, quando: '2026-11-21T10:00:00Z' }] };
+  const u = unisciOspedale(a, b);
+  assert.deepEqual(Object.keys(u).sort(), ['acquisti', 'facciata', 'nome']);
+  assert.deepEqual(u.acquisti.map((x) => x.voce), ['laboratorio', 'giardino']);
+});

@@ -1,0 +1,72 @@
+[
+ {
+  "nome": "nessun overflow orizzontale",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "nome": "canvas 3D presente e disegnato",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "nome": "zone visibili: nessun anello (modalità zone)",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "nome": "trascinare la scena non fa scorrere la pagina",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "nome": "selettore di zona nel conferma",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "nome": "posti liberi elencati",
+  "ok": true,
+  "extra": "(5)"
+ },
+ {
+  "nome": "posto scelto marcato (aria-pressed)",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "nome": "acquisto nel posto scelto",
+  "ok": true,
+  "extra": "{\"zona\":\"didattica\",\"slot\":1,\"quando\":1796294696719}"
+ },
+ {
+  "nome": "un cantiere con un costruttore occupato",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "nome": "foglio del reparto dentro lo schermo",
+  "ok": true,
+  "extra": "{\"h\":423,\"vh\":844,\"top\":421}"
+ },
+ {
+  "nome": "spostamento registrato nel posto scelto",
+  "ok": true,
+  "extra": "{\"zona\":\"servizi\",\"slot\":1,\"quando\":1796294702187}"
+ },
+ {
+  "nome": "progetto di spostamento, nessun costo (acquisti invariati)",
+  "ok": true,
+  "extra": ""
+ },
+ {
+  "nome": "Cantieri: solo il cantiere ancora in corso (lo spostamento istantaneo è già finito)",
+  "ok": true,
+  "extra": "1 di 2 costruttori al lavoro"
+ },
+ {
+  "nome": "nessun errore di pagina (A)",
+  "ok": true,
+  "extra": ""
+ }
+]
