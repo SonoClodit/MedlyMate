@@ -40,7 +40,7 @@ Rieseguiti su desktop, iPad e iPhone emulati (ESEGUITO, Chromium, server simulat
 - **Stanze e tempo reale (WebSocket)**: il proxy non li passa; da provare sui dispositivi.
 - **Email reali e Supabase Auth reale** (registrazione, conferma, recupero password): provati solo con server simulato.
 - **Concorrenza reale** con due sessioni autenticate contro il server: provata solo a livello di motore e con secondo dispositivo simulato.
-- **Preview**: la Preview Vercel `dpl_4Q845ZriQejzFHg119FrsdzzRv9K` è READY e costruita dal commit `7be968a` (stesso SHA del codice provato), alias `medlymate-git-integrazione-fase-c-alfonsoderosa333-1924.vercel.app`. READY prova solo che la build è riuscita: i collaudi sopra sono stati fatti sulla build locale dello stesso codice, non sulla Preview (dominio non raggiungibile da qui). Il rapporto stesso è committato dopo `7be968a`? No: è incluso in `7be968a`.
+- **Preview**: la Preview Vercel `dpl_4Q845ZriQejzFHg119FrsdzzRv9K` è READY e costruita dal commit `7be968a` (stesso SHA del codice provato), alias `medlymate-git-integrazione-fase-c-alfonsoderosa333-1924.vercel.app`. READY prova solo che la build è riuscita: i collaudi sopra sono stati fatti sulla build locale dello stesso codice, non sulla Preview (dominio non raggiungibile da qui). I commit successivi a `7be968a` toccano solo questo documento, non il codice dell'app.
 - **Validazione lato server**: non esiste ancora, quindi non provata.
 
 ## 5. Problemi residui bloccanti
