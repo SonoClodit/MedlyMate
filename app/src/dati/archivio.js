@@ -2,6 +2,7 @@
 // salvati restano validi). Ogni accesso è protetto: in navigazione privata i dati restano solo in memoria.
 // Le chiavi sincronizzate segnano "da caricare": sincronia.js le invia all'account poco dopo.
 import { useSyncExternalStore } from 'react';
+import { scriviInStorage } from '@core/memorizza.js';
 
 export const CHIAVI = {
   aggiornato: 'medlymate.aggiornato', // quando sono cambiati per l'ultima volta i dati sincronizzati
@@ -38,24 +39,27 @@ export function leggi(chiave, iniziale) {
   return valore;
 }
 
+// true solo se il dato è stato davvero scritto nel browser.
 export function grezzo(chiave, valore) {
-  try {
-    if (valore === undefined || valore === null) localStorage.removeItem(chiave);
-    else localStorage.setItem(chiave, JSON.stringify(valore));
-  } catch { /* resta in memoria */ }
+  return scriviInStorage(typeof localStorage === 'undefined' ? null : localStorage, chiave, valore);
 }
 
-export function scrivi(chiave, valore) {
+// Salva in memoria e nel browser. Restituisce true se tutto è andato a buon fine (anche se il valore era già quello), false se
+// il browser non ha accettato la scrittura. Senza opzioni il dato resta comunque in memoria (così l'app continua a funzionare in
+// navigazione privata); con `annullaSeFallisce` una scrittura fallita non cambia nulla e chi chiama può riprovare.
+export function scrivi(chiave, valore, { annullaSeFallisce = false } = {}) {
   const prima = memoria.get(chiave);
-  if (prima !== undefined && JSON.stringify(prima) === JSON.stringify(valore)) return;
+  if (prima !== undefined && JSON.stringify(prima) === JSON.stringify(valore)) return true;
+  const ok = grezzo(chiave, valore);
+  if (!ok && annullaSeFallisce) return false;
   memoria.set(chiave, valore);
-  grezzo(chiave, valore);
   if (DA_SINCRONIZZARE.has(chiave)) {
     grezzo('medlymate.aggiornato', new Date().toISOString());
     grezzo('medlymate.daCaricare', true);
     for (const f of alCambioSincronizzato) f();
   }
   avvisa();
+  return ok;
 }
 
 // Chi deve sapere che un dato da sincronizzare è cambiato (il caricamento verso l'account).

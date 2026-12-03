@@ -14,9 +14,9 @@ test('costanti: 1 punto ogni 3 minuti, minimo 10 minuti, tetti 180 per sessione 
   assert.equal(TETTO_SESSIONE_MIN, 180); assert.equal(TETTO_GIORNO_MIN, 480);
 });
 
-test('proporzionale ai minuti effettivi, arrotondato per difetto a ogni sessione', () => {
+test('proporzionale ai minuti effettivi', () => {
   assert.equal(puntiFocus([s('a', 0, 60)]).totale, 20);
-  assert.equal(puntiFocus([s('a', 0, 59)]).totale, 19);
+  assert.equal(puntiFocus([s('a', 0, 59)]).totale, 19);   // 59 / 3 = 19,67
   assert.equal(puntiFocus([s('a', 0, 90)]).totale, 30);
   assert.equal(puntiFocus([s('a', 0, 10)]).totale, 3);
 });
@@ -24,7 +24,7 @@ test('proporzionale ai minuti effettivi, arrotondato per difetto a ogni sessione
 test('sotto 10 minuti di studio non dà nulla; spezzare non regala punti', () => {
   assert.equal(puntiFocus([s('a', 0, 9)]).totale, 0);
   assert.equal(puntiFocus([s('a', 0, 9), s('b', 20, 9)]).totale, 0);
-  assert.ok(puntiFocus([s('a', 0, 10), s('b', 20, 10)]).totale <= puntiFocus([s('c', 0, 20)]).totale + 2);
+  assert.ok(puntiFocus([s('a', 0, 10), s('b', 20, 10)]).totale <= puntiFocus([s('c', 0, 20)]).totale);
 });
 
 test('nessun bonus: due sessioni da 45 valgono come una da 90 (a meno dell’arrotondamento), nessun extra per le lunghe', () => {
@@ -50,7 +50,7 @@ test('tetto al giorno: oltre 480 minuti effettivi nello stesso giorno non si gua
   const sess = [s('a', 0, 170), s('b', 180, 170), s('c', 360, 170), s('d', 540, 170)];
   const r = puntiFocus(sess);
   assert.equal(r.minuti, 480);
-  assert.equal(r.totale, 56 + 56 + 46);          // 170, 170 e gli ultimi 140 minuti, ognuno arrotondato per difetto
+  assert.equal(r.totale, 160);                    // 480 minuti cumulati / 3
 });
 
 test('il tetto del giorno si azzera il giorno dopo', () => {
@@ -96,4 +96,32 @@ test('dati malformati o senza studio non danno punti e non rompono nulla', () =>
 test('lo studio fuori da Focus non entra: il motore legge solo le sessioni Focus', () => {
   const r = puntiFocus([s('a', 0, 60)], { fatti: { 'E|autonomo|1': { minuti: 600, manuale: true, autonomo: true } } });
   assert.equal(r.totale, 20);
+});
+
+test('i resti si cumulano: tre sessioni da 11 minuti valgono 11 punti (33 minuti), non 9', () => {
+  const r = puntiFocus([s('a', 0, 11), s('b', 30, 11), s('c', 60, 11)]);
+  assert.equal(r.minuti, 33); assert.equal(r.totale, 11);
+  assert.equal(r.sessioni.reduce((t, x) => t + x.punti, 0), 11);   // i punti per sessione sommano al totale
+});
+test('la somma dei punti per sessione è sempre uguale al totale, in qualsiasi ordine di arrivo', () => {
+  const sess = [s('a', 0, 14), s('b', 30, 25), s('c', 70, 10), s('d', 100, 31), s('e', 150, 17)];
+  const r = puntiFocus(sess);
+  assert.equal(r.sessioni.reduce((t, x) => t + x.punti, 0), r.totale);
+  assert.equal(r.totale, Math.floor((14 + 25 + 10 + 31 + 17) / 3));
+  assert.equal(puntiFocus([...sess].reverse()).totale, r.totale);
+});
+test('sovrapposizione parziale: conta solo il tempo non coperto, in proporzione allo studio', () => {
+  // a 0-60 (60 min di studio), b 40-100 (60 min di studio, di cui 20 coperti da a): b vale 40
+  const r = puntiFocus([s('a', 0, 60), s('b', 40, 60)]);
+  assert.equal(r.minuti, 100); assert.equal(r.totale, 33);
+  // con una pausa dentro b: studio 45 su 60 di durata, 20 coperti -> 45 * 40/60 = 30
+  assert.equal(puntiFocus([s('a', 0, 60), s('b', 40, 45, { durata: 60 })]).minuti, 90);
+});
+test('tre dispositivi sovrapposti a catena: ogni minuto di orologio conta una volta', () => {
+  const r = puntiFocus([s('a', 0, 60), s('b', 30, 60), s('c', 50, 60)]);   // coprono 0-110
+  assert.equal(r.minuti, 110);
+});
+test('una sessione piccola sovrapposta quasi del tutto non cresce con i residui: il tempo libero decide', () => {
+  const r = puntiFocus([s('a', 0, 120), s('b', 10, 20)]);                  // b è dentro a
+  assert.equal(r.minuti, 120);
 });

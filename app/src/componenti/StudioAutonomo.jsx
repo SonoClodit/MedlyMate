@@ -19,7 +19,7 @@ export function FoglioStudioAutonomo({ d, oggi, onChiudi }) {
   const [esito, setEsito] = useState(null);
   const chiave = d.chiave;
   const salvataggio = useRef(null);
-  salvataggio.current ??= creaSalvataggioAutonomo({ leggi: () => leggi(CHIAVI.fatti, {}), scrivi: (f) => scrivi(CHIAVI.fatti, f) });
+  salvataggio.current ??= creaSalvataggioAutonomo({ leggi: () => leggi(CHIAVI.fatti, {}), scrivi: (f) => { if (!scrivi(CHIAVI.fatti, f, { annullaSeFallisce: true })) throw new Error('salvataggio'); } });
   const [salvando, setSalvando] = useState(false);
   const capitoli = argomentiDi(leggi(CHIAVI.impostazioni, {}), chiave, esameId).filter((a) => !a.stato);
   const registrati = Object.entries(d.fatti).filter(([id, f]) => f.autonomo && f.data === oggi);
