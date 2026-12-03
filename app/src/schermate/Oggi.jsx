@@ -2,6 +2,9 @@
 import { formatoDurata, orario, dataLunga, nomeLeggibile } from '@core/testi.js';
 import { Scheda, Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
 import { Moneta } from '../componenti/Moneta.jsx';
+import { FoglioStudioAutonomo } from '../componenti/StudioAutonomo.jsx';
+import { AnimatePresence } from 'motion/react';
+import { useState } from 'react';
 import { PUNTI } from '@core/traguardi.js';
 import { Icona } from '../componenti/Icona.jsx';
 import { cambiaFatto } from '../dati/useGiornata.js';
@@ -95,20 +98,21 @@ function Metriche({ d, percorso }) {
   );
 }
 
-// L'ospedale in breve: il nome dell'ospedale, lo stadio e i MedlyPoints, con un tasto per aprirlo (niente 3D qui: Three.js resta nell'Ospedale)
+// L'ospedale in breve: una riga con il prossimo traguardo (stadio e cosa manca), non una scheda. Niente 3D qui.
 function OspedaleCard({ ospedale }) {
   if (!ospedale) return null;
-  const { stato, saldo } = ospedale;
-  const n = stato.reparti.length;
+  const { stato } = ospedale;
+  const p = stato.prossimo;
+  const prossimo = p ? STADI.find((x) => x.id === p.id) : null;
+  const manca = p ? [p.mancaLivello > 0 && `${p.mancaLivello} ${p.mancaLivello === 1 ? 'livello' : 'livelli'}`, p.mancanoReparti > 0 && `${p.mancanoReparti} ${p.mancanoReparti === 1 ? 'reparto' : 'reparti'}`].filter(Boolean).join(' e ') : '';
   return (
-    <section aria-label="Il tuo ospedale" className="relative isolate flex items-center gap-3 overflow-hidden rounded-scheda bg-scena-fondo p-4 text-luce shadow-scheda">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(90%_140%_at_90%_-20%,var(--scena-alto)_0%,transparent_65%)]" />
-      <div className="grid min-w-0 flex-1 gap-0.5">
-        <h2 className="truncate font-display text-[1.1rem] font-bold">{stato.nome}</h2>
-        <p className="text-dettaglio font-semibold text-[#B6CEC7]">{STADI[stato.indiceStadio].nome} · {n} {n === 1 ? 'reparto' : 'reparti'} · <span className="inline-flex items-center gap-1 align-middle text-moneta"><Moneta size={16} /><span className="numeri">{saldo}</span></span></p>
-      </div>
-      <a href="#ospedale" className="inline-flex h-11 shrink-0 items-center rounded-full bg-azione px-4 text-[0.9rem] font-bold text-su-azione no-underline">Apri l’ospedale</a>
-    </section>
+    <a href="#ospedale" className="flex min-h-14 items-center justify-between gap-3 rounded-scheda bg-superficie px-4 text-testo no-underline shadow-scheda">
+      <span className="grid min-w-0">
+        <b className="truncate">{stato.nome}</b>
+        <span className="text-dettaglio text-testo-3">{prossimo ? `Prossimo traguardo: ${prossimo.nome.toLowerCase()}${manca ? ` · mancano ${manca}` : ''}` : 'Hai raggiunto lo stadio più alto'}</span>
+      </span>
+      <Icona nome="freccia" size={18} className="shrink-0 text-testo-3" />
+    </a>
   );
 }
 
@@ -316,6 +320,7 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
   const nomeEsame = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id);
   const avvia = (x) => onAvvia({ esameId: x.esameId, argomento: x.etichetta, bloccoId: x.id, nome: nomeEsame(x.esameId), minuti: x.minuti });
   const cambio = useCambiaMateria();
+  const [autonomo, setAutonomo] = useState(false);
   const conGioco = Boolean(percorso?.attivo);
   // Telefono: una colonna in ordine di importanza. Tablet e computer: a sinistra cosa fare adesso e la giornata,
   // a destra come va e il resto (sticky); gli esami occupano tutta la larghezza sotto.
@@ -330,13 +335,15 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
         {(d.g.daFare.length > 0 || d.g.lezioni.length > 0) && <Giornata d={d} oggi={oggi} oraMin={oraMin} onAvvia={avvia} onCambia={cambio.apri} />}
       </div>
       <div className="grid min-w-0 content-start gap-4 tablet:sticky tablet:top-6">
-        {conGioco && <OspedaleCard ospedale={ospedale} />}
+        {d.conAppelli && <OggiCambia d={d} oggi={oggi} oraMin={oraMin} />}
+        {d.conAppelli && <Pulsante variante="secondario" onClick={() => setAutonomo(true)}>Ho studiato fuori da Focus</Pulsante>}
         {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} conNuova={false} />}
         {insieme && <ChiStudia amici={insieme.amici} />}
-        {d.conAppelli && <OggiCambia d={d} oggi={oggi} oraMin={oraMin} />}
+        {conGioco && <OspedaleCard ospedale={ospedale} />}
       </div>
       {d.conAppelli && <div className="tablet:col-span-2"><Libretto esami={d.esami} percorso={percorso} larga /></div>}
       {cambio.foglio(d, oggi)}
+      <AnimatePresence>{autonomo && <FoglioStudioAutonomo d={d} oggi={oggi} onChiudi={() => setAutonomo(false)} />}</AnimatePresence>
     </div>
   );
 }

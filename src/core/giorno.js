@@ -78,3 +78,20 @@ export function registraRitardo(giorno, sessioniAperte, bloccoId, oraMin) {
   if (!prima || !bloccoId || prima.blocco !== bloccoId || oraMin - prima.daMin < 5) return giorno;
   return { ...giorno, ritardo: { da: prima.daMin, a: oraMin } };
 }
+
+// Studio autonomo (fuori da Focus): minuti registrati a mano su un esame. Riducono il carico residuo come ogni
+// ora studiata, ma non danno MedlyPoints (`manuale`: i punti vengono solo dal tempo effettivo in Focus). I capitoli
+// li segna lo studente (argomenti.js): dal tempo non si deduce mai che un capitolo sia finito.
+const MAX_AUTONOMO_MIN = 12 * 60;
+export const eAutonomo = (id, f) => Boolean(f?.autonomo) && id.includes('|autonomo|');
+export function registraStudioAutonomo(fatti, { esameId, minuti, oggi, id }) {
+  if (!esameId) return { fatti, errore: 'Scegli l’esame' };
+  if (!Number.isInteger(minuti) || minuti <= 0) return { fatti, errore: 'Scrivi quanti minuti hai studiato' };
+  if (minuti > MAX_AUTONOMO_MIN) return { fatti, errore: 'Al massimo 12 ore alla volta' };
+  return { fatti: { ...fatti, [`${esameId}|autonomo|${id}`]: { esameId, minuti, data: oggi, manuale: true, autonomo: true } }, errore: null };
+}
+export function togliStudioAutonomo(fatti, id) {
+  if (!eAutonomo(id, fatti[id])) return fatti;
+  const { [id]: _via, ...resto } = fatti;
+  return resto;
+}

@@ -81,7 +81,7 @@ function cfuDi(e, nomi) {
 export function fattiPrimaDi(fatti, oggi) {
   const somme = {};
   for (const f of Object.values(fatti)) {
-    if (f.data >= oggi) continue;
+    if (f.data >= oggi && !(f.autonomo && f.data === oggi)) continue; // lo studio autonomo di oggi riduce subito il residuo
     somme[f.esameId] = (somme[f.esameId] ?? 0) + f.minuti;
   }
   return somme;
