@@ -121,9 +121,9 @@ test('saldo insufficiente: nessun acquisto', () => {
 });
 
 test('le sinergie accorciano il progetto fino al 30% e solo con reparti vicini già costruiti', () => {
-  const base = { ...vecchio(['laboratorio']), mappa: { 'medicina-generale': { zona: 'diagnostica', slot: 1 } } };
+  const base = vecchio(['laboratorio']);
   const c = contoOspedale({ attivazione: T, adesso: dopo, ospedale: base, storici: 600, puntiFocus: 5000, corso: 'medicina' });
-  const con = acquistaFocus(base, 'medicina-generale', c, dopo, 'p1');
+  const con = acquistaFocus(base, 'medicina-generale', c, dopo, 'p1', { zona: 'diagnostica', slot: 1 }); // accanto al laboratorio
   const senza = acquistaFocus({ ...OSPEDALE_INIZIALE, acquisti: [] }, 'laboratorio', contoOspedale({ attivazione: T, adesso: dopo, ospedale: OSPEDALE_INIZIALE, storici: 0, puntiFocus: 5000, corso: 'medicina' }), dopo, 'p2');
   assert.equal(senza.errore, null);
   const dSenza = senza.ospedale.progetti[0].fine - dopo;
