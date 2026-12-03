@@ -38,7 +38,8 @@ function ospedaleFocus(dati, percorso, eco, adesso) {
   const stato = { ...base, indiceStadio: c.stadio, stadio: STADI[c.stadio].id,
     prossimo: prossimoStadio ? { ...prossimoStadio, mancaLivello: Math.max(0, prossimoStadio.livello - c.livello), mancanoReparti, principali: true, richiesti: principaliRichiesti(c.stadio + 1, eco.corso).length } : null };
   const cantieri = progettiInCorso(dati.progetti, adesso);
-  return { dati, stato, conto: { ...c, guadagnati: c.guadagnati }, saldo: c.saldo, negozio: negozioFocus({ ospedale: dati, conto: c, adesso }), focus: true, cantieri, adesso };
+  const pubblico = { ...dati, acquisti: (dati.acquisti ?? []).filter((a) => a.tipo !== 'reparto' || c.costruiti.includes(a.voce)) }; // gli amici vedono solo i reparti finiti
+  return { dati, pubblico, stato, conto: { ...c, guadagnati: c.guadagnati }, saldo: c.saldo, negozio: negozioFocus({ ospedale: dati, conto: c, adesso }), focus: true, cantieri, adesso };
 }
 
 // La scena: il plastico 3D sul telo, protagonista della pagina. In alto il livello con la strada verso il successivo,

@@ -78,7 +78,7 @@ export async function segnala(id, motivo) {
 // Il mio profilo pubblico: letto una volta all'apertura, poi tenuto allineato a ospedale, punti e livello
 // (2 s dopo l'ultimo cambio, solo se qualcosa è davvero cambiato). I punti in classifica li ricalcola il
 // database dai dati di studio (supabase/gioco.sql, punti_base): quelli mandati qui contano solo per timbri e sigilli.
-export function useGiocatore({ ospedale, punti, livello, attivo }) {
+export function useGiocatore({ ospedale, punti, livello, attivo, indiceStadio }) {
   useVersioneDati();
   const cache = cacheGiocatore();
   const letto = useRef(false);
@@ -90,7 +90,7 @@ export function useGiocatore({ ospedale, punti, livello, attivo }) {
   }, [attivo]);
 
   const p = cache.profilo;
-  const voluto = p ? profiloPubblico({ nomeUtente: p.nome_utente, ospedale, punti, livello, inClassifica: p.in_classifica }) : null;
+  const voluto = p ? profiloPubblico({ nomeUtente: p.nome_utente, ospedale, punti, livello, inClassifica: p.in_classifica, indiceStadio }) : null;
   const firma = voluto ? JSON.stringify(voluto) : '';
   const inviato = useRef(''); // l'ultimo profilo mandato: il database ricalcola i punti, non si rimanda all'infinito
   useEffect(() => {

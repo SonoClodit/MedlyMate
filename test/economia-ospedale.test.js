@@ -175,3 +175,13 @@ test('ogni acquisto in focus rispetta il proprio prerequisito', () => {
     assert.ok(r.errore, `${id} non deve partire senza ${pre}`);
   }
 });
+
+test('profilo pubblico dopo T: solo reparti finiti e lo stadio del nuovo sistema (non quello per numero di reparti)', async () => {
+  const { profiloPubblico } = await import('../src/core/gioco.js');
+  const o = vecchio(['laboratorio', 'giardino', 'medicina-generale', 'dermatologia', 'oculistica']);
+  const senza = profiloPubblico({ nomeUtente: 'a', ospedale: o, punti: 900, livello: 5 });
+  assert.equal(senza.stadio, 'poliambulatorio'); // regola di sempre: 5 reparti e livello 5
+  const forzato = profiloPubblico({ nomeUtente: 'a', ospedale: o, punti: 900, livello: 5, indiceStadio: 0 });
+  assert.equal(forzato.stadio, 'ambulatorio');
+  assert.deepEqual(forzato.reparti.length, 5);
+});

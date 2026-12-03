@@ -4,8 +4,9 @@
 import { STADI, REPARTI, SPECIALI, FACCIATE, OSPEDALE_INIZIALE, statoOspedale } from './ospedale.js';
 import { moderaNome } from './moderazione.js';
 
-export function profiloPubblico({ nomeUtente, ospedale, punti, livello, inClassifica = false }) {
+export function profiloPubblico({ nomeUtente, ospedale, punti, livello, inClassifica = false, indiceStadio }) {
   const s = statoOspedale(ospedale, livello ?? 1);
+  if (Number.isInteger(indiceStadio)) s.stadio = STADI[Math.max(0, Math.min(STADI.length - 1, indiceStadio))].id; // dopo T lo stadio lo decide economia.js
   const nome = moderaNome(s.nome, 'ospedale');
   return {
     nome_utente: nomeUtente,

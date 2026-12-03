@@ -314,7 +314,7 @@ function AppPrincipale({ onEsci }) {
   useEffect(() => { if (!gioco && SOLO_GIOCO.includes(vista)) location.replace(`${location.pathname}${location.search}#oggi`); }, [gioco, vista]);
   const ospedale = useOspedale(percorso, { ...eco, corso: d.imp.corso }, ora);
   // Profilo di gioco pubblico (classifica e amici): tenuto allineato a ospedale, punti e livello.
-  const giocatore = useGiocatore({ ospedale: ospedale.dati, punti: percorso.punti.totale, livello: percorso.livello.livello, attivo: gioco });
+  const giocatore = useGiocatore({ ospedale: ospedale.pubblico ?? ospedale.dati, punti: percorso.punti.totale, livello: percorso.livello.livello, attivo: gioco, indiceStadio: ospedale.focus ? ospedale.stato.indiceStadio : undefined });
   // Chi usava già l'app sceglie una volta nome utente, nome e facciata (si può rimandare).
   // Studiare insieme: la mia presenza in Focus agli amici, chi di loro studia, gli inviti a studiare ricevuti
   const iniziale = (giocatore.profilo?.nome_utente ?? utente()?.email ?? '?').slice(0, 1);
