@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { REPARTI, SPECIALI } from '@core/ospedale.js';
+import { mondo } from '@core/mappa.js';
+import { ZONE } from '@core/progressione.js';
 import { modelloSpeciale } from './speciali.js';
 import { modelloReparto, modelloGiardino, modelloEliporto, modelloPerAnteprima, animaAcqua } from './reparti.js';
 import { zoccolo, parapetto, impianti, pensilina, insegna, vialetti } from './dettagli.js';
@@ -66,8 +68,21 @@ export function postiReparti(n) {
   return tutti.slice(0, n).map((p) => [p.x, p.z]);
 }
 
+// Le 9 zone: una piastra per zona con i suoi slot. Gli slot liberi si vedono (più forti quello scelto da chi sta costruendo o spostando).
+export const COLORI_ZONA = { servizi: '#6FCF7F', diagnostica: '#9B6CF0', medica: '#B9E25A', chirurgia: '#2BA392', emergenza: '#E5484D', materno: '#F08E4C', odontoiatria: '#36D995', oncologia: '#C3ED1D', didattica: '#D3BE69' };
+function zoneDaDisegnare(mappa, evidenzia) {
+  const occupati = new Set(Object.values(mappa).map((q) => `${q.zona}:${q.slot}`));
+  return Object.entries(ZONE).map(([id, z]) => {
+    const n = z.reparti.length + 2;
+    const slots = Array.from({ length: n }, (_, slot) => ({ slot, ...mondo({ zona: id, slot }), occupato: occupati.has(`${id}:${slot}`), scelto: Boolean(evidenzia && evidenzia.zona === id && evidenzia.slot === slot) }));
+    const xs = slots.map((q) => q.x), zs = slots.map((q) => q.z);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+    return { chiave: `zona-${id}-${slots.map((q) => (q.scelto ? 2 : q.occupato ? 1 : 0)).join('')}`, tipo: 'zona', id, nome: z.nome, slots, cx, cz, w: Math.max(...xs) - Math.min(...xs) + 2.9, d: Math.max(...zs) - Math.min(...zs) + 2.9 };
+  });
+}
+
 // Le parti dell'edificio come dati: { chiave, x, z, w, d, piani, colore?, tetto? }. Unità: un modulo = 1.
-export function parti({ indiceStadio = 0, reparti = [], speciali = [], nome = 'Il mio ospedale' }) {
+export function parti({ indiceStadio = 0, reparti = [], speciali = [], nome = 'Il mio ospedale', mappa = null, evidenzia = null }) {
   const out = [];
   const piani = Math.min(6, 2 + indiceStadio);
   out.push({ chiave: 'corpo', x: 0, z: 0, w: 4, d: 3, piani, tipo: 'edificio', nome, senzaImpianti: reparti.includes('eliporto') && indiceStadio < 4 });
@@ -81,16 +96,22 @@ export function parti({ indiceStadio = 0, reparti = [], speciali = [], nome = 'I
   const reparti3d = reparti.filter((id) => REPARTI.some((x) => x.id === id) && id !== 'giardino' && id !== 'eliporto');
   // i reparti speciali (studio con gli amici) prendono i posti liberi dopo quelli normali
   const speciali3d = speciali.filter((id) => SPECIALI.some((x) => x.id === id));
-  const posti = postiReparti(reparti3d.length + speciali3d.length);
-  reparti3d.forEach((id, n) => { const [x, z] = posti[n]; out.push({ chiave: `reparto-${id}`, x, z, tipo: 'reparto', id }); });
-  speciali3d.forEach((id, n) => { const [x, z] = posti[reparti3d.length + n]; out.push({ chiave: `speciale-${id}-${x.toFixed(1)}-${z.toFixed(1)}`, x, z, tipo: 'speciale', id }); });
-  const anello = posti.length ? Math.max(...posti.map(([x, z]) => Math.hypot(x, z))) : 0;
+  // con la mappa a zone (dopo l'attivazione) i reparti stanno nei loro slot; senza, sugli anelli di sempre
+  const zone = mappa && typeof mappa === 'object';
+  const posti = postiReparti((zone ? 0 : reparti3d.length) + speciali3d.length);
+  if (zone) {
+    for (const id of reparti3d) { const q = mappa[id]; if (!q) continue; const { x, z } = mondo(q); out.push({ chiave: `reparto-${id}`, x, z, tipo: 'reparto', id }); }
+    out.push(...zoneDaDisegnare(mappa, evidenzia));
+  } else reparti3d.forEach((id, n) => { const [x, z] = posti[n]; out.push({ chiave: `reparto-${id}`, x, z, tipo: 'reparto', id }); });
+  speciali3d.forEach((id, n) => { const [x, z] = posti[(zone ? 0 : reparti3d.length) + n]; out.push({ chiave: `speciale-${id}-${x.toFixed(1)}-${z.toFixed(1)}`, x, z, tipo: 'speciale', id }); });
+  const anello = zone ? 25 : posti.length ? Math.max(...posti.map(([x, z]) => Math.hypot(x, z))) : 0;
   const telo = Math.max(11, anello + 3);
   if (reparti.includes('giardino')) out.push({ chiave: `giardino-${telo.toFixed(1)}`, tipo: 'giardino', raggio: telo - 1.3 });
   // l'eliporto sta sul punto più alto: la torre (o il corpo, se la torre non c'è ancora)
   if (conEliporto) out.push(indiceStadio >= 4 ? { chiave: 'eliporto', tipo: 'eliporto', x: -1.2, z: -2.6, y: piani + 2 } : { chiave: 'eliporto', tipo: 'eliporto', x: 0, z: 0, y: piani });
   out.telo = telo;
-  out.anelli = [...new Set(posti.map(([x, z]) => Math.round(Math.hypot(x, z) * 10) / 10))].map((r) => r - 1.35);
+  out.zone = Boolean(zone);
+  out.anelli = zone ? [] : [...new Set(posti.map(([x, z]) => Math.round(Math.hypot(x, z) * 10) / 10))].map((r) => r - 1.35);
   return out;
 }
 
@@ -254,6 +275,32 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     return g;
   };
   const chiaveDi = (p, stato) => `${p.chiave}|${p.piani ?? ''}|${stato.facciata}|${p.nome ?? ''}|${p.senzaImpianti ? 1 : 0}|${p.tipo === 'giardino' && modelli ? 'k' : ''}`;
+  // una zona: piastra colorata appena sopra il telo, quadrati per gli slot liberi, il nome sul bordo esterno
+  function zona(p) {
+    const g = new THREE.Group();
+    const colore = COLORI_ZONA[p.id] ?? '#9FB';
+    const piastra = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.06, p.d), new THREE.MeshStandardMaterial({ color: colore, transparent: true, opacity: 0.32, roughness: 1 }));
+    piastra.position.set(p.cx, 0.18, p.cz);
+    g.add(piastra);
+    for (const q of p.slots) {
+      if (q.occupato && !q.scelto) continue;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.1), new THREE.MeshBasicMaterial({ color: q.scelto ? '#F0B94A' : '#FFFFFF', transparent: true, opacity: q.scelto ? 0.85 : 0.28, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2; m.position.set(q.x, 0.23, q.z);
+      g.add(m);
+    }
+    const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+    const x = c.getContext('2d'); x.font = '700 44px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = 'rgba(7,23,23,0.72)'; x.fillRect(0, 12, 512, 72);
+    x.fillStyle = '#F4FBF8'; x.fillText(p.nome, 256, 49, 488);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const etichetta = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, transparent: true }));
+    const fuori = Math.hypot(p.cx, p.cz) || 1;
+    etichetta.position.set(p.cx + (p.cx / fuori) * (p.d / 2 + 0.2), 0.9, p.cz + (p.cz / fuori) * (p.d / 2 + 0.2));
+    etichetta.scale.set(5.2, 0.98, 1);
+    etichetta.material.userData.usaEGetta = true;
+    g.add(etichetta);
+    return g;
+  }
   function eliporto(p) {
     const g = modelloEliporto();
     g.position.set(p.x ?? 0, p.y * 0.9 + 0.12, p.z ?? 0);
@@ -303,11 +350,11 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
         obj = p.tipo === 'reparto' ? modelloReparto(p.id) : modelloSpeciale(p.id);
         obj.position.set(p.x, 0, p.z); obj.rotation.y = Math.atan2(p.x, p.z) * 0.15;
       }
-      else obj = p.tipo === 'giardino' ? giardino(p) : p.tipo === 'eliporto' ? eliporto(p) : edificio(p);
+      else obj = p.tipo === 'zona' ? zona(p) : p.tipo === 'giardino' ? giardino(p) : p.tipo === 'eliporto' ? eliporto(p) : edificio(p);
       gruppo.add(obj);
       // le parti nuove: i reparti arrivano dall'alto e si attaccano (poi l'ospedale lampeggia di bianco), il resto
       // cresce dal telo. Non al primo disegno, non con "riduci movimento".
-      const anima = !(prima || ridotto) && (!pianiPrima.has(p.chiave) || pianiPrima.get(p.chiave) !== String(p.piani ?? ''));
+      const anima = !(prima || ridotto) && p.tipo !== 'zona' && (!pianiPrima.has(p.chiave) || pianiPrima.get(p.chiave) !== String(p.piani ?? ''));
       const arrivo = anima && (p.tipo === 'reparto' || p.tipo === 'speciale' || p.tipo === 'eliporto');
       oggetti.set(k, { obj, nascita: anima ? performance.now() : -Infinity, arrivo, yFinale: obj.position.y });
       if (arrivo) obj.position.y += 12;
@@ -342,7 +389,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     const chiave = raggio * forma;
     if (Math.abs(chiave - raggioPrima) < 0.2) return;
     raggioPrima = chiave;
-    const distanza = vicino ? Math.min(40, Math.max(13, raggio * 1.9 + 7) * Math.min(forma, 1.3)) : Math.min(52, Math.max(24, raggio * 2.2 + 16) * forma);
+    const distanza = vicino ? Math.min(40, Math.max(13, raggio * 1.9 + 7) * Math.min(forma, 1.3)) : Math.min(ultimoStato?.mappa ? 78 : 52, Math.max(24, raggio * 2.2 + 16) * forma);
     controlli.minDistance = distanza * 0.7;
     controlli.maxDistance = distanza * 1.3;
     controlli.target.set(0, Math.min(3.2, sfera.center.y * 0.8 + 0.6), 0);

@@ -159,16 +159,7 @@ export function occupazione(o, adesso) {
 }
 export const posizioni = (o, adesso) => occupazione(o, adesso).posti;
 
-// posto nella scena 3D: le 9 zone in cerchio attorno al corpo (il davanti resta libero), ogni zona una griglia di 3 colonne
-const PASSO = 2.6, RAGGIO_ZONE = 19, COLONNE = 3;
-export function mondo({ zona, slot }) {
-  const k = Object.keys(ZONE).indexOf(zona);
-  const n = ZONE[zona].reparti.length + 2;
-  const a = ((k + 0.5) / Object.keys(ZONE).length) * 2 * Math.PI;
-  const righe = Math.ceil(n / COLONNE);
-  const col = slot % COLONNE, riga = Math.floor(slot / COLONNE);
-  return { x: Math.sin(a) * RAGGIO_ZONE + (col - (COLONNE - 1) / 2) * PASSO, z: Math.cos(a) * RAGGIO_ZONE + (riga - (righe - 1) / 2) * PASSO };
-}
+export { mondo } from './mappa.js';
 
 // partner delle sinergie attive di un reparto (entrambi finiti e vicini)
 export function sinergieDi(o, id, adesso) {

@@ -22,7 +22,7 @@ export default function Ospedale3D({ stato, etichetta, className = '', vicino = 
     return () => { scena.current?.distruggi(); scena.current = null; };
   }, [ridotto, vicino, luceDinamica]);
 
-  const firma = JSON.stringify({ i: stato.indiceStadio, r: stato.reparti, f: stato.facciata, n: stato.nome }); // il nome: l'insegna si aggiorna mentre si scrive
+  const firma = JSON.stringify({ i: stato.indiceStadio, r: stato.reparti, f: stato.facciata, n: stato.nome, m: stato.mappa ?? null, e: stato.evidenzia ?? null }); // il nome: l'insegna si aggiorna mentre si scrive
   useEffect(() => { scena.current?.aggiorna(stato); }, [firma, ridotto]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (luceDinamica) { scena.current?.impostaLuce(luce, primaLuce.current); primaLuce.current = false; } }, [luce, luceDinamica, ridotto, vicino]);

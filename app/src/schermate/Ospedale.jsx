@@ -6,9 +6,10 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NOMI_FACCIATE, COLORI_FACCIATE } from '../componenti/ProfiloGioco.jsx';
 import { STADI, REPARTI, SPECIALI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponibili, verificaSpeciale, costruisciSpeciale, OSPEDALE_INIZIALE } from '@core/ospedale.js';
 import { censura } from '@core/moderazione.js';
-import { negozioFocus, acquistaFocus, potenziaFocus, statoPotenziamento, livelloReparto } from '@core/economia.js';
+import { negozioFocus, acquistaFocus, potenziaFocus, statoPotenziamento, livelloReparto, occupazione, spostaReparto, chiaveSlot } from '@core/economia.js';
 import { progettiInCorso } from '@core/costruzione.js';
-import { principaliRichiesti } from '@core/progressione.js';
+import { principaliRichiesti, ZONE, zonaDi } from '@core/progressione.js';
+import { sinergieAttive, slotDellaZona } from '@core/mappa.js';
 import { curvaUscita, motoAvviso } from '@sistema/movimento.js';
 import { Pulsante, PulsanteSalva } from '../componenti/base.jsx';
 import { Esito } from '../componenti/moduli.jsx';
@@ -38,8 +39,11 @@ function ospedaleFocus(dati, percorso, eco, adesso) {
   const stato = { ...base, indiceStadio: c.stadio, stadio: STADI[c.stadio].id,
     prossimo: prossimoStadio ? { ...prossimoStadio, mancaLivello: Math.max(0, prossimoStadio.livello - c.livello), mancanoReparti, principali: true, richiesti: principaliRichiesti(c.stadio + 1, eco.corso).length } : null };
   const cantieri = progettiInCorso(dati.progetti, adesso);
+  const { posti, occ } = occupazione(dati, adesso);
+  const mappa = Object.fromEntries(Object.entries(posti).filter(([k]) => c.costruiti.includes(k)));
+  stato.mappa = mappa;
   const pubblico = { ...dati, acquisti: (dati.acquisti ?? []).filter((a) => a.tipo !== 'reparto' || c.costruiti.includes(a.voce)) }; // gli amici vedono solo i reparti finiti
-  return { dati, pubblico, stato, conto: { ...c, guadagnati: c.guadagnati }, saldo: c.saldo, negozio: negozioFocus({ ospedale: dati, conto: c, adesso }), focus: true, cantieri, adesso, T: eco.T };
+  return { dati, pubblico, stato, conto: { ...c, guadagnati: c.guadagnati }, saldo: c.saldo, negozio: negozioFocus({ ospedale: dati, conto: c, adesso }), focus: true, cantieri, adesso, T: eco.T, posti, occ, mappa };
 }
 
 // La scena: il plastico 3D sul telo, protagonista della pagina. In alto il livello con la strada verso il successivo,
@@ -221,9 +225,36 @@ function Cantieri({ o }) {
   );
 }
 
+// La scelta del posto: prima la zona (quella del reparto in cima), poi uno dei posti liberi. Il posto scelto si illumina sulla mappa.
+// Si può scegliere qualunque zona libera: le sinergie contano solo se accanto ci sono reparti che si aiutano.
+function ScegliPosto({ o, id, scelta, onScegli, attuale = null }) {
+  const casa = zonaDi(id) ?? 'servizi';
+  const zone = [casa, ...Object.keys(ZONE).filter((z) => z !== casa)];
+  const [zona, setZona] = useState(scelta?.zona ?? casa);
+  const liberi = slotDellaZona(zona).filter((q) => !o.occ.has(chiaveSlot(q)) || (attuale && chiaveSlot(q) === chiaveSlot(attuale)));
+  const sinergie = (q) => sinergieAttive({ ...Object.fromEntries(Object.entries(o.posti).filter(([k]) => o.conto.costruiti.includes(k) && k !== id)), [id]: q }, id);
+  return (
+    <div className="grid gap-2">
+      <label className="grid gap-1 text-dettaglio font-semibold text-testo-2">Zona
+        <select className="campo min-h-11" value={zona} onChange={(e) => setZona(e.target.value)}>
+          {zone.map((z) => <option key={z} value={z}>{ZONE[z].nome}{z === casa ? ' (consigliata)' : ''}</option>)}
+        </select>
+      </label>
+      {liberi.length === 0
+        ? <p className="m-0 text-dettaglio text-testo-3">In questa zona non ci sono posti liberi.</p>
+        : <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Posti liberi">{liberi.map((q) => {
+            const attivo = scelta && chiaveSlot(scelta) === chiaveSlot(q);
+            const n = sinergie(q);
+            return <li key={q.slot}><button type="button" aria-pressed={attivo} onClick={() => onScegli(q)} className={`min-h-11 rounded-riga px-3 text-[0.85rem] font-semibold ${attivo ? 'bg-azione text-azione-testo' : 'bg-superficie-2 text-testo'}`}>Posto {q.slot + 1}{n > 0 ? ` · ${n} ${n === 1 ? 'sinergia' : 'sinergie'}` : ''}</button></li>;
+          })}</ul>}
+    </div>
+  );
+}
+
 // Il reparto: livello, requisiti per il successivo, ore di Focus fatte, lavori in corso. Il potenziamento non costa MedlyPoints
 // e non cambia i punti che si guadagnano: usa un costruttore e le ore di Focus fatte dopo la costruzione.
-function FoglioReparto({ o, x, onChiudi, onFatto }) {
+function FoglioReparto({ o, x, onChiudi, onFatto, scelta, onScegli }) {
+  const [sposta, setSposta] = useState(false);
   const st = statoPotenziamento({ ospedale: o.dati, id: x.id, sessioni: leggi(CHIAVI.sessioni, []), T: o.T, adesso: o.adesso });
   const ore = (min) => `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')} min`;
   const resta = (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)); return m >= 1440 ? `${Math.floor(m / 1440)} g ${Math.floor((m % 1440) / 60)} h` : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
@@ -237,8 +268,20 @@ function FoglioReparto({ o, x, onChiudi, onFatto }) {
     onChiudi();
   };
   const quota = st.serveMin ? Math.min(1, st.haiMin / st.serveMin) : 1;
+  const qui = o.posti[x.id];
+  const inViaggio = (o.dati.mappa?.[x.id]?.fino ?? 0) > o.adesso;
+  const fisso = x.id === 'giardino' || x.id === 'eliporto';
+  const muovi = () => {
+    const adesso = Date.now();
+    const r = spostaReparto({ ospedale: leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), id: x.id, a: scelta, conto: o.conto, adesso, idProgetto: `spostamento:${x.id}:${adesso}` });
+    if (r.errore) { onFatto(r.errore); return; }
+    scrivi(CHIAVI.ospedale, r.ospedale);
+    onFatto(`${x.nome}: spostamento iniziato`);
+    onScegli(null);
+    onChiudi();
+  };
   return (
-    <Foglio titolo={x.nome} onChiudi={onChiudi}>
+    <Foglio titolo={x.nome} onChiudi={() => { onScegli(null); onChiudi(); }}>
       <p className="m-0 font-semibold">Livello {st.livello} di 3</p>
       {st.stato === 'in-costruzione' && <p className="m-0 text-testo-2">Il reparto è in costruzione: mancano {resta(st.restaMs)}. Dopo i lavori potrai potenziarlo.</p>}
       {st.stato === 'incorso' && <p className="m-0 text-testo-2">Potenziamento al livello {st.livelloNuovo} in corso: mancano <b className="numeri">{resta(st.restaMs)}</b>. Il tempo passa anche se non apri l’app.</p>}
@@ -253,12 +296,23 @@ function FoglioReparto({ o, x, onChiudi, onFatto }) {
         </div>
       )}
       <p className="m-0 text-dettaglio text-testo-3">Potenziare non costa MedlyPoints e non cambia i punti che guadagni: usa un costruttore e un po’ di tempo.</p>
+      {qui && <p className="m-0 text-testo-2">Posto: {ZONE[qui.zona]?.nome}, posto {qui.slot + 1}{inViaggio ? ' (spostamento in corso)' : ''}.</p>}
+      {!fisso && qui && !inViaggio && st.stato !== 'in-costruzione' && st.stato !== 'incorso' && (
+        sposta ? (
+          <div className="grid gap-2">
+            <ScegliPosto o={o} id={x.id} scelta={scelta} onScegli={onScegli} attuale={qui} />
+            <Pulsante disabled={!scelta || chiaveSlot(scelta) === chiaveSlot(qui) || liberi < 1} onClick={muovi}><Icona nome="costruisci" size={18} />Sposta qui</Pulsante>
+            {liberi < 1 && <p className="m-0 text-dettaglio text-testo-3">Tutti i costruttori sono al lavoro: aspetta che uno si liberi.</p>}
+            <p className="m-0 text-dettaglio text-testo-3">Spostare non costa MedlyPoints: usa un costruttore per un po’ di tempo. Le sinergie si aggiornano da sole.</p>
+          </div>
+        ) : <Pulsante variante="secondario" onClick={() => setSposta(true)}>Sposta il reparto</Pulsante>
+      )}
     </Foglio>
   );
 }
 
 // Il negozio: prossimo stadio, reparti, personalizzazione. Ogni voce dice perché si può o non si può comprare.
-function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita }) {
+function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita, scelta = null, onScegli = () => {} }) {
   const [esito, setEsito] = useState(null);
   const [nome, setNome] = useState(o.stato.nome);
   const [erroreNome, setErroreNome] = useState(null); // sotto il campo, dove lo si vede
@@ -267,13 +321,13 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita }) {
     setDaConfermare(null);
     const adesso = Date.now();
     const r = o.focus
-      ? acquistaFocus(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), x.id, o.conto, adesso, `cantiere:${x.id}:${adesso}`)
+      ? acquistaFocus(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), x.id, o.conto, adesso, `cantiere:${x.id}:${adesso}`, scelta ?? undefined)
       : acquista(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), { tipo: x.tipo, id: x.id }, o.conto, new Date(adesso).toISOString());
     if (r.errore) { setEsito({ errore: r.errore }); return; }
     // prima si chiude il negozio, poi il pezzo arriva sull'ospedale (così si vede scendere e attaccarsi)
     setTimeout(() => scrivi(CHIAVI.ospedale, r.ospedale), 420);
     // se con questo reparto arriva lo stadio nuovo, lo si dice
-    if (o.focus) { onFatto(`${x.nome}: i lavori sono iniziati`); onChiudi(); return; }
+    if (o.focus) { onScegli(null); onFatto(`${x.nome}: i lavori sono iniziati`); onChiudi(); return; }
     const dopo = statoOspedale(r.ospedale, o.conto.livello);
     onFatto(dopo.indiceStadio > o.stato.indiceStadio ? `${x.nome} costruito: ora è ${STADI[dopo.indiceStadio].conArticolo}` : `${x.nome} costruito`);
     onChiudi();
@@ -444,8 +498,9 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita }) {
               Costruire {daConfermare.nome.toLowerCase()} per <span className="inline-flex items-center gap-1 whitespace-nowrap align-middle text-moneta-testo"><Moneta size={18} />{daConfermare.costo.toLocaleString('it-IT')} MedlyPoints</span>?
             </p>
             <p className="text-dettaglio text-testo-3 numeri">Te ne resteranno {(o.saldo - daConfermare.costo).toLocaleString('it-IT')}. Gli acquisti restano per sempre nel tuo ospedale.</p>
+            {o.focus && daConfermare.tipo === 'reparto' && <ScegliPosto o={o} id={daConfermare.id} scelta={scelta} onScegli={onScegli} />}
             <div className="grid grid-cols-2 gap-2">
-              <Pulsante variante="secondario" onClick={() => setDaConfermare(null)}>Annulla</Pulsante>
+              <Pulsante variante="secondario" onClick={() => { onScegli(null); setDaConfermare(null); }}>Annulla</Pulsante>
               <Pulsante onClick={() => compra(daConfermare)}><Icona nome="costruisci" size={18} />Costruisci</Pulsante>
             </div>
           </motion.div>
@@ -475,6 +530,8 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
   const [negozio, setNegozio] = useState(() => location.hash === '#ospedale-costruisci');
   const [avviso, setAvviso] = useState(null);
   const [reparto, setReparto] = useState(null); // il reparto aperto (potenziamenti, spostamento)
+  const [scelta, setScelta] = useState(null); // il posto scelto sulla mappa, illuminato in 3D
+  const oScena = o.mappa ? { ...o, stato: { ...o.stato, evidenzia: scelta } } : o;
   const luce = d.pianificatoOggi ? Math.min(1, d.registratoOggi / d.pianificatoOggi) : 0;
   const pronti = o.negozio.filter((x) => x.stato === 'pronto').length;
   const apri = () => setNegozio(true);
@@ -486,7 +543,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
   return (
     <div className="grid gap-4 pt-2 tablet:landscape:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)] tablet:landscape:items-start tablet:landscape:gap-5 desktop:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)] desktop:gap-6">
       <h1 className="sr-only">Il tuo ospedale</h1>
-      <div className="tablet:landscape:sticky tablet:landscape:top-4"><Scena o={o} luce={luce} oraMin={oraMin} percorso={percorso} onCostruisci={apri} pronti={pronti} /></div>
+      <div className="tablet:landscape:sticky tablet:landscape:top-4"><Scena o={oScena} luce={luce} oraMin={oraMin} percorso={percorso} onCostruisci={apri} pronti={pronti} /></div>
       <div className="grid content-start gap-4 tablet:grid-cols-2 tablet:items-start tablet:landscape:grid-cols-1 desktop:grid-cols-1">
         {o.focus && <Cantieri o={o} />}
         <Crescita o={o} pronti={pronti} onCostruisci={apri} />
@@ -503,8 +560,8 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
           </a>
         </div>
       </div>
-      <AnimatePresence>{reparto && <FoglioReparto o={o} x={reparto} onChiudi={() => setReparto(null)} onFatto={fatto} />}</AnimatePresence>
-      <AnimatePresence>{negozio && <Costruisci o={o} onChiudi={chiudi} onFatto={fatto} sessioniInsieme={insieme?.sessioni ?? 0} onInvita={onInvita ? () => { chiudi(); onInvita(); } : undefined} />}</AnimatePresence>
+      <AnimatePresence>{reparto && <FoglioReparto o={o} x={reparto} onChiudi={() => setReparto(null)} onFatto={fatto} scelta={scelta} onScegli={setScelta} />}</AnimatePresence>
+      <AnimatePresence>{negozio && <Costruisci o={o} onChiudi={() => { setScelta(null); chiudi(); }} scelta={scelta} onScegli={setScelta} onFatto={fatto} sessioniInsieme={insieme?.sessioni ?? 0} onInvita={onInvita ? () => { chiudi(); onInvita(); } : undefined} />}</AnimatePresence>
       <AnimatePresence>
         {avviso && (
           <motion.p role="status" {...motoAvviso(ridotto)}
