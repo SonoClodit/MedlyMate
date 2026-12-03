@@ -66,3 +66,11 @@ export function puntiFocus(sessioni = [], { da = 0 } = {}) {
   }
   return { totale: Math.floor(cumulati / MINUTI_PER_PUNTO + 1e-9), minuti: cumulati, sessioni: out, perGiorno: Object.fromEntries(perGiorno) };
 }
+
+// Quanto vale una sessione per il saldo: la differenza del totale cumulativo con e senza di lei (stesso motore, stesse protezioni).
+// Serve al riepilogo di Focus e al turno: mai minuti / 3 sessione per sessione. Una sessione con lo stesso id già archiviata non conta due volte.
+export function puntiMarginali(sessioni = [], nuova, { da = 0 } = {}) {
+  if (!nuova) return 0;
+  const altre = (sessioni ?? []).filter((x) => x && x.id !== nuova.id);
+  return puntiFocus([...altre, nuova], { da }).totale - puntiFocus(altre, { da }).totale;
+}

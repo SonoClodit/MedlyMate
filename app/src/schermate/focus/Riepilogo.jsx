@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react';
 import { riepilogo } from '@core/focus.js';
 import { PUNTI, FOCUS_MINIMO_MIN } from '@core/traguardi.js';
-import { nuovoSistema, puntiDaMinuti } from '../../dati/economia.js';
+import { nuovoSistema, puntiSessioneFinita } from '../../dati/economia.js';
 import { formatoDurata } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { Sigillo } from '../../componenti/base.jsx';
@@ -75,8 +75,8 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
             nuovoSistema()
               ? (
                 <div className="mt-1 grid justify-items-center gap-1.5">
-                  <p className="inline-flex items-center gap-2 rounded-full bg-focus-elevata py-1.5 pl-1.5 pr-4 font-display text-[1.05rem] font-bold text-moneta numeri" aria-label={`${puntiDaMinuti(r.studioMin)} MedlyPoints per questa sessione`}>
-                    <Moneta size={28} />+{puntiDaMinuti(r.studioMin)} MedlyPoints dalla sessione
+                  <p className="inline-flex items-center gap-2 rounded-full bg-focus-elevata py-1.5 pl-1.5 pr-4 font-display text-[1.05rem] font-bold text-moneta numeri" aria-label={`${puntiSessioneFinita({ id: s.id, inizio: s.inizio, fine: s.fine, studioMin: r.studioMin })} MedlyPoints per questa sessione`}>
+                    <Moneta size={28} />+{puntiSessioneFinita({ id: s.id, inizio: s.inizio, fine: s.fine, studioMin: r.studioMin })} MedlyPoints dalla sessione
                   </p>
                   <p className="max-w-[34ch] text-[0.82rem] text-focus-testo-2">Un punto ogni 3 minuti di studio effettivo in Focus.</p>
                 </div>

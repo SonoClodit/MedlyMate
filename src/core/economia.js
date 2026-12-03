@@ -10,7 +10,7 @@ import { STADI, REPARTI, OSPEDALE_INIZIALE, statoOspedale, saldo } from './osped
 import { stadioRaggiunto, prerequisitoSoddisfatto } from './progressione.js';
 import { posizioneIniziale, sinergieAttive } from './mappa.js';
 import { COSTRUTTORI, progettiInCorso, avviaProgetto, puoPotenziare, LIVELLO_MASSIMO } from './costruzione.js';
-import { PUNTI_PER_LIVELLO } from './traguardi.js';
+import { PUNTI_PER_LIVELLO, punti as puntiVecchi } from './traguardi.js';
 
 const ms = (t) => (t == null ? null : typeof t === 'number' ? t : Date.parse(t));
 export const attivo = (T, adesso) => { const t = ms(T); return t != null && Number.isFinite(t) && adesso >= t; };
@@ -91,4 +91,17 @@ export function potenziaFocus({ ospedale, id, focusMinDopo, adesso, stadioOspeda
   const posti = mappaDi(o, costruitiFocus(o, adesso));
   const { progetti, errore } = avviaProgetto(o.progetti ?? [], { id: idProgetto, tipo: 'potenziamento', reparto: id, stadio, livello: attuale + 1, sinergie: sinergieAttive(posti, id) }, adesso, stadioOspedale);
   return errore ? { ospedale: o, errore } : { ospedale: { ...o, progetti }, errore: null };
+}
+
+// Chi non ha un profilo di gioco quando T scatta non ha una riga nel database: i suoi "punti storici" sono quelli che le vecchie regole
+// dànno allo studio fatto PRIMA del giorno T (come farà il database quando creerà il profilo: niente premi dichiarati, niente bonus).
+// Quello che viene dopo T non entra mai negli storici, e i punti storici non si spendono.
+const giornoRoma = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(ms));
+export function storiciSenzaProfilo({ fatti = {}, sessioni = [], T }) {
+  const dataT = giornoRoma(ms(T));
+  const prima = (d) => typeof d === 'string' && d < dataT;
+  const f = Object.fromEntries(Object.entries(fatti ?? {}).filter(([, v]) => prima(v?.data)));
+  const s = (sessioni ?? []).filter((x) => x && prima(x.data));
+  const t = puntiVecchi({ fatti: f, sessioni: s, esami: [], bonusInsieme: 0 }).totale;
+  return Number.isFinite(t) && t > 0 ? t : 0;
 }
