@@ -5,7 +5,9 @@ import { useReducedMotion } from 'motion/react';
 import { creaScena } from './scena.js';
 
 // luce: minuti dalla mezzanotte per la luce dinamica giorno/sera (solo nell'Ospedale); senza, la luce è quella di sempre
-export default function Ospedale3D({ stato, etichetta, className = '', vicino = false, luce }) {
+// modifica: { id, pos, da, altri, posti, valida(pos), onCambia(pos, esito) } mentre si piazza o si sposta un reparto; comando: ref che riceve
+// { ruota, sposta, imposta, posizione } della modifica aperta; sulTocco(id): tocco su un reparto.
+export default function Ospedale3D({ stato, etichetta, className = '', vicino = false, luce, modifica = null, comando = null, sulTocco = null }) {
   const luceDinamica = luce != null;
   const primaLuce = useRef(true);
   const box = useRef(null);
@@ -22,8 +24,23 @@ export default function Ospedale3D({ stato, etichetta, className = '', vicino = 
     return () => { scena.current?.distruggi(); scena.current = null; };
   }, [ridotto, vicino, luceDinamica]);
 
-  const firma = JSON.stringify({ i: stato.indiceStadio, r: stato.reparti, f: stato.facciata, n: stato.nome, m: stato.mappa ?? null, e: stato.evidenzia ?? null }); // il nome: l'insegna si aggiorna mentre si scrive
+  const firma = JSON.stringify({ i: stato.indiceStadio, r: stato.reparti, f: stato.facciata, n: stato.nome, t: stato.terreno ?? null, s: stato.speciali ?? null }); // il nome: l'insegna si aggiorna mentre si scrive
   useEffect(() => { scena.current?.aggiorna(stato); }, [firma, ridotto]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const cfg = useRef(modifica);
+  cfg.current = modifica;
+  const id = modifica?.id ?? null, avvio = modifica?.avvio ?? 0;
+  useEffect(() => {
+    if (!id || !scena.current) return undefined;
+    const c = cfg.current;
+    const ctrl = scena.current.modifica({ id, pos: c.pos, da: c.da, altri: c.altri, posti: c.posti, valida: (p) => cfg.current.valida(p), onCambia: (p, e) => cfg.current.onCambia?.(p, e) });
+    if (comando) comando.current = ctrl;
+    return () => { ctrl.chiudi(); if (comando && comando.current === ctrl) comando.current = null; };
+  }, [id, avvio, ridotto, vicino, luceDinamica]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const tocco = useRef(sulTocco);
+  tocco.current = sulTocco;
+  useEffect(() => { scena.current?.sulTocco((x) => tocco.current?.(x)); }, [ridotto, vicino, luceDinamica]);
 
   useEffect(() => { if (luceDinamica) { scena.current?.impostaLuce(luce, primaLuce.current); primaLuce.current = false; } }, [luce, luceDinamica, ridotto, vicino]);
 

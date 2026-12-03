@@ -4,8 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { REPARTI, SPECIALI } from '@core/ospedale.js';
-import { mondo } from '@core/mappa.js';
-import { ZONE } from '@core/progressione.js';
+import { META, AREA, CORPO, INGRESSO, dimensioni, centro } from '@core/terreno.js';
 import { modelloSpeciale } from './speciali.js';
 import { modelloReparto, modelloGiardino, modelloEliporto, modelloPerAnteprima, animaAcqua } from './reparti.js';
 import { zoccolo, parapetto, impianti, pensilina, insegna, vialetti } from './dettagli.js';
@@ -19,6 +18,7 @@ const FACCIATE = {
   vetro: { colore: '#A7D3DD', metallo: 0.35, ruvido: 0.2 },
 };
 const TELO = '#14403E';
+const TELO_RAGGIO = 25; // il telo del terreno libero: copre tutta l'area edificabile e il giardino attorno
 const TETTO = '#F4FBF8';
 
 // Facciata con le finestre: una texture sola, ripetuta per piano e per modulo.
@@ -68,21 +68,8 @@ export function postiReparti(n) {
   return tutti.slice(0, n).map((p) => [p.x, p.z]);
 }
 
-// Le 9 zone: una piastra per zona con i suoi slot. Gli slot liberi si vedono (più forti quello scelto da chi sta costruendo o spostando).
-export const COLORI_ZONA = { servizi: '#6FCF7F', diagnostica: '#9B6CF0', medica: '#B9E25A', chirurgia: '#2BA392', emergenza: '#E5484D', materno: '#F08E4C', odontoiatria: '#36D995', oncologia: '#C3ED1D', didattica: '#D3BE69' };
-function zoneDaDisegnare(mappa, evidenzia) {
-  const occupati = new Set(Object.values(mappa).map((q) => `${q.zona}:${q.slot}`));
-  return Object.entries(ZONE).map(([id, z]) => {
-    const n = z.reparti.length + 2;
-    const slots = Array.from({ length: n }, (_, slot) => ({ slot, ...mondo({ zona: id, slot }), occupato: occupati.has(`${id}:${slot}`), scelto: Boolean(evidenzia && evidenzia.zona === id && evidenzia.slot === slot) }));
-    const xs = slots.map((q) => q.x), zs = slots.map((q) => q.z);
-    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
-    return { chiave: `zona-${id}-${slots.map((q) => (q.scelto ? 2 : q.occupato ? 1 : 0)).join('')}`, tipo: 'zona', id, nome: z.nome, slots, cx, cz, w: Math.max(...xs) - Math.min(...xs) + 2.9, d: Math.max(...zs) - Math.min(...zs) + 2.9 };
-  });
-}
-
 // Le parti dell'edificio come dati: { chiave, x, z, w, d, piani, colore?, tetto? }. Unità: un modulo = 1.
-export function parti({ indiceStadio = 0, reparti = [], speciali = [], nome = 'Il mio ospedale', mappa = null, evidenzia = null }) {
+export function parti({ indiceStadio = 0, reparti = [], speciali = [], nome = 'Il mio ospedale', terreno = null }) {
   const out = [];
   const piani = Math.min(6, 2 + indiceStadio);
   out.push({ chiave: 'corpo', x: 0, z: 0, w: 4, d: 3, piani, tipo: 'edificio', nome, senzaImpianti: reparti.includes('eliporto') && indiceStadio < 4 });
@@ -96,22 +83,27 @@ export function parti({ indiceStadio = 0, reparti = [], speciali = [], nome = 'I
   const reparti3d = reparti.filter((id) => REPARTI.some((x) => x.id === id) && id !== 'giardino' && id !== 'eliporto');
   // i reparti speciali (studio con gli amici) prendono i posti liberi dopo quelli normali
   const speciali3d = speciali.filter((id) => SPECIALI.some((x) => x.id === id));
-  // con la mappa a zone (dopo l'attivazione) i reparti stanno nei loro slot; senza, sugli anelli di sempre
-  const zone = mappa && typeof mappa === 'object';
-  const posti = postiReparti((zone ? 0 : reparti3d.length) + speciali3d.length);
-  if (zone) {
-    for (const id of reparti3d) { const q = mappa[id]; if (!q) continue; const { x, z } = mondo(q); out.push({ chiave: `reparto-${id}`, x, z, tipo: 'reparto', id }); }
-    out.push(...zoneDaDisegnare(mappa, evidenzia));
-  } else reparti3d.forEach((id, n) => { const [x, z] = posti[n]; out.push({ chiave: `reparto-${id}`, x, z, tipo: 'reparto', id }); });
-  speciali3d.forEach((id, n) => { const [x, z] = posti[(zone ? 0 : reparti3d.length) + n]; out.push({ chiave: `speciale-${id}-${x.toFixed(1)}-${z.toFixed(1)}`, x, z, tipo: 'speciale', id }); });
-  const anello = zone ? 25 : posti.length ? Math.max(...posti.map(([x, z]) => Math.hypot(x, z))) : 0;
-  const telo = Math.max(11, anello + 3);
+  // dopo l'attivazione i reparti stanno nel terreno libero, ognuno nel suo ingombro; senza, sugli anelli di sempre
+  const libero = Boolean(terreno && typeof terreno === 'object');
+  const posti = libero ? [] : postiReparti(reparti3d.length + speciali3d.length);
+  if (libero) {
+    const dove = (id) => { const q = terreno.posti?.[id] ?? terreno.cantieri?.[id]; if (!q) return null; const d = dimensioni(id, q.rot); return d ? { q, ...d, ...centro(id, q) } : null; };
+    const firma = (d) => `${d.q.c},${d.q.r},${d.q.rot ? 1 : 0}`;
+    for (const id of reparti3d) { const d = terreno.posti?.[id] && dove(id); if (d) out.push({ chiave: `reparto-${id}@${firma(d)}`, x: d.x, z: d.z, tipo: 'reparto', id, w: d.w, h: d.h, rot: d.q.rot ? 1 : 0 }); }
+    for (const id of speciali3d) { const d = terreno.posti?.[id] && dove(id); if (d) out.push({ chiave: `speciale-${id}@${firma(d)}`, x: d.x, z: d.z, tipo: 'speciale', id, w: d.w, h: d.h, rot: d.q.rot ? 1 : 0 }); }
+    for (const id of Object.keys(terreno.cantieri ?? {})) { const d = dove(id); if (d) out.push({ chiave: `cantiere-${id}@${firma(d)}`, x: d.x, z: d.z, tipo: 'cantiere', id, w: d.w, h: d.h, rot: d.q.rot ? 1 : 0 }); }
+  } else {
+    reparti3d.forEach((id, n) => { const [x, z] = posti[n]; out.push({ chiave: `reparto-${id}`, x, z, tipo: 'reparto', id }); });
+    speciali3d.forEach((id, n) => { const [x, z] = posti[reparti3d.length + n]; out.push({ chiave: `speciale-${id}-${x.toFixed(1)}-${z.toFixed(1)}`, x, z, tipo: 'speciale', id }); });
+  }
+  const anello = libero ? 0 : posti.length ? Math.max(...posti.map(([x, z]) => Math.hypot(x, z))) : 0;
+  const telo = libero ? TELO_RAGGIO : Math.max(11, anello + 3);
   if (reparti.includes('giardino')) out.push({ chiave: `giardino-${telo.toFixed(1)}`, tipo: 'giardino', raggio: telo - 1.3 });
   // l'eliporto sta sul punto più alto: la torre (o il corpo, se la torre non c'è ancora)
   if (conEliporto) out.push(indiceStadio >= 4 ? { chiave: 'eliporto', tipo: 'eliporto', x: -1.2, z: -2.6, y: piani + 2 } : { chiave: 'eliporto', tipo: 'eliporto', x: 0, z: 0, y: piani });
   out.telo = telo;
-  out.zone = Boolean(zone);
-  out.anelli = zone ? [] : [...new Set(posti.map(([x, z]) => Math.round(Math.hypot(x, z) * 10) / 10))].map((r) => r - 1.35);
+  out.libero = libero;
+  out.anelli = libero ? [] : [...new Set(posti.map(([x, z]) => Math.round(Math.hypot(x, z) * 10) / 10))].map((r) => r - 1.35);
   return out;
 }
 
@@ -168,7 +160,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   // dopo un tocco la rotazione automatica si ferma per un po'
   let ripresa = null;
   controlli.addEventListener('start', () => { controlli.autoRotate = false; clearTimeout(ripresa); });
-  controlli.addEventListener('end', () => { if (!ridotto) ripresa = setTimeout(() => { controlli.autoRotate = true; }, 4000); });
+  controlli.addEventListener('end', () => { if (!ridotto && !modifica_) ripresa = setTimeout(() => { if (!modifica_) controlli.autoRotate = true; }, 4000); });
 
   const finestre = texturaFinestre();
   // luce dinamica: si accende solo con luceDinamica; con poche risorse niente luci dalle finestre né passaggi graduali
@@ -238,7 +230,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   function applicaLuce(p) {
     luce = p;
     emisfero.color.set(p.emisfero.cielo); emisfero.groundColor.set(p.emisfero.terra); emisfero.intensity = p.emisfero.i;
-    faro.color.set(p.faro.colore); faro.intensity = p.faro.i;
+    faro.color.set(p.faro.colore); faro.intensity = p.faro.i * faroScala;
     riempimento.color.set(p.riempimento.colore); riempimento.intensity = p.riempimento.i;
     renderer.toneMappingExposure = p.esposizione;
     if (luciFinestre) gruppo.traverse((o) => {
@@ -266,6 +258,8 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   // modelli già pronti (ambiente.js): arrivano dopo il primo disegno e poi rifanno giardino e arredi
   let modelli = null;
   let ultimoStato = null;
+  let modifica_ = null; // il controllo del piazzamento, se aperto
+  let faroScala = 1; // il terreno libero è più grande: il faro sale e si allarga
   let arredo = null;
   const orologio = new THREE.Clock();
   const giardino = (p) => {
@@ -275,30 +269,21 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     return g;
   };
   const chiaveDi = (p, stato) => `${p.chiave}|${p.piani ?? ''}|${stato.facciata}|${p.nome ?? ''}|${p.senzaImpianti ? 1 : 0}|${p.tipo === 'giardino' && modelli ? 'k' : ''}`;
-  // una zona: piastra colorata appena sopra il telo, quadrati per gli slot liberi, il nome sul bordo esterno
-  function zona(p) {
+  // un reparto in costruzione sul terreno: piastra ambra nel suo ingombro, quattro pali e un volume basso
+  function cantiere(p) {
     const g = new THREE.Group();
-    const colore = COLORI_ZONA[p.id] ?? '#9FB';
-    const piastra = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.06, p.d), new THREE.MeshStandardMaterial({ color: colore, transparent: true, opacity: 0.32, roughness: 1 }));
-    piastra.position.set(p.cx, 0.18, p.cz);
-    g.add(piastra);
-    for (const q of p.slots) {
-      if (q.occupato && !q.scelto) continue;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.1), new THREE.MeshBasicMaterial({ color: q.scelto ? '#F0B94A' : '#FFFFFF', transparent: true, opacity: q.scelto ? 0.85 : 0.28, depthWrite: false }));
-      m.rotation.x = -Math.PI / 2; m.position.set(q.x, 0.23, q.z);
+    const piastra = new THREE.Mesh(new THREE.PlaneGeometry(p.w - 0.1, p.h - 0.1), new THREE.MeshBasicMaterial({ color: '#F0B94A', transparent: true, opacity: 0.4, depthWrite: false }));
+    piastra.rotation.x = -Math.PI / 2; piastra.position.set(p.x, 0.03, p.z);
+    const volume = new THREE.Mesh(new THREE.BoxGeometry(p.w - 0.5, 0.5, p.h - 0.5), new THREE.MeshStandardMaterial({ color: '#C9D8D5', transparent: true, opacity: 0.55, roughness: 0.8 }));
+    volume.position.set(p.x, 0.25, p.z); volume.castShadow = true;
+    g.add(piastra, volume);
+    const palo = new THREE.MeshStandardMaterial({ color: '#F0B94A', roughness: 0.6 });
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, 0.1), palo);
+      m.position.set(p.x + sx * (p.w / 2 - 0.15), 0.45, p.z + sz * (p.h / 2 - 0.15));
       g.add(m);
     }
-    const c = document.createElement('canvas'); c.width = 512; c.height = 96;
-    const x = c.getContext('2d'); x.font = '700 44px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillStyle = 'rgba(7,23,23,0.72)'; x.fillRect(0, 12, 512, 72);
-    x.fillStyle = '#F4FBF8'; x.fillText(p.nome, 256, 49, 488);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const etichetta = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, transparent: true }));
-    const fuori = Math.hypot(p.cx, p.cz) || 1;
-    etichetta.position.set(p.cx + (p.cx / fuori) * (p.d / 2 + 0.2), 0.9, p.cz + (p.cz / fuori) * (p.d / 2 + 0.2));
-    etichetta.scale.set(5.2, 0.98, 1);
-    etichetta.material.userData.usaEGetta = true;
-    g.add(etichetta);
+    g.userData.reparto = p.id;
     return g;
   }
   function eliporto(p) {
@@ -314,6 +299,12 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     ultimoStato = stato;
     facciata = FACCIATE[stato.facciata] ?? FACCIATE.acciaio;
     const nuove = parti(stato);
+    const scalaFaro = nuove.libero ? 3.6 : 1;
+    if (scalaFaro !== faroScala) {
+      faroScala = scalaFaro; faro.intensity = luce.faro.i * faroScala;
+      if (nuove.libero) { faro.position.set(5, 42, 12); faro.angle = Math.PI / 4.2; faro.distance = 140; if (!leggera) faro.shadow.mapSize.set(2048, 2048); } else { faro.position.set(3, 22, 6); faro.angle = Math.PI / 5; faro.distance = 60; faro.shadow.mapSize.set(1024, 1024); }
+      faro.shadow.map?.dispose(); faro.shadow.map = null;
+    }
     // il telo si allarga quando i reparti arrivano sugli anelli esterni
     const scalaTelo = (nuove.telo ?? 11) / 11;
     telo.scale.set(scalaTelo, 1, scalaTelo);
@@ -347,14 +338,20 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
       if (oggetti.has(k)) continue;
       let obj;
       if (p.tipo === 'reparto' || p.tipo === 'speciale') {
-        obj = p.tipo === 'reparto' ? modelloReparto(p.id) : modelloSpeciale(p.id);
-        obj.position.set(p.x, 0, p.z); obj.rotation.y = Math.atan2(p.x, p.z) * 0.15;
+        const modello = p.tipo === 'reparto' ? modelloReparto(p.id) : modelloSpeciale(p.id);
+        if (p.w) { // terreno libero: il modello sta dentro il suo ingombro (la scala segue il lato corto) e ruota di 90° con lui
+          modello.scale.setScalar(Math.min(2.2, (0.78 * Math.min(p.w, p.h)) / 1.2));
+          obj = new THREE.Group(); obj.add(modello);
+          obj.position.set(p.x, 0, p.z); obj.rotation.y = -(p.rot ?? 0) * Math.PI / 2;
+          obj.userData.reparto = p.id;
+        } else { obj = modello; obj.position.set(p.x, 0, p.z); obj.rotation.y = Math.atan2(p.x, p.z) * 0.15; }
       }
-      else obj = p.tipo === 'zona' ? zona(p) : p.tipo === 'giardino' ? giardino(p) : p.tipo === 'eliporto' ? eliporto(p) : edificio(p);
+      else if (p.tipo === 'cantiere') { obj = cantiere(p); }
+      else obj = p.tipo === 'giardino' ? giardino(p) : p.tipo === 'eliporto' ? eliporto(p) : edificio(p);
       gruppo.add(obj);
       // le parti nuove: i reparti arrivano dall'alto e si attaccano (poi l'ospedale lampeggia di bianco), il resto
       // cresce dal telo. Non al primo disegno, non con "riduci movimento".
-      const anima = !(prima || ridotto) && p.tipo !== 'zona' && (!pianiPrima.has(p.chiave) || pianiPrima.get(p.chiave) !== String(p.piani ?? ''));
+      const anima = !(prima || ridotto) && p.tipo !== 'cantiere' && (!pianiPrima.has(p.chiave) || pianiPrima.get(p.chiave) !== String(p.piani ?? ''));
       const arrivo = anima && (p.tipo === 'reparto' || p.tipo === 'speciale' || p.tipo === 'eliporto');
       oggetti.set(k, { obj, nascita: anima ? performance.now() : -Infinity, arrivo, yFinale: obj.position.y });
       if (arrivo) obj.position.y += 12;
@@ -380,6 +377,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   // la distanza della camera segue la grandezza dell'ospedale, mantenendo l'angolo scelto dallo studente
   let raggioPrima = 0;
   function inquadra() {
+    if (modifica_) return; // mentre si piazza, la camera la guida lo studente
     const box = new THREE.Box3();
     for (const [k, { obj }] of oggetti) { if (k.startsWith('giardino')) continue; const s = obj.scale.y; obj.scale.y = 1; box.expandByObject(obj); obj.scale.y = s; }
     if (box.isEmpty()) return;
@@ -389,13 +387,242 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     const chiave = raggio * forma;
     if (Math.abs(chiave - raggioPrima) < 0.2) return;
     raggioPrima = chiave;
-    const distanza = vicino ? Math.min(40, Math.max(13, raggio * 1.9 + 7) * Math.min(forma, 1.3)) : Math.min(ultimoStato?.mappa ? 78 : 52, Math.max(24, raggio * 2.2 + 16) * forma);
+    const distanza = vicino ? Math.min(40, Math.max(13, raggio * 1.9 + 7) * Math.min(forma, 1.3)) : Math.min(ultimoStato?.terreno ? 92 : 52, Math.max(24, raggio * 2.2 + 16) * forma);
     controlli.minDistance = distanza * 0.7;
     controlli.maxDistance = distanza * 1.3;
     controlli.target.set(0, Math.min(3.2, sfera.center.y * 0.8 + 0.6), 0);
     const dir = camera.position.clone().sub(controlli.target).normalize();
     camera.position.copy(controlli.target).addScaledVector(dir, distanza);
     controlli.update();
+  }
+
+  // ---- Piazzamento sul terreno libero (dopo l'attivazione) ----
+  // Il reparto "fantasma" segue il dito (o il mouse) sulla griglia: verde se il posto è valido, rosso se no. Un dito sul fantasma lo trascina,
+  // un dito altrove sposta la mappa (due dita: zoom e spostamento). Un tocco su un punto libero porta il fantasma lì; le frecce e "R" da tastiera
+  // e i tasti sulla barra fanno lo stesso senza trascinare. Chi valida è sempre il motore (src/core/terreno.js), passato come `valida`.
+  const raggio_ = new THREE.Raycaster();
+  const suolo = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const tmp = new THREE.Vector3();
+  const sulSuolo = (e) => { // cella continua sotto il dito (0..CELLE), o null se guarda sopra l'orizzonte
+    const r = renderer.domElement.getBoundingClientRect();
+    raggio_.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    return raggio_.ray.intersectPlane(suolo, tmp) ? { x: tmp.x + META, z: tmp.z + META } : null;
+  };
+  const rettDi = (id, p) => { const d = dimensioni(id, p.rot); return { c0: p.c, r0: p.r, c1: p.c + d.w, r1: p.r + d.h }; };
+  const tubo = (a, b, colore) => {
+    const lungo = a.distanceTo(b);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, lungo, 6), new THREE.MeshBasicMaterial({ color: colore, transparent: true, opacity: 0.9 }));
+    m.position.copy(a).lerp(b, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    return m;
+  };
+  function apriModifica(cfg) {
+    chiudiModifica();
+    const { id } = cfg;
+    const sovra = new THREE.Group();
+    scena.add(sovra);
+    const mat = (colore, opacita) => new THREE.MeshBasicMaterial({ color: colore, transparent: true, opacity: opacita, depthWrite: false, side: THREE.DoubleSide });
+    const piano = (q, colore, opacita, y) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(q.c1 - q.c0, q.r1 - q.r0), mat(colore, opacita));
+      m.rotation.x = -Math.PI / 2; m.position.set((q.c0 + q.c1) / 2 - META, y, (q.r0 + q.r1) / 2 - META);
+      sovra.add(m); return m;
+    };
+    piano(AREA, '#FFFFFF', 0.05, 0.02);
+    const pts = [];
+    for (let c = AREA.c0; c <= AREA.c1; c++) pts.push(c - META, 0.04, AREA.r0 - META, c - META, 0.04, AREA.r1 - META);
+    for (let r = AREA.r0; r <= AREA.r1; r++) pts.push(AREA.c0 - META, 0.04, r - META, AREA.c1 - META, 0.04, r - META);
+    sovra.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)), new THREE.LineBasicMaterial({ color: '#BFEFE2', transparent: true, opacity: 0.22 })));
+    piano(CORPO, '#E5484D', 0.18, 0.05); // il corpo dell'ospedale: non si costruisce
+    piano(INGRESSO, '#F0B94A', 0.2, 0.05); // il viale d'ingresso: resta libero
+    for (const q of cfg.altri ?? []) piano(q, '#FFFFFF', 0.14, 0.05);
+    if (cfg.da) piano(rettDi(id, cfg.da), '#F0B94A', 0.3, 0.06); // da dove parte (spostamento)
+
+    const fantasma = new THREE.Group();
+    sovra.add(fantasma);
+    const base = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat('#36D995', 0.55));
+    base.rotation.x = -Math.PI / 2; base.position.y = 0.08;
+    const cornice = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)), new THREE.LineBasicMaterial({ color: '#36D995' }));
+    cornice.rotation.x = -Math.PI / 2; cornice.position.y = 0.1;
+    const dir = new THREE.Group();
+    const modello = SPECIALI.some((x) => x.id === id) ? modelloSpeciale(id) : modelloReparto(id);
+    modello.traverse((o) => {
+      if (o.isSprite) { o.visible = false; return; }
+      if (!o.material) return;
+      o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) { m.transparent = true; m.opacity = 0.82; m.depthWrite = false; }
+      o.castShadow = false;
+    });
+    dir.add(modello);
+    fantasma.add(base, cornice, dir);
+    const collegamenti = new THREE.Group();
+    sovra.add(collegamenti);
+
+    // la camera in modifica: si sposta con un dito, si zooma con due, niente rotazione automatica
+    const salvato = { pan: controlli.enablePan, tasti: { ...controlli.mouseButtons }, tocchi: { ...controlli.touches }, min: controlli.minDistance, max: controlli.maxDistance, auto: controlli.autoRotate, tocco: renderer.domElement.style.touchAction, spazio: controlli.screenSpacePanning };
+    clearTimeout(ripresa);
+    controlli.autoRotate = false;
+    controlli.enablePan = true; controlli.screenSpacePanning = false;
+    controlli.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+    controlli.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
+    controlli.minDistance = 12; controlli.maxDistance = 96;
+    renderer.domElement.style.touchAction = 'none';
+    const limita = () => { // il bersaglio resta sul terreno: la camera segue lo stesso scarto
+      const t = controlli.target; const x = Math.max(-15, Math.min(15, t.x)), z = Math.max(-15, Math.min(15, t.z));
+      if (x !== t.x || z !== t.z) { camera.position.x += x - t.x; camera.position.z += z - t.z; t.x = x; t.z = z; }
+    };
+    controlli.addEventListener('change', limita);
+
+    let pos = normalizzaPos(cfg.pos);
+    let esito = null;
+    const misure = () => dimensioni(id, pos.rot);
+    function imposta(nuova, notifica = true) {
+      const d0 = dimensioni(id, nuova.rot);
+      const prima = pos;
+      pos = { c: Math.max(AREA.c0 - 3, Math.min(AREA.c1 + 3 - d0.w, Math.round(nuova.c))), r: Math.max(AREA.r0 - 3, Math.min(AREA.r1 + 3 - d0.h, Math.round(nuova.r))), rot: nuova.rot ? 1 : 0 };
+      if (prima && esito && prima.c === pos.c && prima.r === pos.r && prima.rot === pos.rot) return; // stessa cella: niente da rifare
+      const d = misure(); const cc = centro(id, pos);
+      fantasma.position.set(cc.x, 0, cc.z);
+      base.scale.set(d.w - 0.1, d.h - 0.1, 1); cornice.scale.set(d.w - 0.1, d.h - 0.1, 1);
+      dir.rotation.y = -pos.rot * Math.PI / 2;
+      modello.scale.setScalar(Math.min(2.2, (0.78 * Math.min(d.w, d.h)) / 1.2));
+      esito = cfg.valida(pos);
+      const colore = esito.ok ? '#36D995' : '#E5484D';
+      base.material.color.set(colore); cornice.material.color.set(colore);
+      collegamenti.children.slice().forEach((m) => { collegamenti.remove(m); m.geometry.dispose(); m.material.dispose(); });
+      if (esito.ok) for (const pid of esito.partner ?? []) {
+        const q = cfg.posti?.[pid]; if (!q) continue;
+        const pc = centro(pid, q);
+        collegamenti.add(tubo(new THREE.Vector3(cc.x, 0.5, cc.z), new THREE.Vector3(pc.x, 0.5, pc.z), '#F0B94A'));
+      }
+      if (notifica) cfg.onCambia?.({ ...pos }, esito);
+      disegna();
+    }
+    imposta(pos, true);
+
+    // inquadratura: sul fantasma, abbastanza vicino da toccare i reparti anche su telefono
+    {
+      const cc = centro(id, pos);
+      controlli.target.set(Math.max(-15, Math.min(15, cc.x)), 0, Math.max(-15, Math.min(15, cc.z)));
+      const dist = Math.min(78, Math.max(30, 8.5 / (0.2867 * Math.min(camera.aspect, 1.4))));
+      const verso = camera.position.clone().sub(controlli.target); verso.y = Math.max(verso.y, 0.55 * verso.length());
+      camera.position.copy(controlli.target).addScaledVector(verso.normalize(), dist);
+      controlli.update();
+    }
+
+    // trascinamento del fantasma
+    const el = renderer.domElement;
+    const attivi = new Set();
+    let tr = null; // { id, scarto }
+    let tocco = null; // un tocco su un punto libero
+    let ultimo = null; let scorre = 0;
+    const centroCella = () => { const d = misure(); return { x: pos.c + d.w / 2, z: pos.r + d.h / 2 }; };
+    const sulFantasma = (e, cella) => {
+      const d = misure();
+      if (cella && cella.x >= pos.c - 0.6 && cella.x <= pos.c + d.w + 0.6 && cella.z >= pos.r - 0.6 && cella.z <= pos.r + d.h + 0.6) return true;
+      const r = el.getBoundingClientRect(); const cc = centro(id, pos);
+      tmp.set(cc.x, 0.4, cc.z).project(camera);
+      return Math.hypot(((tmp.x + 1) / 2) * r.width + r.left - e.clientX, ((1 - tmp.y) / 2) * r.height + r.top - e.clientY) < 38; // calamita per le dita
+    };
+    const portaA = (cella, scarto = { x: 0, z: 0 }) => { const d = misure(); imposta({ c: cella.x - scarto.x - d.w / 2, r: cella.z - scarto.z - d.h / 2, rot: pos.rot }); };
+    const giu = (e) => {
+      attivi.add(e.pointerId);
+      if (attivi.size > 1) { if (tr) { tr = null; controlli.enabled = true; } tocco = null; return; } // due dita: è zoom, non trascinamento
+      const cella = sulSuolo(e);
+      if (cella && sulFantasma(e, cella)) {
+        const c = centroCella(); const d = misure(); const lim = Math.max(d.w, d.h) / 2 + 1;
+        tr = { id: e.pointerId, scarto: { x: Math.max(-lim, Math.min(lim, cella.x - c.x)), z: Math.max(-lim, Math.min(lim, cella.z - c.z)) } };
+        controlli.enabled = false; e.stopImmediatePropagation(); e.preventDefault();
+        try { el.setPointerCapture(e.pointerId); } catch { /* il browser può rifiutare */ }
+        disegna();
+      } else tocco = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+    };
+    const scorrimento = (t) => { // vicino al bordo mentre si trascina: la mappa scorre
+      if (!tr || !ultimo) { scorre = 0; return; }
+      const r = el.getBoundingClientRect(); const m = 46;
+      const vx = ultimo.clientX < r.left + m ? -1 : ultimo.clientX > r.right - m ? 1 : 0;
+      const vy = ultimo.clientY < r.top + m ? -1 : ultimo.clientY > r.bottom - m ? 1 : 0;
+      if (vx || vy) {
+        const avanti = controlli.target.clone().sub(camera.position); avanti.y = 0; avanti.normalize();
+        const destra = new THREE.Vector3().crossVectors(avanti, new THREE.Vector3(0, 1, 0)).normalize();
+        const passo = 0.22;
+        controlli.target.addScaledVector(destra, vx * passo).addScaledVector(avanti, -vy * passo);
+        camera.position.addScaledVector(destra, vx * passo).addScaledVector(avanti, -vy * passo);
+        limita(); const cella = sulSuolo(ultimo); if (cella) portaA(cella, tr.scarto);
+        scorre = requestAnimationFrame(scorrimento);
+      } else scorre = 0;
+    };
+    const muovi = (e) => {
+      if (tr && e.pointerId === tr.id) {
+        ultimo = e; const cella = sulSuolo(e); if (cella) portaA(cella, tr.scarto);
+        if (!scorre) scorre = requestAnimationFrame(scorrimento);
+      } else if (tocco && e.pointerId === tocco.id && Math.hypot(e.clientX - tocco.x, e.clientY - tocco.y) > 8) tocco = null;
+    };
+    const su = (e) => {
+      attivi.delete(e.pointerId);
+      if (tr && e.pointerId === tr.id) { tr = null; controlli.enabled = true; cancelAnimationFrame(scorre); scorre = 0; disegna(); return; }
+      if (tocco && e.pointerId === tocco.id && e.type === 'pointerup' && performance.now() - tocco.t < 450) { const cella = sulSuolo(e); if (cella) portaA(cella); }
+      tocco = null;
+    };
+    el.addEventListener('pointerdown', giu, { capture: true });
+    el.addEventListener('pointermove', muovi);
+    el.addEventListener('pointerup', su); el.addEventListener('pointercancel', su);
+    const tasto = (e) => {
+      if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      const passo = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (passo) { e.preventDefault(); imposta({ ...pos, c: pos.c + passo[0], r: pos.r + passo[1] }); }
+      else if (e.key === 'r' || e.key === 'R') { ruota(); }
+    };
+    window.addEventListener('keydown', tasto);
+    function ruota() {
+      const d = misure(); const cx = pos.c + d.w / 2, cz = pos.r + d.h / 2; const rot = pos.rot ? 0 : 1; const n = dimensioni(id, rot);
+      imposta({ c: cx - n.w / 2, r: cz - n.h / 2, rot });
+    }
+    const controllo = {
+      posizione: () => ({ ...pos }),
+      esito: () => esito,
+      imposta: (p) => imposta(p),
+      sposta: (dc, dr) => imposta({ ...pos, c: pos.c + dc, r: pos.r + dr }),
+      ruota,
+      chiudi() {
+        if (modifica_ !== controllo) return;
+        modifica_ = null;
+        cancelAnimationFrame(scorre);
+        el.removeEventListener('pointerdown', giu, { capture: true });
+        el.removeEventListener('pointermove', muovi); el.removeEventListener('pointerup', su); el.removeEventListener('pointercancel', su);
+        window.removeEventListener('keydown', tasto);
+        controlli.removeEventListener('change', limita);
+        controlli.enabled = true; controlli.enablePan = salvato.pan; controlli.screenSpacePanning = salvato.spazio;
+        controlli.mouseButtons = salvato.tasti; controlli.touches = salvato.tocchi;
+        controlli.minDistance = salvato.min; controlli.maxDistance = salvato.max;
+        el.style.touchAction = salvato.tocco;
+        scena.remove(sovra);
+        sovra.traverse((o) => { o.geometry?.dispose?.(); for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) m.dispose(); });
+        controlli.autoRotate = !ridotto;
+        raggioPrima = 0; inquadra(); disegna();
+      },
+    };
+    modifica_ = controllo;
+    return controllo;
+  }
+  function chiudiModifica() { modifica_?.chiudi(); }
+  const normalizzaPos = (p) => ({ c: Math.round(p?.c ?? 0), r: Math.round(p?.r ?? 0), rot: p?.rot ? 1 : 0 });
+
+  // il tocco su un reparto (fuori dalla modifica): lo seleziona
+  let sulTocco_ = null;
+  {
+    let giuA = null;
+    const g = (e) => { giuA = { x: e.clientX, y: e.clientY, t: performance.now() }; };
+    const u = (e) => {
+      if (!giuA || modifica_ || !sulTocco_) return;
+      const vicino_ = Math.hypot(e.clientX - giuA.x, e.clientY - giuA.y) < 7 && performance.now() - giuA.t < 450;
+      giuA = null; if (!vicino_) return;
+      const r = renderer.domElement.getBoundingClientRect();
+      raggio_.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+      const colpi = raggio_.intersectObjects(gruppo.children, true);
+      for (const c of colpi) { let o = c.object; while (o && o.userData.reparto === undefined) o = o.parent; if (o) { sulTocco_(o.userData.reparto); return; } }
+    };
+    renderer.domElement.addEventListener('pointerdown', g);
+    renderer.domElement.addEventListener('pointerup', u);
   }
 
   const CRESCITA_MS = 1150;
@@ -491,7 +718,10 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   return {
     aggiorna,
     impostaLuce,
+    modifica: apriModifica,
+    sulTocco(f) { sulTocco_ = f; },
     distruggi() {
+      chiudiModifica();
       attivo = false;
       distrutta = true;
       renderer.setAnimationLoop(null);
