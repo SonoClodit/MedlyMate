@@ -1,0 +1,94 @@
+// Collegamento del nuovo sistema all'ospedale (Fase C, 03/12/2026).
+// T = istante di attivazione dei punti da Focus (null finché non si attiva). Con T nullo, o non ancora raggiunto, ogni funzione
+// dà esattamente lo stesso risultato delle regole di sempre (`ospedale.js`, `traguardi.js`): nulla cambia per lo studente.
+// Dopo T:
+// - i punti storici (guadagnati prima) contano per livello e classifica ma NON si spendono; si spendono solo i punti da Focus;
+// - i reparti già costruiti restano e non costano nulla; lo stadio non scende mai per chi lo aveva;
+// - ogni reparto nuovo parte come progetto a tempo (serve un costruttore libero), il costo si addebita all'avvio;
+// - si sale di stadio con il livello e tutti i principali degli stadi prima; i secondari non bloccano mai nulla.
+import { STADI, REPARTI, OSPEDALE_INIZIALE, statoOspedale, saldo } from './ospedale.js';
+import { stadioRaggiunto, prerequisitoSoddisfatto } from './progressione.js';
+import { posizioneIniziale, sinergieAttive } from './mappa.js';
+import { COSTRUTTORI, progettiInCorso, avviaProgetto, puoPotenziare, LIVELLO_MASSIMO } from './costruzione.js';
+import { PUNTI_PER_LIVELLO } from './traguardi.js';
+
+const ms = (t) => (t == null ? null : typeof t === 'number' ? t : Date.parse(t));
+export const attivo = (T, adesso) => { const t = ms(T); return t != null && Number.isFinite(t) && adesso >= t; };
+
+const reparto = (id) => REPARTI.find((r) => r.id === id);
+const indiceStadio = (id) => STADI.findIndex((s) => s.id === id);
+const repartiAcquistati = (o) => (o?.acquisti ?? []).filter((a) => a.tipo === 'reparto');
+
+// Reparti finiti: acquistati e senza un progetto di costruzione ancora in corso. Chi non ha progetti (ospedale di oggi) li ha tutti.
+export function costruitiFocus(o, adesso) {
+  const incorso = new Set(progettiInCorso(o?.progetti, adesso).filter((p) => p.tipo === 'reparto').map((p) => p.reparto));
+  return repartiAcquistati(o).map((a) => a.voce).filter((id) => !incorso.has(id));
+}
+
+const mappaDi = (o, ids) => Object.fromEntries(ids.map((id) => [id, { ...posizioneIniziale(id), ...(o?.mappa?.[id] ?? {}) }]).filter(([, p]) => p.zona));
+
+export function contoOspedale({ attivazione, adesso, ospedale, puntiLegacy = 0, livelloLegacy = 1, storici = 0, puntiFocus = 0, corso = 'medicina' }) {
+  const o = ospedale ?? OSPEDALE_INIZIALE;
+  if (!attivo(attivazione, adesso)) {
+    const s = statoOspedale(o, livelloLegacy);
+    return { modo: 'storico', livello: livelloLegacy, punti: puntiLegacy, guadagnati: puntiLegacy, spesi: s.spesi, saldo: saldo(puntiLegacy, o), stadio: s.indiceStadio,
+      costruttoriLiberi: Infinity, costruiti: s.reparti };
+  }
+  const punti = storici + puntiFocus;
+  const livello = 1 + Math.floor(punti / PUNTI_PER_LIVELLO);
+  const costruiti = costruitiFocus(o, adesso);
+  const vecchi = { ...o, acquisti: (o.acquisti ?? []).filter((a) => !a.focus) };                       // acquistati prima di T
+  const ereditato = statoOspedale(vecchi, 1 + Math.floor(storici / PUNTI_PER_LIVELLO)).indiceStadio;     // la regola di prima: mai indietro
+  const stadio = Math.max(ereditato, stadioRaggiunto(costruiti, livello, corso));
+  const spesi = repartiAcquistati(o).filter((a) => a.focus).reduce((t, a) => t + (a.costo ?? 0), 0);
+  const liberi = Math.max(0, COSTRUTTORI[stadio] - progettiInCorso(o.progetti, adesso).length);
+  return { modo: 'focus', livello, punti, guadagnati: puntiFocus, spesi, saldo: Math.max(0, puntiFocus - spesi), stadio, costruttoriLiberi: liberi, costruiti };
+}
+
+// Perché un reparto si può o non si può avviare: 'pronto' | 'fatto' | 'incorso' | 'stadio' | 'prerequisito' | 'monete' | 'costruttori'
+function verificaFocus(o, id, conto, adesso) {
+  const r = reparto(id);
+  if (!r) return { stato: 'sconosciuto', errore: 'Reparto sconosciuto' };
+  if (repartiAcquistati(o).some((a) => a.voce === id)) {
+    const incorso = progettiInCorso(o?.progetti, adesso).some((p) => p.tipo === 'reparto' && p.reparto === id);
+    return incorso ? { stato: 'incorso', errore: 'Si sta già costruendo', voce: r } : { stato: 'fatto', errore: 'Questo reparto c’è già', voce: r };
+  }
+  if (indiceStadio(r.stadio) > conto.stadio) return { stato: 'stadio', errore: `Serve prima ${STADI[indiceStadio(r.stadio)].conArticolo}`, voce: r };
+  if (!prerequisitoSoddisfatto(id, conto.costruiti)) return { stato: 'prerequisito', errore: 'Serve prima il reparto da cui dipende', voce: r };
+  if (conto.saldo < r.costo) return { stato: 'monete', errore: `Ti mancano ${r.costo - conto.saldo} MedlyPoints`, voce: r };
+  if (conto.costruttoriLiberi < 1) return { stato: 'costruttori', errore: 'Tutti i costruttori sono al lavoro', voce: r };
+  return { stato: 'pronto', errore: null, voce: r };
+}
+
+export const negozioFocus = ({ ospedale, conto, adesso }) => REPARTI.map((r) => {
+  const v = verificaFocus(ospedale, r.id, conto, adesso);
+  return { tipo: 'reparto', ...r, stato: v.stato, motivo: v.errore };
+});
+
+export function acquistaFocus(o, id, conto, adesso, idProgetto) {
+  const v = verificaFocus(o, id, conto, adesso);
+  if (v.errore) return { ospedale: o, errore: v.errore };
+  const base = o ?? OSPEDALE_INIZIALE;
+  const posti = mappaDi(base, [...costruitiFocus(base, adesso), id]);
+  const sinergie = sinergieAttive(posti, id);
+  const { progetti, errore } = avviaProgetto(base.progetti ?? [], { id: idProgetto, tipo: 'reparto', reparto: id, stadio: indiceStadio(v.voce.stadio), sinergie }, adesso, conto.stadio);
+  if (errore) return { ospedale: o, errore };
+  const acquisto = { id: `reparto:${id}`, tipo: 'reparto', voce: id, costo: v.voce.costo, quando: new Date(adesso).toISOString(), focus: true };
+  return { ospedale: { ...base, acquisti: [...(base.acquisti ?? []), acquisto], progetti }, errore: null };
+}
+
+export const livelloReparto = (o, id, adesso) => 1 + (o?.progetti ?? []).filter((p) => p.tipo === 'potenziamento' && p.reparto === id && p.fine <= adesso).length;
+
+export function potenziaFocus({ ospedale, id, focusMinDopo, adesso, stadioOspedale, idProgetto }) {
+  const o = ospedale ?? OSPEDALE_INIZIALE;
+  const r = reparto(id);
+  if (!r || !costruitiFocus(o, adesso).includes(id)) return { ospedale: o, errore: 'Il reparto non è ancora costruito' };
+  if ((o.progetti ?? []).some((p) => p.reparto === id && p.fine > adesso)) return { ospedale: o, errore: 'Il reparto è già in lavori' };
+  const attuale = livelloReparto(o, id, adesso);
+  const stadio = indiceStadio(r.stadio);
+  const p = puoPotenziare({ stadio, livello: attuale, focusMinDopo });
+  if (!p.ok) return { ospedale: o, errore: p.motivo === 'livello-massimo' ? `Livello massimo (${LIVELLO_MASSIMO})` : `Mancano ${p.mancanoMin} minuti di Focus dopo la costruzione` };
+  const posti = mappaDi(o, costruitiFocus(o, adesso));
+  const { progetti, errore } = avviaProgetto(o.progetti ?? [], { id: idProgetto, tipo: 'potenziamento', reparto: id, stadio, livello: attuale + 1, sinergie: sinergieAttive(posti, id) }, adesso, stadioOspedale);
+  return errore ? { ospedale: o, errore } : { ospedale: { ...o, progetti }, errore: null };
+}

@@ -173,5 +173,11 @@ export function personalizza(o, { nome, facciata }) {
 export function unisciOspedale(a, b) {
   const visti = new Map();
   for (const x of [...(a?.acquisti ?? []), ...(b?.acquisti ?? [])]) if (!visti.has(x.id)) visti.set(x.id, x);
-  return { ...(b ?? {}), ...(a ?? {}), acquisti: [...visti.values()].sort((x, y) => String(x.quando).localeCompare(String(y.quando))) };
+  const out = { ...(b ?? {}), ...(a ?? {}), acquisti: [...visti.values()].sort((x, y) => String(x.quando).localeCompare(String(y.quando))) };
+  // progetti a tempo (Fase C): uniti per id, mai persi; la mappa tiene le posizioni di entrambe le copie (vince chi chiama)
+  const prog = new Map();
+  for (const x of [...(b?.progetti ?? []), ...(a?.progetti ?? [])]) prog.set(x.id, { ...prog.get(x.id), ...x });
+  if (prog.size) out.progetti = [...prog.values()].sort((x, y) => x.inizio - y.inizio);
+  if (a?.mappa || b?.mappa) out.mappa = { ...(b?.mappa ?? {}), ...(a?.mappa ?? {}) };
+  return out;
 }
