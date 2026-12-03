@@ -271,7 +271,7 @@ function BarraPiazzamento({ p, saldo, onAnnulla, onConferma, onRuota, onSposta }
   const valido = Boolean(e?.ok) && !e?.uguale;
   const n = e?.partner?.length ?? 0;
   const messaggio = p.errore
-    ?? (!p.mosso ? (nuovo ? 'Trascina il reparto dove vuoi costruirlo, o tocca un punto libero' : 'Trascina il reparto nel nuovo posto, o tocca un punto libero')
+    ?? (!p.mosso ? 'Trascina il reparto o tocca un punto libero'
       : !e ? '' : !e.ok ? e.motivo : e.uguale ? 'È già qui: scegli un altro posto' : `Posto libero${n > 0 ? ` · ${n} ${n === 1 ? 'sinergia' : 'sinergie'}` : ' · nessuna sinergia qui'}`);
   const rosso = Boolean(p.errore) || (p.mosso && e && !e.ok);
   const mancano = nuovo && saldo < p.costo;
@@ -295,12 +295,12 @@ function BarraPiazzamento({ p, saldo, onAnnulla, onConferma, onRuota, onSposta }
           <p role="status" className={`m-0 min-h-[1.25rem] text-dettaglio font-semibold leading-snug ${rosso ? 'text-[#FFA3A3]' : p.mosso && valido ? 'text-[#7FF0C0]' : 'text-[#B6CEC7]'}`}>{messaggio}</p>
         </div>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={onAnnulla} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 font-semibold shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.35)]">Annulla</button>
         <button type="button" onClick={onRuota} aria-label="Ruota di 90 gradi" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10"><Icona nome="ruota" size={20} /></button>
         <button type="button" onClick={() => setFrecce((v) => !v)} aria-pressed={frecce} aria-label="Frecce per spostare di una cella" className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${frecce ? 'bg-white/30' : 'bg-white/10'}`}><Icona nome="cambia" size={20} /></button>
         <button type="button" disabled={!valido || mancano} onClick={onConferma}
-          className="ml-auto inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-moneta px-3.5 font-bold text-[#3A2600] disabled:cursor-not-allowed disabled:opacity-45">
+          className="ml-auto inline-flex h-11 min-w-[9.5rem] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-moneta px-3.5 font-bold text-[#3A2600] disabled:cursor-not-allowed disabled:opacity-45">
           {nuovo ? <>Costruisci{p.costo > 0 && <><Moneta size={18} /><span className="numeri">{p.costo.toLocaleString('it-IT')}</span></>}</> : <><Icona nome="spunta" size={18} />{p.modo === 'ricolloca' ? 'Metti qui' : 'Sposta qui'}</>}
         </button>
       </div>
