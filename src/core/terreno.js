@@ -105,6 +105,23 @@ export function trovaPosto(id, desiderata, altri, { accesso = false } = {}) {
   return null;
 }
 
+// Dispone in ordine una lista di edifici ({ id, voluto, quando, riserva? }): chi viene prima resta dov'è, chi trova il posto occupato passa al posto valido più
+// vicino (preferendo uno che non chiuda i passaggi) e il cambio viene registrato in `conflitti`. Se non c'è più posto l'edificio NON si sovrappone a nessuno e
+// non sparisce: finisce in `senzaPosto`, da gestire in modo esplicito. Un posto "riservato" (arrivo di uno spostamento a tempo) non sposta mai nessuno.
+export function collocaTutti(voci, { ostacoli = [] } = {}) {
+  const lista = [...ostacoli]; const posti = {}; const riservati = {}; const conflitti = []; const senzaPosto = [];
+  for (const { id, voluto, quando = 0, riserva = false } of voci) {
+    const valido = posizioneValidaTipo(voluto);
+    const d = valido ? liberoDuro(id, voluto, lista) : { ok: false, codice: 'tipo', con: null };
+    if (riserva) { if (d.ok) { lista.push({ id, ...rettangolo(id, voluto), riserva: true }); riservati[id] = normalizza(voluto); } continue; }
+    if (d.ok) { lista.push({ id, ...rettangolo(id, voluto), riserva: false }); posti[id] = normalizza(voluto); continue; }
+    const dove = trovaPosto(id, voluto, lista, { accesso: true }) ?? trovaPosto(id, voluto, lista);
+    conflitti.push({ id, voluto: valido ? normalizza(voluto) : null, quando, motivo: d.codice, con: d.con ?? null, assegnato: dove });
+    if (dove) { lista.push({ id, ...rettangolo(id, dove), riserva: false }); posti[id] = dove; } else senzaPosto.push(id);
+  }
+  return { posti, lista, riservati, conflitti, senzaPosto };
+}
+
 // Il piano regolatore: dove sta all'inizio ogni reparto che non ha una posizione scelta (ospedali di prima, reparti speciali). Calcolato una volta,
 // uguale per tutti: dal centro verso l'esterno, per stadio, con una cella di respiro tra gli edifici così i percorsi restano aperti.
 function costruisciPiano() {

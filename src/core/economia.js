@@ -6,10 +6,10 @@
 // - i reparti già costruiti restano e non costano nulla; lo stadio non scende mai per chi lo aveva;
 // - ogni reparto nuovo parte come progetto a tempo (serve un costruttore libero), il costo si addebita all'avvio;
 // - si sale di stadio con il livello e tutti i principali degli stadi prima; i secondari non bloccano mai nulla.
-import { STADI, REPARTI, OSPEDALE_INIZIALE, statoOspedale, saldo } from './ospedale.js';
+import { STADI, REPARTI, SPECIALI, OSPEDALE_INIZIALE, statoOspedale, saldo, costruisciSpeciale } from './ospedale.js';
 import { stadioRaggiunto, prerequisitoSoddisfatto, SINERGIE } from './progressione.js';
 import { riduzioneDurata } from './mappa.js';
-import { FISSI, PIANO_BASE, rettangolo, centro, normalizza, chiavePos, posizioneValidaTipo, liberoDuro, validaPosizione, trovaPosto, vicinanza, ingombroDi } from './terreno.js';
+import { FISSI, PIANO_BASE, collocaTutti, rettangolo, centro, normalizza, chiavePos, posizioneValidaTipo, liberoDuro, validaPosizione, trovaPosto, vicinanza, ingombroDi } from './terreno.js';
 import { COSTRUTTORI, progettiInCorso, avviaProgetto, puoPotenziare, requisitoPotenziamentoMin, LIVELLO_MASSIMO } from './costruzione.js';
 import { puntiFocus as calcolaFocus } from './puntifocus.js';
 import { PUNTI_PER_LIVELLO, punti as puntiVecchi } from './traguardi.js';
@@ -42,8 +42,10 @@ export function contoOspedale({ attivazione, adesso, ospedale, puntiLegacy = 0, 
   const ereditato = statoOspedale(vecchi, 1 + Math.floor(storici / PUNTI_PER_LIVELLO)).indiceStadio;     // la regola di prima: mai indietro
   const stadio = Math.max(ereditato, stadioRaggiunto(costruiti, livello, corso));
   const spesi = repartiAcquistati(o).filter((a) => a.focus).reduce((t, a) => t + (a.costo ?? 0), 0);
-  const liberi = Math.max(0, COSTRUTTORI[stadio] - progettiInCorso(o.progetti, adesso).length);
-  return { modo: 'focus', livello, punti, guadagnati: puntiFocus, spesi, saldo: Math.max(0, puntiFocus - spesi), stadio, costruttoriLiberi: liberi, costruiti };
+  const inCorso = progettiInCorso(o.progetti, adesso).length;
+  const liberi = Math.max(0, COSTRUTTORI[stadio] - inCorso);
+  // due dispositivi possono spendere insieme più di quanto c'è, o usare insieme l'ultimo costruttore: non si cancella nulla, si dichiara (debito e costruttori oltre il limite)
+  return { modo: 'focus', livello, punti, guadagnati: puntiFocus, spesi, saldo: Math.max(0, puntiFocus - spesi), debito: Math.max(0, spesi - puntiFocus), stadio, costruttoriLiberi: liberi, costruttoriOltre: Math.max(0, inCorso - COSTRUTTORI[stadio]), costruiti };
 }
 
 // Perché un reparto si può o non si può avviare: 'pronto' | 'fatto' | 'incorso' | 'stadio' | 'prerequisito' | 'monete' | 'costruttori'
@@ -146,29 +148,28 @@ export function statoPotenziamento({ ospedale, id, sessioni = [], T, adesso }) {
 const idsSulTerreno = (o) => (o?.acquisti ?? []).filter((a) => (a.tipo === 'reparto' || a.tipo === 'speciale') && !FISSI.includes(a.voce)).map((a) => a.voce);
 export function occupazione(o, adesso) {
   const ids = [...new Set(idsSulTerreno(o))];
-  const lista = []; const posti = {}; const riservati = {};
-  const metti = (id, p, riserva = false) => { lista.push({ id, ...rettangolo(id, p), riserva }); if (!riserva) posti[id] = normalizza(p); else riservati[id] = normalizza(p); };
   const esplicite = Object.entries(o?.mappa ?? {}).filter(([id, p]) => ids.includes(id) && posizioneValidaTipo(p))
     .sort(([i, p], [j, q]) => (p.quando ?? 0) - (q.quando ?? 0) || (i < j ? -1 : 1));
   const conMappa = new Set(esplicite.map(([id]) => id));
   // prima i reparti senza posizione scelta (piano regolatore, mai in conflitto tra loro), poi le scelte nell'ordine in cui sono state fatte
-  for (const id of ids.filter((x) => !conMappa.has(x))) { const d = PIANO_BASE[id]; metti(id, liberoDuro(id, d, lista).ok ? d : trovaPosto(id, d, lista) ?? d); }
+  const voci = ids.filter((x) => !conMappa.has(x)).map((id) => ({ id, voluto: PIANO_BASE[id], quando: 0 }));
   for (const [id, p] of esplicite) {
     const viaggio = p.fino && p.fino > adesso && posizioneValidaTipo(p.da);
-    const qui = viaggio ? p.da : p;
-    metti(id, liberoDuro(id, qui, lista).ok ? qui : trovaPosto(id, qui, lista) ?? qui);
-    if (viaggio && liberoDuro(id, p, lista).ok) metti(id, p, true);           // l'arrivo è riservato finché durano i lavori
+    voci.push({ id, voluto: viaggio ? p.da : p, quando: p.quando ?? 0 });
+    if (viaggio) voci.push({ id, voluto: p, riserva: true });                     // l'arrivo è riservato finché durano i lavori
   }
-  return { posti, lista, riservati };
+  return collocaTutti(voci);
 }
 export const posizioni = (o, adesso) => occupazione(o, adesso).posti;
 export const ingombri = (o, adesso) => occupazione(o, adesso).lista;
 
 // I dati salvati rimessi in accordo con ciò che si vede: dopo una sincronizzazione una posizione in conflitto passa al posto valido più vicino
 // e viene scritta, così posizione mostrata e posizione salvata coincidono (e lo stesso risultato esce su ogni dispositivo).
+// Nulla avviene in silenzio: ogni spostamento d'ufficio lascia un avviso (`o.avvisi`, id deterministico, unito per id tra i dispositivi) che l'app
+// mostra finché lo studente non lo conferma; chi non trova più posto resta "senza posto" e non si sovrappone a nessuno.
 export function riconcilia(o, adesso) {
   if (!o?.mappa) return o;
-  const { posti, riservati } = occupazione(o, adesso);
+  const { posti, riservati, conflitti } = occupazione(o, adesso);
   let cambiato = false; const mappa = { ...o.mappa };
   for (const [id, p] of Object.entries(o.mappa)) {
     if (!posti[id]) continue;
@@ -176,7 +177,41 @@ export function riconcilia(o, adesso) {
     const voluto = viaggio ? { ...p, da: posti[id], ...(riservati[id] ? { ...riservati[id] } : {}) } : { ...p, ...posti[id] };
     if (JSON.stringify(voluto) !== JSON.stringify(p)) { mappa[id] = voluto; cambiato = true; }
   }
-  return cambiato ? { ...o, mappa } : o;
+  const avvisi = [...(o.avvisi ?? [])];
+  for (const c of conflitti) {
+    if (!o.mappa[c.id]) continue;                                                  // chi segue il piano regolatore non ha una scelta da correggere
+    const quando = o.mappa[c.id].quando ?? 0;
+    const id = c.assegnato ? `conflitto:${c.id}:${c.voluto ? chiavePos(c.voluto) : 'x'}:${quando}` : `senza-posto:${c.id}:${quando}`;
+    if (avvisi.some((x) => x.id === id)) continue;
+    avvisi.push({ id, tipo: c.assegnato ? 'spostato' : 'senza-posto', reparto: c.id, da: c.voluto, a: c.assegnato, con: c.con, quando, visto: false });
+    cambiato = true;
+  }
+  if (!cambiato) return o;
+  avvisi.sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+  return { ...o, mappa, ...(avvisi.length ? { avvisi } : {}) };
+}
+
+// Gli avvisi ancora da mostrare: non confermati, e ancora veri (un reparto rimesso a posto dallo studente non è più un avviso).
+export function avvisiAperti(o, adesso) {
+  const { senzaPosto } = occupazione(o, adesso);
+  return (o?.avvisi ?? []).filter((v) => !v.visto && (o.mappa?.[v.reparto]?.quando ?? 0) <= v.quando && (v.tipo !== 'senza-posto' || senzaPosto.includes(v.reparto)));
+}
+export const vistoAvviso = (o, idAvviso) => ({ ...o, avvisi: (o?.avvisi ?? []).map((v) => (v.id === idAvviso ? { ...v, visto: true } : v)) });
+
+// Chi è stato spostato d'ufficio (o non ha più posto) sceglie dove andare: gratis, subito, senza costruttore. Solo con un avviso aperto: non è uno spostamento in più.
+export function ricolloca({ ospedale, id, a, adesso }) {
+  const o = ospedale ?? OSPEDALE_INIZIALE;
+  const aperti = avvisiAperti(o, adesso).filter((v) => v.reparto === id);
+  if (!aperti.length) return { ospedale: o, errore: 'Questo reparto non ha bisogno di essere risistemato' };
+  if ((o.progetti ?? []).some((p) => p.reparto === id && p.fine > adesso)) return { ospedale: o, errore: 'Il reparto è in lavori' };
+  if (!posizioneValidaTipo(a)) return { ospedale: o, errore: 'Posizione non valida' };
+  const nuova = normalizza(a);
+  const { posti, lista } = occupazione(o, adesso);
+  if (posti[id] && chiavePos(posti[id]) === chiavePos(nuova)) return { ospedale: o, errore: 'Il reparto è già lì' };
+  const v = validaPosizione(id, nuova, lista.filter((x) => x.id !== id));
+  if (!v.ok) return { ospedale: o, errore: v.motivo };
+  const visti = new Set(aperti.map((x) => x.id));
+  return { ospedale: { ...o, mappa: { ...(o.mappa ?? {}), [id]: { ...nuova, quando: adesso } }, avvisi: (o.avvisi ?? []).map((x) => (visti.has(x.id) ? { ...x, visto: true } : x)) }, errore: null };
 }
 
 // Sinergie: i partner attivi di un reparto (entrambi finiti e vicini) nella posizione attuale o in una ipotetica `pos`.
@@ -198,6 +233,7 @@ export { centro };
 // Livello, potenziamenti, storico e stato dei lavori restano dove sono (stanno nei progetti e negli acquisti, non nella posizione).
 export function spostaReparto({ ospedale, id, a, conto, adesso, idProgetto }) {
   const o = ospedale ?? OSPEDALE_INIZIALE;
+  if (SPECIALI.some((x) => x.id === id)) return spostaSpeciale(o, id, a, adesso);
   const r = reparto(id);
   if (!r) return { ospedale: o, errore: 'Reparto sconosciuto' };
   if (FISSI.includes(id)) return { ospedale: o, errore: 'Questo reparto non si sposta' };
@@ -215,4 +251,23 @@ export function spostaReparto({ ospedale, id, a, conto, adesso, idProgetto }) {
   const p = progetti.at(-1);
   const voce = { ...nuova, quando: adesso, ...(p.fine > adesso ? { da: posti[id], fino: p.fine } : {}) };
   return { ospedale: { ...o, progetti, mappa: { ...(o.mappa ?? {}), [id]: voce } }, errore: null };
+}
+
+// Reparti speciali (aula, caffetteria, sala congressi): gratuiti e senza costruttore, quindi si scelgono e si spostano subito, con le stesse regole del terreno.
+function spostaSpeciale(o, id, a, adesso) {
+  if (!(o.acquisti ?? []).some((x) => x.tipo === 'speciale' && x.voce === id)) return { ospedale: o, errore: 'Il reparto non c’è ancora' };
+  if (!posizioneValidaTipo(a)) return { ospedale: o, errore: 'Posizione non valida' };
+  const nuova = normalizza(a);
+  const { posti, lista } = occupazione(o, adesso);
+  if (posti[id] && chiavePos(posti[id]) === chiavePos(nuova)) return { ospedale: o, errore: 'Il reparto è già lì' };
+  const v = validaPosizione(id, nuova, lista.filter((x) => x.id !== id));
+  if (!v.ok) return { ospedale: o, errore: v.motivo };
+  return { ospedale: { ...o, mappa: { ...(o.mappa ?? {}), [id]: { ...nuova, quando: adesso } } }, errore: null };
+}
+export function costruisciSpecialeSuTerreno(o, id, insieme, quando, posto) {
+  const r = costruisciSpeciale(o, id, insieme, quando);
+  if (r.errore || !posto) return r;
+  const adesso = Date.parse(quando) || Date.now();
+  const v = spostaSpeciale({ ...r.ospedale, mappa: r.ospedale.mappa ?? {} }, id, posto, adesso);
+  return v.errore ? { ospedale: o, errore: v.errore } : { ospedale: v.ospedale, errore: null };
 }

@@ -86,7 +86,7 @@ export function unisciStati(base = {}, locale = {}, remoto = {}) {
     else if (k === 'ospedale') {
       // nome e facciata con l'unione a tre vie, acquisti sempre uniti per id
       v = locale?.ospedale || remoto?.ospedale
-        ? { ...unisci(base?.ospedale, locale?.ospedale, remoto?.ospedale), ...(({ acquisti, progetti, mappa }) => ({ acquisti, ...(progetti ? { progetti } : {}), ...(mappa ? { mappa } : {}) }))(unisciOspedale(locale?.ospedale, remoto?.ospedale)) }
+        ? { ...unisci(base?.ospedale, locale?.ospedale, remoto?.ospedale), ...(({ acquisti, progetti, mappa, avvisi }) => ({ acquisti, ...(progetti ? { progetti } : {}), ...(mappa ? { mappa } : {}), ...(avvisi ? { avvisi } : {}) }))(unisciOspedale(locale?.ospedale, remoto?.ospedale)) }
         : undefined;
     } else v = unisci(base?.[k], locale?.[k], remoto?.[k]);
     if (v !== undefined) out[k] = v;

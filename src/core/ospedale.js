@@ -182,6 +182,16 @@ export function unisciOspedale(a, b) {
     const k = chiave(x); const e = prog.get(k);
     if (!e || x.inizio < e.inizio || (x.inizio === e.inizio && String(x.id) < String(e.id))) prog.set(k, { ...e, ...x });
   }
+  // spostamenti dello stesso reparto che si sovrappongono nel tempo (due dispositivi): vale l'ultimo e il lavoro superato non occupa un costruttore
+  const perReparto = {};
+  for (const [k, x] of prog) if (x.tipo === 'spostamento') (perReparto[x.reparto] ??= []).push([k, x]);
+  for (const lista of Object.values(perReparto)) {
+    lista.sort(([, x], [, y]) => x.inizio - y.inizio || String(x.id).localeCompare(String(y.id)));
+    let tenuto = null;
+    for (const e of lista) {
+      if (tenuto && e[1].inizio < tenuto[1].fine) { prog.delete(tenuto[0]); tenuto = e; } else tenuto = e;
+    }
+  }
   if (prog.size) out.progetti = [...prog.values()].sort((x, y) => x.inizio - y.inizio || String(x.id).localeCompare(String(y.id)));
   // posizioni: per ogni reparto vale la scelta più recente (a parità, il posto in ordine alfabetico), uguale su ogni dispositivo
   if (a?.mappa || b?.mappa) {
@@ -191,6 +201,12 @@ export function unisciOspedale(a, b) {
       if (!e || (q.quando ?? 0) > (e.quando ?? 0) || ((q.quando ?? 0) === (e.quando ?? 0) && JSON.stringify([q.c, q.r, q.rot ?? 0, q.fino ?? 0, q.da ?? null]) < JSON.stringify([e.c, e.r, e.rot ?? 0, e.fino ?? 0, e.da ?? null]))) m[id] = q;
     }
     out.mappa = m;
+  }
+  // avvisi di conflitto: uniti per id, "visto" su un dispositivo vale su tutti
+  if (a?.avvisi || b?.avvisi) {
+    const av = new Map();
+    for (const x of [...(b?.avvisi ?? []), ...(a?.avvisi ?? [])]) { const e = av.get(x.id); av.set(x.id, e ? { ...e, ...x, visto: Boolean(e.visto || x.visto) } : x); }
+    out.avvisi = [...av.values()].sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
   }
   return out;
 }
