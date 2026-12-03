@@ -6,7 +6,7 @@ Branch `integrazione-fase-c`. T resta NULL nel database reale. Nessuna migrazion
 Riesaminati: `economia.js`, `mappa.js`, `ospedale.js` (unione), `sincronia.js`, `puntifocus.js`, `gioco.js`, `app/src/dati/economia.js` e `gioco.js`, `App.jsx`, `Ospedale.jsx`, `Oggi.jsx`, `Riepilogo.jsx`, `scena.js`, `Ospedale3D.jsx`.
 - **T nullo = comportamento di prima**: con T nullo `useEconomia` restituisce il percorso di sempre, `useOspedale` usa il ramo di prima, la scena usa gli anelli (nessun `mappa`), Oggi e Riepilogo mostrano i testi di prima (`nuovoSistema()` falso). Testi di Ospedale, Turno, Percorso e Piano identici byte per byte al commit `4c48f38` (prova di prima, ripetuta sul codice di questi commit non necessaria: nessuna di queste parti è stata toccata dopo). Aggiunto test: l'unione di due ospedali senza progetti né mappa non crea chiavi nuove.
 - **Bug trovato e corretto (blocco al rilascio, ora risolto)**: due dispositivi che acquistano lo stesso reparto prima di sincronizzare avevano acquisto unico ma **due cantieri** (id diversi per l'orario), quindi due costruttori occupati e, per le posizioni, risultati diversi a seconda di quale dispositivo univa. Ora `unisciOspedale` tiene un solo cantiere per reparto (e un solo potenziamento per reparto e livello, il più vecchio, a parità l'id minore) e per ogni reparto la posizione più recente, uguale su ogni dispositivo. Test aggiunti (4).
-- Punti, saldo storico, costruttori, potenziamenti, sinergie, posizioni: coperti dai test del motore (738 su 738 prima di questo rapporto, ora 739) e dal ciclo simulato per Medicina e Odontoiatria.
+- Punti, saldo storico, costruttori, potenziamenti, sinergie, posizioni: coperti dai test del motore (`npm test`: 740 su 740) e dal ciclo simulato per Medicina e Odontoiatria.
 
 ## 2. Dispositivi
 | Prova | Esito |
@@ -25,7 +25,19 @@ Acquisto contemporaneo dello stesso reparto in posti diversi, rete riunita: **un
 Nota di comportamento (non nuova): due dispositivi offline che spendono entrambi tutto il saldo possono sommare spese oltre i punti guadagnati; il saldo mostrato si ferma a 0 (regola di sempre), nessun dato si perde.
 
 ## 4. Preview
-Vedi sotto (commit finale e URL).
+- Commit del codice: `ec460f8` (correzione dell'unione); commit con script e rapporto: `bb682c7`. `890cf28` (rapporto dei blocchi) ha avuto la sua Preview READY. Un ultimo commit solo di documentazione chiude questo rapporto: il codice è quello di `ec460f8`.
+- Preview di `bb682c7`: https://medlymate-mxlfz7cxw-alfonsoderosa333-1924.vercel.app (alias `medlymate-git-integrazione-fase-c-alfonsoderosa333-1924.vercel.app`), build **READY** in circa 10 secondi.
+- Corrispondenza: la pagina servita carica gli stessi file con gli stessi hash della build locale dello stesso codice (`index-BrLzJilv.js`, `index-DSI0kUmS.css`, `base-DHw1vIj7.js`, `use-reduced-motion-DwdwY1ex.js`, `preload-helper-CQVn7PnU.js`, `rolldown-runtime-WkwZ5CU-.js`).
+- Test sulla Preview: **non eseguibili da qui** (gli host Vercel non si raggiungono da questo ambiente se non tramite lo strumento MCP, che legge solo pagine). Gli stessi test nel browser sono stati eseguiti sulla build locale identica (`vite preview`).
+
+## 6. Checklist per il rilascio (da NON eseguire senza nuova autorizzazione)
+1. Collaudo su Safari iPhone e iPad reali sulla Preview, con un ambiente in cui T sia nel passato (o un account di prova): mappa, scelta del posto, spostamento, fogli, touch, scroll, installazione sulla Home.
+2. Decidere se risolvere prima del rilascio i miglioramenti 1 e 3 della sezione 5.
+3. Autorizzazione esplicita alla pubblicazione in produzione (merge o push sul branch di produzione `claude/intelligent-davinci-t9s71x`).
+4. Dopo la pubblicazione, controllare con T ancora NULL che Ospedale, Turno, Percorso e Piano siano identici a prima (stessa prova di `prove/economia.mjs`).
+5. Controllare il database reale (sola lettura): `attivazione_punti_focus()` NULL, 10 giocatori, somma punti invariata.
+6. Autorizzazione esplicita per T: Passo 3 di `docs/SEQUENZA-ATTIVAZIONE-PUNTI.md` (solo dopo che l'app è pubblicata).
+7. Dopo T: provare con un account di prova un acquisto, uno spostamento e un potenziamento, e verificare il saldo; tenere pronto il piano di ritorno descritto nella sequenza di attivazione.
 
 ## 5. Criticità residue
 **Blocchi al rilascio**: nessuno noto dopo la correzione, **a condizione** di fare il collaudo su Safari iPhone/iPad reali (non eseguito) prima di pubblicare.
