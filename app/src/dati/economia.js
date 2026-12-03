@@ -6,6 +6,7 @@ import { livelloStudente } from '@core/traguardi.js';
 import { contoOspedale, attivo, storiciSenzaProfilo } from '@core/economia.js';
 import { CHIAVI, leggi } from './archivio.js';
 import { cacheGiocatore } from './gioco.js';
+import { provaAttiva, PROVA_PUNTI } from './prova.js';
 
 // true solo dopo T: i testi dei punti cambiano (un punto ogni 3 minuti in Focus); prima non cambia nulla
 export const nuovoSistema = () => attivo(cacheGiocatore().attivazione, Date.now());
@@ -26,7 +27,7 @@ export function useEconomia({ percorso, profilo, attivazione, corso, adesso }) {
     if (!attivo(attivazione, adesso)) return { attivo: false, percorso, conto: null, T: null };
     const T = typeof attivazione === 'number' ? attivazione : Date.parse(attivazione);
     const locale = puntiFocus(sessioni, { da: T }).totale;
-    const focus = Math.max(locale, profilo?.punti_focus ?? 0);                 // il database può essere un po' indietro, mai avanti
+    const focus = provaAttiva() ? PROVA_PUNTI : Math.max(locale, profilo?.punti_focus ?? 0);                 // il database può essere un po' indietro, mai avanti
     const storici = profilo ? (profilo.punti_storici ?? 0) : storiciSenzaProfilo({ fatti: leggi(CHIAVI.fatti, {}), sessioni, T }); // senza profilo: solo lo studio fatto prima di T, mai spendibile
     const conto = contoOspedale({ attivazione: T, adesso, ospedale, storici, puntiFocus: focus, corso });
     const livello = livelloStudente(conto.punti);

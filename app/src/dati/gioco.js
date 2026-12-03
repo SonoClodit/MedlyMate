@@ -5,9 +5,10 @@ import { useEffect, useRef } from 'react';
 import { profiloPubblico } from '@core/gioco.js';
 import { dati, utente } from './supabase.js';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from './archivio.js';
+import { provaAttiva, PROVA_T } from './prova.js';
 
 const VUOTO = { profilo: null, verificato: false, rimandato: false, attivazione: null };
-export const cacheGiocatore = () => ({ ...VUOTO, ...leggi(CHIAVI.giocatore, VUOTO) });
+export const cacheGiocatore = () => ({ ...VUOTO, ...leggi(CHIAVI.giocatore, VUOTO), ...(provaAttiva() ? { attivazione: PROVA_T } : {}) });
 const aggiornaCache = (cambi) => scrivi(CHIAVI.giocatore, { ...cacheGiocatore(), ...cambi });
 
 const rpc = (nome, corpo = {}) => dati(`/rest/v1/rpc/${nome}`, { metodo: 'POST', corpo });
@@ -34,6 +35,7 @@ export async function leggiAttivazione() {
 
 // riga = profiloPubblico(...): crea o aggiorna il mio profilo. Ritorna { ok, errore }.
 export async function salvaProfilo(riga) {
+  if (provaAttiva()) return { ok: true, errore: null }; // modalità prova: niente verso l'account
   try {
     const [salvato] = await dati('/rest/v1/giocatori?on_conflict=user_id', {
       metodo: 'POST',

@@ -4,6 +4,7 @@
 // utente sul dispositivo non si usano mai. Si sincronizza poco dopo ogni modifica, ogni 20 secondi mentre
 // l'app è aperta e visibile, quando torna in primo piano o in rete, e subito quando va in secondo piano.
 import * as account from './supabase.js';
+import { provaAttiva } from './prova.js';
 import { chiudiTempoReale } from './tempoReale.js';
 import { disattiva as disattivaNotifiche } from './notifiche.js';
 import { CHIAVI_SINCRONIZZATE, scegliStato, unisciStati } from '@core/sincronia.js';
@@ -25,6 +26,7 @@ function applica(dati) {
 }
 
 async function carica(dati) {
+  if (provaAttiva()) return; // modalità prova: niente verso l'account
   const aggiornato = new Date().toISOString();
   await account.salvaStatoRemoto(dati, aggiornato);
   grezzo(CHIAVI.aggiornato, aggiornato);
@@ -113,6 +115,7 @@ export async function entra() {
 // Se non riescono a partire (senza rete) e c'è qualcosa non ancora salvato, NON si esce e non si toglie nulla:
 // l'interfaccia lo dice e lascia scegliere (`forza` = esci comunque, perdendo quelle modifiche).
 export async function esci({ forza = false } = {}) {
+  if (provaAttiva()) forza = true;
   clearTimeout(timer);
   let caricato = true;
   try { await sincronizza(); } catch { caricato = false; }

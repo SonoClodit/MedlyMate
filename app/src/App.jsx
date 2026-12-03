@@ -8,6 +8,7 @@ import { tempi } from '@core/focus.js';
 import { schermata, curvaUscita, curvaIos, pressione, motoAvviso } from '@sistema/movimento.js';
 import { useGiornata } from './dati/useGiornata.js';
 import { useFocus } from './dati/useFocus.js';
+import { provaAttiva } from './dati/prova.js';
 import { oggiLocale, oraLocale, useOrologio } from './dati/tempo.js';
 import { usePercorso } from './dati/percorso.js';
 import { useEconomia } from './dati/economia.js';
@@ -530,6 +531,7 @@ function AppPrincipale({ onEsci }) {
 
   return (
     <>
+    {provaAttiva() && <div role="status" className="pointer-events-none fixed left-1/2 top-0 z-[60] -translate-x-1/2 rounded-b-xl bg-recupero px-3 py-0.5 text-xs font-bold text-white">Modalità prova: nulla va all’account · ?prova=off per uscire</div>}
     <div className="min-h-dvh desktop:flex desktop:h-dvh desktop:overflow-hidden" aria-hidden={inFocus || undefined} inert={inFocus || undefined}>
       <a href="#contenuto" onClick={(e) => { e.preventDefault(); document.getElementById('contenuto')?.focus(); }}
         className="fixed left-3 top-3 z-50 -translate-y-24 rounded-full bg-azione px-4 py-2 font-bold text-su-azione focus:translate-y-0">Salta al contenuto</a>
