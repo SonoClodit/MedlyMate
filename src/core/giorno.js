@@ -88,6 +88,8 @@ export function registraStudioAutonomo(fatti, { esameId, minuti, oggi, id }) {
   if (!esameId) return { fatti, errore: 'Scegli l’esame' };
   if (!Number.isInteger(minuti) || minuti <= 0) return { fatti, errore: 'Scrivi quanti minuti hai studiato' };
   if (minuti > MAX_AUTONOMO_MIN) return { fatti, errore: 'Al massimo 12 ore alla volta' };
+  // Stessa operazione ripetuta (stesso id): non si aggiunge né si altera nulla.
+  if (fatti[`${esameId}|autonomo|${id}`]) return { fatti, errore: null, gia: true };
   return { fatti: { ...fatti, [`${esameId}|autonomo|${id}`]: { esameId, minuti, data: oggi, manuale: true, autonomo: true } }, errore: null };
 }
 export function togliStudioAutonomo(fatti, id) {

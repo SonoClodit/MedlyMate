@@ -1,8 +1,9 @@
 // "Ho studiato fuori da Focus": minuti su un esame, ed eventualmente i capitoli che lo studente dichiara finiti.
 // Riduce il carico residuo ma non dà MedlyPoints (i punti vengono solo dal tempo effettivo in Focus).
 // Un capitolo è "studiato" solo se lo studente lo spunta: dal tempo non si deduce.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { registraStudioAutonomo, togliStudioAutonomo } from '@core/giorno.js';
+import { creaSalvataggioAutonomo } from '@core/salvataggioautonomo.js';
 import { argomentiDi, segnaArgomento } from '@core/argomenti.js';
 import { formatoDurata, nomeLeggibile } from '@core/testi.js';
 import { Pulsante } from './base.jsx';
@@ -17,14 +18,19 @@ export function FoglioStudioAutonomo({ d, oggi, onChiudi }) {
   const [scelti, setScelti] = useState([]);
   const [esito, setEsito] = useState(null);
   const chiave = d.chiave;
+  const salvataggio = useRef(null);
+  salvataggio.current ??= creaSalvataggioAutonomo({ leggi: () => leggi(CHIAVI.fatti, {}), scrivi: (f) => scrivi(CHIAVI.fatti, f) });
+  const [salvando, setSalvando] = useState(false);
   const capitoli = argomentiDi(leggi(CHIAVI.impostazioni, {}), chiave, esameId).filter((a) => !a.stato);
   const registrati = Object.entries(d.fatti).filter(([id, f]) => f.autonomo && f.data === oggi);
 
-  const salva = (e) => {
+  const salva = async (e) => {
     e.preventDefault();
-    const r = registraStudioAutonomo(leggi(CHIAVI.fatti, {}), { esameId, minuti: Number(min), oggi, id: `${Date.now().toString(36)}` });
-    if (r.errore) { setEsito({ errore: r.errore }); return; }
-    scrivi(CHIAVI.fatti, r.fatti);
+    setSalvando(true);
+    const r = await salvataggio.current.salva({ esameId, minuti: Number(min), oggi });
+    setSalvando(false);
+    if (r.stato === 'in-corso' || r.stato === 'gia') return;
+    if (r.stato !== 'ok') { setEsito({ errore: r.errore }); return; }
     if (scelti.length) {
       let imp = leggi(CHIAVI.impostazioni, {});
       for (const id of scelti) imp = segnaArgomento(imp, chiave, esameId, id, 'studiato');
@@ -48,7 +54,7 @@ export function FoglioStudioAutonomo({ d, oggi, onChiudi }) {
             </fieldset>
           )}
           <Esito esito={esito} />
-          <Pulsante type="submit">Registra</Pulsante>
+          <Pulsante type="submit" disabled={salvando}>Registra</Pulsante>
         </form>
       )}
       {registrati.length > 0 && (
