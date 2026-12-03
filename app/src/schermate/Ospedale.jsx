@@ -4,8 +4,11 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NOMI_FACCIATE, COLORI_FACCIATE } from '../componenti/ProfiloGioco.jsx';
-import { STADI, SPECIALI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponibili, verificaSpeciale, costruisciSpeciale, OSPEDALE_INIZIALE } from '@core/ospedale.js';
+import { STADI, REPARTI, SPECIALI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponibili, verificaSpeciale, costruisciSpeciale, OSPEDALE_INIZIALE } from '@core/ospedale.js';
 import { censura } from '@core/moderazione.js';
+import { negozioFocus, acquistaFocus } from '@core/economia.js';
+import { progettiInCorso } from '@core/costruzione.js';
+import { principaliRichiesti } from '@core/progressione.js';
 import { curvaUscita, motoAvviso } from '@sistema/movimento.js';
 import { Pulsante, PulsanteSalva } from '../componenti/base.jsx';
 import { Esito } from '../componenti/moduli.jsx';
@@ -18,11 +21,24 @@ import { PITTOGRAMMI, inchiostro } from '../componenti/pittogrammi.js';
 const Ospedale3D = lazy(() => import('../ospedale3d/Ospedale3D.jsx'));
 const Anteprima3D = lazy(() => import('../ospedale3d/Anteprima3D.jsx'));
 
-export function useOspedale(percorso) {
+export function useOspedale(percorso, eco, adesso = Date.now()) {
   const dati = leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE);
+  if (eco?.attivo) return ospedaleFocus(dati, percorso, eco, adesso);
   const conto = { guadagnati: percorso.punti.totale, livello: percorso.livello.livello };
   const stato = statoOspedale(dati, conto.livello); // lo stadio sale da solo con livello e reparti
   return { dati, stato, conto, saldo: saldo(conto.guadagnati, dati), negozio: disponibili(dati, conto) };
+}
+
+// Dopo l'attivazione dei punti da Focus: si spendono solo i punti da Focus, i reparti nascono come cantieri e contano quando sono finiti.
+function ospedaleFocus(dati, percorso, eco, adesso) {
+  const c = eco.conto;
+  const base = statoOspedale({ ...dati, acquisti: (dati.acquisti ?? []).filter((a) => a.tipo !== 'reparto' || c.costruiti.includes(a.voce)) }, c.livello);
+  const prossimoStadio = STADI[c.stadio + 1];
+  const mancanoReparti = prossimoStadio ? principaliRichiesti(c.stadio + 1, eco.corso).filter((id) => !c.costruiti.includes(id)).length : 0;
+  const stato = { ...base, indiceStadio: c.stadio, stadio: STADI[c.stadio].id,
+    prossimo: prossimoStadio ? { ...prossimoStadio, mancaLivello: Math.max(0, prossimoStadio.livello - c.livello), mancanoReparti, principali: true, richiesti: principaliRichiesti(c.stadio + 1, eco.corso).length } : null };
+  const cantieri = progettiInCorso(dati.progetti, adesso);
+  return { dati, stato, conto: { ...c, guadagnati: c.guadagnati }, saldo: c.saldo, negozio: negozioFocus({ ospedale: dati, conto: c, adesso }), focus: true, cantieri, adesso };
 }
 
 // La scena: il plastico 3D sul telo, protagonista della pagina. In alto il livello con la strada verso il successivo,
@@ -107,8 +123,10 @@ function Crescita({ o, pronti, onCostruisci }) {
       {p && (
         <div className="grid gap-3">
           <Meta etichetta={`Livello per ${prossimo.nome.toLowerCase()}`} valore={o.conto.livello} serve={p.livello} />
-          <Meta etichetta="Reparti costruiti" valore={o.stato.reparti.length} serve={p.reparti} />
-          <p className="text-dettaglio text-testo-3">Lo stadio non si compra: arriva da solo quando hai il livello e i reparti, studiando e costruendo.</p>
+          {o.focus
+            ? <Meta etichetta="Reparti principali costruiti" valore={Math.max(0, p.richiesti - p.mancanoReparti)} serve={p.richiesti} />
+            : <Meta etichetta="Reparti costruiti" valore={o.stato.reparti.length} serve={p.reparti} />}
+          <p className="text-dettaglio text-testo-3">{o.focus ? 'Lo stadio non si compra: arriva da solo con il livello e tutti i reparti principali degli stadi prima. Gli altri reparti sono un extra.' : 'Lo stadio non si compra: arriva da solo quando hai il livello e i reparti, studiando e costruendo.'}</p>
         </div>
       )}
       <div className="flex items-center justify-between gap-3 rounded-riga bg-superficie-2 p-2 pl-4">
@@ -174,6 +192,28 @@ function Percorso({ p }) {
   );
 }
 
+// I lavori in corso (solo dopo l'attivazione dei punti da Focus): un costruttore per cantiere, il tempo viene dai timestamp.
+function Cantieri({ o }) {
+  const tot = o.conto.costruttoriLiberi + o.cantieri.length;
+  const resta = (p) => { const m = Math.max(1, Math.ceil((p.fine - o.adesso) / 60000)); return m >= 1440 ? `${Math.ceil(m / 1440)} g` : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
+  const nome = (id) => REPARTI.find((r) => r.id === id)?.nome ?? id;
+  return (
+    <section aria-labelledby="cantieri" className="grid gap-2 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="cantieri" className="text-[1rem] font-bold">Cantieri</h2>
+        <span className="text-dettaglio font-semibold text-testo-3 numeri">{o.cantieri.length} di {tot} {tot === 1 ? 'costruttore' : 'costruttori'} al lavoro</span>
+      </div>
+      {o.cantieri.length === 0
+        ? <p className="m-0 text-dettaglio text-testo-3">Nessun lavoro in corso: scegli un reparto da costruire.</p>
+        : <ul className="m-0 grid list-none gap-1.5 p-0">{o.cantieri.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-3 rounded-riga bg-superficie-2 px-3 py-2">
+              <span className="min-w-0 truncate font-semibold">{p.tipo === 'potenziamento' ? `Potenziamento: ${nome(p.reparto)}` : nome(p.reparto)}</span>
+              <span className="shrink-0 text-dettaglio font-bold text-testo-2 numeri">{resta(p)}</span>
+            </li>))}</ul>}
+    </section>
+  );
+}
+
 // Il negozio: prossimo stadio, reparti, personalizzazione. Ogni voce dice perché si può o non si può comprare.
 function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita }) {
   const [esito, setEsito] = useState(null);
@@ -182,11 +222,15 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita }) {
   const [daConfermare, setDaConfermare] = useState(null); // la voce da comprare, in attesa di conferma
   const compra = (x) => {
     setDaConfermare(null);
-    const r = acquista(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), { tipo: x.tipo, id: x.id }, o.conto, new Date().toISOString());
+    const adesso = Date.now();
+    const r = o.focus
+      ? acquistaFocus(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), x.id, o.conto, adesso, `cantiere:${x.id}:${adesso}`)
+      : acquista(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), { tipo: x.tipo, id: x.id }, o.conto, new Date(adesso).toISOString());
     if (r.errore) { setEsito({ errore: r.errore }); return; }
     // prima si chiude il negozio, poi il pezzo arriva sull'ospedale (così si vede scendere e attaccarsi)
     setTimeout(() => scrivi(CHIAVI.ospedale, r.ospedale), 420);
     // se con questo reparto arriva lo stadio nuovo, lo si dice
+    if (o.focus) { onFatto(`${x.nome}: i lavori sono iniziati`); onChiudi(); return; }
     const dopo = statoOspedale(r.ospedale, o.conto.livello);
     onFatto(dopo.indiceStadio > o.stato.indiceStadio ? `${x.nome} costruito: ora è ${STADI[dopo.indiceStadio].conArticolo}` : `${x.nome} costruito`);
     onChiudi();
@@ -232,7 +276,7 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita }) {
           <span className="grid min-w-0 flex-1">
             <span className="font-bold">{x.nome}</span>
             <span className={`text-dettaglio ${x.stato === 'fatto' ? 'inline-flex items-center gap-1 font-semibold text-azione' : 'text-testo-3'}`}>
-              {x.stato === 'fatto' ? <><Icona nome="spunta" size={14} />Nel tuo ospedale</> : x.stato === 'pronto' ? (x.descrizione ?? 'Puoi costruirlo') : x.motivo}
+              {x.stato === 'fatto' ? <><Icona nome="spunta" size={14} />Nel tuo ospedale</> : x.stato === 'incorso' ? 'In costruzione' : x.stato === 'pronto' ? (x.descrizione ?? 'Puoi costruirlo') : x.motivo}
             </span>
             {selezionabile && scelto === x.id && <span className="text-[0.72rem] font-bold text-grafica">In anteprima</span>}
           </span>
@@ -254,6 +298,7 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita }) {
   return (
     <Foglio titolo="Costruisci" onChiudi={onChiudi}>
       <p className="flex items-center gap-2 text-[0.95rem] text-testo-2">Hai <Moneta size={22} /><b className="font-display text-[1.1rem] text-moneta-testo numeri">{o.saldo.toLocaleString('it-IT')}</b> MedlyPoints da spendere.</p>
+      {o.focus && <p className="m-0 text-dettaglio text-testo-3">Si spendono i punti guadagnati in Focus. Quelli di prima restano nel tuo livello e in classifica. Ogni reparto richiede un costruttore libero e un po’ di tempo: {o.conto.costruttoriLiberi} {o.conto.costruttoriLiberi === 1 ? 'libero' : 'liberi'} adesso.</p>}
       {(inVista || scelto === TUTTO) && (
         <div className="sticky -top-5 z-10 -mx-5 bg-superficie px-5 pb-2 pt-5">
         <figure className="relative isolate m-0 h-[210px] overflow-hidden rounded-scheda bg-scena-fondo shadow-[0_12px_24px_-14px_rgba(0,0,0,0.6)]">
@@ -286,7 +331,7 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita }) {
         const sbloccato = i <= o.stato.indiceStadio;
         const eProssimo = prossimo?.id === st.id;
         const costruiti = delGruppo.filter((x) => x.stato === 'fatto').length;
-        const manca = eProssimo ? [prossimo.mancaLivello ? `livello ${prossimo.livello}` : null, prossimo.mancanoReparti ? `${prossimo.mancanoReparti} ${prossimo.mancanoReparti === 1 ? 'reparto' : 'reparti'} in più` : null].filter(Boolean).join(' e ') : '';
+        const manca = eProssimo ? [prossimo.mancaLivello ? `livello ${prossimo.livello}` : null, prossimo.mancanoReparti ? `${prossimo.mancanoReparti} ${prossimo.mancanoReparti === 1 ? (prossimo.principali ? 'reparto principale' : 'reparto') : (prossimo.principali ? 'reparti principali' : 'reparti')} in più` : null].filter(Boolean).join(' e ') : '';
         return (
           <section key={st.id} aria-labelledby={`grp-${st.id}`} className="grid gap-2">
             <div className="flex items-baseline justify-between gap-3 border-b border-linea pb-1.5">
@@ -298,7 +343,7 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita }) {
             {eProssimo && (
               <p className="flex items-start gap-2 rounded-riga bg-tenue px-3 py-2.5 text-[0.9rem] text-testo">
                 <Icona nome="costruisci" size={18} className="mt-0.5 shrink-0 text-azione" />
-                <span>Il tuo ospedale diventa {st.conArticolo} da solo, quando hai {manca}. Non si compra: lo fanno crescere lo studio e i reparti.</span>
+                <span>{o.focus ? `Il tuo ospedale diventa ${st.conArticolo} da solo, quando hai ${manca}. Servono tutti i reparti principali degli stadi prima: gli altri sono un extra e non bloccano nulla.` : `Il tuo ospedale diventa ${st.conArticolo} da solo, quando hai ${manca}. Non si compra: lo fanno crescere lo studio e i reparti.`}</span>
               </p>
             )}
             <ul className="m-0 grid list-none gap-2 p-0">
@@ -381,9 +426,9 @@ function useLargo() {
   return Boolean(v);
 }
 
-export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita }) {
+export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, eco, adesso }) {
   const ridotto = useReducedMotion();
-  const o = useOspedale(percorso);
+  const o = useOspedale(percorso, eco, adesso);
   const [negozio, setNegozio] = useState(() => location.hash === '#ospedale-costruisci');
   const [avviso, setAvviso] = useState(null);
   const luce = d.pianificatoOggi ? Math.min(1, d.registratoOggi / d.pianificatoOggi) : 0;
@@ -399,6 +444,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita }) 
       <h1 className="sr-only">Il tuo ospedale</h1>
       <div className="tablet:landscape:sticky tablet:landscape:top-4"><Scena o={o} luce={luce} oraMin={oraMin} percorso={percorso} onCostruisci={apri} pronti={pronti} /></div>
       <div className="grid content-start gap-4 tablet:grid-cols-2 tablet:items-start tablet:landscape:grid-cols-1 desktop:grid-cols-1">
+        {o.focus && <Cantieri o={o} />}
         <Crescita o={o} pronti={pronti} onCostruisci={apri} />
         <Reparti o={o} onCostruisci={apri} />
         {percorso.attivo && <Percorso p={percorso} />}

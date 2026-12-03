@@ -9,12 +9,13 @@ import { useGiornata } from './dati/useGiornata.js';
 import { useFocus } from './dati/useFocus.js';
 import { oggiLocale, oraLocale, useOrologio } from './dati/tempo.js';
 import { usePercorso } from './dati/percorso.js';
+import { useEconomia } from './dati/economia.js';
 import { FestaPercorso } from './componenti/Percorso.jsx';
 import { Saldo } from './componenti/Moneta.jsx';
 import { Ospedale, useOspedale } from './schermate/Ospedale.jsx';
 import { ProfiloGioco } from './componenti/ProfiloGioco.jsx';
 import { Foglio } from './componenti/Foglio.jsx';
-import { useGiocatore, usaInvito, chiInvita } from './dati/gioco.js';
+import { useGiocatore, usaInvito, chiInvita, cacheGiocatore } from './dati/gioco.js';
 import { useStudioInsieme } from './dati/insieme.js';
 import { useStanze, useStanza, useSincroStanza, statoLocale, creaStanza, entraInStanza, esciDaStanza, invitaInStanza, rispondiRichiesta, impostaAccesso, comandaStanza, proponiPausa, finisciTurno, lasciaProposta, scegliAttivitaStanza, dimenticaStanza, riapriTurno } from './dati/stanze.js';
 import { AvvisoStanza } from './componenti/Stanze.jsx';
@@ -303,11 +304,15 @@ function AppPrincipale({ onEsci }) {
   const f = useFocus();
   const ridotto = useReducedMotion();
   const nomeDi = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id ?? 'Studio');
-  const percorso = usePercorso(d, oggi);
+  const percorsoBase = usePercorso(d, oggi);
+  const cacheG = cacheGiocatore();
+  // Punti da Focus: con T nullo (oggi) eco.percorso è il percorso di sempre, identico
+  const eco = useEconomia({ percorso: percorsoBase, profilo: cacheG.profilo, attivazione: cacheG.attivazione, corso: d.imp.corso, adesso: ora });
+  const percorso = eco.percorso;
   const gioco = percorso.attivo;
   // A gioco spento Ospedale e Community non esistono: i vecchi link (#ospedale, #amici, #community) portano a Oggi
   useEffect(() => { if (!gioco && SOLO_GIOCO.includes(vista)) location.replace(`${location.pathname}${location.search}#oggi`); }, [gioco, vista]);
-  const ospedale = useOspedale(percorso);
+  const ospedale = useOspedale(percorso, { ...eco, corso: d.imp.corso }, ora);
   // Profilo di gioco pubblico (classifica e amici): tenuto allineato a ospedale, punti e livello.
   const giocatore = useGiocatore({ ospedale: ospedale.dati, punti: percorso.punti.totale, livello: percorso.livello.livello, attivo: gioco });
   // Chi usava già l'app sceglie una volta nome utente, nome e facciata (si può rimandare).
@@ -548,7 +553,7 @@ function AppPrincipale({ onEsci }) {
             {(inFocus ? ultima.current : vista) === 'amici' && gioco ? (
               <Suspense fallback={<Attesa />}><Amici giocatore={giocatore} percorso={percorso} insieme={insieme} stanza={stanza} onStudia={(id) => nuovaStanza([id])} mostraStudio={d.imp.mostraStudio !== false} onInvita={() => setFoglioInvita(true)} /></Suspense>
             ) : ['ospedale', 'amici'].includes(inFocus ? ultima.current : vista) && gioco ? (
-              <Ospedale d={d} oraMin={oraMin} percorso={percorso} giocatore={giocatore} insieme={insieme} onInvita={() => setFoglioInvita(true)} />
+              <Ospedale d={d} oraMin={oraMin} percorso={percorso} eco={{ ...eco, corso: d.imp.corso }} adesso={ora} giocatore={giocatore} insieme={insieme} onInvita={() => setFoglioInvita(true)} />
             ) : ['oggi', 'ospedale'].includes(inFocus ? ultima.current : vista) ? (
               <div className="grid gap-4">
                 {proposta.proposta === 'promemoria' && <div className="pt-2"><PromemoriaInstalla oggi={oggi} onApri={() => setFoglioHome('proposta')} /></div>}

@@ -6,7 +6,7 @@ import { profiloPubblico } from '@core/gioco.js';
 import { dati, utente } from './supabase.js';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from './archivio.js';
 
-const VUOTO = { profilo: null, verificato: false, rimandato: false };
+const VUOTO = { profilo: null, verificato: false, rimandato: false, attivazione: null };
 export const cacheGiocatore = () => ({ ...VUOTO, ...leggi(CHIAVI.giocatore, VUOTO) });
 const aggiornaCache = (cambi) => scrivi(CHIAVI.giocatore, { ...cacheGiocatore(), ...cambi });
 
@@ -23,6 +23,13 @@ export async function leggiMioProfilo() {
   const profilo = righe?.[0] ?? null;
   aggiornaCache({ profilo, verificato: true });
   return profilo;
+}
+
+// Quando si attivano i punti da Focus (null = non ancora). Solo lettura: la scrive il database, mai l'app.
+export async function leggiAttivazione() {
+  const T = await rpc('attivazione_punti_focus');
+  aggiornaCache({ attivazione: T ?? null });
+  return T ?? null;
 }
 
 // riga = profiloPubblico(...): crea o aggiorna il mio profilo. Ritorna { ok, errore }.
@@ -79,6 +86,7 @@ export function useGiocatore({ ospedale, punti, livello, attivo }) {
     if (!attivo || letto.current || !utente()) return;
     letto.current = true;
     leggiMioProfilo().catch(() => { /* senza rete resta la cache */ });
+    leggiAttivazione().catch(() => { /* senza rete resta l'ultimo valore noto */ });
   }, [attivo]);
 
   const p = cache.profilo;

@@ -6,6 +6,7 @@ import { FoglioStudioAutonomo } from '../componenti/StudioAutonomo.jsx';
 import { AnimatePresence } from 'motion/react';
 import { useState } from 'react';
 import { PUNTI } from '@core/traguardi.js';
+import { nuovoSistema, puntiDaMinuti } from '../dati/economia.js';
 import { Icona } from '../componenti/Icona.jsx';
 import { cambiaFatto } from '../dati/useGiornata.js';
 import { OggiCambia, useCambiaMateria } from './Ritocchi.jsx';
@@ -165,6 +166,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia }) {
     );
   }
   const a = voce.studio;
+  const nuovo = nuovoSistema();
   return (
     <li className="flex items-start gap-3 py-1.5">
       <Ora min={a.daMin} />
@@ -178,10 +180,14 @@ function Riga({ voce, oggi, d, onAvvia, onCambia }) {
             )}
             <span className={`text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{a.tipo === 'studio' && !a.modalitaEsame ? '' : ` · ${a.etichetta}`} · <span className="whitespace-nowrap">{ore(a.minuti)}</span></span>
           </div>
-          <span className={`inline-flex shrink-0 items-center gap-1 font-display text-[0.9rem] font-bold numeri ${a.fatto ? 'text-moneta-testo' : 'text-testo-3'}`}
+          {nuovo
+            ? <span className="inline-flex shrink-0 items-center gap-1 font-display text-[0.9rem] font-bold text-testo-3 numeri" aria-label={`Studiando in Focus vale fino a ${puntiDaMinuti(a.aMin - a.daMin)} MedlyPoints`}>
+                <Moneta size={18} className="opacity-60 grayscale" />+{puntiDaMinuti(a.aMin - a.daMin)}
+              </span>
+            : <span className={`inline-flex shrink-0 items-center gap-1 font-display text-[0.9rem] font-bold numeri ${a.fatto ? 'text-moneta-testo' : 'text-testo-3'}`}
             aria-label={a.fatto ? `Guadagnati ${PUNTI.sessione} MedlyPoints` : `Vale ${PUNTI.sessione} MedlyPoints`}>
             <Moneta size={18} className={a.fatto ? '' : 'opacity-60 grayscale'} />+{PUNTI.sessione}
-          </span>
+          </span>}
         </div>
         <div className="flex flex-wrap items-center gap-1">
           <button type="button" onClick={() => cambiaFatto(a.id, d, oggi)} aria-pressed={Boolean(a.fatto)}

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react';
 import { riepilogo } from '@core/focus.js';
 import { PUNTI, FOCUS_MINIMO_MIN } from '@core/traguardi.js';
+import { nuovoSistema, puntiDaMinuti } from '../../dati/economia.js';
 import { formatoDurata } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { Sigillo } from '../../componenti/base.jsx';
@@ -71,13 +72,24 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
         <p className="text-focus-testo-2">di studio effettivo</p>
         {d.imp.gamification !== false && (r.studioMin >= FOCUS_MINIMO_MIN
           ? (
+            nuovoSistema()
+              ? (
+                <div className="mt-1 grid justify-items-center gap-1.5">
+                  <p className="inline-flex items-center gap-2 rounded-full bg-focus-elevata py-1.5 pl-1.5 pr-4 font-display text-[1.05rem] font-bold text-moneta numeri" aria-label={`${puntiDaMinuti(r.studioMin)} MedlyPoints per questa sessione`}>
+                    <Moneta size={28} />+{puntiDaMinuti(r.studioMin)} MedlyPoints dalla sessione
+                  </p>
+                  <p className="max-w-[34ch] text-[0.82rem] text-focus-testo-2">Un punto ogni 3 minuti di studio effettivo in Focus.</p>
+                </div>
+              )
+              : (
             <div className="mt-1 grid justify-items-center gap-1.5">
-              <p className="inline-flex items-center gap-2 rounded-full bg-focus-elevata py-1.5 pl-1.5 pr-4 font-display text-[1.05rem] font-bold text-moneta numeri" aria-label={`${PUNTI.focus + (r.studioMin >= 90 ? PUNTI.focusProfondo : 0)} MedlyPoints per questa sessione`}>
-                <Moneta size={28} />+{PUNTI.focus + (r.studioMin >= 90 ? PUNTI.focusProfondo : 0)} MedlyPoints dalla sessione
-              </p>
-              {/* il bonus del giorno è un'altra voce del calcolo (traguardi.js, "Giorni con studio"): vale solo la prima volta in un giorno */}
-              <p className="max-w-[34ch] text-[0.82rem] text-focus-testo-2">Se è il tuo primo studio di oggi, il giorno con studio vale altri +{PUNTI.giorno}.</p>
-            </div>
+                  <p className="inline-flex items-center gap-2 rounded-full bg-focus-elevata py-1.5 pl-1.5 pr-4 font-display text-[1.05rem] font-bold text-moneta numeri" aria-label={`${PUNTI.focus + (r.studioMin >= 90 ? PUNTI.focusProfondo : 0)} MedlyPoints per questa sessione`}>
+                    <Moneta size={28} />+{PUNTI.focus + (r.studioMin >= 90 ? PUNTI.focusProfondo : 0)} MedlyPoints dalla sessione
+                  </p>
+                  {/* il bonus del giorno è un'altra voce del calcolo (traguardi.js, "Giorni con studio"): vale solo la prima volta in un giorno */}
+                  <p className="max-w-[34ch] text-[0.82rem] text-focus-testo-2">Se è il tuo primo studio di oggi, il giorno con studio vale altri +{PUNTI.giorno}.</p>
+                </div>
+              )
           )
           : r.studioMin > 0 && <p className="text-[0.85rem] text-focus-testo-2">I MedlyPoints arrivano da {FOCUS_MINIMO_MIN} minuti di studio.</p>)}
       </motion.div>
