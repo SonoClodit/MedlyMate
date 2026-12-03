@@ -100,3 +100,35 @@ test('profilo pubblico: gli amici vedono solo i reparti finiti, mai quelli in ca
   const dopo = profiloPubblico({ nomeUtente: 'prova', ospedale: { ...o, acquisti: o.acquisti }, punti: 100, livello: 2 });
   assert.ok(dopo.reparti.includes('medicina-generale'));
 });
+
+test('acquisto contemporaneo dello stesso reparto da due dispositivi: un solo acquisto e un solo cantiere (un solo costruttore occupato)', () => {
+  const adesso = T + 3 * GIORNO;
+  const c = (o) => contoOspedale({ attivazione: T, adesso, ospedale: o, storici: 9000, puntiFocus: 50000, corso: 'medicina' });
+  const a = acquistaFocus(OSPEDALE_INIZIALE, 'medicina-generale', c(OSPEDALE_INIZIALE), adesso, `cantiere:mg:${adesso}`, { zona: 'medica', slot: 0 }).ospedale;
+  const b = acquistaFocus(OSPEDALE_INIZIALE, 'medicina-generale', c(OSPEDALE_INIZIALE), adesso + 700, `cantiere:mg:${adesso + 700}`, { zona: 'medica', slot: 1 }).ospedale;
+  for (const u of [unisciOspedale(a, b), unisciOspedale(b, a)]) {
+    assert.equal(u.acquisti.length, 1, 'acquisto duplicato');
+    assert.equal(u.progetti.filter((p) => p.tipo === 'reparto').length, 1, 'cantiere duplicato');
+    assert.equal(u.progetti.length, 1);
+  }
+  assert.equal(unisciOspedale(a, b).progetti[0].id, unisciOspedale(b, a).progetti[0].id, 'la scelta deve essere la stessa su entrambi i dispositivi');
+});
+
+test('due reparti diversi scelti nello stesso posto da due dispositivi: dopo l’unione nessun doppione di posto', () => {
+  const adesso = T + 3 * GIORNO;
+  const c = (o) => contoOspedale({ attivazione: T, adesso, ospedale: o, storici: 9000, puntiFocus: 50000, corso: 'medicina' });
+  const a = acquistaFocus(OSPEDALE_INIZIALE, 'medicina-generale', c(OSPEDALE_INIZIALE), adesso, 'p1', { zona: 'didattica', slot: 0 }).ospedale;
+  const b = acquistaFocus(OSPEDALE_INIZIALE, 'laboratorio', c(OSPEDALE_INIZIALE), adesso + 5, 'p2', { zona: 'didattica', slot: 0 }).ospedale;
+  const u = unisciOspedale(a, b);
+  const { posti } = occupazione(u, adesso + 400 * GIORNO);
+  assert.equal(new Set(Object.values(posti).map(chiaveSlot)).size, 2);
+  assert.deepEqual(posti, occupazione(unisciOspedale(b, a), adesso + 400 * GIORNO).posti, 'i due dispositivi devono vedere gli stessi posti');
+});
+
+test('unione: posizioni e progetti uguali qualunque sia l’ordine; potenziamento fatto due volte conta una volta', () => {
+  const x = { ...OSPEDALE_INIZIALE, acquisti: [{ id: 'reparto:laboratorio', tipo: 'reparto', voce: 'laboratorio', costo: 1, quando: 'a' }], mappa: { laboratorio: { zona: 'diagnostica', slot: 0, quando: 10 } }, progetti: [{ id: 'pot:1', tipo: 'potenziamento', reparto: 'laboratorio', livello: 2, inizio: 100, fine: 200, stato: 'incorso' }] };
+  const y = { ...x, mappa: { laboratorio: { zona: 'diagnostica', slot: 3, quando: 20 } }, progetti: [{ id: 'pot:0', tipo: 'potenziamento', reparto: 'laboratorio', livello: 2, inizio: 150, fine: 250, stato: 'incorso' }] };
+  assert.deepEqual(unisciOspedale(x, y), unisciOspedale(y, x));
+  assert.equal(unisciOspedale(x, y).progetti.length, 1);
+  assert.equal(unisciOspedale(x, y).mappa.laboratorio.slot, 3, 'vale la scelta più recente');
+});

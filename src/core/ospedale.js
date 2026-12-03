@@ -174,10 +174,23 @@ export function unisciOspedale(a, b) {
   const visti = new Map();
   for (const x of [...(a?.acquisti ?? []), ...(b?.acquisti ?? [])]) if (!visti.has(x.id)) visti.set(x.id, x);
   const out = { ...(b ?? {}), ...(a ?? {}), acquisti: [...visti.values()].sort((x, y) => String(x.quando).localeCompare(String(y.quando))) };
-  // progetti a tempo (Fase C): uniti per id, mai persi; la mappa tiene le posizioni di entrambe le copie (vince chi chiama)
+  // progetti a tempo (Fase C): uniti per id e senza doppioni dello stesso lavoro fatto su due dispositivi (stesso reparto,
+  // o stesso potenziamento): resta il più vecchio, a parità l'id minore, così tutti i dispositivi scelgono lo stesso.
+  const chiave = (x) => (x.tipo === 'reparto' ? `reparto:${x.reparto}` : x.tipo === 'potenziamento' ? `potenziamento:${x.reparto}:${x.livello}` : `id:${x.id}`);
   const prog = new Map();
-  for (const x of [...(b?.progetti ?? []), ...(a?.progetti ?? [])]) prog.set(x.id, { ...prog.get(x.id), ...x });
-  if (prog.size) out.progetti = [...prog.values()].sort((x, y) => x.inizio - y.inizio);
-  if (a?.mappa || b?.mappa) out.mappa = { ...(b?.mappa ?? {}), ...(a?.mappa ?? {}) };
+  for (const x of [...(b?.progetti ?? []), ...(a?.progetti ?? [])]) {
+    const k = chiave(x); const e = prog.get(k);
+    if (!e || x.inizio < e.inizio || (x.inizio === e.inizio && String(x.id) < String(e.id))) prog.set(k, { ...e, ...x });
+  }
+  if (prog.size) out.progetti = [...prog.values()].sort((x, y) => x.inizio - y.inizio || String(x.id).localeCompare(String(y.id)));
+  // posizioni: per ogni reparto vale la scelta più recente (a parità, il posto in ordine alfabetico), uguale su ogni dispositivo
+  if (a?.mappa || b?.mappa) {
+    const m = {};
+    for (const [id, q] of [...Object.entries(b?.mappa ?? {}), ...Object.entries(a?.mappa ?? {})]) {
+      const e = m[id];
+      if (!e || (q.quando ?? 0) > (e.quando ?? 0) || ((q.quando ?? 0) === (e.quando ?? 0) && `${q.zona}:${q.slot}` < `${e.zona}:${e.slot}`)) m[id] = q;
+    }
+    out.mappa = m;
+  }
   return out;
 }
