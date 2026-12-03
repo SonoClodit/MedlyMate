@@ -167,6 +167,38 @@ function frase({ lezioni, tirocini, studioMin, recuperi, oggi }) {
 const luogo = (o) => [o.docente ? nomeLeggibileParole(o.docente) : '', (o.aula ?? '').replace(/\s*\[([^\]]*)\]/, ', $1')].filter(Boolean).join(' · ');
 const nomeLeggibileParole = (s) => s.toLowerCase().replace(/(^|\s)(\S)/g, (_, sp, c) => sp + c.toUpperCase());
 
+
+// Chi inizia in ritardo (`perGiorno[oggi].ritardo = { da, a }`: la prima sessione prevista alle `da` è partita alle `a`):
+// le sessioni non ancora iniziate slittano dello stesso ritardo, con le stesse durate, lo stesso ordine e le stesse pause.
+// Lo slittamento vale solo se tutto resta nelle finestre libere, senza toccare il già fatto, e le quantità tornano esatte;
+// altrimenti si rifà il piano con l'algoritmo di sempre da quell'ora in poi.
+const ritardoValido = (r) => (r && Number.isFinite(r.da) && Number.isFinite(r.a) && r.a > r.da ? r : null);
+
+function traslaPiano({ occupazioni, attivita, fisse, usati, opzioni, ritardo }) {
+  const originale = collocaStudio({ occupazioni, attivita, opzioni });
+  if (originale.nonCollocati.length) return null;
+  const delta = ritardo.a - ritardo.da;
+  const g = giornataDi(opzioni);
+  const conta = new Map();
+  const pezzi = [];
+  for (const p of originale.pezzi) { // già in ordine di orario: l'indice k è il numero di sessione del suo blocco
+    const k = conta.get(p.id) ?? 0;
+    conta.set(p.id, k + 1);
+    if (usati.get(p.id)?.has(k)) continue; // questa è già stata fatta: sta nei fatti, con il suo orario vero
+    pezzi.push(p.daMin >= ritardo.da ? { ...p, daMin: p.daMin + delta, aMin: p.aMin + delta } : p);
+  }
+  const occ = [...occupazioni, ...fisse.map((x) => ({ daMin: x.daMin, aMin: x.aMin, tipo: 'impegno', margine: 0, viaggio: false }))];
+  const finestre = finestreStudio(occ, { ...g, minimoMin: 1 });
+  if (!pezzi.every((p) => finestre.some(([a, b]) => p.daMin >= a && p.aMin <= b))) return null;
+  for (const a of attivita) { // le quantità devono tornare esatte, blocco per blocco
+    const fatte = fisse.filter((x) => x.bloccoId === a.id).reduce((t, x) => t + (x.aMin - x.daMin), 0);
+    const daFare = pezzi.filter((p) => p.id === a.id).reduce((t, p) => t + (p.aMin - p.daMin), 0);
+    if (fatte + daFare !== a.minuti) return null;
+  }
+  const pause = originale.pause.map((q) => (q.daMin >= ritardo.da ? { daMin: q.daMin + delta, aMin: q.aMin + delta } : q));
+  return { pezzi, pause, nonCollocati: [] };
+}
+
 export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], opzioni = {}, fatti = {} }) {
   const esame = new Map(esami.map((e) => [e.id, e]));
   const nomeEsame = (id) => nomeLeggibile(esame.get(id)?.nome ?? id);
@@ -194,9 +226,12 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
     }
   }
   const restanti = attivita.map((a) => ({ ...a, minuti: Math.max(0, a.minuti - fisse.filter((x) => x.bloccoId === a.id).reduce((t, x) => t + (x.aMin - x.daMin), 0)) }));
-  const { pezzi, pause, nonCollocati } = collocaStudio({
+  const ritardo = ritardoValido(opzioni.perGiorno?.[oggi]?.ritardo);
+  const opzOggi = opzioniDel(oggi, opzioni);
+  const traslato = ritardo ? traslaPiano({ occupazioni: valide, attivita, fisse, usati, opzioni: opzOggi, ritardo }) : null;
+  const { pezzi, pause, nonCollocati } = traslato ?? collocaStudio({
     occupazioni: [...valide, ...fisse.map((x) => ({ daMin: x.daMin, aMin: x.aMin, tipo: 'impegno', margine: 0, viaggio: false }))],
-    attivita: restanti, opzioni: opzioniDel(oggi, opzioni),
+    attivita: restanti, opzioni: ritardo ? { ...opzOggi, inizioMin: Math.max(opzOggi.inizioMin ?? 0, ritardo.a) } : opzOggi,
   });
 
   const numero = new Map();
