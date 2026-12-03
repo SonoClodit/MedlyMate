@@ -203,7 +203,7 @@ export function ricolloca({ ospedale, id, a, adesso }) {
   const o = ospedale ?? OSPEDALE_INIZIALE;
   const aperti = avvisiAperti(o, adesso).filter((v) => v.reparto === id);
   if (!aperti.length) return { ospedale: o, errore: 'Questo reparto non ha bisogno di essere risistemato' };
-  if ((o.progetti ?? []).some((p) => p.reparto === id && p.fine > adesso)) return { ospedale: o, errore: 'Il reparto è in lavori' };
+  // Anche in cantiere: la posizione sta in `mappa`, il progresso nei progetti, e risistemare non usa costruttori.
   if (!posizioneValidaTipo(a)) return { ospedale: o, errore: 'Posizione non valida' };
   const nuova = normalizza(a);
   const { posti, lista } = occupazione(o, adesso);

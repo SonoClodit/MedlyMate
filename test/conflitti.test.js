@@ -100,6 +100,17 @@ test('ricolloca: chi è stato spostato dal sistema può scegliere un posto, grat
   assert.ok(di_nuovo.errore, 'senza un avviso aperto non è uno spostamento gratuito');
 });
 
+test('ricolloca vale anche mentre il reparto è in cantiere: il lavoro non si ferma e non si perde', () => {
+  const { a, b } = scenario();
+  const u = riconcilia(unisciOspedale(a, b), FINE);
+  const inCorso = { ...u, progetti: u.progetti.map((p) => (p.reparto === 'oculistica' ? { ...p, fine: FINE + 3600000 } : p)) };
+  assert.ok(avvisiAperti(inCorso, FINE).some((v) => v.reparto === 'oculistica'));
+  const r = ricolloca({ ospedale: inCorso, id: 'oculistica', a: { c: 20, r: 3, rot: 0 }, adesso: FINE });
+  assert.equal(r.errore, null);
+  assert.deepEqual(r.ospedale.progetti, inCorso.progetti, 'cantiere intatto');
+  assert.equal(avvisiAperti(r.ospedale, FINE).length, 0);
+});
+
 test('ricolloca rifiuta posti non validi e reparti che non hanno un avviso', () => {
   const { a, b } = scenario();
   const u = riconcilia(unisciOspedale(a, b), FINE);
