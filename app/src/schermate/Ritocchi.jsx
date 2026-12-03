@@ -142,12 +142,12 @@ function ImpegniDiOggi({ d, oggi, oraMin }) {
       )}
       <div className="flex flex-wrap gap-2">
         <Pulsante variante="secondario" onClick={() => setFoglio({ da: hhmm(Math.min(da, 1380)), a: hhmm(Math.min(da + 60, 1410)), senzaMargine: false })}><Icona nome="piu" size={18} />Aggiungi un impegno</Pulsante>
-        <Pulsante variante="secondario" onClick={() => setFoglio({ da: hhmm(Math.min(da, 1320)), a: hhmm(Math.min(da + 180, 1439)), senzaMargine: true })}>Uscita improvvisa</Pulsante>
+        <Pulsante variante="secondario" onClick={() => setFoglio({ nome: 'Uscita', da: hhmm(Math.min(da, 1320)), a: hhmm(Math.min(da + 180, 1439)), senzaMargine: true })}>Uscita improvvisa</Pulsante>
       </div>
       <AnimatePresence>
         {foglio && (
           <Foglio titolo={foglio.senzaMargine ? 'Uscita improvvisa' : 'Nuovo impegno'} onChiudi={() => setFoglio(null)}>
-            <p className="text-dettaglio text-testo-3">È un impegno personale come quelli del Profilo: lo studio si ricalcola attorno. Per un altro giorno scegli «Una volta sola» e la data.</p>
+            <p className="text-dettaglio text-testo-3">Lo studio si ricalcola attorno. Per un altro giorno scegli «Una volta sola» e la data. Per modificare o togliere un impegno vai in Profilo.</p>
             <Impegni imp={d.imp} oggi={oggi} inizio={{ data: oggi, ...foglio }} />
           </Foglio>
         )}

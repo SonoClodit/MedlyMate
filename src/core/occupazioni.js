@@ -115,3 +115,15 @@ export function validaImpegno({ nome, ricorrente, giorni, data, daMin, aMin }) {
   if (!(aMin > daMin)) return 'L’orario di fine deve venire dopo quello di inizio';
   return null;
 }
+
+// Modifica un impegno esistente tenendo id e tutti gli altri campi (anche senzaMargine). Se il risultato non è valido non cambia nulla.
+export function aggiornaImpegno(impegni, id, cambi) {
+  const i = impegni.findIndex((x) => x.id === id);
+  if (i < 0) return { impegni, errore: null };
+  const nuovo = { ...impegni[i], ...cambi };
+  if (nuovo.ricorrente) nuovo.data = null; else nuovo.giorni = [];
+  if (!nuovo.senzaMargine) delete nuovo.senzaMargine;
+  const errore = validaImpegno(nuovo);
+  if (errore) return { impegni, errore };
+  return { impegni: impegni.map((x, k) => (k === i ? nuovo : x)), errore: null };
+}
