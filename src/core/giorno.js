@@ -69,3 +69,12 @@ export function impostaCheckin(giorno, { energia, ore }) {
   if (!Number.isInteger(ore * 2)) return { giorno, errore: 'Indica le ore a passi di mezz’ora' };
   return { giorno: { ...giorno, checkin: { energia, ore } }, errore: null };
 }
+
+// Avvio in ritardo: se parte la prima sessione ancora da fare e sono passati almeno 5 minuti dall'orario previsto,
+// il giorno ricorda `ritardo = { da, a }` e il piano trasla le sessioni non iniziate. Solo il primo ritardo del giorno.
+export function registraRitardo(giorno, sessioniAperte, bloccoId, oraMin) {
+  if (giorno.ritardo) return giorno;
+  const prima = [...sessioniAperte].filter((s) => !s.fatto).sort((a, b) => a.daMin - b.daMin)[0];
+  if (!prima || !bloccoId || prima.blocco !== bloccoId || oraMin - prima.daMin < 5) return giorno;
+  return { ...giorno, ritardo: { da: prima.daMin, a: oraMin } };
+}

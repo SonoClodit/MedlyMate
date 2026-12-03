@@ -84,3 +84,20 @@ test('un ritardo senza senso (negativo o zero) non cambia nulla', () => {
   assert.deepEqual(orari(calcola({ ritardo: { da: h('13'), a: h('13') } })), orari(base));
   assert.deepEqual(orari(calcola({ ritardo: { da: h('13'), a: h('12:50') } })), orari(base));
 });
+
+import { registraRitardo } from '../src/core/giorno.js';
+const aperte = [{ id: 'A#0', blocco: 'A', daMin: h('13'), fatto: false }, { id: 'B#0', blocco: 'B', daMin: h('16'), fatto: false }];
+
+test('registraRitardo: avvio della prima sessione ≥ 5 minuti dopo il previsto', () => {
+  assert.deepEqual(registraRitardo({}, aperte, 'A', h('13:30')), { ritardo: { da: h('13'), a: h('13:30') } });
+});
+test('registraRitardo: solo il primo ritardo della giornata, mai riscritto', () => {
+  const g = { ritardo: { da: h('13'), a: h('13:30') } };
+  assert.equal(registraRitardo(g, aperte, 'A', h('14')), g);
+});
+test('registraRitardo: sotto i 5 minuti, in anticipo o su una sessione non prima in elenco: niente', () => {
+  assert.deepEqual(registraRitardo({}, aperte, 'A', h('13:04')), {});
+  assert.deepEqual(registraRitardo({}, aperte, 'A', h('12:30')), {});
+  assert.deepEqual(registraRitardo({}, aperte, 'B', h('16:30')), {});
+  assert.deepEqual(registraRitardo({}, aperte, undefined, h('13:30')), {});
+});

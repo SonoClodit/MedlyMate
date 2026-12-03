@@ -29,7 +29,7 @@ import { esitoAmicizia } from '@core/gioco.js';
 import { serveProfiloGioco } from '@core/gioco.js';
 import { FoglioCheckin } from './componenti/Checkin.jsx';
 import { FoglioRiepilogo, riepilogoDaAprire } from './componenti/RiepilogoSettimana.jsx';
-import { serveCheckin } from '@core/giorno.js';
+import { serveCheckin, modificaGiorno, registraRitardo } from '@core/giorno.js';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
 import { Indicatore } from './componenti/Indicatore.jsx';
 import { Icona, Monogramma } from './componenti/Icona.jsx';
@@ -485,7 +485,13 @@ function AppPrincipale({ onEsci }) {
 
   // "Avvia Focus" da Oggi: la sessione parte subito sul blocco scelto, con il suo tempo come obiettivo.
   const avviaDaOggi = ({ esameId, argomento, bloccoId, minuti }) => {
-    if (!leggi(CHIAVI.focus, null)) f.avvia({ attivita: { esameId, argomento, bloccoId }, modo: 'programmato', obiettivoMin: minuti });
+    if (!leggi(CHIAVI.focus, null)) {
+      // partenza in ritardo sulla prima sessione: le altre slittano dello stesso ritardo (il piano ricalcola da solo)
+      const imp = leggi(CHIAVI.impostazioni, {});
+      const nuovo = modificaGiorno(imp.perGiorno ?? {}, oggi, (g) => registraRitardo(g, d.g.daFare, bloccoId?.replace(/#\d+$/, ''), oraMin));
+      if (nuovo[oggi]?.ritardo !== imp.perGiorno?.[oggi]?.ritardo) scrivi(CHIAVI.impostazioni, { ...imp, perGiorno: nuovo });
+      f.avvia({ attivita: { esameId, argomento, bloccoId }, modo: 'programmato', obiettivoMin: minuti });
+    }
     location.hash = '#focus';
   };
 
