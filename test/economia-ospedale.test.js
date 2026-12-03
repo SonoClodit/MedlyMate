@@ -1,6 +1,7 @@
 // Collegamento del nuovo sistema all'ospedale (Fase C, 03/12/2026). T = attivazione dei punti da Focus.
 // Con T nullo (o non ancora arrivato) tutto deve restare identico alle regole attuali.
 import test from 'node:test';
+import { PIANO_BASE } from '../src/core/terreno.js';
 import assert from 'node:assert/strict';
 import { statoOspedale, saldo, acquista, REPARTI, unisciOspedale, OSPEDALE_INIZIALE } from '../src/core/ospedale.js';
 import { principali, PREREQUISITI, SINERGIE } from '../src/core/progressione.js';
@@ -123,7 +124,7 @@ test('saldo insufficiente: nessun acquisto', () => {
 test('le sinergie accorciano il progetto fino al 30% e solo con reparti vicini già costruiti', () => {
   const base = vecchio(['laboratorio']);
   const c = contoOspedale({ attivazione: T, adesso: dopo, ospedale: base, storici: 600, puntiFocus: 5000, corso: 'medicina' });
-  const con = acquistaFocus(base, 'medicina-generale', c, dopo, 'p1', { zona: 'diagnostica', slot: 1 }); // accanto al laboratorio
+  const con = acquistaFocus(base, 'medicina-generale', c, dopo, 'p1', { c: PIANO_BASE.laboratorio.c + 3, r: PIANO_BASE.laboratorio.r, rot: 0 }); // accanto al laboratorio
   const senza = acquistaFocus({ ...OSPEDALE_INIZIALE, acquisti: [] }, 'laboratorio', contoOspedale({ attivazione: T, adesso: dopo, ospedale: OSPEDALE_INIZIALE, storici: 0, puntiFocus: 5000, corso: 'medicina' }), dopo, 'p2');
   assert.equal(senza.errore, null);
   const dSenza = senza.ospedale.progetti[0].fine - dopo;

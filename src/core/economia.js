@@ -7,8 +7,9 @@
 // - ogni reparto nuovo parte come progetto a tempo (serve un costruttore libero), il costo si addebita all'avvio;
 // - si sale di stadio con il livello e tutti i principali degli stadi prima; i secondari non bloccano mai nulla.
 import { STADI, REPARTI, OSPEDALE_INIZIALE, statoOspedale, saldo } from './ospedale.js';
-import { stadioRaggiunto, prerequisitoSoddisfatto, ZONE, zonaDi, SINERGIE } from './progressione.js';
-import { posizioneIniziale, sinergieAttive, slotDellaZona, coordinate, vicini } from './mappa.js';
+import { stadioRaggiunto, prerequisitoSoddisfatto, SINERGIE } from './progressione.js';
+import { riduzioneDurata } from './mappa.js';
+import { FISSI, PIANO_BASE, rettangolo, centro, normalizza, chiavePos, posizioneValidaTipo, liberoDuro, validaPosizione, trovaPosto, vicinanza, ingombroDi } from './terreno.js';
 import { COSTRUTTORI, progettiInCorso, avviaProgetto, puoPotenziare, requisitoPotenziamentoMin, LIVELLO_MASSIMO } from './costruzione.js';
 import { puntiFocus as calcolaFocus } from './puntifocus.js';
 import { PUNTI_PER_LIVELLO, punti as puntiVecchi } from './traguardi.js';
@@ -69,17 +70,24 @@ export function acquistaFocus(o, id, conto, adesso, idProgetto, posto) {
   const v = verificaFocus(o, id, conto, adesso);
   if (v.errore) return { ospedale: o, errore: v.errore };
   const base = o ?? OSPEDALE_INIZIALE;
-  const { posti: attuali, occ } = occupazione(base, adesso);
-  const dove = posto ?? primoLibero(occ, zonaDi(id));
-  if (!slotValido(dove)) return { ospedale: o, errore: 'Posto inesistente' };
-  if (occ.has(chiaveSlot(dove))) return { ospedale: o, errore: 'Posto occupato' };
-  const finiti = new Set(costruitiFocus(base, adesso));
-  const posti = { ...Object.fromEntries(Object.entries(attuali).filter(([k]) => finiti.has(k))), [id]: dove };
-  const sinergie = sinergieAttive(posti, id);
+  const altri = ingombri(base, adesso);
+  let dove;
+  if (FISSI.includes(id)) dove = null;                                     // giardino ed eliporto non occupano celle
+  else if (posto) {
+    if (!posizioneValidaTipo(posto)) return { ospedale: o, errore: 'Posizione non valida' };
+    dove = normalizza(posto);
+    const ok = validaPosizione(id, dove, altri);
+    if (!ok.ok) return { ospedale: o, errore: ok.motivo };
+  } else {
+    dove = trovaPosto(id, PIANO_BASE[id], altri, { accesso: true });
+    if (!dove) return { ospedale: o, errore: 'Non c’è più spazio sul terreno' };
+  }
+  const sinergie = dove ? contaSinergie(base, id, dove, adesso) : 0;
   const { progetti, errore } = avviaProgetto(base.progetti ?? [], { id: idProgetto, tipo: 'reparto', reparto: id, stadio: indiceStadio(v.voce.stadio), sinergie }, adesso, conto.stadio);
   if (errore) return { ospedale: o, errore };
   const acquisto = { id: `reparto:${id}`, tipo: 'reparto', voce: id, costo: v.voce.costo, quando: new Date(adesso).toISOString(), focus: true };
-  return { ospedale: { ...base, acquisti: [...(base.acquisti ?? []), acquisto], progetti, mappa: { ...(base.mappa ?? {}), [id]: { zona: dove.zona, slot: dove.slot, quando: adesso } } }, errore: null };
+  const mappa = dove ? { ...(base.mappa ?? {}), [id]: { ...dove, quando: adesso } } : base.mappa;
+  return { ospedale: { ...base, acquisti: [...(base.acquisti ?? []), acquisto], progetti, ...(mappa ? { mappa } : {}) }, errore: null };
 }
 
 export const livelloReparto = (o, id, adesso) => 1 + (o?.progetti ?? []).filter((p) => p.tipo === 'potenziamento' && p.reparto === id && p.fine <= adesso).length;
@@ -93,9 +101,7 @@ export function potenziaFocus({ ospedale, id, focusMinDopo, adesso, stadioOspeda
   const stadio = indiceStadio(r.stadio);
   const p = puoPotenziare({ stadio, livello: attuale, focusMinDopo });
   if (!p.ok) return { ospedale: o, errore: p.motivo === 'livello-massimo' ? `Livello massimo (${LIVELLO_MASSIMO})` : `Mancano ${p.mancanoMin} minuti di Focus dopo la costruzione` };
-  const finiti = new Set(costruitiFocus(o, adesso));
-  const posti = Object.fromEntries(Object.entries(occupazione(o, adesso).posti).filter(([k]) => finiti.has(k)));
-  const { progetti, errore } = avviaProgetto(o.progetti ?? [], { id: idProgetto, tipo: 'potenziamento', reparto: id, stadio, livello: attuale + 1, sinergie: sinergieAttive(posti, id) }, adesso, stadioOspedale);
+  const { progetti, errore } = avviaProgetto(o.progetti ?? [], { id: idProgetto, tipo: 'potenziamento', reparto: id, stadio, livello: attuale + 1, sinergie: contaSinergie(o, id, posizioni(o, adesso)[id], adesso) }, adesso, stadioOspedale);
   return errore ? { ospedale: o, errore } : { ospedale: { ...o, progetti }, errore: null };
 }
 
@@ -132,44 +138,64 @@ export function statoPotenziamento({ ospedale, id, sessioni = [], T, adesso }) {
   return { ...base, serveMin, mancanoMin, livelloNuovo: livello + 1, stato: mancanoMin ? 'focus' : 'possibile' };
 }
 
-// ---- Mappa a zone (semi-libera): posizioni, scelta del posto, spostamenti, sinergie ----
-// Posto di un reparto = mappa[id] ({ zona, slot, quando }, scritto all'acquisto o a uno spostamento) oppure, per chi c'era già prima di T, il
-// posto del suo catalogo. Uno spostamento in corso tiene il reparto dov'era (`da`) e riserva il posto di arrivo fino alla fine (`fino`).
-// Se due dispositivi scelgono lo stesso posto, vince chi l'ha scelto prima e l'altro passa al primo posto libero: mai due reparti nello stesso posto.
-const FISSI = ['giardino', 'eliporto']; // il giardino copre il telo e l'eliporto sta sulla torre: non si spostano
-export const chiaveSlot = (p) => `${p.zona}:${p.slot}`;
-export const slotValido = (p) => Boolean(p) && Boolean(ZONE[p.zona]) && slotDellaZona(p.zona).some((s) => s.slot === p.slot);
-export const tuttiGliSlot = () => Object.keys(ZONE).flatMap((z) => slotDellaZona(z));
-function primoLibero(occ, zonaPreferita) {
-  const ordine = [...(zonaPreferita ? slotDellaZona(zonaPreferita) : []), ...tuttiGliSlot()];
-  return ordine.find((p) => !occ.has(chiaveSlot(p)));
-}
+// ---- Terreno libero: posizioni, validazione, spostamenti, sinergie (regole in terreno.js) ----
+// Posizione di un reparto = mappa[id] ({ c, r, rot, quando }, scritta all'acquisto o a uno spostamento) oppure, per chi non ne ha scelta una
+// (ospedali di prima, reparti speciali), il posto del piano regolatore. Uno spostamento in corso tiene il reparto dov'era (`da`) e riserva il
+// posto di arrivo fino alla fine (`fino`). Valgono sempre le regole dure: mai due edifici sulla stessa cella, mai fuori area o sul corpo.
+// Se due dispositivi scelgono posti che si toccano, vince chi ha scelto prima (a parità, l'id) e l'altro passa al posto valido più vicino.
+const idsSulTerreno = (o) => (o?.acquisti ?? []).filter((a) => (a.tipo === 'reparto' || a.tipo === 'speciale') && !FISSI.includes(a.voce)).map((a) => a.voce);
 export function occupazione(o, adesso) {
-  const acq = repartiAcquistati(o).map((a) => a.voce);
-  const occ = new Map(); const posti = {};
-  const metti = (id, p, reale) => { const q = occ.has(chiaveSlot(p)) || !slotValido(p) ? primoLibero(occ, p?.zona) : p; occ.set(chiaveSlot(q), id); if (reale) posti[id] = { zona: q.zona, slot: q.slot }; return q; };
-  const esplicite = Object.entries(o?.mappa ?? {}).filter(([id, p]) => acq.includes(id) && p && Number.isInteger(p.slot) && ZONE[p.zona])
+  const ids = [...new Set(idsSulTerreno(o))];
+  const lista = []; const posti = {}; const riservati = {};
+  const metti = (id, p, riserva = false) => { lista.push({ id, ...rettangolo(id, p), riserva }); if (!riserva) posti[id] = normalizza(p); else riservati[id] = normalizza(p); };
+  const esplicite = Object.entries(o?.mappa ?? {}).filter(([id, p]) => ids.includes(id) && posizioneValidaTipo(p))
     .sort(([i, p], [j, q]) => (p.quando ?? 0) - (q.quando ?? 0) || (i < j ? -1 : 1));
+  const conMappa = new Set(esplicite.map(([id]) => id));
+  // prima i reparti senza posizione scelta (piano regolatore, mai in conflitto tra loro), poi le scelte nell'ordine in cui sono state fatte
+  for (const id of ids.filter((x) => !conMappa.has(x))) { const d = PIANO_BASE[id]; metti(id, liberoDuro(id, d, lista).ok ? d : trovaPosto(id, d, lista) ?? d); }
   for (const [id, p] of esplicite) {
-    if (p.fino && p.fino > adesso && p.da) { metti(id, p.da, true); occ.set(chiaveSlot(p), id); } // in viaggio: ancora a casa, arrivo riservato
-    else metti(id, p, true);
+    const viaggio = p.fino && p.fino > adesso && posizioneValidaTipo(p.da);
+    const qui = viaggio ? p.da : p;
+    metti(id, liberoDuro(id, qui, lista).ok ? qui : trovaPosto(id, qui, lista) ?? qui);
+    if (viaggio && liberoDuro(id, p, lista).ok) metti(id, p, true);           // l'arrivo è riservato finché durano i lavori
   }
-  for (const id of acq.filter((x) => !esplicite.some(([k]) => k === x))) metti(id, posizioneIniziale(id) ?? primoLibero(occ), true);
-  return { posti, occ };
+  return { posti, lista, riservati };
 }
 export const posizioni = (o, adesso) => occupazione(o, adesso).posti;
+export const ingombri = (o, adesso) => occupazione(o, adesso).lista;
 
-export { mondo } from './mappa.js';
-
-// partner delle sinergie attive di un reparto (entrambi finiti e vicini)
-export function sinergieDi(o, id, adesso) {
-  const finiti = new Set(costruitiFocus(o, adesso));
-  if (!finiti.has(id)) return [];
-  const posti = Object.fromEntries(Object.entries(posizioni(o, adesso)).filter(([k]) => finiti.has(k)));
-  const v = new Set(vicini(posti, id));
-  return SINERGIE.filter(([a, b]) => (a === id && v.has(b)) || (b === id && v.has(a))).map(([a, b]) => (a === id ? b : a));
+// I dati salvati rimessi in accordo con ciò che si vede: dopo una sincronizzazione una posizione in conflitto passa al posto valido più vicino
+// e viene scritta, così posizione mostrata e posizione salvata coincidono (e lo stesso risultato esce su ogni dispositivo).
+export function riconcilia(o, adesso) {
+  if (!o?.mappa) return o;
+  const { posti, riservati } = occupazione(o, adesso);
+  let cambiato = false; const mappa = { ...o.mappa };
+  for (const [id, p] of Object.entries(o.mappa)) {
+    if (!posti[id]) continue;
+    const viaggio = p.fino && p.fino > adesso && posizioneValidaTipo(p.da);
+    const voluto = viaggio ? { ...p, da: posti[id], ...(riservati[id] ? { ...riservati[id] } : {}) } : { ...p, ...posti[id] };
+    if (JSON.stringify(voluto) !== JSON.stringify(p)) { mappa[id] = voluto; cambiato = true; }
+  }
+  return cambiato ? { ...o, mappa } : o;
 }
 
+// Sinergie: i partner attivi di un reparto (entrambi finiti e vicini) nella posizione attuale o in una ipotetica `pos`.
+export function partnerSinergie(o, id, adesso, pos) {
+  const finiti = new Set(costruitiFocus(o, adesso));
+  const { posti } = occupazione(o, adesso);
+  const mio = pos ?? posti[id];
+  if (!mio || !ingombroDi(id)) return [];
+  const qa = rettangolo(id, mio);
+  const vicini = (altro) => finiti.has(altro) && posti[altro] && vicinanza(id, qa, altro, rettangolo(altro, posti[altro]));
+  return SINERGIE.filter(([a, b]) => (a === id || b === id)).map(([a, b]) => (a === id ? b : a)).filter((altro) => altro !== id && vicini(altro));
+}
+export const sinergieDi = (o, id, adesso) => (costruitiFocus(o, adesso).includes(id) ? partnerSinergie(o, id, adesso) : []);
+const contaSinergie = (o, id, pos, adesso) => partnerSinergie(o, id, adesso, pos).length;
+export const sinergiePerPosizione = (o, id, pos, adesso) => partnerSinergie(o, id, adesso, pos);
+export { centro };
+
+// Sposta un reparto già costruito: stesse regole del terreno, nessun costo in MedlyPoints, un costruttore per la durata dello stadio.
+// Livello, potenziamenti, storico e stato dei lavori restano dove sono (stanno nei progetti e negli acquisti, non nella posizione).
 export function spostaReparto({ ospedale, id, a, conto, adesso, idProgetto }) {
   const o = ospedale ?? OSPEDALE_INIZIALE;
   const r = reparto(id);
@@ -177,15 +203,16 @@ export function spostaReparto({ ospedale, id, a, conto, adesso, idProgetto }) {
   if (FISSI.includes(id)) return { ospedale: o, errore: 'Questo reparto non si sposta' };
   if (!costruitiFocus(o, adesso).includes(id)) return { ospedale: o, errore: 'Il reparto non è ancora costruito' };
   if ((o.progetti ?? []).some((p) => p.reparto === id && p.fine > adesso)) return { ospedale: o, errore: 'Il reparto è già in lavori' };
-  if (!slotValido(a)) return { ospedale: o, errore: 'Posto inesistente' };
-  const { posti, occ } = occupazione(o, adesso);
-  if (chiaveSlot(posti[id]) === chiaveSlot(a)) return { ospedale: o, errore: 'Il reparto è già lì' };
-  if (occ.has(chiaveSlot(a))) return { ospedale: o, errore: 'Posto occupato' };
-  const finiti = new Set(costruitiFocus(o, adesso));
-  const dopo = { ...Object.fromEntries(Object.entries(posti).filter(([k]) => finiti.has(k))), [id]: a };
-  const { progetti, errore } = avviaProgetto(o.progetti ?? [], { id: idProgetto, tipo: 'spostamento', reparto: id, stadio: indiceStadio(r.stadio), sinergie: sinergieAttive(dopo, id), a }, adesso, conto.stadio);
+  if (!posizioneValidaTipo(a)) return { ospedale: o, errore: 'Posizione non valida' };
+  const nuova = normalizza(a);
+  const { posti, lista } = occupazione(o, adesso);
+  if (chiavePos(posti[id]) === chiavePos(nuova)) return { ospedale: o, errore: 'Il reparto è già lì' };
+  const v = validaPosizione(id, nuova, lista.filter((x) => x.id !== id));
+  if (!v.ok) return { ospedale: o, errore: v.motivo };
+  const sinergie = contaSinergie(o, id, nuova, adesso);
+  const { progetti, errore } = avviaProgetto(o.progetti ?? [], { id: idProgetto, tipo: 'spostamento', reparto: id, stadio: indiceStadio(r.stadio), sinergie, a: nuova }, adesso, conto.stadio);
   if (errore) return { ospedale: o, errore };
   const p = progetti.at(-1);
-  const voce = { zona: a.zona, slot: a.slot, quando: adesso, ...(p.fine > adesso ? { da: posti[id], fino: p.fine } : {}) };
+  const voce = { ...nuova, quando: adesso, ...(p.fine > adesso ? { da: posti[id], fino: p.fine } : {}) };
   return { ospedale: { ...o, progetti, mappa: { ...(o.mappa ?? {}), [id]: voce } }, errore: null };
 }

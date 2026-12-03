@@ -188,7 +188,7 @@ export function unisciOspedale(a, b) {
     const m = {};
     for (const [id, q] of [...Object.entries(b?.mappa ?? {}), ...Object.entries(a?.mappa ?? {})]) {
       const e = m[id];
-      if (!e || (q.quando ?? 0) > (e.quando ?? 0) || ((q.quando ?? 0) === (e.quando ?? 0) && `${q.zona}:${q.slot}` < `${e.zona}:${e.slot}`)) m[id] = q;
+      if (!e || (q.quando ?? 0) > (e.quando ?? 0) || ((q.quando ?? 0) === (e.quando ?? 0) && JSON.stringify([q.c, q.r, q.rot ?? 0, q.fino ?? 0, q.da ?? null]) < JSON.stringify([e.c, e.r, e.rot ?? 0, e.fino ?? 0, e.da ?? null]))) m[id] = q;
     }
     out.mappa = m;
   }

@@ -7,7 +7,8 @@ import { OSPEDALE_INIZIALE, unisciOspedale } from '../src/core/ospedale.js';
 import { principali, completato } from '../src/core/progressione.js';
 import { GIORNO, COSTRUTTORI, progettiInCorso } from '../src/core/costruzione.js';
 import { profiloPubblico } from '../src/core/gioco.js';
-import { contoOspedale, negozioFocus, acquistaFocus, potenziaFocus, spostaReparto, posizioni, occupazione, chiaveSlot, costruitiFocus, livelloReparto, sinergieDi } from '../src/core/economia.js';
+import { contoOspedale, negozioFocus, acquistaFocus, potenziaFocus, spostaReparto, posizioni, occupazione, ingombri, costruitiFocus, livelloReparto, sinergieDi } from '../src/core/economia.js';
+import { validaPosizione, liberoDuro, AREA, CELLE } from '../src/core/terreno.js';
 
 const T = Date.parse('2026-12-10T00:00:00Z');
 const PUNTI_GIORNO = 60; // 3 ore di Focus al giorno
@@ -33,8 +34,8 @@ function simula(corso) {
     }
     const c = contoOspedale({ attivazione: T, adesso, ospedale: o, storici: 0, puntiFocus: focus, corso });
     assert.ok(c.stadio >= ultimoStadio, 'lo stadio non scende mai'); ultimoStadio = c.stadio;
-    const { posti } = occupazione(o, adesso);
-    assert.equal(new Set(Object.values(posti).map(chiaveSlot)).size, Object.keys(posti).length, 'due reparti nello stesso posto');
+    const { posti, lista } = occupazione(o, adesso);
+    for (const [pid, q] of Object.entries(posti)) assert.equal(liberoDuro(pid, q, lista).ok, true, `${pid}: posto non valido o in collisione`);
     // un potenziamento e uno spostamento, la prima volta che si può
     const fatti = costruitiFocus(o, adesso).filter((id) => id !== 'giardino' && id !== 'eliporto');
     if (!potenziato && fatti.length && c.costruttoriLiberi > 0) {
@@ -46,8 +47,14 @@ function simula(corso) {
       assert.equal(livelloReparto(o, id, adesso + 400 * GIORNO), 2);
     } else if (!spostato && fatti.length > 1 && c.costruttoriLiberi > 0) {
       const id = fatti.at(-1);
-      const liberoAltrove = [{ zona: 'didattica', slot: 4 }, { zona: 'servizi', slot: 4 }].find((q) => !occupazione(o, adesso).occ.has(chiaveSlot(q)));
       const prima = posizioni(o, adesso)[id];
+      const altri = ingombri(o, adesso).filter((x) => x.id !== id);
+      let liberoAltrove = null;
+      for (let r = AREA.r0; r < CELLE && !liberoAltrove; r++) for (let c = AREA.c0; c < CELLE && !liberoAltrove; c++) {
+        const q = { c, r, rot: 0 };
+        if ((c !== prima.c || r !== prima.r || prima.rot) && validaPosizione(id, q, altri).ok) liberoAltrove = q;
+      }
+      assert.ok(liberoAltrove, 'nessun posto libero dove spostare');
       const r = spostaReparto({ ospedale: o, id, a: liberoAltrove, conto: c, adesso, idProgetto: `sp:${id}` });
       assert.equal(r.errore, null); o = r.ospedale; spostato = true;
       const durata = o.progetti.at(-1).fine - adesso; // allo stadio 0 lo spostamento è istantaneo
@@ -71,7 +78,7 @@ for (const corso of ['medicina', 'odontoiatria']) {
     assert.ok(log.length >= principali(corso).length - 2);
     assert.ok(potenziato && spostato, 'potenziamento e spostamento non provati');
     for (const id of principali(corso)) assert.ok(costruitiFocus(o, fine).includes(id), `${id} mancante`);
-    assert.ok(sinergieDi(o, costruitiFocus(o, fine)[0], fine) >= 0);
+    assert.ok(Array.isArray(sinergieDi(o, costruitiFocus(o, fine)[0], fine)));
   });
 }
 
@@ -79,8 +86,8 @@ test('due dispositivi: acquisti, cantieri e posti fatti su entrambi si sommano e
   const adesso = T + 3 * GIORNO;
   const base = { ...OSPEDALE_INIZIALE };
   const c = (o) => contoOspedale({ attivazione: T, adesso, ospedale: o, storici: 9000, puntiFocus: 50000, corso: 'medicina' });
-  const a = acquistaFocus(base, 'medicina-generale', c(base), adesso, 'cantiere:mg', { zona: 'medica', slot: 0 }).ospedale;
-  const b = acquistaFocus(base, 'laboratorio', c(base), adesso + 1000, 'cantiere:lab', { zona: 'diagnostica', slot: 0 }).ospedale;
+  const a = acquistaFocus(base, 'medicina-generale', c(base), adesso, 'cantiere:mg', { c: 3, r: 3, rot: 0 }).ospedale;
+  const b = acquistaFocus(base, 'laboratorio', c(base), adesso + 1000, 'cantiere:lab', { c: 10, r: 3, rot: 0 }).ospedale;
   const u = unisciOspedale(a, b);
   assert.deepEqual(u.acquisti.map((x) => x.voce).sort(), ['laboratorio', 'medicina-generale']);
   assert.equal(u.progetti.length, 2);
@@ -104,8 +111,8 @@ test('profilo pubblico: gli amici vedono solo i reparti finiti, mai quelli in ca
 test('acquisto contemporaneo dello stesso reparto da due dispositivi: un solo acquisto e un solo cantiere (un solo costruttore occupato)', () => {
   const adesso = T + 3 * GIORNO;
   const c = (o) => contoOspedale({ attivazione: T, adesso, ospedale: o, storici: 9000, puntiFocus: 50000, corso: 'medicina' });
-  const a = acquistaFocus(OSPEDALE_INIZIALE, 'medicina-generale', c(OSPEDALE_INIZIALE), adesso, `cantiere:mg:${adesso}`, { zona: 'medica', slot: 0 }).ospedale;
-  const b = acquistaFocus(OSPEDALE_INIZIALE, 'medicina-generale', c(OSPEDALE_INIZIALE), adesso + 700, `cantiere:mg:${adesso + 700}`, { zona: 'medica', slot: 1 }).ospedale;
+  const a = acquistaFocus(OSPEDALE_INIZIALE, 'medicina-generale', c(OSPEDALE_INIZIALE), adesso, `cantiere:mg:${adesso}`, { c: 3, r: 3, rot: 0 }).ospedale;
+  const b = acquistaFocus(OSPEDALE_INIZIALE, 'medicina-generale', c(OSPEDALE_INIZIALE), adesso + 700, `cantiere:mg:${adesso + 700}`, { c: 8, r: 3, rot: 0 }).ospedale;
   for (const u of [unisciOspedale(a, b), unisciOspedale(b, a)]) {
     assert.equal(u.acquisti.length, 1, 'acquisto duplicato');
     assert.equal(u.progetti.filter((p) => p.tipo === 'reparto').length, 1, 'cantiere duplicato');
@@ -117,20 +124,21 @@ test('acquisto contemporaneo dello stesso reparto da due dispositivi: un solo ac
 test('due reparti diversi scelti nello stesso posto da due dispositivi: dopo l’unione nessun doppione di posto', () => {
   const adesso = T + 3 * GIORNO;
   const c = (o) => contoOspedale({ attivazione: T, adesso, ospedale: o, storici: 9000, puntiFocus: 50000, corso: 'medicina' });
-  const a = acquistaFocus(OSPEDALE_INIZIALE, 'medicina-generale', c(OSPEDALE_INIZIALE), adesso, 'p1', { zona: 'didattica', slot: 0 }).ospedale;
-  const b = acquistaFocus(OSPEDALE_INIZIALE, 'laboratorio', c(OSPEDALE_INIZIALE), adesso + 5, 'p2', { zona: 'didattica', slot: 0 }).ospedale;
+  const a = acquistaFocus(OSPEDALE_INIZIALE, 'medicina-generale', c(OSPEDALE_INIZIALE), adesso, 'p1', { c: 3, r: 3, rot: 0 }).ospedale;
+  const b = acquistaFocus(OSPEDALE_INIZIALE, 'laboratorio', c(OSPEDALE_INIZIALE), adesso + 5, 'p2', { c: 4, r: 4, rot: 0 }).ospedale;
   const u = unisciOspedale(a, b);
-  const { posti } = occupazione(u, adesso + 400 * GIORNO);
-  assert.equal(new Set(Object.values(posti).map(chiaveSlot)).size, 2);
+  const { posti, lista } = occupazione(u, adesso + 400 * GIORNO);
+  assert.equal(Object.keys(posti).length, 2);
+  for (const [pid, q] of Object.entries(posti)) assert.equal(liberoDuro(pid, q, lista).ok, true);
   assert.deepEqual(posti, occupazione(unisciOspedale(b, a), adesso + 400 * GIORNO).posti, 'i due dispositivi devono vedere gli stessi posti');
 });
 
 test('unione: posizioni e progetti uguali qualunque sia l’ordine; potenziamento fatto due volte conta una volta', () => {
-  const x = { ...OSPEDALE_INIZIALE, acquisti: [{ id: 'reparto:laboratorio', tipo: 'reparto', voce: 'laboratorio', costo: 1, quando: 'a' }], mappa: { laboratorio: { zona: 'diagnostica', slot: 0, quando: 10 } }, progetti: [{ id: 'pot:1', tipo: 'potenziamento', reparto: 'laboratorio', livello: 2, inizio: 100, fine: 200, stato: 'incorso' }] };
-  const y = { ...x, mappa: { laboratorio: { zona: 'diagnostica', slot: 3, quando: 20 } }, progetti: [{ id: 'pot:0', tipo: 'potenziamento', reparto: 'laboratorio', livello: 2, inizio: 150, fine: 250, stato: 'incorso' }] };
+  const x = { ...OSPEDALE_INIZIALE, acquisti: [{ id: 'reparto:laboratorio', tipo: 'reparto', voce: 'laboratorio', costo: 1, quando: 'a' }], mappa: { laboratorio: { c: 3, r: 3, rot: 0, quando: 10 } }, progetti: [{ id: 'pot:1', tipo: 'potenziamento', reparto: 'laboratorio', livello: 2, inizio: 100, fine: 200, stato: 'incorso' }] };
+  const y = { ...x, mappa: { laboratorio: { c: 9, r: 3, rot: 0, quando: 20 } }, progetti: [{ id: 'pot:0', tipo: 'potenziamento', reparto: 'laboratorio', livello: 2, inizio: 150, fine: 250, stato: 'incorso' }] };
   assert.deepEqual(unisciOspedale(x, y), unisciOspedale(y, x));
   assert.equal(unisciOspedale(x, y).progetti.length, 1);
-  assert.equal(unisciOspedale(x, y).mappa.laboratorio.slot, 3, 'vale la scelta più recente');
+  assert.equal(unisciOspedale(x, y).mappa.laboratorio.c, 9, 'vale la scelta più recente');
 });
 
 test('T nullo: un ospedale senza progetti né mappa si unisce esattamente come prima (nessuna chiave nuova)', () => {
