@@ -26,3 +26,11 @@ Prima di ogni passo: rilettura di `select count(*), sum(punti), max(livello), su
 
 ## Non verificato
 Migrazione sul database vero (mai eseguita), Safari/iPad/iPhone, app collegata al nuovo sistema.
+
+## Passo 1 eseguito (03/12/2026, ~10:10 UTC)
+Migrazione `punti_focus_dormiente` (contenuto di `supabase/proposte/punti_focus.sql` al commit 55288ca) applicata al database reale con `apply_migration`, **dormiente**: T non attivato (`privato.attivazione_focus()` = NULL, riga di configurazione con attivazione e attivata_il vuoti).
+Verifiche dopo l'applicazione:
+- 10 giocatori: punti, premi, livelli e reparti identici all'audit (es. 422/190/livello 3/2 reparti; 190/20; 40; 30; 20; cinque a 0); `punti_storici` e `punti_focus` a 0 per tutti; 11 stati identici (stesso hash prima e dopo); 3 trigger presenti come prima.
+- Funzioni precedenti invariate (hash uguali: `punti_base`, `punti_dal`, `bonus_insieme`, `ricalcola_punti`, `classifica`, `mio_bonus_insieme`); cambiate solo `punti_verificati` e `classifica_settimana` (ramo dormiente identico al precedente).
+- Permessi: tutte le funzioni nuove di `privato` eseguibili solo dal proprietario; `public.attivazione_punti_focus()` eseguibile da `authenticated`, non da `anon`, e restituisce NULL. Avvisi di sicurezza: solo quello atteso per questa funzione, come per le altre chiamate dall'app.
+- Simulazione sul database reale senza scrivere: storici previsti all'attivazione = punti di oggi per tutti (un utente 190 salvati → 192 ricalcolati, +2 del bonus come da audit); punti Focus da T = 0 per tutti; nessuna assegnazione retroattiva.
