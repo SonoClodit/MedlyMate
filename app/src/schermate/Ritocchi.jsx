@@ -3,11 +3,11 @@
 // su un blocco ("oggi preferisco studiare…", "ho studiato altro"). Ogni modifica ricalcola il piano con lo stesso motore.
 import { useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { FASCE_PASTI, REGISTRAZIONI_MINIME, apprendimento, pastiDelGiorno, storicoPasti, modificaPastoOccasionale, modificaPastoRicorrente, rifiutaPasto } from '@core/abitudini.js';
+import { FASCE_PASTI, REGISTRAZIONI_MINIME, apprendimento, pastiDelGiorno, storicoPasti, impostaPasto, togliPasto, rifiutaPasto } from '@core/abitudini.js';
 import { modificaGiorno, togliEvento, aggiungiScelta, togliScelta, contaPer } from '@core/giorno.js';
 import { nuoviRischi } from '@core/stato.js';
 import { idBlocco } from '@core/oggi.js';
-import { formatoDurata, orario } from '@core/testi.js';
+import { formatoDurata, orario, dataLunga } from '@core/testi.js';
 import { Pulsante } from '../componenti/base.jsx';
 import { Campo, Segmenti, Esito } from '../componenti/moduli.jsx';
 import { Icona } from '../componenti/Icona.jsx';
@@ -24,26 +24,26 @@ function cambiaGiorno(oggi, fn) {
   const imp = leggi(CHIAVI.impostazioni, {});
   scrivi(CHIAVI.impostazioni, { ...imp, perGiorno: modificaGiorno(imp.perGiorno ?? {}, oggi, fn) });
 }
-// Pasto di un giorno: "solo oggi" è un'eccezione e non tocca le abitudini; "di solito" conta come una registrazione.
-function scriviPasto(oggi, fascia, orarioNuovo, soloOggi) {
+// Scrive in un colpo solo il giorno e lo storico delle registrazioni (stesso salvataggio, stessa sincronia).
+function scriviImp(data, { giorno, pastiStorico }) {
   const imp = leggi(CHIAVI.impostazioni, {});
-  const id = nuovoId();
-  const giorno = imp.perGiorno?.[oggi] ?? { eventi: [] };
-  if (soloOggi) { cambiaGiorno(oggi, (g) => modificaPastoOccasionale(g, fascia, orarioNuovo, id)); return; }
-  const r = modificaPastoRicorrente(imp, giorno, fascia, orarioNuovo, id);
-  scrivi(CHIAVI.impostazioni, { ...imp, pastiStorico: r.pastiStorico, perGiorno: modificaGiorno(imp.perGiorno ?? {}, oggi, () => r.giorno) });
+  scrivi(CHIAVI.impostazioni, { ...imp, pastiStorico, perGiorno: modificaGiorno(imp.perGiorno ?? {}, data, () => giorno) });
+}
+function salvaPasto(data, oggi, fascia, orarioNuovo, soloOggi) {
+  const imp = leggi(CHIAVI.impostazioni, {});
+  const r = impostaPasto(imp, data, fascia, orarioNuovo, { soloOggi, id: nuovoId(), oggi });
+  if (!r.errore) scriviImp(data, r);
+  return r.errore;
 }
 
-function FormPasto({ fascia, inizio, perDefault, onFatto }) {
-  const [x, setX] = useState({ da: hhmm(inizio.daMin), a: hhmm(inizio.aMin), quando: perDefault });
+function FormPasto({ fascia, data, oggi, inizio, perDefault, onFatto }) {
+  const futuro = data > oggi;
+  const [x, setX] = useState({ da: hhmm(inizio.daMin), a: hhmm(inizio.aMin), quando: futuro ? 'oggi' : perDefault });
   const [esito, setEsito] = useState(null);
-  const [da0, da1] = FASCE_PASTI[fascia];
   const invia = (e) => {
     e.preventDefault();
-    const daMin = minuti(x.da), aMin = minuti(x.a);
-    if (!Number.isFinite(daMin) || !Number.isFinite(aMin) || aMin <= daMin) return setEsito({ errore: 'L’ora di fine deve venire dopo l’inizio' });
-    if (daMin < da0 || daMin > da1) return setEsito({ errore: `${NOME[fascia]} inizia tra le ${orario(da0)} e le ${orario(da1)}` });
-    scriviPasto(inizio.oggi, fascia, { daMin, aMin }, x.quando === 'oggi');
+    const errore = salvaPasto(data, oggi, fascia, { daMin: minuti(x.da), aMin: minuti(x.a) }, x.quando === 'oggi');
+    if (errore) return setEsito({ errore });
     onFatto();
   };
   return (
@@ -52,49 +52,66 @@ function FormPasto({ fascia, inizio, perDefault, onFatto }) {
         <Campo etichetta="Dalle" type="time" step={300} value={x.da} onChange={(e) => setX({ ...x, da: e.target.value })} />
         <Campo etichetta="Alle" type="time" step={300} value={x.a} onChange={(e) => setX({ ...x, a: e.target.value })} />
       </div>
-      <Segmenti etichetta="Vale" valore={x.quando} onCambia={(v) => setX({ ...x, quando: v })}
-        opzioni={[{ valore: 'oggi', testo: 'Solo oggi' }, { valore: 'solito', testo: 'Di solito' }]} />
-      <p className="text-dettaglio text-testo-3">{x.quando === 'oggi' ? 'Un’eccezione di oggi: le tue abitudini non cambiano.' : 'Conta come una tua abitudine: MedlyMate la usa per prevedere i giorni dopo.'}</p>
+      {!futuro && (
+        <>
+          <Segmenti etichetta="Vale" valore={x.quando} onCambia={(v) => setX({ ...x, quando: v })}
+            opzioni={[{ valore: 'oggi', testo: 'Solo oggi' }, { valore: 'solito', testo: 'Di solito' }]} />
+          <p className="text-dettaglio text-testo-3">{x.quando === 'oggi' ? 'Un’eccezione di oggi: le tue abitudini non cambiano.' : 'Conta come una tua abitudine, una volta al giorno: serve a prevedere i giorni dopo.'}</p>
+        </>
+      )}
+      {futuro && <p className="text-dettaglio text-testo-3">Vale solo per quel giorno: le tue abitudini non cambiano.</p>}
       <Esito esito={esito} />
       <div className="flex flex-wrap gap-2"><Pulsante type="submit">Salva</Pulsante><Pulsante variante="testo" onClick={onFatto}>Annulla</Pulsante></div>
     </form>
   );
 }
 
-function PastiDiOggi({ d, oggi }) {
-  const [modifica, setModifica] = useState(null); // fascia aperta
-  const pasti = pastiDelGiorno(d.imp, oggi);
+const PROPOSTA = { pranzo: { daMin: 13 * 60, aMin: 13 * 60 + 45 }, cena: { daMin: 20 * 60, aMin: 20 * 60 + 45 } };
+function PastiDiOggi({ d, oggi, oraMin }) {
+  const [modifica, setModifica] = useState(null); // fascia con il modulo aperto
+  const [altro, setAltro] = useState(false);
+  const [data, setData] = useState(oggi);
+  const giorno = altro ? data : oggi;
+  const pasti = pastiDelGiorno(d.imp, giorno);
   const impara = apprendimento(storicoPasti(d.imp));
-  const proposta = { pranzo: { daMin: 13 * 60, aMin: 13 * 60 + 45 }, cena: { daMin: 20 * 60, aMin: 20 * 60 + 45 } };
+  const futuro = giorno > oggi;
   return (
-    <section aria-label="Pasti di oggi" className="grid gap-2">
-      <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Pasti di oggi</h3>
+    <section aria-label="Pasti" className="grid gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Pasti {giorno === oggi ? 'di oggi' : `del ${dataLunga(giorno)}`}</h3>
+        <Pulsante variante="testo" className="!h-11" onClick={() => { setAltro(!altro); setModifica(null); }}>{altro ? 'Torna a oggi' : 'Un altro giorno'}</Pulsante>
+      </div>
+      {altro && <Campo etichetta="Giorno" type="date" min={oggi} value={data} onChange={(e) => { if (e.target.value >= oggi) { setData(e.target.value); setModifica(null); } }} />}
       {Object.keys(FASCE_PASTI).map((fascia) => {
         const p = pasti.find((x) => x.fascia === fascia);
         const nome = NOME[fascia];
-        const giornoNo = (d.imp.perGiorno?.[oggi]?.pastiNo ?? []).includes(fascia);
         const stato = impara[fascia];
+        const inizio = p ?? PROPOSTA[fascia];
         return (
           <div key={fascia} className="grid gap-2 border-b border-linea pb-2 last:border-0">
             <div className="flex items-center justify-between gap-3">
               <span className="grid min-w-0">
-                <b>{nome} {p ? <span className="numeri font-normal text-testo-2">{orario(p.daMin)}–{orario(p.aMin)}</span> : <span className="font-normal text-testo-3">{giornoNo ? 'non oggi' : 'non in programma'}</span>}</b>
+                <b>{nome} {p ? <span className="numeri font-normal text-testo-2">{orario(p.daMin)}–{orario(p.aMin)}</span> : <span className="font-normal text-testo-3">{(d.imp.perGiorno?.[giorno]?.pastiNo ?? []).includes(fascia) ? 'non in questo giorno' : 'non in programma'}</span>}</b>
                 <span className="text-dettaglio text-testo-3">
                   {p?.origine === 'previsto' ? 'Previsto dalle tue abitudini'
-                    : p?.occasionale ? 'Solo oggi, le tue abitudini non cambiano'
-                    : p ? 'Segnato per oggi'
+                    : p?.confermato ? 'Confermato: conta per le tue abitudini'
+                    : p?.occasionale ? 'Solo per questo giorno, le tue abitudini non cambiano'
+                    : p ? 'Segnato'
                     : stato.mancano > 0 ? `MedlyMate impara i tuoi orari: ${stato.n} su ${REGISTRAZIONI_MINIME} registrazioni`
-                    : 'Nessuna previsione per oggi'}
+                    : 'Nessuna previsione'}
                 </span>
               </span>
-              <span className="flex shrink-0 gap-1">
+              <span className="flex shrink-0 flex-wrap justify-end gap-1">
+                {p?.origine === 'previsto' && !futuro && (
+                  <Pulsante className="!h-11" aria-label={`${nome} fatto alle ${orario(p.daMin)}`} onClick={() => salvaPasto(giorno, oggi, fascia, { daMin: p.daMin, aMin: p.aMin }, false)}>Fatto alle {orario(p.daMin)}</Pulsante>
+                )}
                 {p && <Pulsante variante="testo" className="!h-11" aria-label={`Cambia ${nome.toLowerCase()}`} onClick={() => setModifica(modifica === fascia ? null : fascia)}>Cambia</Pulsante>}
-                {p?.origine === 'previsto' && <Pulsante variante="testo" className="!h-11" aria-label={`Non oggi, niente ${nome.toLowerCase()}`} onClick={() => cambiaGiorno(oggi, (g) => rifiutaPasto(g, fascia))}>Non oggi</Pulsante>}
-                {p?.origine === 'del-giorno' && <Pulsante variante="testo" className="!h-11" aria-label={`Togli ${nome.toLowerCase()} di oggi`} onClick={() => cambiaGiorno(oggi, (g) => togliEvento(g, p.id))}>Togli</Pulsante>}
+                {p?.origine === 'previsto' && <Pulsante variante="testo" className="!h-11" aria-label={`Non oggi, niente ${nome.toLowerCase()}`} onClick={() => cambiaGiorno(giorno, (g) => rifiutaPasto(g, fascia))}>Non oggi</Pulsante>}
+                {p?.origine === 'del-giorno' && <Pulsante variante="testo" className="!h-11" aria-label={`Togli ${nome.toLowerCase()}`} onClick={() => scriviImp(giorno, togliPasto(d.imp, giorno, fascia))}>Togli</Pulsante>}
                 {!p && <Pulsante variante="testo" className="!h-11" aria-label={`Aggiungi ${nome.toLowerCase()}`} onClick={() => setModifica(modifica === fascia ? null : fascia)}>Aggiungi</Pulsante>}
               </span>
             </div>
-            {modifica === fascia && <FormPasto fascia={fascia} inizio={{ ...(p ?? proposta[fascia]), oggi }} perDefault={p ? 'oggi' : 'solito'} onFatto={() => setModifica(null)} />}
+            {modifica === fascia && <FormPasto key={`${giorno}${fascia}`} fascia={fascia} data={giorno} oggi={oggi} inizio={inizio} perDefault={p ? 'oggi' : 'solito'} onFatto={() => setModifica(null)} />}
           </div>
         );
       })}
@@ -163,7 +180,7 @@ export function OggiCambia({ d, oggi, oraMin }) {
             <div><Pulsante variante="testo" className="!px-0" onClick={() => cambiaGiorno(oggi, ({ inizioMin: _x, ...g }) => g)}>Come al solito ({hhmm(base)})</Pulsante></div>
           )}
         </div>
-        <PastiDiOggi d={d} oggi={oggi} />
+        <PastiDiOggi d={d} oggi={oggi} oraMin={oraMin} />
         <ImpegniDiOggi d={d} oggi={oggi} oraMin={oraMin} />
       </div>
     </details>

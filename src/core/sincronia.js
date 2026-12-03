@@ -47,10 +47,26 @@ export const passoConfigurazione = (impostazioni) => (PASSI.includes(impostazion
 const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const oggetto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 
+// Elenchi di oggetti con un id (impegni, eventi di un giorno, registrazioni dei pasti): si uniscono elemento per
+// elemento, mai sostituendo l'elenco intero. Aggiunto da una parte: resta; tolto da una parte e uguale all'altra:
+// resta tolto; cambiato da una parte sola: vale quella; cambiato da entrambe (o tolto e cambiato): vince il dispositivo in uso.
+const conId = (a) => Array.isArray(a) && a.every((x) => oggetto(x) && typeof x.id === 'string');
+function unisciPerId(base, locale, remoto) {
+  const per = (a) => new Map((a ?? []).map((x) => [x.id, x]));
+  const [b, l, r] = [per(base), per(locale), per(remoto)];
+  const out = [];
+  for (const id of new Set([...l.keys(), ...r.keys()])) {
+    const x = unisci(b.get(id), l.get(id), r.get(id));
+    if (x !== undefined) out.push(x);
+  }
+  return out;
+}
+
 function unisci(base, locale, remoto) {
   if (uguali(locale, remoto)) return locale;
   if (uguali(locale, base)) return remoto;
   if (uguali(remoto, base)) return locale;
+  if (conId(locale) && conId(remoto) && (base === undefined || conId(base))) return unisciPerId(base, locale, remoto);
   if (oggetto(locale) && oggetto(remoto)) {
     const out = {};
     for (const k of new Set([...Object.keys(locale), ...Object.keys(remoto)])) {

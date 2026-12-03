@@ -61,22 +61,28 @@ export function fasciaDi(daMin) {
 export function storicoPasti(imp = {}) {
   if (imp.pastiStorico) return { pranzo: imp.pastiStorico.pranzo ?? [], cena: imp.pastiStorico.cena ?? [] };
   const out = { pranzo: [], cena: [] };
-  for (const [, g] of Object.entries(imp.perGiorno ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [data, g] of Object.entries(imp.perGiorno ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
     for (const e of g?.eventi ?? []) {
       const f = e.tipo === 'pasto' && !e.occasionale ? fasciaDi(e.daMin) : null;
-      if (f) out[f].push({ daMin: e.daMin, aMin: e.aMin });
+      if (f) out[f].push({ id: data, data, daMin: e.daMin, aMin: e.aMin });
     }
   }
   return { pranzo: out.pranzo.slice(-CONSERVATE), cena: out.cena.slice(-CONSERVATE) };
 }
 
-// Una registrazione in più: ritorna il nuovo imp.pastiStorico (mai più di 30 per fascia).
-export function registraPasto(imp, { daMin, aMin }) {
+// Una registrazione in più: ritorna il nuovo imp.pastiStorico (mai più di 30 per fascia). Con `data` c'è al massimo
+// una registrazione per fascia e per giorno (id = data): registrare di nuovo lo stesso giorno la corregge, non la somma.
+// Senza `data` (vecchi dati) si accoda come prima.
+export function registraPasto(imp, { daMin, aMin, data }) {
   const f = fasciaDi(daMin);
   const s = storicoPasti(imp);
   if (!f) return s;
-  return { ...s, [f]: [...s[f], { daMin, aMin }].slice(-CONSERVATE) };
+  const resto = data ? s[f].filter((r) => r.data !== data) : s[f];
+  const voce = data ? { id: data, data, daMin, aMin } : { daMin, aMin };
+  return { ...s, [f]: [...resto, voce].sort(perData).slice(-CONSERVATE) };
 }
+const perData = (a, b) => (a.data ?? '').localeCompare(b.data ?? '');
+const senzaRegistrazione = (s, fascia, data) => ({ ...s, [fascia]: s[fascia].filter((r) => r.data !== data) });
 
 // Modello: per ogni fascia con almeno 14 registrazioni, la mediana delle ultime 14 (orario arrotondato ai 5 minuti).
 export function modelloPasti(storico = {}) {
@@ -84,7 +90,7 @@ export function modelloPasti(storico = {}) {
   for (const f of Object.keys(FASCE_PASTI)) {
     const r = storico[f] ?? [];
     if (r.length < REGISTRAZIONI_MINIME) continue;
-    const ultime = r.slice(-REGISTRAZIONI_MINIME);
+    const ultime = [...r].sort(perData).slice(-REGISTRAZIONI_MINIME);
     const daMin = cinque(mediana(ultime.map((x) => x.daMin)));
     out[f] = { daMin, aMin: daMin + Math.max(5, cinque(mediana(ultime.map((x) => x.aMin - x.daMin)))), n: r.length >= REGISTRAZIONI_MINIME ? Math.min(r.length, REGISTRAZIONI_MINIME) : r.length };
   }
@@ -103,7 +109,7 @@ export function pastiDelGiorno(imp = {}, data) {
   const out = [];
   for (const f of Object.keys(FASCE_PASTI)) {
     const e = (g.eventi ?? []).find((x) => inFascia(f, x));
-    if (e) { out.push({ fascia: f, daMin: e.daMin, aMin: e.aMin, origine: 'del-giorno', id: e.id, occasionale: Boolean(e.occasionale) }); continue; }
+    if (e) { out.push({ fascia: f, daMin: e.daMin, aMin: e.aMin, origine: 'del-giorno', id: e.id, occasionale: Boolean(e.occasionale), confermato: Boolean(e.confermato) }); continue; }
     if ((g.pastiNo ?? []).includes(f) || !modello[f]) continue;
     out.push({ fascia: f, daMin: modello[f].daMin, aMin: modello[f].aMin, origine: 'previsto' });
   }
@@ -145,4 +151,28 @@ export function modificaPastoRicorrente(imp, giorno, fascia, orario, id) {
 export function rifiutaPasto(giorno, fascia) {
   const no = giorno.pastiNo ?? [];
   return no.includes(fascia) ? giorno : { ...giorno, pastiNo: [...no, fascia] };
+}
+
+// ---- Azioni dello studente sui pasti di un giorno (Oggi › Pasti) ----
+// "Di solito" = pasto confermato: vale per quel giorno e conta come una registrazione (una per fascia e per giorno).
+// "Solo oggi" = eccezione: vale per quel giorno, non entra mai nel modello e toglie l'eventuale registrazione di quel giorno.
+// Una data futura è sempre una modifica di quel giorno: una registrazione è un pasto davvero consumato.
+// Ritorna { giorno, pastiStorico, errore }.
+export function impostaPasto(imp, data, fascia, { daMin, aMin }, { soloOggi = false, id, oggi } = {}) {
+  const giornoCorrente = imp.perGiorno?.[data] ?? { eventi: [] };
+  const storico = storicoPasti(imp);
+  const [da0, da1] = FASCE_PASTI[fascia];
+  if (!(aMin > daMin)) return { giorno: giornoCorrente, pastiStorico: storico, errore: 'L’ora di fine deve venire dopo l’inizio' };
+  if (daMin < da0 || daMin > da1) return { giorno: giornoCorrente, pastiStorico: storico, errore: 'Orario fuori dalla fascia del pasto' };
+  const futuro = oggi && data > oggi;
+  const occasionale = soloOggi || futuro;
+  const giorno = conPasto(giornoCorrente, fascia, { daMin, aMin }, id, occasionale ? { occasionale: true } : { confermato: true });
+  const pastiStorico = occasionale ? senzaRegistrazione(storico, fascia, data) : registraPasto({ pastiStorico: storico }, { daMin, aMin, data });
+  return { giorno, pastiStorico, errore: null };
+}
+
+// "Togli": il pasto non c'è per quel giorno e la previsione non ricompare; l'abitudine resta. Se era stato confermato, la sua registrazione sparisce.
+export function togliPasto(imp, data, fascia) {
+  const giorno = senzaPastoIn(imp.perGiorno?.[data] ?? { eventi: [] }, fascia);
+  return { giorno: { ...giorno, pastiNo: [...new Set([...(giorno.pastiNo ?? []), fascia])] }, pastiStorico: senzaRegistrazione(storicoPasti(imp), fascia, data) };
 }
