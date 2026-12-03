@@ -16,12 +16,19 @@ Simulate (Chromium con Supabase finto, nessuna chiamata reale): con T nullo i te
 Reali: database `punti_focus_dormiente` applicato il 03/12 (T NULL, 10 giocatori, somma punti 702 invariata, storici/Focus a zero) come da `docs/SEQUENZA-ATTIVAZIONE-PUNTI.md`.
 
 ## Non fatto / limiti (da dire chiaramente)
-- **Mappa a zone**: i dati e le sinergie sono usati per le durate, ma la scena 3D non è stata ridisegnata per le zone e non c'è ancora un'interfaccia per spostare i reparti; i reparti stanno ancora sugli anelli di prima.
-- **Potenziamenti**: motore pronto e testato, nessun pulsante nell'interfaccia (serve anche il conteggio dei minuti Focus dopo la costruzione per reparto).
-- Il Riepilogo Focus mostra i punti come minuti / 3 per sessione (il conteggio vero è cumulativo e arrotondato una volta sul totale: può differire di 1 punto).
-- Chi non ha un profilo di gioco dopo T usa come storici i punti calcolati dal codice di prima (non sono mai spendibili, ma il livello può salire un po' per vecchi calcoli).
+- Mappa a zone, potenziamenti e coerenza dei punti: vedi sotto (blocchi 1-4 del 03/12/2026), ora fatti.
 - Nessuna prova su Safari, iPhone o iPad (qui c'è solo Chromium); nessuna prova con il database reale dopo T, che resta NULL. Non provati Realtime e notifiche.
 - Il server non rifiuta un `reparti` incoerente mandato dall'app (il profilo pubblico è dichiarato dall'app, come prima).
 
 ## Prima di attivare T (serve nuova autorizzazione)
 Passo 3 di `docs/SEQUENZA-ATTIVAZIONE-PUNTI.md` e pubblicazione dell'app (solo dopo il permesso): se l'app nuova è pubblicata prima di T non cambia nulla per gli studenti; se T è attivato con l'app vecchia, i punti del database cambiano ma l'app vecchia mostra ancora il saldo di prima, quindi l'app va pubblicata prima di T.
+
+## Hospital Builder: blocchi 1-4 (03/12/2026)
+Tutto vale solo dopo T. Con T nullo l'app si comporta come prima (anelli di prima, punti di prima).
+
+**1. Mappa 2.5D a zone** (`src/core/mappa.js`, `src/core/economia.js`, `app/src/ospedale3d/scena.js`, `schermate/Ospedale.jsx`). Nove zone attorno al corpo, davanti libero; ogni zona ha i suoi posti (reparti della zona + 2). Nella scena si vedono la piastra colorata di ogni zona, il nome, i posti liberi e il posto scelto (oro). Sistema semi-libero: si sceglie tra i posti liberi di qualunque zona (la propria è consigliata), non c'è una mappa libera. Alla costruzione si può scegliere il posto (senza scelta: primo libero della zona); un reparto finito si sposta dal suo foglio ("Sposta il reparto"): usa un costruttore per un tempo che dipende dallo stadio (0 a 2 ore, accorciato dalle sinergie), non costa MedlyPoints, durante i lavori il reparto resta dov'è e il posto nuovo è riservato. Le sinergie si ricalcolano da sole dalle posizioni (distanza nella stessa zona); il selettore mostra quante sinergie dà ogni posto. Livelli, storico e progressi non cambiano; giardino ed eliporto sono fissi; i reparti speciali restano sugli anelli.
+**2. Potenziamenti** (foglio del reparto): livello x di 3, requisiti (ore di Focus dopo la costruzione, 5 h + 2,5 h per stadio, il doppio per il livello 3), ore fatte con barra, lavori in corso con tempo restante, costruttore occupato. Nessun costo in MedlyPoints, nessun effetto sui punti.
+**3. Coerenza dei MedlyPoints**: Riepilogo Focus e Turno usano il motore cumulativo (`puntiMarginali`, `puntiFocus`), non minuti / 3 per sessione. Chi non ha un profilo di gioco: storici calcolati solo sui dati prima di T (`storiciSenzaProfilo`), nessuna assegnazione retroattiva dopo T, niente dati persi.
+**4. Verifica integrata** (`test/hospital-ciclo.test.js`): ciclo simulato per Medicina e Odontoiatria (acquisto, cantiere, costruttori occupati e liberati, fine automatica, sblocco dei prerequisiti, potenziamento, spostamento, nessuna sovrapposizione di posti, stadio mai in discesa), unione di due dispositivi, profilo pubblico senza cantieri e senza dati di studio.
+
+**Verifiche**: `npm test` 736 su 736; build riuscita; Chromium con Supabase finto e T simulato: scena a zone con piastre, nomi e posti visibili, nessun errore di pagina. **Non verificato**: Safari, iPhone, iPad; il tocco diretto sugli slot nella scena 3D (la scelta avviene dall'elenco, il 3D la illumina); sincronia reale tra due dispositivi; database reale dopo T (resta NULL).
