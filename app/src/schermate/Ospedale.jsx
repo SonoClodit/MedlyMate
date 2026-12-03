@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NOMI_FACCIATE, COLORI_FACCIATE } from '../componenti/ProfiloGioco.jsx';
 import { STADI, REPARTI, SPECIALI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponibili, verificaSpeciale, costruisciSpeciale, OSPEDALE_INIZIALE } from '@core/ospedale.js';
 import { censura } from '@core/moderazione.js';
-import { negozioFocus, acquistaFocus } from '@core/economia.js';
+import { negozioFocus, acquistaFocus, potenziaFocus, statoPotenziamento, livelloReparto } from '@core/economia.js';
 import { progettiInCorso } from '@core/costruzione.js';
 import { principaliRichiesti } from '@core/progressione.js';
 import { curvaUscita, motoAvviso } from '@sistema/movimento.js';
@@ -39,7 +39,7 @@ function ospedaleFocus(dati, percorso, eco, adesso) {
     prossimo: prossimoStadio ? { ...prossimoStadio, mancaLivello: Math.max(0, prossimoStadio.livello - c.livello), mancanoReparti, principali: true, richiesti: principaliRichiesti(c.stadio + 1, eco.corso).length } : null };
   const cantieri = progettiInCorso(dati.progetti, adesso);
   const pubblico = { ...dati, acquisti: (dati.acquisti ?? []).filter((a) => a.tipo !== 'reparto' || c.costruiti.includes(a.voce)) }; // gli amici vedono solo i reparti finiti
-  return { dati, pubblico, stato, conto: { ...c, guadagnati: c.guadagnati }, saldo: c.saldo, negozio: negozioFocus({ ospedale: dati, conto: c, adesso }), focus: true, cantieri, adesso };
+  return { dati, pubblico, stato, conto: { ...c, guadagnati: c.guadagnati }, saldo: c.saldo, negozio: negozioFocus({ ospedale: dati, conto: c, adesso }), focus: true, cantieri, adesso, T: eco.T };
 }
 
 // La scena: il plastico 3D sul telo, protagonista della pagina. In alto il livello con la strada verso il successivo,
@@ -139,7 +139,7 @@ function Crescita({ o, pronti, onCostruisci }) {
 }
 
 // I reparti già costruiti, con il loro segno: l'ospedale in elenco accanto a quello in 3D
-function Reparti({ o, onCostruisci }) {
+function Reparti({ o, onCostruisci, onReparto }) {
   const fatti = o.negozio.filter((x) => x.tipo === 'reparto' && x.stato === 'fatto');
   const speciali = SPECIALI.filter((x) => o.stato.speciali.includes(x.id));
   return (
@@ -155,14 +155,20 @@ function Reparti({ o, onCostruisci }) {
         </div>
       ) : (
         <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2 p-0">
-          {fatti.map((x) => (
-            <li key={x.id} className="flex items-center gap-2.5 rounded-riga bg-superficie-2 p-2">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px]" style={{ background: x.colore }} aria-hidden="true">
-                {PITTOGRAMMI[x.id] && <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={inchiostro(x.colore)} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={PITTOGRAMMI[x.id]} /></svg>}
-              </span>
-              <span className="min-w-0 text-[0.88rem] font-semibold leading-tight">{x.nome}</span>
-            </li>
-          ))}
+          {fatti.map((x) => {
+            const liv = o.focus ? livelloReparto(o.dati, x.id, o.adesso) : 1;
+            const corpo = (
+              <>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px]" style={{ background: x.colore }} aria-hidden="true">
+                  {PITTOGRAMMI[x.id] && <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={inchiostro(x.colore)} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={PITTOGRAMMI[x.id]} /></svg>}
+                </span>
+                <span className="grid min-w-0 text-left"><span className="text-[0.88rem] font-semibold leading-tight">{x.nome}</span>{o.focus && <span className="text-[0.75rem] font-semibold text-testo-3 numeri">Livello {liv}</span>}</span>
+              </>
+            );
+            return o.focus
+              ? <li key={x.id} className="list-none"><button type="button" onClick={() => onReparto(x)} aria-label={`${x.nome}, livello ${liv}: apri il reparto`} className="flex min-h-11 w-full items-center gap-2.5 rounded-riga bg-superficie-2 p-2 text-left">{corpo}</button></li>
+              : <li key={x.id} className="flex items-center gap-2.5 rounded-riga bg-superficie-2 p-2">{corpo}</li>;
+          })}
           {speciali.map((x) => (
             <li key={x.id} className="flex items-center gap-2.5 rounded-riga bg-tenue p-2">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-moneta" aria-hidden="true"><Icona nome="amici" size={20} className="text-[#3A2600]" /></span>
@@ -212,6 +218,42 @@ function Cantieri({ o }) {
               <span className="shrink-0 text-dettaglio font-bold text-testo-2 numeri">{resta(p)}</span>
             </li>))}</ul>}
     </section>
+  );
+}
+
+// Il reparto: livello, requisiti per il successivo, ore di Focus fatte, lavori in corso. Il potenziamento non costa MedlyPoints
+// e non cambia i punti che si guadagnano: usa un costruttore e le ore di Focus fatte dopo la costruzione.
+function FoglioReparto({ o, x, onChiudi, onFatto }) {
+  const st = statoPotenziamento({ ospedale: o.dati, id: x.id, sessioni: leggi(CHIAVI.sessioni, []), T: o.T, adesso: o.adesso });
+  const ore = (min) => `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')} min`;
+  const resta = (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)); return m >= 1440 ? `${Math.floor(m / 1440)} g ${Math.floor((m % 1440) / 60)} h` : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
+  const liberi = o.conto.costruttoriLiberi;
+  const potenzia = () => {
+    const adesso = Date.now();
+    const r = potenziaFocus({ ospedale: leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), id: x.id, focusMinDopo: st.haiMin, adesso, stadioOspedale: o.conto.stadio, idProgetto: `potenziamento:${x.id}:${st.livelloNuovo}` });
+    if (r.errore) { onFatto(r.errore); return; }
+    scrivi(CHIAVI.ospedale, r.ospedale);
+    onFatto(`${x.nome}: lavori di potenziamento iniziati`);
+    onChiudi();
+  };
+  const quota = st.serveMin ? Math.min(1, st.haiMin / st.serveMin) : 1;
+  return (
+    <Foglio titolo={x.nome} onChiudi={onChiudi}>
+      <p className="m-0 font-semibold">Livello {st.livello} di 3</p>
+      {st.stato === 'in-costruzione' && <p className="m-0 text-testo-2">Il reparto è in costruzione: mancano {resta(st.restaMs)}. Dopo i lavori potrai potenziarlo.</p>}
+      {st.stato === 'incorso' && <p className="m-0 text-testo-2">Potenziamento al livello {st.livelloNuovo} in corso: mancano <b className="numeri">{resta(st.restaMs)}</b>. Il tempo passa anche se non apri l’app.</p>}
+      {st.stato === 'massimo' && <p className="m-0 text-testo-2">Questo reparto è al livello massimo.</p>}
+      {(st.stato === 'focus' || st.stato === 'possibile') && (
+        <div className="grid gap-2">
+          <p className="m-0 text-testo-2">Per il livello {st.livelloNuovo} servono <b className="numeri">{ore(st.serveMin)}</b> di Focus dopo la costruzione (per i reparti già presenti conta il Focus dall’attivazione). Ne hai <b className="numeri">{ore(st.haiMin)}</b>.</p>
+          <div role="progressbar" aria-valuemin={0} aria-valuemax={st.serveMin} aria-valuenow={Math.min(st.haiMin, st.serveMin)} aria-label="Ore di Focus per il potenziamento" className="h-2 overflow-hidden rounded-full bg-traccia"><div className="h-full rounded-full bg-grafica" style={{ width: `${Math.max(2, quota * 100)}%` }} /></div>
+          <Pulsante disabled={st.stato !== 'possibile' || liberi < 1} onClick={potenzia}><Icona nome="costruisci" size={18} />Potenzia al livello {st.livelloNuovo}</Pulsante>
+          {st.stato === 'possibile' && liberi < 1 && <p className="m-0 text-dettaglio text-testo-3">Tutti i costruttori sono al lavoro: aspetta che uno si liberi.</p>}
+          {st.stato === 'focus' && <p className="m-0 text-dettaglio text-testo-3">Mancano <span className="numeri">{ore(st.mancanoMin)}</span> di Focus.</p>}
+        </div>
+      )}
+      <p className="m-0 text-dettaglio text-testo-3">Potenziare non costa MedlyPoints e non cambia i punti che guadagni: usa un costruttore e un po’ di tempo.</p>
+    </Foglio>
   );
 }
 
@@ -432,6 +474,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
   const o = useOspedale(percorso, eco, adesso);
   const [negozio, setNegozio] = useState(() => location.hash === '#ospedale-costruisci');
   const [avviso, setAvviso] = useState(null);
+  const [reparto, setReparto] = useState(null); // il reparto aperto (potenziamenti, spostamento)
   const luce = d.pianificatoOggi ? Math.min(1, d.registratoOggi / d.pianificatoOggi) : 0;
   const pronti = o.negozio.filter((x) => x.stato === 'pronto').length;
   const apri = () => setNegozio(true);
@@ -447,7 +490,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
       <div className="grid content-start gap-4 tablet:grid-cols-2 tablet:items-start tablet:landscape:grid-cols-1 desktop:grid-cols-1">
         {o.focus && <Cantieri o={o} />}
         <Crescita o={o} pronti={pronti} onCostruisci={apri} />
-        <Reparti o={o} onCostruisci={apri} />
+        <Reparti o={o} onCostruisci={apri} onReparto={setReparto} />
         {percorso.attivo && <Percorso p={percorso} />}
         <div className="grid overflow-hidden rounded-scheda bg-superficie shadow-scheda">
           <a href="#amici" className="flex items-center gap-3 p-4 text-testo no-underline tablet:p-5">
@@ -460,6 +503,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
           </a>
         </div>
       </div>
+      <AnimatePresence>{reparto && <FoglioReparto o={o} x={reparto} onChiudi={() => setReparto(null)} onFatto={fatto} />}</AnimatePresence>
       <AnimatePresence>{negozio && <Costruisci o={o} onChiudi={chiudi} onFatto={fatto} sessioniInsieme={insieme?.sessioni ?? 0} onInvita={onInvita ? () => { chiudi(); onInvita(); } : undefined} />}</AnimatePresence>
       <AnimatePresence>
         {avviso && (

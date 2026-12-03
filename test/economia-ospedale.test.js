@@ -185,3 +185,59 @@ test('profilo pubblico dopo T: solo reparti finiti e lo stadio del nuovo sistema
   assert.equal(forzato.stadio, 'ambulatorio');
   assert.deepEqual(forzato.reparti.length, 5);
 });
+
+// ---- Potenziamenti: stato per l'interfaccia ----
+import { statoPotenziamento } from '../src/core/economia.js';
+const sess = (id, inizio, min) => ({ id, data: new Date(inizio).toISOString().slice(0, 10), inizio, fine: inizio + min * 60000, studioMin: min });
+
+test('potenziamento: i minuti contano dal giorno T per i reparti ereditati, mai prima', () => {
+  const o = vecchio(['laboratorio']);
+  const prima = sess('p', T - 2 * GIORNO, 150);
+  const dopoT = [sess('a', T + 1 * GIORNO, 120), sess('b', T + 2 * GIORNO, 120)];
+  const st = statoPotenziamento({ ospedale: o, id: 'laboratorio', sessioni: [prima, ...dopoT], T, adesso: dopo + GIORNO });
+  assert.equal(st.livello, 1);
+  assert.equal(st.serveMin, 5 * 60);
+  assert.equal(st.haiMin, 240);
+  assert.equal(st.mancanoMin, 60);
+  assert.equal(st.stato, 'focus');
+});
+
+test('potenziamento: i minuti per un reparto nuovo contano dalla fine dei lavori', () => {
+  let o = { ...OSPEDALE_INIZIALE, acquisti: [] };
+  const c = contoOspedale({ attivazione: T, adesso: dopo, ospedale: o, storici: 0, puntiFocus: 5000, corso: 'medicina' });
+  o = acquistaFocus(o, 'laboratorio', c, dopo, 'p1').ospedale;
+  const fine = o.progetti[0].fine;
+  const sessioni = [sess('durante', dopo + 1000, 200), sess('dopo', fine + 1000, 180), sess('dopo2', fine + 1000 + GIORNO, 130)];
+  const st = statoPotenziamento({ ospedale: o, id: 'laboratorio', sessioni, T, adesso: fine + GIORNO });
+  assert.equal(st.haiMin, 310);
+  assert.equal(st.stato, 'possibile');
+  assert.equal(statoPotenziamento({ ospedale: o, id: 'laboratorio', sessioni, T, adesso: dopo + 100 }).stato, 'in-costruzione');
+});
+
+test('potenziamento: stato incorso con tempo rimanente, poi livello 2, requisito doppio per il 3, massimo al 3', () => {
+  const o0 = vecchio(['laboratorio']);
+  const sessioni = Array.from({ length: 12 }, (_, i) => sess('s' + i, T + (i + 1) * 3600000 * 5, 180)); // 36 h di Focus
+  const ctx = (o, adesso) => ({ ospedale: o, id: 'laboratorio', sessioni, T, adesso });
+  const a = potenziaFocus({ ospedale: o0, id: 'laboratorio', focusMinDopo: 36 * 60, adesso: dopo, stadioOspedale: 0, idProgetto: 'u1' });
+  assert.equal(a.errore, null);
+  const st = statoPotenziamento(ctx(a.ospedale, dopo + 1000));
+  assert.equal(st.stato, 'incorso');
+  assert.ok(st.restaMs > 0 && st.restaMs <= 1.0 * GIORNO * 0.5 * 1.0 + 1);
+  const fine = a.ospedale.progetti[0].fine;
+  const b = statoPotenziamento(ctx(a.ospedale, fine + 1));
+  assert.equal(b.livello, 2);
+  assert.equal(b.serveMin, 10 * 60);
+  const c2 = potenziaFocus({ ospedale: a.ospedale, id: 'laboratorio', focusMinDopo: 36 * 60, adesso: fine + 1, stadioOspedale: 0, idProgetto: 'u2' });
+  assert.equal(c2.errore, null);
+  const f2 = c2.ospedale.progetti.find((p) => p.id === 'u2').fine;
+  assert.equal(statoPotenziamento(ctx(c2.ospedale, f2 + 1)).stato, 'massimo');
+});
+
+test('potenziamento: nessun costo in punti e nessun effetto sui punti', () => {
+  const o = vecchio(['laboratorio']);
+  const r = potenziaFocus({ ospedale: o, id: 'laboratorio', focusMinDopo: 600, adesso: dopo, stadioOspedale: 0, idProgetto: 'u1' });
+  assert.deepEqual(r.ospedale.acquisti, o.acquisti);
+  const c = (x) => contoOspedale({ attivazione: T, adesso: dopo, ospedale: x, storici: 300, puntiFocus: 400, corso: 'medicina' });
+  assert.equal(c(r.ospedale).saldo, c(o).saldo);
+  assert.equal(c(r.ospedale).punti, c(o).punti);
+});

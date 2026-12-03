@@ -9,7 +9,8 @@
 import { STADI, REPARTI, OSPEDALE_INIZIALE, statoOspedale, saldo } from './ospedale.js';
 import { stadioRaggiunto, prerequisitoSoddisfatto } from './progressione.js';
 import { posizioneIniziale, sinergieAttive } from './mappa.js';
-import { COSTRUTTORI, progettiInCorso, avviaProgetto, puoPotenziare, LIVELLO_MASSIMO } from './costruzione.js';
+import { COSTRUTTORI, progettiInCorso, avviaProgetto, puoPotenziare, requisitoPotenziamentoMin, LIVELLO_MASSIMO } from './costruzione.js';
+import { puntiFocus as calcolaFocus } from './puntifocus.js';
 import { PUNTI_PER_LIVELLO, punti as puntiVecchi } from './traguardi.js';
 
 const ms = (t) => (t == null ? null : typeof t === 'number' ? t : Date.parse(t));
@@ -104,4 +105,24 @@ export function storiciSenzaProfilo({ fatti = {}, sessioni = [], T }) {
   const s = (sessioni ?? []).filter((x) => x && prima(x.data));
   const t = puntiVecchi({ fatti: f, sessioni: s, esami: [], bonusInsieme: 0 }).totale;
   return Number.isFinite(t) && t > 0 ? t : 0;
+}
+
+// Stato del potenziamento di un reparto per l'interfaccia. Il Focus utile è quello fatto dopo la fine dei lavori di costruzione
+// (per i reparti ereditati: dopo T, mai prima). Stati: 'in-costruzione' | 'incorso' | 'massimo' | 'focus' | 'possibile'.
+export function statoPotenziamento({ ospedale, id, sessioni = [], T, adesso }) {
+  const o = ospedale ?? OSPEDALE_INIZIALE;
+  const r = reparto(id);
+  const stadio = indiceStadio(r.stadio);
+  const livello = livelloReparto(o, id, adesso);
+  const costruzione = (o.progetti ?? []).find((p) => p.tipo === 'reparto' && p.reparto === id);
+  const da = Math.max(ms(T) ?? 0, costruzione?.fine ?? 0);
+  const haiMin = Math.floor(calcolaFocus(sessioni, { da }).minuti);
+  const lavoro = progettiInCorso(o.progetti, adesso).find((p) => p.reparto === id);
+  const base = { livello, stadio, haiMin, da };
+  if (!costruitiFocus(o, adesso).includes(id)) return { ...base, stato: 'in-costruzione', restaMs: Math.max(0, (lavoro?.fine ?? adesso) - adesso) };
+  if (lavoro) return { ...base, stato: 'incorso', restaMs: lavoro.fine - adesso, livelloNuovo: lavoro.livello };
+  if (livello >= LIVELLO_MASSIMO) return { ...base, stato: 'massimo' };
+  const serveMin = requisitoPotenziamentoMin(stadio, livello + 1);
+  const mancanoMin = Math.max(0, serveMin - haiMin);
+  return { ...base, serveMin, mancanoMin, livelloNuovo: livello + 1, stato: mancanoMin ? 'focus' : 'possibile' };
 }
