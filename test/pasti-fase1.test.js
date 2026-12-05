@@ -38,18 +38,18 @@ test('pranzo e cena dello stesso giorno sono due registrazioni indipendenti', ()
   assert.equal(imp.pastiStorico.cena.length, 1);
 });
 
-test('14 giorni diversi bastano, 13 giorni (anche con ripetizioni) no', () => {
-  const tredici = conModello(13);
-  assert.equal(apprendimento(storicoPasti(tredici)).pranzo.mancano, 1);
-  assert.deepEqual(modelloPasti(storicoPasti(tredici)), {});
-  const rip = { ...tredici, pastiStorico: registraPasto(tredici, { data: giorni(13)[12], daMin: h(13), aMin: h(13, 45) }) };
-  assert.equal(apprendimento(storicoPasti(rip)).pranzo.n, 13, 'ripetere lo stesso giorno non conta');
-  assert.ok(modelloPasti(storicoPasti(conModello(14))).pranzo);
+test('7 giorni diversi bastano, 6 giorni (anche con ripetizioni) no', () => {
+  const sei = conModello(6);
+  assert.equal(apprendimento(storicoPasti(sei)).pranzo.mancano, 1);
+  assert.deepEqual(modelloPasti(storicoPasti(sei)), {});
+  const rip = { ...sei, pastiStorico: registraPasto(sei, { data: giorni(6)[5], daMin: h(13), aMin: h(13, 45) }) };
+  assert.equal(apprendimento(storicoPasti(rip)).pranzo.n, 6, 'ripetere lo stesso giorno non conta');
+  assert.ok(modelloPasti(storicoPasti(conModello(7))).pranzo);
 });
 
-test('la mediana usa le ultime 14 per data, anche se una vecchia data si registra dopo', () => {
+test('la mediana usa le ultime 7 per data, anche se una vecchia data si registra dopo', () => {
   let imp = conModello(14); // 14 giorni alle 13:00
-  imp = { ...imp, pastiStorico: registraPasto(imp, { data: '2026-10-01', daMin: h(11), aMin: h(11, 45) }) }; // più vecchia: fuori dalle ultime 14
+  imp = { ...imp, pastiStorico: registraPasto(imp, { data: '2026-10-01', daMin: h(11), aMin: h(11, 45) }) }; // più vecchia: fuori dalle ultime 7
   assert.equal(modelloPasti(storicoPasti(imp)).pranzo.daMin, h(13));
 });
 
@@ -77,7 +77,7 @@ test('conferma rapida: «Pranzo fatto alle 13:00» registra l’orario previsto;
   assert.equal(apprendimento(storicoPasti(imp)).pranzo.n, prima);
   const r = impostaPasto(imp, OGGI, 'pranzo', { daMin: previsto.daMin, aMin: previsto.aMin }, { soloOggi: false, id: 'c1', oggi: OGGI });
   assert.equal(r.pastiStorico.pranzo.at(-1).data, OGGI);
-  assert.equal(r.pastiStorico.pranzo.length, 15, 'oggi è un giorno nuovo: 15 giorni distinti, il modello usa le ultime 14');
+  assert.equal(r.pastiStorico.pranzo.length, 15, 'oggi è un giorno nuovo: 15 giorni distinti, il modello usa le ultime 7');
 });
 
 test('conferma con orario corretto prima di confermare', () => {

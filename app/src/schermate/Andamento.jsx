@@ -73,7 +73,7 @@ function Calendario({ giorni, oggi }) {
   for (let lun = lunediDi(addDays(oggi, -27)); lun <= oggi; lun = addDays(lun, 7)) ultime.push(Array.from({ length: 7 }, (_, i) => addDays(lun, i)));
   const [sel, setSel] = useState(oggi);
   return (
-    <div className="grid w-full max-w-[400px] gap-2">
+    <div className="mx-auto grid w-full max-w-[400px] gap-2">
       <Lettura><b className="text-testo">{sel === oggi ? 'Oggi' : `${giornoSettimana(sel)} ${dataLunga(sel)}`}</b>: {ore(mappa.get(sel) ?? 0)}</Lettura>
       <div className="grid grid-cols-7 text-center text-[0.72rem] text-testo-3" aria-hidden="true">{['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((g, i) => <span key={i}>{g}</span>)}</div>
       <div role="group" aria-label="Studio negli ultimi 28 giorni" className="grid">

@@ -118,8 +118,19 @@ export function validaPosizione(id, p, altri) {
   return { ok: true, codice: 'ok', motivo: '' };
 }
 
+// Distanza minima (in celle libere) tra un nuovo reparto e gli altri: vale solo per i NUOVI posizionamenti (acquisto, spostamento), mai per i dati già salvati.
+export const DISTANZA_MINIMA = 1;
+export function validaNuovaPosizione(id, p, altri) {
+  const v = validaPosizione(id, p, altri);
+  if (!v.ok) return v;
+  const q = rettangolo(id, p);
+  const vicino = altri.find((x) => x.id !== id && distanzaRett(q, x) < DISTANZA_MINIMA);
+  if (vicino) return { ok: false, codice: 'distanza', motivo: 'Troppo vicino a un altro reparto: lascia una casella libera', con: vicino.id };
+  return v;
+}
+
 // Il posto valido più vicino a quello desiderato (stessa rotazione), in ordine fisso: distanza, poi riga, poi colonna. Serve a risolvere i conflitti.
-export function trovaPosto(id, desiderata, altri, { accesso = false } = {}) {
+export function trovaPosto(id, desiderata, altri, { accesso = false, distanza = false } = {}) {
   const rot = desiderata?.rot ? 1 : 0;
   const d = dimensioni(id, rot);
   if (!d) return null;
@@ -129,7 +140,7 @@ export function trovaPosto(id, desiderata, altri, { accesso = false } = {}) {
   candidati.sort((a, b) => a.k - b.k || a.r - b.r || a.c - b.c);
   for (const x of candidati) {
     const p = { c: x.c, r: x.r, rot };
-    if ((accesso ? validaPosizione(id, p, altri) : liberoDuro(id, p, altri)).ok) return p;
+    if ((distanza ? validaNuovaPosizione(id, p, altri) : accesso ? validaPosizione(id, p, altri) : liberoDuro(id, p, altri)).ok) return p;
   }
   return null;
 }

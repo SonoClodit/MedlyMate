@@ -10,6 +10,7 @@ import { modelloReparto, modelloGiardino, modelloEliporto, modelloPerAnteprima, 
 import { zoccolo, parapetto, impianti, pensilina, insegna, vialetti } from './dettagli.js';
 import { caricaAmbiente, alberiGiardino, arredi } from './ambiente.js';
 import { PRESET, luceAllOra, mescola, prestazioniLimitate } from './luce.js';
+import { deveSollevare, coppieNuove, pianiCantiere, LONG_PRESS_MS } from '@core/scenaLogica.js';
 
 const FACCIATE = {
   acciaio: { colore: '#DCE6E4', metallo: 0.15, ruvido: 0.55 },
@@ -269,6 +270,9 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   let modelli = null;
   let ultimoStato = null;
   let modifica_ = null; // il controllo del piazzamento, se aperto
+  let sollevato = null; // { pointerId, x, y, scarto, adottato } dopo una pressione prolungata: la modifica prende in carico lo stesso dito
+  let sulSollevamento_ = null;
+  let animaMod_ = null; // le animazioni del fantasma (comparsa, sollevamento, aggancio, collisione), se la modifica è aperta
   let faroScala = 1; // il terreno libero è più grande: il faro sale e si allarga
   let arredo = null;
   const orologio = new THREE.Clock();
@@ -279,22 +283,45 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     return g;
   };
   const chiaveDi = (p, stato) => `${p.chiave}|${p.piani ?? ''}|${stato.facciata}|${p.nome ?? ''}|${p.senzaImpianti ? 1 : 0}|${p.tipo === 'giardino' && modelli ? 'k' : ''}`;
-  // un reparto in costruzione sul terreno: piastra ambra nel suo ingombro, quattro pali e un volume basso
+  // un reparto in costruzione sul terreno: piastra ambra nel suo ingombro, quattro pali e un volume che sale per piani con il progresso
+  // dei lavori (0..1, dai timestamp del progetto: arriva da `impostaProgresso`). Statico: cresce solo quando il progresso cambia.
+  const CANT_PIANI = 3;
+  let progressi = {}; // { idReparto: { progresso } }
   function cantiere(p) {
     const g = new THREE.Group();
     const piastra = new THREE.Mesh(new THREE.PlaneGeometry(p.w - 0.1, p.h - 0.1), new THREE.MeshBasicMaterial({ color: '#F0B94A', transparent: true, opacity: 0.4, depthWrite: false }));
     piastra.rotation.x = -Math.PI / 2; piastra.position.set(p.x, 0.03, p.z);
-    const volume = new THREE.Mesh(new THREE.BoxGeometry(p.w - 0.5, 0.5, p.h - 0.5), new THREE.MeshStandardMaterial({ color: '#C9D8D5', transparent: true, opacity: 0.55, roughness: 0.8 }));
-    volume.position.set(p.x, 0.25, p.z); volume.castShadow = true;
+    const volume = new THREE.Mesh(new THREE.BoxGeometry(p.w - 0.5, 1, p.h - 0.5), new THREE.MeshStandardMaterial({ color: '#C9D8D5', transparent: true, opacity: 0.55, roughness: 0.8 }));
+    volume.castShadow = true;
     g.add(piastra, volume);
     const palo = new THREE.MeshStandardMaterial({ color: '#F0B94A', roughness: 0.6 });
+    const pali = [];
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, 0.1), palo);
-      m.position.set(p.x + sx * (p.w / 2 - 0.15), 0.45, p.z + sz * (p.h / 2 - 0.15));
-      g.add(m);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1, 0.1), palo);
+      m.position.set(p.x + sx * (p.w / 2 - 0.15), 0, p.z + sz * (p.h / 2 - 0.15));
+      pali.push(m); g.add(m);
     }
+    // un solaio dorato per ogni piano raggiunto
+    const solaio = new THREE.MeshStandardMaterial({ color: '#F0B94A', roughness: 0.6 });
+    const solai = [];
+    for (let k = 1; k <= CANT_PIANI; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(p.w - 0.35, 0.06, p.h - 0.35), solaio); m.position.set(p.x, 0.25 + k * 0.5, p.z); m.visible = false; solai.push(m); g.add(m); }
+    g.userData.cantiere = true;
     g.userData.reparto = p.id;
+    g.userData.imposta = (progresso) => {
+      const piani = pianiCantiere(progresso, CANT_PIANI);
+      const alto = 0.25 + piani * 0.5;
+      volume.scale.y = alto; volume.position.set(p.x, alto / 2, p.z);
+      for (const m of pali) { m.scale.y = alto + 0.4; m.position.y = (alto + 0.4) / 2; }
+      solai.forEach((m, i) => { m.visible = alto >= 0.25 + (i + 1) * 0.5 - 1e-6 && piani > 0; });
+    };
+    g.userData.imposta(progressi[p.id]?.progresso ?? 0);
     return g;
+  }
+  // il progresso dei lavori per reparto: aggiorna i cantieri già sulla scena (e quelli che arriveranno)
+  function impostaProgresso(mappa) {
+    progressi = mappa ?? {};
+    for (const v of oggetti.values()) if (v.obj.userData.cantiere) v.obj.userData.imposta(progressi[v.obj.userData.reparto]?.progresso ?? 0);
+    ombraSporca = true; disegna();
   }
   // i sentieri: lastre chiare a terra, un'istanza per cella
   function sentieri(p) {
@@ -310,6 +337,84 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     g.position.set(p.x ?? 0, p.y * 0.9 + 0.12, p.z ?? 0);
     g.scale.setScalar(0.78); // sta dentro il tetto della torre (2,2 × 2)
     return g;
+  }
+
+  // ---- Sinergie a riposo: collegamenti dorati sottili tra le coppie attive (un solo InstancedMesh) e un alone sul terreno sotto i reparti
+  // coinvolti (un altro). Le coppie nuove fanno un impulso una sola volta: un pallino di luce che corre lungo il collegamento. Con "riduci
+  // movimento" niente impulso: i collegamenti restano. Nessun disegno continuo: gli impulsi usano il ciclo solo finché durano.
+  const sinGruppo = new THREE.Group();
+  scena.add(sinGruppo);
+  const geoTubo = new THREE.CylinderGeometry(0.035, 0.035, 1, 6);
+  const geoAlone = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const geoPallino = new THREE.SphereGeometry(0.15, 10, 8);
+  const matTubo = new THREE.MeshBasicMaterial({ color: '#F0B94A', transparent: true, opacity: 0.7, depthWrite: false });
+  const matAlone = new THREE.MeshBasicMaterial({ color: '#F0B94A', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+  let sinTubi = null; let sinAlone = null;
+  let coppieDisegnate = null; // le coppie viste l'ultima volta (per sapere quali sono nuove)
+  let sinDaFare = null; // { coppie, pos, silenzioso }: in attesa che finiscano gli scivolamenti
+  const impulsi = []; // pallini in corsa
+  const anelli = []; // anelli che si allargano sul posto
+  const Y = new THREE.Vector3(0, 1, 0);
+  function disegnaSinergie({ coppie, pos, silenzioso }) {
+    for (const m of [sinTubi, sinAlone]) if (m) { sinGruppo.remove(m); m.dispose(); }
+    sinTubi = sinAlone = null;
+    const valide = coppie.filter(([a, b]) => pos.get(a) && pos.get(b));
+    if (valide.length) {
+      sinTubi = new THREE.InstancedMesh(geoTubo, matTubo, valide.length);
+      const ids = [...new Set(valide.flat())];
+      sinAlone = new THREE.InstancedMesh(geoAlone, matAlone, ids.length);
+      const m = new THREE.Matrix4(); const q = new THREE.Quaternion(); const a = new THREE.Vector3(); const b = new THREE.Vector3(); const s = new THREE.Vector3(); const p = new THREE.Vector3();
+      valide.forEach(([i, j], n) => {
+        const u = pos.get(i), v = pos.get(j);
+        a.set(u.x, 0.35, u.z); b.set(v.x, 0.35, v.z);
+        const dir = b.clone().sub(a); const lungo = dir.length();
+        q.setFromUnitVectors(Y, dir.normalize()); p.copy(a).lerp(b, 0.5); s.set(1, lungo, 1);
+        sinTubi.setMatrixAt(n, m.compose(p, q, s));
+      });
+      ids.forEach((id, n) => { const u = pos.get(id); q.identity(); sinAlone.setMatrixAt(n, m.compose(p.set(u.x, 0.045, u.z), q, s.set(u.w + 0.5, 1, u.h + 0.5))); });
+      sinTubi.frustumCulled = false; sinAlone.frustumCulled = false; // le istanze sono sparse: il riquadro della geometria sola non basta
+      sinGruppo.add(sinAlone, sinTubi);
+    }
+    // "nuove" si confronta con le coppie chieste l'ultima volta (non con quelle disegnate): chi annulla uno spostamento non fa partire impulsi
+    const nuove = silenzioso || ridotto ? [] : coppieNuove(coppieDisegnate, coppie).filter(([a, b]) => pos.get(a) && pos.get(b));
+    coppieDisegnate = coppie;
+    for (const [i, j] of nuove) {
+      const mat = new THREE.MeshBasicMaterial({ color: '#FFF1C8', transparent: true, opacity: 1, depthWrite: false });
+      const mesh = new THREE.Mesh(geoPallino, mat);
+      scena.add(mesh);
+      impulsi.push({ mesh, a: pos.get(i), b: pos.get(j), t0: performance.now(), dur: 1100 });
+    }
+    sinGruppo.visible = true;
+    disegna();
+  }
+  const sinergieOra = () => { if (sinDaFare && ![...oggetti.values()].some((v) => v.scivola)) { const d = sinDaFare; sinDaFare = null; disegnaSinergie(d); } };
+  // un anello che si allarga sul posto (reparto che arriva, spostamento che si posa, cantiere che parte)
+  const geoAnello = new THREE.RingGeometry(0.82, 1, 48).rotateX(-Math.PI / 2);
+  function anello(x, z, raggio) {
+    if (ridotto) return;
+    const mesh = new THREE.Mesh(geoAnello, new THREE.MeshBasicMaterial({ color: '#F0B94A', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+    mesh.position.set(x, 0.07, z); scena.add(mesh);
+    anelli.push({ mesh, r: raggio, t0: performance.now(), dur: 850 });
+    disegna();
+  }
+  function animaEffetti(ora) {
+    let ancora = false;
+    for (let i = impulsi.length - 1; i >= 0; i--) {
+      const f = impulsi[i]; const t = (ora - f.t0) / f.dur;
+      if (t >= 1) { scena.remove(f.mesh); f.mesh.material.dispose(); impulsi.splice(i, 1); continue; }
+      const e = Math.max(0, t) ** 0.85;
+      f.mesh.position.set(f.a.x + (f.b.x - f.a.x) * e, 0.4, f.a.z + (f.b.z - f.a.z) * e);
+      f.mesh.material.opacity = 1 - Math.max(0, t) ** 3; f.mesh.scale.setScalar(1 + 0.6 * Math.sin(Math.PI * Math.max(0, t)));
+      ancora = true;
+    }
+    for (let i = anelli.length - 1; i >= 0; i--) {
+      const f = anelli[i]; const t = (ora - f.t0) / f.dur;
+      if (t >= 1) { scena.remove(f.mesh); f.mesh.material.dispose(); anelli.splice(i, 1); continue; }
+      const e = 1 - (1 - Math.max(0, t)) ** 3;
+      f.mesh.scale.setScalar(f.r * (0.6 + 1.1 * e)); f.mesh.material.opacity = 0.85 * (1 - e);
+      ancora = true;
+    }
+    return ancora;
   }
 
   let viali = null;
@@ -361,7 +466,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
           const rot = -(p.rot ?? 0) * Math.PI / 2; const o = v.obj;
           if (Math.abs(o.position.x - p.x) > 1e-3 || Math.abs(o.position.z - p.z) > 1e-3 || Math.abs(o.rotation.y - rot) > 1e-3) {
             if (ridotto) { o.position.x = p.x; o.position.z = p.z; o.rotation.y = rot; }
-            else v.scivola = { x0: o.position.x, z0: o.position.z, r0: o.rotation.y, x1: p.x, z1: p.z, r1: rot, t0: performance.now() };
+            else { v.scivola = { x0: o.position.x, z0: o.position.z, r0: o.rotation.y, x1: p.x, z1: p.z, r1: rot, t0: performance.now(), r: Math.max(p.w, p.h) / 2 }; sinGruppo.visible = false; } // i collegamenti tornano a spostamento finito
           }
         }
         continue;
@@ -384,9 +489,16 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
       // cresce dal telo. Non al primo disegno, non con "riduci movimento".
       const anima = !(prima || ridotto) && p.tipo !== 'cantiere' && (!pianiPrima.has(p.chiave) || pianiPrima.get(p.chiave) !== String(p.piani ?? ''));
       const arrivo = anima && (p.tipo === 'reparto' || p.tipo === 'speciale' || p.tipo === 'eliporto');
-      oggetti.set(k, { obj, nascita: anima ? performance.now() : -Infinity, arrivo, yFinale: obj.position.y });
+      oggetti.set(k, { obj, nascita: anima ? performance.now() : -Infinity, arrivo, yFinale: obj.position.y, ancoraAnello: arrivo ? Math.max(p.w ?? 2, p.h ?? 2) / 2 : 0 });
+      if (p.tipo === 'cantiere' && !prima && !ridotto) anello(p.x, p.z, Math.max(p.w, p.h) / 2); // i lavori partono: anello sul posto
       if (arrivo) obj.position.y += 12;
       else if (anima) obj.scale.set(1, 0.001, 1);
+    }
+    // sinergie a riposo: posizioni dei reparti finiti, coppie dallo stato (le calcola il motore); se c'è uno scivolamento si aspetta la fine
+    {
+      const pos = new Map(nuove.filter((p) => (p.tipo === 'reparto' || p.tipo === 'speciale') && p.w).map((p) => [p.id, { x: p.x, z: p.z, w: p.w, h: p.h }]));
+      sinDaFare = { coppie: stato.sinergie ?? [], pos, silenzioso: prima || coppieDisegnate === null };
+      sinergieOra();
     }
     // ambulanza, auto, elicottero, persone: si rifanno a ogni cambio (sono pochi)
     if (arredo) { scena.remove(arredo.gruppo); arredo = null; }
@@ -472,19 +584,25 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     sovra.add(fantasma);
     const base = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat('#36D995', 0.55));
     base.rotation.x = -Math.PI / 2; base.position.y = 0.08;
-    const cornice = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)), new THREE.LineBasicMaterial({ color: '#36D995' }));
+    // cornice del fantasma: piena se il posto è valido, tratteggiata se no (segnale che non dipende dal colore)
+    const cornice = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)), new THREE.LineDashedMaterial({ color: '#36D995', dashSize: 100, gapSize: 0.0001 }));
+    cornice.computeLineDistances();
     cornice.rotation.x = -Math.PI / 2; cornice.position.y = 0.1;
+    const ombraDisco = new THREE.Mesh(new THREE.CircleGeometry(0.6, 24), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0, depthWrite: false }));
+    ombraDisco.rotation.x = -Math.PI / 2; ombraDisco.position.y = 0.09; // l'ombra più ampia del reparto sollevato
     const dir = new THREE.Group();
     const modello = SPECIALI.some((x) => x.id === id) ? modelloSpeciale(id) : modelloReparto(id);
+    const faders = []; // [materiale, opacità piena]: la comparsa dissolve il fantasma
     modello.traverse((o) => {
       if (o.isSprite) { o.visible = false; return; }
       if (!o.material) return;
       o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
-      for (const m of Array.isArray(o.material) ? o.material : [o.material]) { m.transparent = true; m.opacity = 0.82; m.depthWrite = false; }
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) { m.transparent = true; m.opacity = 0.82; m.depthWrite = false; faders.push([m, 0.82]); }
       o.castShadow = false;
     });
     dir.add(modello);
-    fantasma.add(base, cornice, dir);
+    faders.push([base.material, 0.55], [cornice.material, 1]);
+    fantasma.add(ombraDisco, base, cornice, dir);
     const collegamenti = new THREE.Group();
     sovra.add(collegamenti);
 
@@ -503,6 +621,55 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     };
     controlli.addEventListener('change', limita);
 
+    // collisione: oltre al rosso, una X sopra l'edificio che dà il problema (o sul fantasma) e il suo ingombro tratteggiato
+    const cx = document.createElement('canvas'); cx.width = 64; cx.height = 64;
+    { const g = cx.getContext('2d'); g.fillStyle = 'rgba(43,10,12,0.92)'; g.beginPath(); g.arc(32, 32, 29, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#E5484D'; g.lineWidth = 4; g.stroke();
+      g.strokeStyle = '#FFFFFF'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.moveTo(20, 20); g.lineTo(44, 44); g.moveTo(44, 20); g.lineTo(20, 44); g.stroke(); }
+    const texX = new THREE.CanvasTexture(cx); texX.colorSpace = THREE.SRGBColorSpace;
+    const segnoX = new THREE.Sprite(new THREE.SpriteMaterial({ map: texX, depthTest: false, transparent: true }));
+    segnoX.scale.setScalar(1.5); segnoX.renderOrder = 10; segnoX.visible = false;
+    const segnoRett = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)), new THREE.LineDashedMaterial({ color: '#E5484D', dashSize: 0.07, gapSize: 0.05, depthTest: false }));
+    segnoRett.computeLineDistances(); segnoRett.rotation.x = -Math.PI / 2; segnoRett.position.y = 0.14; segnoRett.visible = false; segnoRett.renderOrder = 9;
+    sovra.add(segnoX, segnoRett);
+    function aggiornaSegno(e) {
+      if (!e || e.ok) { segnoX.visible = false; segnoRett.visible = false; return; }
+      const q = e.con ? (cfg.altri ?? []).find((x) => x.id === e.con) : null;
+      if (q) {
+        segnoRett.position.set((q.c0 + q.c1) / 2 - META, 0.14, (q.r0 + q.r1) / 2 - META); segnoRett.scale.set(q.c1 - q.c0 - 0.1, q.r1 - q.r0 - 0.1, 1); segnoRett.visible = true;
+        segnoX.position.set((q.c0 + q.c1) / 2 - META, 2.6, (q.r0 + q.r1) / 2 - META);
+      } else { segnoRett.visible = false; const cc = centro(id, pos); segnoX.position.set(cc.x, 2.6, cc.z); }
+      segnoX.visible = true;
+    }
+    // animazioni del fantasma (tutte spente con "riduci movimento": restano gli stati statici e i segnali non cromatici)
+    let comparsa = null; let scatto = null; let scuoti = null; let alzo = 0; let vAlzo = 0; let alzoT = 0; let ultimoT = performance.now();
+    const applicaFade = (f) => { for (const [m, b] of faders) m.opacity = b * f; };
+    const applicaAlzo = () => { dir.position.y = alzo; ombraDisco.material.opacity = 0.32 * Math.min(1, alzo / 0.6); const k = 1 + alzo * 0.7; const d = misure(); ombraDisco.scale.set(d.w * 0.5 * k, d.h * 0.5 * k, 1); };
+    const solleva = (si) => { alzoT = si ? 0.6 : 0; if (ridotto) { alzo = alzoT; applicaAlzo(); } disegna(); };
+    function animaModifica(ora) {
+      const dt = Math.min(0.05, Math.max(0, (ora - ultimoT) / 1000)); ultimoT = ora;
+      let ancora = false;
+      if (comparsa != null) { // compare: scala 0,85 → 1 e dissolvenza
+        const t = Math.min(1, (ora - comparsa) / 260); const e = esce(t);
+        fantasma.scale.setScalar(0.85 + 0.15 * e); applicaFade(e);
+        if (t >= 1) { comparsa = null; fantasma.scale.setScalar(1); applicaFade(1); } else ancora = true;
+      }
+      // sollevamento e posa: una molla un po' elastica (ritorno al rilascio)
+      if (alzo !== alzoT || vAlzo !== 0) {
+        const n = Math.max(1, Math.ceil(dt / 0.008)); const h = dt / n;
+        for (let i = 0; i < n; i++) { vAlzo += (-320 * (alzo - alzoT) - 19 * vAlzo) * h; alzo += vAlzo * h; if (alzo < 0) { alzo = 0; vAlzo = Math.max(0, -vAlzo * 0.25); } }
+        if (Math.abs(alzo - alzoT) < 0.003 && Math.abs(vAlzo) < 0.02) { alzo = alzoT; vAlzo = 0; } else ancora = true;
+        applicaAlzo();
+      }
+      if (scatto != null) { // al cambio di cella: un piccolo ritorno elastico
+        const t = (ora - scatto) / 320;
+        if (t >= 1) { scatto = null; dir.scale.set(1, 1, 1); } else { const k = 0.05 * Math.sin(t * Math.PI * 2.4) * (1 - t); dir.scale.set(1 + k, 1 - k, 1 + k); ancora = true; }
+      }
+      if (scuoti != null) { // collisione: oscillazione breve
+        const t = (ora - scuoti) / 340;
+        if (t >= 1) { scuoti = null; dir.position.x = 0; } else { dir.position.x = Math.sin(t * Math.PI * 6) * 0.14 * (1 - t); ancora = true; }
+      }
+      return ancora;
+    }
     let pos = normalizzaPos(cfg.pos);
     let esito = null;
     const misure = () => dimensioni(id, pos.rot);
@@ -517,9 +684,17 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
       base.scale.set(d.w - 0.1, d.h - 0.1, 1); cornice.scale.set(d.w - 0.1, d.h - 0.1, 1);
       dir.rotation.y = -pos.rot * Math.PI / 2;
       modello.scale.setScalar(Math.min(2.2, (0.78 * Math.min(d.w, d.h)) / 1.2));
+      const esitoPrima = esito;
       esito = cfg.valida(pos);
       const colore = esito.ok ? '#36D995' : '#E5484D';
       base.material.color.set(colore); cornice.material.color.set(colore);
+      cornice.material.dashSize = esito.ok ? 100 : 0.07; cornice.material.gapSize = esito.ok ? 0.0001 : 0.05; // tratteggio se il posto non va
+      if (!ridotto && prima && esitoPrima) {
+        const ora = performance.now();
+        if (prima.c !== pos.c || prima.r !== pos.r || prima.rot !== pos.rot) scatto = ora;
+        if (!esito.ok && (esitoPrima.ok || esitoPrima.con !== esito.con || esitoPrima.codice !== esito.codice)) scuoti = ora;
+      }
+      aggiornaSegno(esito); applicaAlzo();
       collegamenti.children.slice().forEach((m) => { collegamenti.remove(m); m.geometry.dispose(); m.material.dispose(); });
       if (esito.ok) for (const pid of esito.partner ?? []) {
         const q = cfg.posti?.[pid]; if (!q) continue;
@@ -530,9 +705,16 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
       disegna();
     }
     imposta(pos, true);
+    const dalDito = Boolean(sollevato && !sollevato.adottato); // spostamento nato da una pressione prolungata: la camera non si tocca, il reparto è già sotto il dito
+    if (dalDito) { alzo = 0.6; alzoT = 0.6; applicaAlzo(); } // parte già sollevato
+    if (!ridotto) {
+      comparsa = dalDito ? null : performance.now(); ultimoT = performance.now();
+      if (comparsa != null) { applicaFade(0); fantasma.scale.setScalar(0.85); }
+      animaMod_ = animaModifica;
+    }
 
     // inquadratura: sul fantasma, abbastanza vicino da toccare i reparti anche su telefono
-    {
+    if (!dalDito) {
       const cc = centro(id, pos);
       controlli.target.set(Math.max(-15, Math.min(15, cc.x)), 0, Math.max(-15, Math.min(15, cc.z)));
       const dist = Math.min(78, Math.max(30, 8.5 / (0.2867 * Math.min(camera.aspect, 1.4))));
@@ -565,6 +747,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
         tr = { id: e.pointerId, scarto: { x: Math.max(-lim, Math.min(lim, cella.x - c.x)), z: Math.max(-lim, Math.min(lim, cella.z - c.z)) } };
         controlli.enabled = false; e.stopImmediatePropagation(); e.preventDefault();
         try { el.setPointerCapture(e.pointerId); } catch { /* il browser può rifiutare */ }
+        solleva(true);
         disegna();
       } else tocco = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
     };
@@ -591,7 +774,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     };
     const su = (e) => {
       attivi.delete(e.pointerId);
-      if (tr && e.pointerId === tr.id) { tr = null; controlli.enabled = true; cancelAnimationFrame(scorre); scorre = 0; disegna(); return; }
+      if (tr && e.pointerId === tr.id) { tr = null; controlli.enabled = true; cancelAnimationFrame(scorre); scorre = 0; solleva(false); return; }
       if (tocco && e.pointerId === tocco.id && e.type === 'pointerup' && performance.now() - tocco.t < 450) { const cella = sulSuolo(e); if (cella) portaA(cella); }
       tocco = null;
     };
@@ -605,6 +788,13 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
       else if (e.key === 'r' || e.key === 'R') { ruota(); }
     };
     window.addEventListener('keydown', tasto);
+    if (dalDito) { // il dito che ha sollevato il reparto continua a trascinarlo, senza doverlo rialzare
+      sollevato.adottato = true; attivi.add(sollevato.pointerId);
+      tr = { id: sollevato.pointerId, scarto: sollevato.scarto ?? { x: 0, z: 0 } };
+      ultimo = { clientX: sollevato.x, clientY: sollevato.y, pointerId: sollevato.pointerId };
+      controlli.enabled = false;
+      try { el.setPointerCapture(sollevato.pointerId); } catch { /* già catturato da OrbitControls */ }
+    }
     function ruota() {
       const d = misure(); const cx = pos.c + d.w / 2, cz = pos.r + d.h / 2; const rot = pos.rot ? 0 : 1; const n = dimensioni(id, rot);
       imposta({ c: cx - n.w / 2, r: cz - n.h / 2, rot });
@@ -617,7 +807,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
       ruota,
       chiudi() {
         if (modifica_ !== controllo) return;
-        modifica_ = null;
+        modifica_ = null; animaMod_ = null;
         cancelAnimationFrame(scorre);
         el.removeEventListener('pointerdown', giu, { capture: true });
         el.removeEventListener('pointermove', muovi); el.removeEventListener('pointerup', su); el.removeEventListener('pointercancel', su);
@@ -628,6 +818,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
         controlli.minDistance = salvato.min; controlli.maxDistance = salvato.max;
         el.style.touchAction = salvato.tocco;
         scena.remove(sovra);
+        texX.dispose();
         sovra.traverse((o) => { o.geometry?.dispose?.(); for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) m.dispose(); });
         controlli.autoRotate = !ridotto;
         raggioPrima = 0; inquadra(); disegna();
@@ -639,22 +830,73 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   function chiudiModifica() { modifica_?.chiudi(); }
   const normalizzaPos = (p) => ({ c: Math.round(p?.c ?? 0), r: Math.round(p?.r ?? 0), rot: p?.rot ? 1 : 0 });
 
-  // il tocco su un reparto (fuori dalla modifica): lo seleziona
+  // il tocco su un reparto (fuori dalla modifica): lo seleziona. Una pressione prolungata (≥ 450 ms, dito fermo) su un reparto finito lo solleva e
+  // avvia lo spostamento: la callback `sulSollevamento(id)` decide se si può (torna false se no) e il trascinamento continua con lo stesso dito.
+  // Un tocco breve apre la scheda come prima. Un secondo dito o un movimento oltre 7 px annullano l'attesa: niente pan o pinch rubati.
   let sulTocco_ = null;
   {
-    let giuA = null;
-    const g = (e) => { giuA = { x: e.clientX, y: e.clientY, t: performance.now() }; };
+    let giuA = null; let attesa = null; let ultimaPos = null; const dita = new Set();
+    const el = renderer.domElement;
+    const sotto = (e) => {
+      const r = el.getBoundingClientRect();
+      raggio_.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+      for (const c of raggio_.intersectObjects(gruppo.children, true)) { let o = c.object; while (o && o.userData.reparto === undefined) o = o.parent; if (o) return o; }
+      return null;
+    };
+    const smetti = () => { clearTimeout(attesa); attesa = null; };
+    const scatta = (pid) => {
+      attesa = null;
+      if (!giuA || modifica_ || !sulSollevamento_ || !ultimaPos) return;
+      if (!deveSollevare(performance.now() - giuA.t, Math.hypot(ultimaPos.x - giuA.x, ultimaPos.y - giuA.y))) return;
+      const o = sotto({ clientX: giuA.x, clientY: giuA.y });
+      if (!o || o.userData.cantiere) return;
+      const cella = sulSuolo({ clientX: giuA.x, clientY: giuA.y });
+      const lim = 1.6; // il dito resta dov'è rispetto al reparto: lo scarto dal suo centro
+      const scarto = cella ? { x: Math.max(-lim, Math.min(lim, cella.x - (o.position.x + META))), z: Math.max(-lim, Math.min(lim, cella.z - (o.position.z + META))) } : { x: 0, z: 0 };
+      sollevato = { pointerId: pid, x: ultimaPos.x, y: ultimaPos.y, scarto, adottato: false };
+      controlli.enabled = false; // nessun giro mentre il reparto si solleva
+      let si = false;
+      try { si = sulSollevamento_(o.userData.reparto) !== false; } catch { si = false; }
+      if (!si) { sollevato = null; controlli.enabled = true; return; }
+      giuA = null; // il rilascio non apre la scheda
+    };
+    const g = (e) => {
+      dita.add(e.pointerId);
+      smetti();
+      giuA = { x: e.clientX, y: e.clientY, t: performance.now() }; ultimaPos = { x: e.clientX, y: e.clientY };
+      if (modifica_ || !sulSollevamento_ || dita.size > 1 || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const o = sotto(e);
+      if (!o || o.userData.cantiere) return;
+      for (const v of oggetti.values()) if (v.obj === o && (v.scivola || (v.arrivo && !v.attaccato))) return; // un reparto in movimento non si solleva
+      attesa = setTimeout(() => scatta(e.pointerId), LONG_PRESS_MS);
+    };
+    const m = (e) => {
+      if (!ultimaPos) return;
+      ultimaPos = { x: e.clientX, y: e.clientY };
+      if (sollevato) { sollevato.x = e.clientX; sollevato.y = e.clientY; return; }
+      if (attesa && giuA && !deveSollevare(LONG_PRESS_MS, Math.hypot(e.clientX - giuA.x, e.clientY - giuA.y))) smetti(); // il dito si è mosso: è un trascinamento
+    };
     const u = (e) => {
+      dita.delete(e.pointerId);
+      smetti();
+      if (sollevato) { // pressione prolungata finita: se la modifica non ha mai preso il dito, la mappa torna libera
+        const s = sollevato; sollevato = null;
+        if (!modifica_ && s) controlli.enabled = true;
+        giuA = null; return;
+      }
+      if (e.type === 'pointercancel') { giuA = null; return; }
       if (!giuA || modifica_ || !sulTocco_) return;
       const vicino_ = Math.hypot(e.clientX - giuA.x, e.clientY - giuA.y) < 7 && performance.now() - giuA.t < 450;
       giuA = null; if (!vicino_) return;
-      const r = renderer.domElement.getBoundingClientRect();
-      raggio_.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-      const colpi = raggio_.intersectObjects(gruppo.children, true);
-      for (const c of colpi) { let o = c.object; while (o && o.userData.reparto === undefined) o = o.parent; if (o) { sulTocco_(o.userData.reparto); return; } }
+      const o = sotto(e);
+      if (o) sulTocco_(o.userData.reparto);
     };
-    renderer.domElement.addEventListener('pointerdown', g);
-    renderer.domElement.addEventListener('pointerup', u);
+    el.addEventListener('pointerdown', g);
+    el.addEventListener('pointermove', m);
+    el.addEventListener('pointerup', u);
+    el.addEventListener('pointercancel', u);
+    // su iPhone e iPad il dito che trascina dopo la pressione non deve far scorrere la pagina
+    el.addEventListener('touchmove', (e) => { if (sollevato && e.cancelable) e.preventDefault(); }, { passive: false });
   }
 
   const CRESCITA_MS = 1150;
@@ -682,14 +924,14 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
         const s = v.scivola; const t = Math.min(1, (ora - s.t0) / SCIVOLA_MS); const e = esce(t);
         const dr = ((s.r1 - s.r0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
         obj.position.set(s.x0 + (s.x1 - s.x0) * e, v.yFinale + 0.6 * Math.sin(Math.PI * t), s.z0 + (s.z1 - s.z0) * e); obj.rotation.y = s.r0 + dr * e;
-        if (t >= 1) { obj.position.y = v.yFinale; v.scivola = null; } else ancora = true;
+        if (t >= 1) { obj.position.y = v.yFinale; v.scivola = null; anello(s.x1, s.z1, s.r); sinergieOra(); } else ancora = true;
       }
       if (nascita === -Infinity) continue;
       if (v.arrivo) {
         const t = Math.min(1, (ora - nascita) / ARRIVO_MS);
         obj.position.y = v.yFinale + 12 * (1 - esce(t) ** 0.8);
         if (t < 1) ancora = true;
-        else if (!v.attaccato) { v.attaccato = ora; iniziaLampo(ora); }
+        else if (!v.attaccato) { v.attaccato = ora; iniziaLampo(ora); anello(obj.position.x, obj.position.z, v.ancoraAnello); }
         // all'attacco una breve schiacciata, sempre sopra il telo
         if (v.attaccato) {
           const s2 = Math.min(1, (ora - v.attaccato) / 420);
@@ -702,6 +944,8 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
         if (t < 1) ancora = true;
       }
     }
+    if (animaEffetti(ora)) ancora = true;
+    if (animaMod_ && animaMod_(ora)) ancora = true;
     // il lampo: tutto l'ospedale diventa bianco un istante, poi torna com'era con il pezzo nuovo
     if (lampo) {
       const t = Math.min(1, (ora - lampo.inizio) / LAMPO_MS);
@@ -762,6 +1006,8 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     impostaLuce,
     modifica: apriModifica,
     sulTocco(f) { sulTocco_ = f; },
+    sulSollevamento(f) { sulSollevamento_ = f; },
+    impostaProgresso,
     distruggi() {
       chiudiModifica();
       attivo = false;

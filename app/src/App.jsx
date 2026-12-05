@@ -32,7 +32,9 @@ import { esitoAmicizia } from '@core/gioco.js';
 import { serveProfiloGioco } from '@core/gioco.js';
 import { FoglioCheckin } from './componenti/Checkin.jsx';
 import { FoglioRiepilogo, riepilogoDaAprire } from './componenti/RiepilogoSettimana.jsx';
-import { serveCheckin, modificaGiorno, registraRitardo } from '@core/giorno.js';
+import { serveCheckin, modificaGiorno, registraPrimoAvvio } from '@core/giorno.js';
+import { domandaPasto } from '@core/abitudini.js';
+import { DomandaPasto } from './componenti/DomandaPasto.jsx';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
 import { Indicatore } from './componenti/Indicatore.jsx';
 import { Icona, Monogramma } from './componenti/Icona.jsx';
@@ -491,16 +493,40 @@ function AppPrincipale({ onEsci }) {
     if (a === 'esiti') location.hash = '#planner-esami';
   };
 
+  // Primo Focus del giorno, da qualunque punto parta (Oggi, Casa di Focus, notifica, stanza): l'ora d'inizio è quella
+  // della sessione (non del render). Se la prima sessione ancora da fare era prevista almeno 5 minuti prima, le altre
+  // slittano (src/core/giorno.js: registraPrimoAvvio). Mai una domanda allo studente. Una sessione già conclusa oggi
+  // (storico o ore Focus) o un primoFocus già scritto lasciano il giorno com'è.
+  const idSessione = f.sessione?.id;
+  useEffect(() => {
+    const s = leggi(CHIAVI.focus, null);
+    if (!idSessione || !s || s.id !== idSessione || oggiLocale(new Date(s.inizio)) !== oggi) return;
+    const imp = leggi(CHIAVI.impostazioni, {});
+    if (imp.perGiorno?.[oggi]?.primoFocus != null) return;
+    const giaAvviato = leggi(CHIAVI.sessioni, []).some((x) => x.data === oggi && x.id !== s.id)
+      || Object.entries(leggi(CHIAVI.fatti, {})).some(([k, v]) => v?.data === oggi && k.includes('|focus|') && !k.includes(`|focus|${s.id}|`));
+    const inizioMin = oraLocale(new Date(s.inizio));
+    const nuovo = modificaGiorno(imp.perGiorno ?? {}, oggi, (g) => registraPrimoAvvio(g, d.g.daFare, inizioMin, { giaAvviato }));
+    if (nuovo[oggi] !== imp.perGiorno?.[oggi] && nuovo[oggi]?.primoFocus != null) scrivi(CHIAVI.impostazioni, { ...imp, perGiorno: nuovo });
+  }, [idSessione]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Prima di avviare Focus si controlla se serve la domanda "Hai pranzato / cenato?" (mai con una sessione aperta, mai nelle
+  // stanze): il pasto va scritto prima dell'avvio, così il ricalcolo del primo avvio lo comprende.
+  const [domanda, setDomanda] = useState(null); // { dati: { fascia, daMin, aMin }, avvio }
+  const avviaConControllo = (avvio) => {
+    if (!f.sessione) {
+      const dati = domandaPasto(leggi(CHIAVI.impostazioni, {}), oggi, oraMin);
+      if (dati) { setDomanda({ dati, avvio }); return; }
+    }
+    avvio();
+  };
+
   // "Avvia Focus" da Oggi: la sessione parte subito sul blocco scelto, con il suo tempo come obiettivo.
   const avviaDaOggi = ({ esameId, argomento, bloccoId, minuti }) => {
-    if (!leggi(CHIAVI.focus, null)) {
-      // partenza in ritardo sulla prima sessione: le altre slittano dello stesso ritardo (il piano ricalcola da solo)
-      const imp = leggi(CHIAVI.impostazioni, {});
-      const nuovo = modificaGiorno(imp.perGiorno ?? {}, oggi, (g) => registraRitardo(g, d.g.daFare, bloccoId?.replace(/#\d+$/, ''), oraMin));
-      if (nuovo[oggi]?.ritardo !== imp.perGiorno?.[oggi]?.ritardo) scrivi(CHIAVI.impostazioni, { ...imp, perGiorno: nuovo });
-      f.avvia({ attivita: { esameId, argomento, bloccoId }, modo: 'programmato', obiettivoMin: minuti });
-    }
-    location.hash = '#focus';
+    avviaConControllo(() => {
+      if (!leggi(CHIAVI.focus, null)) f.avvia({ attivita: { esameId, argomento, bloccoId }, modo: 'programmato', obiettivoMin: minuti });
+      location.hash = '#focus';
+    });
   };
 
   useEffect(() => { precarica(); }, []);
@@ -600,7 +626,10 @@ function AppPrincipale({ onEsci }) {
     </div>
     <AvvisoStanza avviso={stanze.avviso} onEntra={() => { const v = stanze.avviso.voce; stanze.chiudiAvviso(); apriStanza(v); }} onChiudi={stanze.chiudiAvviso} />
     <AnimatePresence>
-      {inFocus && <PassaggioFocus key="focus"><Focus f={f} d={d} nomeDi={nomeDi} onEsci={esciDaFocus} insieme={gioco && giocatore.profilo ? insieme : null} stanza={stanza} avvisoEsterno={avvisoFocus} /></PassaggioFocus>}
+      {inFocus && <PassaggioFocus key="focus"><Focus f={{ ...f, avvia: (x) => avviaConControllo(() => f.avvia(x)) }} d={d} nomeDi={nomeDi} onEsci={esciDaFocus} insieme={gioco && giocatore.profilo ? insieme : null} stanza={stanza} avvisoEsterno={avvisoFocus} /></PassaggioFocus>}
+    </AnimatePresence>
+    <AnimatePresence>
+      {domanda && <DomandaPasto key={domanda.dati.fascia} domanda={domanda.dati} oggi={oggi} onFine={() => { const { avvio } = domanda; setDomanda(null); avvio(); }} />}
     </AnimatePresence>
     </>
   );

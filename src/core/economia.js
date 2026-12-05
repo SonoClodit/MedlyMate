@@ -9,7 +9,7 @@
 import { STADI, REPARTI, SPECIALI, OSPEDALE_INIZIALE, statoOspedale, saldo, costruisciSpeciale } from './ospedale.js';
 import { stadioRaggiunto, prerequisitoSoddisfatto, SINERGIE } from './progressione.js';
 import { riduzioneDurata } from './mappa.js';
-import { FISSI, PIANO_BASE, collocaTutti, rettangolo, centro, normalizza, chiavePos, posizioneValidaTipo, liberoDuro, validaPosizione, trovaPosto, vicinanza, ingombroDi } from './terreno.js';
+import { FISSI, PIANO_BASE, collocaTutti, rettangolo, centro, normalizza, chiavePos, posizioneValidaTipo, liberoDuro, validaPosizione, validaNuovaPosizione, trovaPosto, vicinanza, ingombroDi } from './terreno.js';
 import { COSTRUTTORI, progettiInCorso, avviaProgetto, puoPotenziare, requisitoPotenziamentoMin, LIVELLO_MASSIMO } from './costruzione.js';
 import { puntiFocus as calcolaFocus } from './puntifocus.js';
 import { PUNTI_PER_LIVELLO, punti as puntiVecchi } from './traguardi.js';
@@ -78,10 +78,10 @@ export function acquistaFocus(o, id, conto, adesso, idProgetto, posto) {
   else if (posto) {
     if (!posizioneValidaTipo(posto)) return { ospedale: o, errore: 'Posizione non valida' };
     dove = normalizza(posto);
-    const ok = validaPosizione(id, dove, altri);
+    const ok = validaNuovaPosizione(id, dove, altri);
     if (!ok.ok) return { ospedale: o, errore: ok.motivo };
   } else {
-    dove = trovaPosto(id, PIANO_BASE[id], altri, { accesso: true });
+    dove = trovaPosto(id, PIANO_BASE[id], altri, { accesso: true, distanza: true });
     if (!dove) return { ospedale: o, errore: 'Non c’è più spazio sul terreno' };
   }
   const sinergie = dove ? contaSinergie(base, id, dove, adesso) : 0;
@@ -224,6 +224,12 @@ export function partnerSinergie(o, id, adesso, pos) {
   const vicini = (altro) => finiti.has(altro) && posti[altro] && vicinanza(id, qa, altro, rettangolo(altro, posti[altro]));
   return SINERGIE.filter(([a, b]) => (a === id || b === id)).map(([a, b]) => (a === id ? b : a)).filter((altro) => altro !== id && vicini(altro));
 }
+// Coppie di sinergia attive ora ([a, b] con a < b, ordinate e uniche): sola lettura, nessun effetto su costi o durate.
+export function coppieSinergia(o, adesso) {
+  const out = new Map();
+  for (const id of costruitiFocus(o, adesso)) for (const altro of partnerSinergie(o, id, adesso)) { const c = id < altro ? [id, altro] : [altro, id]; out.set(c.join('|'), c); }
+  return [...out.values()].sort((p, q) => (p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : p[1] < q[1] ? -1 : p[1] > q[1] ? 1 : 0));
+}
 export const sinergieDi = (o, id, adesso) => (costruitiFocus(o, adesso).includes(id) ? partnerSinergie(o, id, adesso) : []);
 const contaSinergie = (o, id, pos, adesso) => partnerSinergie(o, id, adesso, pos).length;
 export const sinergiePerPosizione = (o, id, pos, adesso) => partnerSinergie(o, id, adesso, pos);
@@ -243,7 +249,7 @@ export function spostaReparto({ ospedale, id, a, conto, adesso, idProgetto }) {
   const nuova = normalizza(a);
   const { posti, lista } = occupazione(o, adesso);
   if (chiavePos(posti[id]) === chiavePos(nuova)) return { ospedale: o, errore: 'Il reparto è già lì' };
-  const v = validaPosizione(id, nuova, lista.filter((x) => x.id !== id));
+  const v = validaNuovaPosizione(id, nuova, lista.filter((x) => x.id !== id));
   if (!v.ok) return { ospedale: o, errore: v.motivo };
   const sinergie = contaSinergie(o, id, nuova, adesso);
   const { progetti, errore } = avviaProgetto(o.progetti ?? [], { id: idProgetto, tipo: 'spostamento', reparto: id, stadio: indiceStadio(r.stadio), sinergie, a: nuova }, adesso, conto.stadio);
@@ -260,7 +266,7 @@ function spostaSpeciale(o, id, a, adesso) {
   const nuova = normalizza(a);
   const { posti, lista } = occupazione(o, adesso);
   if (posti[id] && chiavePos(posti[id]) === chiavePos(nuova)) return { ospedale: o, errore: 'Il reparto è già lì' };
-  const v = validaPosizione(id, nuova, lista.filter((x) => x.id !== id));
+  const v = validaNuovaPosizione(id, nuova, lista.filter((x) => x.id !== id));
   if (!v.ok) return { ospedale: o, errore: v.motivo };
   return { ospedale: { ...o, mappa: { ...(o.mappa ?? {}), [id]: { ...nuova, quando: adesso } } }, errore: null };
 }

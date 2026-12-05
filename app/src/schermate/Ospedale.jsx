@@ -1,14 +1,16 @@
 // Ospedale: la schermata principale del gioco. Il proprio ospedale in 3D sul telo verde, illuminato dalla
 // scialitica (più studi oggi, più luce), il turno di oggi con la prossima sessione e i MedlyPoints che vale,
 // la settimana e il negozio "Costruisci" con stadi, reparti e personalizzazione (src/core/ospedale.js).
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NOMI_FACCIATE, COLORI_FACCIATE } from '../componenti/ProfiloGioco.jsx';
 import { STADI, REPARTI, SPECIALI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponibili, verificaSpeciale, costruisciSpeciale, OSPEDALE_INIZIALE } from '@core/ospedale.js';
 import { censura } from '@core/moderazione.js';
-import { negozioFocus, acquistaFocus, potenziaFocus, statoPotenziamento, livelloReparto, occupazione, spostaReparto, riconcilia, sinergieDi, sinergiePerPosizione, avvisiAperti, vistoAvviso, ricolloca, costruisciSpecialeSuTerreno } from '@core/economia.js';
-import { validaPosizione, trovaPosto, ingombroDi, nomeArea, PIANO_BASE } from '@core/terreno.js';
+import { negozioFocus, acquistaFocus, potenziaFocus, statoPotenziamento, livelloReparto, occupazione, coppieSinergia, spostaReparto, riconcilia, sinergieDi, sinergiePerPosizione, avvisiAperti, vistoAvviso, ricolloca, costruisciSpecialeSuTerreno, contoOspedale } from '@core/economia.js';
+import { decisioneBozza, giaFatto, nuovaBozza } from '@core/piazzamento.js';
+import { validaPosizione, validaNuovaPosizione, trovaPosto, ingombroDi, nomeArea, PIANO_BASE } from '@core/terreno.js';
 import { progettiInCorso } from '@core/costruzione.js';
+import { progressiCantieri } from '@core/scenaLogica.js';
 import { principaliRichiesti } from '@core/progressione.js';
 import { curvaUscita, motoAvviso } from '@sistema/movimento.js';
 import { Pulsante, PulsanteSalva } from '../componenti/base.jsx';
@@ -51,7 +53,7 @@ function ospedaleFocus(dati, percorso, eco, adesso) {
 // La scena: il plastico 3D sul telo, protagonista della pagina. In alto il livello con la strada verso il successivo,
 // in basso nome, stadio e "Costruisci". La luce della scialitica in alto cresce con lo studio di oggi; la luce
 // dell'ambiente (giorno, tramonto, sera) segue l'ora. Sempre il 3D vero: niente immagini al suo posto.
-function Scena({ o, luce, oraMin, percorso, onCostruisci, pronti, piazza = null, modifica = null, comando = null, onTocco = null, barra = null }) {
+function Scena({ o, luce, oraMin, percorso, onCostruisci, pronti, piazza = null, modifica = null, comando = null, onTocco = null, onSollevamento = null, progresso = null, barra = null }) {
   const sezione = useRef(null);
   useEffect(() => { if (piazza) sezione.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [piazza?.avvio]); // eslint-disable-line react-hooks/exhaustive-deps
   const s = STADI[o.stato.indiceStadio];
@@ -67,7 +69,7 @@ function Scena({ o, luce, oraMin, percorso, onCostruisci, pronti, piazza = null,
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[-70px] h-[260px] w-[360px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(244,251,248,0.55),rgba(244,251,248,0)_70%)] transition-opacity duration-700"
         style={{ opacity: 0.25 + 0.75 * luce }} />
       <Suspense fallback={<CaricamentoScena />}>
-        <Ospedale3D stato={o.stato} etichetta={descrizione} luce={oraMin} modifica={modifica} comando={comando} sulTocco={onTocco} />
+        <Ospedale3D stato={o.stato} etichetta={descrizione} luce={oraMin} modifica={modifica} comando={comando} sulTocco={onTocco} sulSollevamento={onSollevamento} progresso={progresso} />
       </Suspense>
       {!piazza && <a href="#profilo-percorso" aria-label={`Livello ${lv.livello}, ${lv.manca} punti al ${lv.livello + 1}: apri il tuo percorso`}
         className="focus-premi absolute left-3 top-3 flex min-h-11 items-center gap-2.5 rounded-full bg-[rgba(7,23,23,0.78)] py-1.5 pl-1.5 pr-4 text-luce no-underline shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)]">
@@ -272,7 +274,7 @@ function BarraPiazzamento({ p, saldo, onAnnulla, onConferma, onRuota, onSposta }
   const n = e?.partner?.length ?? 0;
   const messaggio = p.errore
     ?? (!p.mosso ? 'Trascina il reparto o tocca un punto libero'
-      : !e ? '' : !e.ok ? e.motivo : e.uguale ? 'È già qui: scegli un altro posto' : `Posto libero${n > 0 ? ` · ${n} ${n === 1 ? 'sinergia' : 'sinergie'}` : ' · nessuna sinergia qui'}`);
+      : !e ? '' : !e.ok ? `${e.motivo}${e.con ? ` (${REPARTI.find((r) => r.id === e.con)?.nome ?? SPECIALI.find((r) => r.id === e.con)?.nome ?? e.con})` : ''}` : e.uguale ? 'È già qui: scegli un altro posto' : `Posto libero${n > 0 ? ` · ${n} ${n === 1 ? 'sinergia' : 'sinergie'}` : ' · nessuna sinergia qui'}`);
   const rosso = Boolean(p.errore) || (p.mosso && e && !e.ok);
   const mancano = nuovo && saldo < p.costo;
   return (
@@ -595,7 +597,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
   const [reparto, setReparto] = useState(null); // il reparto aperto (potenziamenti, spostamento)
   const [piazza, setPiazza] = useState(null); // il reparto che si sta mettendo o spostando sulla mappa
   const comando = useRef(null);
-  const oScena = (piazza?.modo === 'sposta' || piazza?.modo === 'ricolloca') && o.terreno // mentre si sposta, il reparto non è più al suo posto: c'è il fantasma
+  const oBase = (piazza?.modo === 'sposta' || piazza?.modo === 'ricolloca') && o.terreno // mentre si sposta, il reparto non è più al suo posto: c'è il fantasma
     ? { ...o, stato: { ...o.stato, terreno: { ...o.terreno, posti: Object.fromEntries(Object.entries(o.terreno.posti).filter(([k]) => k !== piazza.id)) } } } : o;
   const luce = d.pianificatoOggi ? Math.min(1, d.registratoOggi / d.pianificatoOggi) : 0;
   const pronti = o.negozio.filter((x) => x.stato === 'pronto').length;
@@ -605,6 +607,12 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
 
   // Dopo una sincronizzazione una posizione in conflitto passa al posto valido più vicino: si scrive, così posizione mostrata e salvata coincidono
   const firmaMappa = JSON.stringify(o.dati.mappa ?? null);
+  // Sinergie attive (coppie di reparti finiti e vicini) e avanzamento dei lavori in corso: sola lettura dal motore, per la scena 3D.
+  // Si ricalcolano solo quando cambiano posizioni, acquisti o progetti, o passa un minuto (il tempo viene dai timestamp).
+  const chiaveScena = `${firmaMappa}|${o.dati.acquisti?.length ?? 0}|${JSON.stringify(o.dati.progetti ?? null)}|${Math.floor((o.adesso ?? 0) / 60000)}`;
+  const sinergie = useMemo(() => (o.focus ? coppieSinergia(o.dati, o.adesso) : []), [chiaveScena, o.focus]); // eslint-disable-line react-hooks/exhaustive-deps
+  const progresso = useMemo(() => (o.focus ? progressiCantieri(o.dati.progetti, o.adesso) : null), [chiaveScena, o.focus]); // eslint-disable-line react-hooks/exhaustive-deps
+  const oScena = o.focus ? { ...oBase, stato: { ...oBase.stato, sinergie } } : oBase;
   useEffect(() => {
     if (!o.focus) return;
     const dati = leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE);
@@ -613,46 +621,92 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
   }, [o.focus, firmaMappa, o.dati.acquisti?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Piazzamento sulla mappa (dopo l'attivazione): si sceglie il reparto, si trascina il fantasma sul terreno, si conferma o si annulla lì
-  const inizia = ({ modo, x, da }) => {
-    let pos0 = da;
-    if (modo === 'nuovo' || modo === 'nuovo-speciale' || (modo === 'ricolloca' && !da)) {
-      pos0 = trovaPosto(x.id, PIANO_BASE[x.id], o.ingombri.filter((q) => q.id !== x.id), { accesso: true });
+  // La bozza (modo, reparto, posto) sta solo sul dispositivo: se l'app si chiude a metà si riprende da dove era, se ha ancora senso.
+  const inConferma = useRef(false);
+  const salvaBozza = (b) => { try { scrivi(CHIAVI.piazzamento, b); } catch { /* la bozza è solo una comodità */ } };
+  const inizia = ({ modo, x, da, pos, avvio }) => {
+    let pos0 = pos ?? da;
+    if (!pos && (modo === 'nuovo' || modo === 'nuovo-speciale' || (modo === 'ricolloca' && !da))) {
+      pos0 = trovaPosto(x.id, PIANO_BASE[x.id], o.ingombri.filter((q) => q.id !== x.id), { accesso: true, distanza: modo !== 'ricolloca' });
       if (!pos0) { fatto('Non c’è più spazio sul terreno'); return; }
     }
     setReparto(null); chiudi();
-    setPiazza({ modo, id: x.id, nome: x.nome, colore: x.colore, costo: modo === 'nuovo' ? x.costo ?? 0 : 0, da: modo === 'sposta' || modo === 'ricolloca' ? da ?? null : null, pos0, pos: pos0, esito: null, mosso: false, errore: null, avvio: Date.now() });
+    inConferma.current = false;
+    const inizio = avvio ?? Date.now();
+    const riuscito = pos && da && (da.c !== pos.c || da.r !== pos.r || (da.rot ? 1 : 0) !== (pos.rot ? 1 : 0));
+    setPiazza({ modo, id: x.id, nome: x.nome, colore: x.colore, costo: modo === 'nuovo' ? x.costo ?? 0 : 0, da: modo === 'sposta' || modo === 'ricolloca' ? da ?? null : null, pos0, pos: pos0, esito: null, mosso: Boolean(pos && (modo === 'nuovo' || riuscito)), errore: null, avvio: inizio });
+    if (modo === 'nuovo' || modo === 'sposta' || modo === 'ricolloca') salvaBozza(nuovaBozza({ modo, id: x.id, pos: { c: pos0.c, r: pos0.r, rot: pos0.rot ? 1 : 0 }, avvio: inizio }));
   };
+  const annulla = () => { salvaBozza(null); inConferma.current = false; setPiazza(null); };
+  // All'apertura, con il nuovo sistema attivo, si riprende la bozza solo se ancora valida; altrimenti si scarta
+  const bozzaControllata = useRef(false);
+  useEffect(() => {
+    if (!o.focus || bozzaControllata.current) return;
+    bozzaControllata.current = true;
+    const b = leggi(CHIAVI.piazzamento, null);
+    if (!b) return;
+    const dati = leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE);
+    const x = o.negozio.find((r) => r.id === b.id) ?? SPECIALI.find((r) => r.id === b.id);
+    const esito = decisioneBozza(b, dati, Date.now(), { statoNegozio: x?.stato });
+    if (esito === 'chiudi') { salvaBozza(null); fatto(`${x?.nome ?? 'Il reparto'}: i lavori sono iniziati`); return; }
+    if (esito === 'scarta' || !x) { salvaBozza(null); return; }
+    inizia({ modo: b.modo, x, da: b.modo === 'nuovo' ? undefined : o.posti[b.id], pos: b.pos, avvio: b.avvio });
+  }, [o.focus]); // eslint-disable-line react-hooks/exhaustive-deps
   const altri = piazza ? o.ingombri.filter((q) => q.id !== piazza.id) : [];
   const modifica = piazza ? {
     id: piazza.id, avvio: piazza.avvio, pos: piazza.pos0, da: piazza.da, altri, posti: o.terreno.posti,
     valida: (pos) => {
-      const v = validaPosizione(piazza.id, pos, altri);
+      const v = piazza.modo === 'ricolloca' ? validaPosizione(piazza.id, pos, altri) : validaNuovaPosizione(piazza.id, pos, altri);
       if (!v.ok) return v;
       const uguale = Boolean(piazza.da) && piazza.da.c === pos.c && piazza.da.r === pos.r && (piazza.da.rot ? 1 : 0) === pos.rot;
       return { ...v, uguale, partner: sinergiePerPosizione(o.dati, piazza.id, pos, o.adesso) };
     },
-    onCambia: (pos, esito) => setPiazza((p) => p && ({ ...p, pos, esito, errore: null, mosso: p.mosso || pos.c !== p.pos0.c || pos.r !== p.pos0.r || pos.rot !== (p.pos0.rot ? 1 : 0) })),
+    onCambia: (pos, esito) => {
+      setPiazza((p) => p && ({ ...p, pos, esito, errore: null, mosso: p.mosso || pos.c !== p.pos0.c || pos.r !== p.pos0.r || pos.rot !== (p.pos0.rot ? 1 : 0) }));
+      if (piazza.modo !== 'nuovo-speciale') salvaBozza(nuovaBozza({ modo: piazza.modo, id: piazza.id, pos: { c: pos.c, r: pos.r, rot: pos.rot ? 1 : 0 }, avvio: piazza.avvio }));
+    },
   } : null;
   const conferma = () => {
+    if (inConferma.current) return; // un secondo tocco non deve addebitare due volte
+    inConferma.current = true;
     const pos = comando.current?.posizione() ?? piazza.pos;
     const adesso = Date.now();
-    const dati = leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE);
-    const r = piazza.modo === 'nuovo' ? acquistaFocus(dati, piazza.id, o.conto, adesso, `cantiere:${piazza.id}:${adesso}`, pos)
+    const dati = leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE); // dati freschi, non quelli dell'ultimo disegno
+    const testoRiuscito = (r) => piazza.modo === 'nuovo' ? `${piazza.nome}: i lavori sono iniziati` : piazza.modo === 'nuovo-speciale' ? `${piazza.nome} costruita studiando con gli amici` : piazza.modo === 'ricolloca' ? `${piazza.nome}: rimesso dove hai scelto` : r?.ospedale.mappa?.[piazza.id]?.fino ? `${piazza.nome}: spostamento iniziato` : `${piazza.nome}: spostato`;
+    if (giaFatto(dati, piazza)) { salvaBozza(null); fatto(testoRiuscito(null)); setPiazza(null); return; } // già acquistato: esito riuscito, nessun secondo addebito
+    // il conto si rifà sull'ospedale appena riletto (spese e cantieri di un altro dispositivo comprese)
+    const conto = o.conto && eco?.attivo ? contoOspedale({ attivazione: eco.T, adesso, ospedale: dati, storici: eco.storici, puntiFocus: eco.focus, corso: leggi(CHIAVI.impostazioni, {}).corso ?? d?.imp?.corso }) : o.conto;
+    const r = piazza.modo === 'nuovo' ? acquistaFocus(dati, piazza.id, conto, adesso, `cantiere:${piazza.id}:${adesso}`, pos)
       : piazza.modo === 'nuovo-speciale' ? costruisciSpecialeSuTerreno(dati, piazza.id, insieme?.sessioni ?? 0, new Date(adesso).toISOString(), pos)
       : piazza.modo === 'ricolloca' ? ricolloca({ ospedale: dati, id: piazza.id, a: pos, adesso })
-      : spostaReparto({ ospedale: dati, id: piazza.id, a: pos, conto: o.conto, adesso, idProgetto: `spostamento:${piazza.id}:${adesso}` });
-    if (r.errore) { setPiazza((p) => ({ ...p, errore: r.errore })); return; }
-    scrivi(CHIAVI.ospedale, r.ospedale);
-    fatto(piazza.modo === 'nuovo' ? `${piazza.nome}: i lavori sono iniziati` : piazza.modo === 'nuovo-speciale' ? `${piazza.nome} costruita studiando con gli amici` : piazza.modo === 'ricolloca' ? `${piazza.nome}: rimesso dove hai scelto` : r.ospedale.mappa?.[piazza.id]?.fino ? `${piazza.nome}: spostamento iniziato` : `${piazza.nome}: spostato`);
+      : spostaReparto({ ospedale: dati, id: piazza.id, a: pos, conto, adesso, idProgetto: `spostamento:${piazza.id}:${adesso}` });
+    if (r.errore) { inConferma.current = false; setPiazza((p) => ({ ...p, errore: r.errore })); return; }
+    if (!scrivi(CHIAVI.ospedale, r.ospedale, { annullaSeFallisce: true })) { // non salvato: il foglio resta aperto e la bozza anche
+      inConferma.current = false; setPiazza((p) => ({ ...p, errore: 'Non sono riuscito a salvare. Riprova' })); return;
+    }
+    salvaBozza(null);
+    fatto(testoRiuscito(r));
     setPiazza(null);
   };
   useEffect(() => { // Esc annulla il piazzamento
     if (!piazza) return undefined;
-    const f = (e) => { if (e.key === 'Escape') setPiazza(null); };
+    const f = (e) => { if (e.key === 'Escape') annulla(); };
     window.addEventListener('keydown', f);
     return () => window.removeEventListener('keydown', f);
   }, [piazza?.avvio]); // eslint-disable-line react-hooks/exhaustive-deps
   // il tocco su un reparto della mappa lo apre (reparti finiti e in costruzione)
+  // la pressione prolungata su un reparto finito, senza lavori, lo solleva e avvia lo spostamento (stesse regole del foglio "Sposta il reparto")
+  const solleva = (id) => {
+    if (piazza || !o.focus) return false;
+    const x = o.negozio.find((r) => r.id === id && r.stato === 'fatto') ?? SPECIALI.find((r) => r.id === id && o.posti[id]);
+    const qui = o.posti[id];
+    if (!x || !qui || id === 'giardino' || id === 'eliporto') return false;
+    if ((o.dati.mappa?.[id]?.fino ?? 0) > o.adesso || o.cantieri.some((p) => p.reparto === id)) return false; // già in viaggio o con lavori in corso
+    if (!SPECIALI.some((r) => r.id === id) && o.conto.costruttoriLiberi < 1) { fatto('Tutti i costruttori sono al lavoro: aspetta che uno si liberi'); return false; }
+    try { navigator.vibrate?.(10); } catch { /* non su tutti i dispositivi */ }
+    inizia({ modo: 'sposta', x, da: qui });
+    return true;
+  };
   const tocca = (id) => { if (piazza) return; const x = o.negozio.find((r) => r.id === id && (r.stato === 'fatto' || r.stato === 'incorso')) ?? SPECIALI.find((r) => r.id === id && o.posti[id]); if (x) setReparto(x); };
   // Ospedale = crescita dell'ospedale. La giornata sta in Oggi, gli amici e le stanze in Community: qui solo i collegamenti.
   // Telefono e iPad verticale: una colonna (scena grande, poi i pannelli). iPad orizzontale e computer: la scena a sinistra
@@ -661,8 +715,8 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
     <div className="grid gap-4 pt-2 tablet:landscape:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)] tablet:landscape:items-start tablet:landscape:gap-5 desktop:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)] desktop:gap-6">
       <h1 className="sr-only">Il tuo ospedale</h1>
       {o.focus && !piazza && <AvvisiTerreno o={o} onScegli={inizia} onVisto={(id) => scrivi(CHIAVI.ospedale, vistoAvviso(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), id))} />}
-      <div className="tablet:landscape:sticky tablet:landscape:top-4"><Scena o={oScena} luce={luce} oraMin={oraMin} percorso={percorso} onCostruisci={apri} pronti={pronti} piazza={piazza} modifica={modifica} comando={comando} onTocco={o.focus ? tocca : null}
-        barra={piazza && <BarraPiazzamento p={piazza} saldo={o.saldo} onAnnulla={() => setPiazza(null)} onConferma={conferma} onRuota={() => comando.current?.ruota()} onSposta={(dc, dr) => comando.current?.sposta(dc, dr)} />} /></div>
+      <div className="tablet:landscape:sticky tablet:landscape:top-4"><Scena o={oScena} luce={luce} oraMin={oraMin} percorso={percorso} onCostruisci={apri} pronti={pronti} piazza={piazza} modifica={modifica} comando={comando} onTocco={o.focus ? tocca : null} onSollevamento={o.focus ? solleva : null} progresso={progresso}
+        barra={piazza && <BarraPiazzamento p={piazza} saldo={o.saldo} onAnnulla={annulla} onConferma={conferma} onRuota={() => comando.current?.ruota()} onSposta={(dc, dr) => comando.current?.sposta(dc, dr)} />} /></div>
       <div className="grid content-start gap-4 tablet:grid-cols-2 tablet:items-start tablet:landscape:grid-cols-1 desktop:grid-cols-1">
         {o.focus && <Cantieri o={o} />}
         <Crescita o={o} pronti={pronti} onCostruisci={apri} />

@@ -1,4 +1,4 @@
-// Rifacimento dei pasti (02/12/2026): MedlyMate impara gli orari dopo 14 registrazioni, poi prevede pranzo e cena nel
+// Rifacimento dei pasti (02/12/2026): MedlyMate parte da una base e impara gli orari con 7 registrazioni, poi prevede pranzo e cena nel
 // piano di ogni giorno. Una modifica occasionale vale solo per quel giorno; una ricorrente aggiorna il modello.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,14 +28,14 @@ test('fasce: il pranzo inizia tra le 11 e le 15, la cena tra le 18 e le 22:30', 
   assert.equal(fasciaDi(h('13')), 'pranzo');
   assert.equal(fasciaDi(h('20')), 'cena');
   assert.equal(fasciaDi(h('16')), null);
-  assert.equal(REGISTRAZIONI_MINIME, 14);
+  assert.equal(REGISTRAZIONI_MINIME, 7);
 });
 
-test('apprendimento: con 13 registrazioni nessuna previsione, alla 14ª MedlyMate impara l’orario abituale', () => {
-  assert.deepEqual(modelloPasti(storicoPasti(registra(impBase, 13))), {});
-  assert.deepEqual(apprendimento(storicoPasti(registra(impBase, 13))).pranzo, { n: 13, mancano: 1 });
-  const m = modelloPasti(storicoPasti(registra(impBase, 14)));
-  assert.deepEqual(m.pranzo, { daMin: h('13'), aMin: h('13:45'), n: 14 });
+test('apprendimento: con 6 registrazioni e senza base nessun modello, alla 7ª MedlyMate impara l’orario abituale', () => {
+  assert.deepEqual(modelloPasti(storicoPasti(registra(impBase, 6))), {});
+  assert.deepEqual(apprendimento(storicoPasti(registra(impBase, 6))).pranzo, { n: 6, mancano: 1 });
+  const m = modelloPasti(storicoPasti(registra(impBase, 7)));
+  assert.deepEqual({ daMin: m.pranzo.daMin, aMin: m.pranzo.aMin, n: m.pranzo.n }, { daMin: h('13'), aMin: h('13:45'), n: 7 });
   assert.equal(m.cena, undefined, 'la cena non ha registrazioni: niente previsione');
 });
 
@@ -48,15 +48,17 @@ test('pranzo e cena si imparano separatamente', () => {
 test('previsione: dopo l’apprendimento il pasto compare in ogni giorno, anche futuro', () => {
   const imp = registra(impBase, 14);
   for (const d of [oggi, addDays(oggi, 1), addDays(oggi, 30)]) {
-    assert.deepEqual(pastiDelGiorno(imp, d).map((p) => [p.fascia, p.daMin, p.aMin, p.origine]), [['pranzo', h('13'), h('13:45'), 'previsto']]);
+    assert.deepEqual(pastiDelGiorno(imp, d).filter((p) => p.fascia === 'pranzo').map((p) => [p.fascia, p.daMin, p.aMin, p.origine]), [['pranzo', h('13'), h('13:45'), 'previsto']]);
   }
-  assert.deepEqual(pastiDelGiorno(impBase, oggi), [], 'prima dell’apprendimento non si prevede nulla');
+  const conBase = { ...impBase, pastiAbituali: { pranzo: { daMin: h('13'), aMin: h('13:45') }, cena: { daMin: h('20'), aMin: h('20:45') } } };
+  assert.deepEqual(pastiDelGiorno(conBase, oggi).map((p) => [p.fascia, p.daMin, p.origine]), [['pranzo', h('13'), 'previsto'], ['cena', h('20'), 'previsto']], 'senza registrazioni vale la base impostata');
+  assert.deepEqual(pastiDelGiorno(impBase, oggi), [], 'senza base impostata né registrazioni nessuna previsione');
 });
 
 test('i pasti previsti entrano direttamente nel piano: occupano il giorno senza margini', () => {
-  const imp = registra(impBase, 14);
+  const imp = { ...registra(impBase, 14), pastiAbituali: { pranzo: { daMin: h('13'), aMin: h('13:45') }, cena: { daMin: h('20'), aMin: h('20:45') } } };
   const occ = occupazioniPasti(imp, oggi, addDays(oggi, 2));
-  assert.equal(occ.length, 3);
+  assert.equal(occ.length, 6, 'pranzo e cena (base) per tre giorni');
   assert.deepEqual({ ...occ[0] }, { data: oggi, daMin: h('13'), aMin: h('13:45'), tipo: 'pasto', titolo: 'Pranzo', margine: 0, viaggio: false, previsto: true });
   // lo studio non cade nel pasto
   const f = finestreStudio(occ.filter((o) => o.data === oggi), {});
@@ -68,10 +70,10 @@ test('modifica occasionale: vale solo per quel giorno e non tocca il modello', (
   const prima = modelloPasti(storicoPasti(imp));
   const giorno = modificaPastoOccasionale({ eventi: [] }, 'pranzo', { daMin: h('15'), aMin: h('15:45') }, 'p1');
   const dopo = { ...imp, perGiorno: { [oggi]: giorno } };
-  assert.deepEqual(pastiDelGiorno(dopo, oggi).map((p) => [p.daMin, p.origine]), [[h('15'), 'del-giorno']]);
+  assert.deepEqual(pastiDelGiorno(dopo, oggi).filter((p) => p.fascia === 'pranzo').map((p) => [p.daMin, p.origine]), [[h('15'), 'del-giorno']]);
   assert.equal(giorno.eventi[0].occasionale, true);
   assert.deepEqual(modelloPasti(storicoPasti(dopo)), prima, 'il modello è identico');
-  assert.deepEqual(pastiDelGiorno(dopo, addDays(oggi, 1)).map((p) => p.daMin), [h('13')], 'il giorno dopo torna l’orario abituale');
+  assert.deepEqual(pastiDelGiorno(dopo, addDays(oggi, 1)).filter((p) => p.fascia === 'pranzo').map((p) => p.daMin), [h('13')], 'il giorno dopo torna l’orario abituale');
 });
 
 test('una sola eccezione non contamina le previsioni future, nemmeno ripetuta più volte', () => {
@@ -85,13 +87,13 @@ test('una sola eccezione non contamina le previsioni future, nemmeno ripetuta pi
 
 test('modifica ricorrente: aggiorna il modello progressivamente, non di colpo', () => {
   let imp = registra(impBase, 14);
-  // 3 giorni a pranzo alle 14: la mediana degli ultimi 14 resta 13:00 (11 su 14 sono ancora alle 13)
+  // 3 giorni a pranzo alle 14: la mediana delle ultime 7 resta 13:00 (4 su 7 sono ancora alle 13)
   for (let i = 0; i < 3; i++) {
     const r = modificaPastoRicorrente(imp, { eventi: [] }, 'pranzo', { daMin: h('14'), aMin: h('14:45') }, `r${i}`);
     imp = { ...imp, pastiStorico: r.pastiStorico };
   }
   assert.equal(modelloPasti(storicoPasti(imp)).pranzo.daMin, h('13'));
-  // dopo altre registrazioni alle 14 la maggioranza degli ultimi 14 è alle 14: il modello si sposta
+  // dopo altre registrazioni alle 14 la maggioranza delle ultime 7 è alle 14: il modello si sposta
   for (let i = 0; i < 9; i++) imp = { ...imp, pastiStorico: modificaPastoRicorrente(imp, { eventi: [] }, 'pranzo', { daMin: h('14'), aMin: h('14:45') }, `s${i}`).pastiStorico };
   assert.equal(modelloPasti(storicoPasti(imp)).pranzo.daMin, h('14'));
 });
@@ -104,9 +106,9 @@ test('modifica ricorrente: ritorna anche l’evento del giorno, senza segno di e
 
 test('«Non oggi»: toglie la previsione solo per quel giorno', () => {
   const imp = { ...registra(impBase, 14), perGiorno: { [oggi]: rifiutaPasto({ eventi: [] }, 'pranzo') } };
-  assert.deepEqual(pastiDelGiorno(imp, oggi), []);
-  assert.equal(pastiDelGiorno(imp, addDays(oggi, 1)).length, 1);
-  assert.equal(occupazioniPasti(imp, oggi, addDays(oggi, 1)).filter((o) => o.data === oggi).length, 0);
+  assert.deepEqual(pastiDelGiorno(imp, oggi).filter((p) => p.fascia === 'pranzo'), []);
+  assert.equal(pastiDelGiorno(imp, addDays(oggi, 1)).filter((p) => p.fascia === 'pranzo').length, 1);
+  assert.equal(occupazioniPasti(imp, oggi, addDays(oggi, 1)).filter((o) => o.data === oggi && o.titolo === 'Pranzo').length, 0);
 });
 
 test('chi aveva già segnato dei pasti: le registrazioni dei giorni passati non vanno perse (migrazione)', () => {
@@ -119,7 +121,7 @@ test('chi aveva già segnato dei pasti: le registrazioni dei giorni passati non 
   assert.equal(modelloPasti(storicoPasti(imp)).pranzo.daMin, h('13:05'));
 });
 
-test('le registrazioni conservate sono al massimo 30 e il modello usa le ultime 14', () => {
+test('le registrazioni conservate sono al massimo 30 e il modello usa le ultime 7', () => {
   let imp = registra(impBase, 40);
   assert.equal(storicoPasti(imp).pranzo.length, 30);
   imp = registra(imp, 14, [h('12'), h('12:40')]);

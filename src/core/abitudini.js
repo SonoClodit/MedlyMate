@@ -1,15 +1,11 @@
-// (Versione precedente, non più usata dall'app: proposta dopo 3 pranzi in 7 giorni, sostituita dal modello a 14 registrazioni qui sotto.)
-// Abitudini dai giorni passati: pranzo e cena che lo studente segna spesso diventano una proposta per oggi
-// ("Di solito pranzi dalle 13:00 alle 13:45: lo aggiungo a oggi?"). È solo una statistica: niente entra nel piano
-// finché lo studente non tocca "Aggiungi", e "Non oggi" la toglie per quel giorno.
-// perGiorno = { 'AAAA-MM-GG': { eventi: [{ tipo: 'pasto', daMin, aMin }], pastiNo: ['pranzo' | 'cena'] } }
+// Abitudini dai giorni passati: MedlyMate impara gli orari di pranzo e cena e li prevede nel piano di ogni giorno.
+// È solo una statistica: lo studente può sempre correggere, togliere ("Non oggi") o dire "Solo oggi".
 import { addDays } from './dates.js';
 
 // Fasce in cui inizia il pasto (minuti dalla mezzanotte, estremi compresi).
 export const FASCE_PASTI = { pranzo: [11 * 60, 15 * 60], cena: [18 * 60, 22 * 60 + 30] };
-const GIORNI_STORICO = 14;   // le modifiche dei giorni restano 14 giorni (modificaGiorno)
-const GIORNI_FREQUENZA = 7;
-const VOLTE_MINIME = 3;
+// Orari di partenza (imp.pastiAbituali li sostituisce): pranzo 13:00–13:45, cena 20:00–20:45.
+export const BASE_PASTI = { pranzo: { daMin: 780, aMin: 825 }, cena: { daMin: 1200, aMin: 1245 } };
 
 const inFascia = (fascia, e) => e?.tipo === 'pasto' && e.daMin >= FASCE_PASTI[fascia][0] && e.daMin <= FASCE_PASTI[fascia][1];
 const cinque = (min) => Math.round(min / 5) * 5;
@@ -19,37 +15,14 @@ function mediana(valori) {
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 }
 
-// oraMin: l'ora di adesso; un pasto già finito non si propone più.
-export function pastiAbituali(perGiorno = {}, oggi, oraMin = 0) {
-  const delGiorno = perGiorno[oggi] ?? {};
-  const out = [];
-  for (const fascia of Object.keys(FASCE_PASTI)) {
-    if ((delGiorno.pastiNo ?? []).includes(fascia)) continue;
-    if ((delGiorno.eventi ?? []).some((e) => inFascia(fascia, e))) continue;
-    const visti = [];
-    let recenti = 0;
-    for (let n = 1; n <= GIORNI_STORICO; n++) {
-      const e = (perGiorno[addDays(oggi, -n)]?.eventi ?? []).find((x) => inFascia(fascia, x));
-      if (!e) continue;
-      visti.push(e);
-      if (n <= GIORNI_FREQUENZA) recenti += 1;
-    }
-    if (recenti < VOLTE_MINIME) continue;
-    const daMin = cinque(mediana(visti.map((e) => e.daMin)));
-    const aMin = daMin + Math.max(5, cinque(mediana(visti.map((e) => e.aMin - e.daMin))));
-    if (oraMin >= aMin) continue;
-    out.push({ pasto: fascia, daMin, aMin, giorni: recenti });
-  }
-  return out;
-}
-
-
 // ---------------------------------------------------------------------------------------------------------------
-// Rifacimento (02/12/2026): MedlyMate impara gli orari di pranzo e cena dopo 14 registrazioni e poi li prevede nel
-// piano di ogni giorno. Registrazione = un pasto che lo studente segna come "di solito". Le eccezioni di un giorno
+// Rifacimento (02/12/2026): MedlyMate parte da una base (imp.pastiAbituali) e la corregge con le ultime 7 registrazioni.
+// Registrazione = un pasto che lo studente segna come "di solito". Le eccezioni di un giorno
 // (`occasionale`) non contano mai: non entrano nel modello. Dati: imp.pastiStorico = { pranzo: [{ daMin, aMin }], cena: [...] }.
 // ---------------------------------------------------------------------------------------------------------------
-export const REGISTRAZIONI_MINIME = 14; // dopo queste, il modello esiste (e usa le ultime 14)
+export const REGISTRAZIONI_MINIME = 7; // il modello usa al massimo le ultime 7; con meno, la base riempie i posti mancanti
+const GIORNI_AFFIDABILE = 14;
+const SCARTO_AFFIDABILE_MIN = 15;
 const CONSERVATE = 30;
 
 export function fasciaDi(daMin) {
@@ -84,15 +57,28 @@ export function registraPasto(imp, { daMin, aMin, data }) {
 const perData = (a, b) => (a.data ?? '').localeCompare(b.data ?? '');
 const senzaRegistrazione = (s, fascia, data) => ({ ...s, [fascia]: s[fascia].filter((r) => r.data !== data) });
 
-// Modello: per ogni fascia con almeno 14 registrazioni, la mediana delle ultime 14 (orario arrotondato ai 5 minuti).
-export function modelloPasti(storico = {}) {
+// Modello: per ogni fascia, i valori sono le ultime 7 registrazioni più la base ripetuta (7 − n) volte; l'orario è la
+// mediana, arrotondata ai 5 minuti. Una registrazione fuori orario non sposta nulla finché la maggioranza è altrove.
+// Senza base e con meno di 7 registrazioni la fascia non ha modello. `affidabile`: almeno 7 registrazioni nei 14 giorni
+// fino a `oggi` (senza `oggi`, fino all'ultima registrazione) con scarto mediano assoluto dalla mediana ≤ 15 minuti.
+export function modelloPasti(storico = {}, base = null, oggi = null) {
   const out = {};
   for (const f of Object.keys(FASCE_PASTI)) {
-    const r = storico[f] ?? [];
-    if (r.length < REGISTRAZIONI_MINIME) continue;
-    const ultime = [...r].sort(perData).slice(-REGISTRAZIONI_MINIME);
-    const daMin = cinque(mediana(ultime.map((x) => x.daMin)));
-    out[f] = { daMin, aMin: daMin + Math.max(5, cinque(mediana(ultime.map((x) => x.aMin - x.daMin)))), n: r.length >= REGISTRAZIONI_MINIME ? Math.min(r.length, REGISTRAZIONI_MINIME) : r.length };
+    const r = [...(storico[f] ?? [])].sort(perData);
+    const b = base?.[f];
+    if (r.length < REGISTRAZIONI_MINIME && !b) continue;
+    const ultime = r.slice(-REGISTRAZIONI_MINIME);
+    const mancanti = REGISTRAZIONI_MINIME - ultime.length;
+    const starts = [...ultime.map((x) => x.daMin), ...Array(mancanti).fill(b?.daMin)];
+    const durate = [...ultime.map((x) => x.aMin - x.daMin), ...Array(mancanti).fill(b ? b.aMin - b.daMin : 0)];
+    const daMin = cinque(mediana(starts));
+    const scarto = mediana(ultime.map((x) => Math.abs(x.daMin - mediana(ultime.map((y) => y.daMin)))));
+    const rif = oggi ?? r.at(-1)?.data;
+    const recenti = rif ? r.filter((x) => x.data && x.data <= rif && x.data > addDays(rif, -GIORNI_AFFIDABILE)).length : 0;
+    out[f] = {
+      daMin, aMin: daMin + Math.max(5, cinque(mediana(durate))), n: ultime.length,
+      affidabile: recenti >= REGISTRAZIONI_MINIME && ultime.length >= REGISTRAZIONI_MINIME && scarto <= SCARTO_AFFIDABILE_MIN,
+    };
   }
   return out;
 }
@@ -102,10 +88,16 @@ export function apprendimento(storico = {}) {
   return Object.fromEntries(Object.keys(FASCE_PASTI).map((f) => { const n = (storico[f] ?? []).length; return [f, { n, mancano: Math.max(0, REGISTRAZIONI_MINIME - n) }]; }));
 }
 
+// Base di partenza dei pasti dello studente (imp.pastiAbituali sopra i predefiniti) e modello che ne risulta.
+// Orari da mostrare nei selettori (predefiniti finché non li imposta):
+export const basePasti = (imp = {}) => ({ ...BASE_PASTI, ...(imp.pastiAbituali ?? {}) });
+// Il modello usa solo gli orari che lo studente ha impostato davvero (configurazione o Profilo): senza, nessuna previsione.
+const modelloDi = (imp, oggi) => modelloPasti(storicoPasti(imp), imp.pastiAbituali ?? null, oggi);
+
 // I pasti di un giorno: quelli segnati per quel giorno hanno la precedenza sulla previsione; "Non oggi" toglie la previsione.
 export function pastiDelGiorno(imp = {}, data) {
   const g = imp.perGiorno?.[data] ?? {};
-  const modello = modelloPasti(storicoPasti(imp));
+  const modello = modelloDi(imp, data);
   const out = [];
   for (const f of Object.keys(FASCE_PASTI)) {
     const e = (g.eventi ?? []).find((x) => inFascia(f, x));
@@ -119,8 +111,6 @@ export function pastiDelGiorno(imp = {}, data) {
 const TITOLO = { pranzo: 'Pranzo', cena: 'Cena' };
 // Occupazioni dei pasti PREVISTI da `dal` ad `al` (quelli già segnati per un giorno sono già negli eventi del giorno).
 export function occupazioniPasti(imp = {}, dal, al) {
-  const modello = modelloPasti(storicoPasti(imp));
-  if (!Object.keys(modello).length) return [];
   const out = [];
   for (let d = dal; d <= al; d = addDays(d, 1)) {
     for (const p of pastiDelGiorno(imp, d)) {
@@ -175,4 +165,38 @@ export function impostaPasto(imp, data, fascia, { daMin, aMin }, { soloOggi = fa
 export function togliPasto(imp, data, fascia) {
   const giorno = senzaPastoIn(imp.perGiorno?.[data] ?? { eventi: [] }, fascia);
   return { giorno: { ...giorno, pastiNo: [...new Set([...(giorno.pastiNo ?? []), fascia])] }, pastiStorico: senzaRegistrazione(storicoPasti(imp), fascia, data) };
+}
+
+// "Hai pranzato / cenato?": la domanda si fa solo a pasto trascorso (aMin ≤ ora), se oggi non c'è già un pasto o una
+// registrazione per la fascia, se non è stata rifiutata ("Non oggi") né già chiesta oggi, e finché il modello non è
+// affidabile. Ritorna { fascia, daMin, aMin } oppure null.
+const FINESTRA_DOMANDA_MIN = 180; // oltre 3 ore dalla fine prevista non si chiede più
+const GIORNI_SENZA_PASTO = 3;
+// Chi salta davvero un pasto: gli ultimi 3 giorni la domanda è stata fatta senza che ne risultasse una registrazione.
+function serieSenzaPasto(imp, oggi, f, storico) {
+  for (let i = 1; i <= GIORNI_SENZA_PASTO; i++) {
+    const d = addDays(oggi, -i);
+    if (!(imp.perGiorno?.[d]?.pastiChiesti ?? []).includes(f) || storico[f].some((r) => r.data === d)) return false;
+  }
+  return true;
+}
+export function domandaPasto(imp = {}, oggi, oraMin) {
+  const g = imp.perGiorno?.[oggi] ?? {};
+  const modello = modelloDi(imp, oggi);
+  const storico = storicoPasti(imp);
+  for (const f of Object.keys(FASCE_PASTI)) {
+    const m = modello[f];
+    if (!m || m.aMin > oraMin || oraMin > m.aMin + FINESTRA_DOMANDA_MIN || m.affidabile) continue;
+    if (serieSenzaPasto(imp, oggi, f, storico)) continue;
+    if ((g.eventi ?? []).some((e) => inFascia(f, e)) || storico[f].some((r) => r.data === oggi)) continue;
+    if ((g.pastiNo ?? []).includes(f) || (g.pastiChiesti ?? []).includes(f)) continue;
+    return { fascia: f, daMin: m.daMin, aMin: m.aMin };
+  }
+  return null;
+}
+
+// La domanda è stata fatta oggi per questa fascia (qualunque risposta): non si ripete. Non crea registrazioni.
+export function segnaPastoChiesto(giorno, fascia) {
+  const c = giorno.pastiChiesti ?? [];
+  return c.includes(fascia) ? giorno : { ...giorno, pastiChiesti: [...c, fascia] };
 }

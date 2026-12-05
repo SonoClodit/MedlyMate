@@ -79,6 +79,19 @@ export function registraRitardo(giorno, sessioniAperte, bloccoId, oraMin) {
   return { ...giorno, ritardo: { da: prima.daMin, a: oraMin } };
 }
 
+// Primo avvio del Focus del giorno (qualunque blocco): registra `primoFocus = inizioMin` (l'inizio reale della sessione,
+// non l'ora del render) e, se la prima sessione ancora da fare era prevista almeno 5 minuti prima, `ritardo = { da, a }`:
+// il piano trasla le sessioni non iniziate (traslaPiano), minuti per blocco invariati. Un solo calcolo al giorno:
+// se `primoFocus` esiste, o un Focus è già partito oggi (`giaAvviato`, anche da un altro dispositivo), non cambia nulla.
+export function registraPrimoAvvio(giorno, sessioniAperte, inizioMin, { giaAvviato = false } = {}) {
+  if (giorno.primoFocus != null || giaAvviato || !Number.isFinite(inizioMin)) return giorno;
+  const nuovo = { ...giorno, primoFocus: inizioMin };
+  if (giorno.ritardo) return nuovo;
+  const prima = [...sessioniAperte].filter((s) => !s.fatto).sort((a, b) => a.daMin - b.daMin)[0];
+  if (prima && inizioMin - prima.daMin >= 5) nuovo.ritardo = { da: prima.daMin, a: inizioMin };
+  return nuovo;
+}
+
 // Studio autonomo (fuori da Focus): minuti registrati a mano su un esame. Riducono il carico residuo come ogni
 // ora studiata, ma non danno MedlyPoints (`manuale`: i punti vengono solo dal tempo effettivo in Focus). I capitoli
 // li segna lo studente (argomenti.js): dal tempo non si deduce mai che un capitolo sia finito.

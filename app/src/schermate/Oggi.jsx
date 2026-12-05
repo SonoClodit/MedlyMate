@@ -9,7 +9,9 @@ import { PUNTI } from '@core/traguardi.js';
 import { nuovoSistema, puntiPrevisti } from '../dati/economia.js';
 import { Icona } from '../componenti/Icona.jsx';
 import { cambiaFatto } from '../dati/useGiornata.js';
-import { OggiCambia, useCambiaMateria } from './Ritocchi.jsx';
+import { useCambiaMateria } from './Ritocchi.jsx';
+import { FoglioPasto } from '../componenti/Pasto.jsx';
+import { fasciaDi } from '@core/abitudini.js';
 import { Timbri } from '../componenti/Percorso.jsx';
 import { RigaCheckin } from '../componenti/Checkin.jsx';
 import { ModalitaEsame } from '../componenti/ModalitaEsame.jsx';
@@ -107,8 +109,8 @@ function OspedaleCard({ ospedale }) {
   const prossimo = p ? STADI.find((x) => x.id === p.id) : null;
   const manca = p ? [p.mancaLivello > 0 && `${p.mancaLivello} ${p.mancaLivello === 1 ? 'livello' : 'livelli'}`, p.mancanoReparti > 0 && `${p.mancanoReparti} ${p.mancanoReparti === 1 ? 'reparto' : 'reparti'}`].filter(Boolean).join(' e ') : '';
   return (
-    <a href="#ospedale" className="flex min-h-14 items-center justify-between gap-3 rounded-scheda bg-superficie px-4 text-testo no-underline shadow-scheda">
-      <span className="grid min-w-0">
+    <a href="#ospedale" className="flex min-h-14 items-center justify-between gap-4 rounded-scheda bg-superficie px-5 py-3 text-testo no-underline shadow-scheda">
+      <span className="grid min-w-0 gap-0.5">
         <b className="truncate">{stato.nome}</b>
         <span className="text-dettaglio text-testo-3">{prossimo ? `Prossimo traguardo: ${prossimo.nome.toLowerCase()}${manca ? ` · mancano ${manca}` : ''}` : 'Hai raggiunto lo stadio più alto'}</span>
       </span>
@@ -130,7 +132,7 @@ function Ora({ min, attenuata = false }) {
   return <span className={`w-12 shrink-0 pt-0.5 text-right text-dettaglio font-semibold numeri ${attenuata ? 'text-testo-3' : 'text-testo-2'}`}>{orario(min)}</span>;
 }
 
-function Riga({ voce, oggi, d, onAvvia, onCambia }) {
+function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto }) {
   if (voce.adesso) {
     return (
       <li className="flex items-center gap-3 py-1" aria-label={`Adesso, ${orario(voce.daMin)}`}>
@@ -154,6 +156,23 @@ function Riga({ voce, oggi, d, onAvvia, onCambia }) {
   if (voce.lezione) {
     const l = voce.lezione;
     const evento = ['pausa', 'pasto', 'uscita'].includes(l.tipo);
+    const fascia = l.tipo === 'pasto' ? fasciaDi(l.daMin) : null;
+    if (fascia) { // il pasto si corregge toccando la riga
+      return (
+        <li className="flex items-start gap-3">
+          <Ora min={l.daMin} attenuata />
+          <Nodo tipo="evento" />
+          <button type="button" onClick={() => onPasto(fascia)} aria-label={`Cambia ${fascia}: ${orario(l.daMin)}–${orario(l.aMin)}`}
+            className="flex min-h-11 min-w-0 flex-1 items-start justify-between gap-2 rounded-riga py-2 pr-2 text-left hover:bg-superficie-2">
+            <span className="grid min-w-0">
+              <span className="text-[0.92rem] text-testo-2">{l.titolo}</span>
+              <span className="text-dettaglio text-testo-3 numeri">fino alle {orario(l.aMin)}{l.previsto ? ' · previsto dalle tue abitudini' : ''}</span>
+            </span>
+            <span className="shrink-0 pt-0.5 text-dettaglio font-semibold text-azione">Cambia</span>
+          </button>
+        </li>
+      );
+    }
     return (
       <li className={`flex items-start gap-3 py-2 ${l.stato === 'annullata' ? 'opacity-60' : ''}`}>
         <Ora min={l.daMin} attenuata />
@@ -210,7 +229,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia }) {
   );
 }
 
-function Giornata({ d, oggi, oraMin, onAvvia, onCambia }) {
+function Giornata({ d, oggi, oraMin, onAvvia, onCambia, onPasto }) {
   const { g } = d;
   const fatti = g.daFare.filter((a) => a.fatto).length;
   // argomenti del programma (pagina Esami) divisi tra le sessioni di oggi
@@ -237,7 +256,7 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia }) {
       </div>
       {voci.length > 0 ? (
         <ol className="relative m-0 grid list-none p-0 before:absolute before:bottom-3 before:left-[4.15rem] before:top-3 before:w-px before:bg-linea">
-          {voci.map((v, i) => <Riga key={v.studio?.id ?? (v.pausa ? `p${v.daMin}` : v.adesso ? 'adesso' : `l${i}`)} voce={v} oggi={oggi} d={d} onAvvia={onAvvia} onCambia={onCambia} />)}
+          {voci.map((v, i) => <Riga key={v.studio?.id ?? (v.pausa ? `p${v.daMin}` : v.adesso ? 'adesso' : `l${i}`)} voce={v} oggi={oggi} d={d} onAvvia={onAvvia} onCambia={onCambia} onPasto={onPasto} />)}
         </ol>
       ) : (
         <p className="text-[0.9rem] text-testo-3">Oggi non ci sono lezioni né studio in programma.</p>
@@ -327,9 +346,10 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
   const avvia = (x) => onAvvia({ esameId: x.esameId, argomento: x.etichetta, bloccoId: x.id, nome: nomeEsame(x.esameId), minuti: x.minuti });
   const cambio = useCambiaMateria();
   const [autonomo, setAutonomo] = useState(false);
+  const [pasto, setPasto] = useState(null); // fascia del pasto da correggere
   const conGioco = Boolean(percorso?.attivo);
   // Telefono: una colonna in ordine di importanza. Tablet e computer: a sinistra cosa fare adesso e la giornata,
-  // a destra come va e il resto (sticky); gli esami occupano tutta la larghezza sotto.
+  // a destra il resto (non sticky: stanze e amici possono allungarla oltre lo schermo); gli esami occupano tutta la larghezza sotto.
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 tablet:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] tablet:items-start tablet:gap-5 desktop:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)]">
       <div className="grid gap-3 tablet:col-span-2"><Testa g={d.g} oraMin={oraMin} />{d.conAppelli && <RigaCheckin d={d} oggi={oggi} onApri={onCheckin} />}</div>
@@ -338,10 +358,9 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
         {d.conAppelli && <ModalitaEsame d={d} oggi={oggi} />}
         <Avvisi avvisi={d.g.avvisi} />
         {d.conAppelli && <Metriche d={d} percorso={percorso} />}
-        {(d.g.daFare.length > 0 || d.g.lezioni.length > 0) && <Giornata d={d} oggi={oggi} oraMin={oraMin} onAvvia={avvia} onCambia={cambio.apri} />}
+        {(d.g.daFare.length > 0 || d.g.lezioni.length > 0) && <Giornata d={d} oggi={oggi} oraMin={oraMin} onAvvia={avvia} onCambia={cambio.apri} onPasto={setPasto} />}
       </div>
-      <div className="grid min-w-0 content-start gap-4 tablet:sticky tablet:top-6">
-        {d.conAppelli && <OggiCambia d={d} oggi={oggi} oraMin={oraMin} />}
+      <div className="grid min-w-0 content-start gap-4">
         {d.conAppelli && <Pulsante variante="secondario" onClick={() => setAutonomo(true)}>Ho studiato fuori da Focus</Pulsante>}
         {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} conNuova={false} />}
         {insieme && <ChiStudia amici={insieme.amici} />}
@@ -349,6 +368,7 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
       </div>
       {d.conAppelli && <div className="tablet:col-span-2"><Libretto esami={d.esami} percorso={percorso} larga /></div>}
       {cambio.foglio(d, oggi)}
+      <AnimatePresence>{pasto && <FoglioPasto key={pasto} fascia={pasto} imp={d.imp} oggi={oggi} onChiudi={() => setPasto(null)} />}</AnimatePresence>
       <AnimatePresence>{autonomo && <FoglioStudioAutonomo d={d} oggi={oggi} onChiudi={() => setAutonomo(false)} />}</AnimatePresence>
     </div>
   );

@@ -559,7 +559,7 @@ function SezioneEsami({ id, titolo, quanti, apertaDi, children }) {
           <Chevron aperto={aperta} size={18} className="text-azione" />
         </button>
       </h2>
-      <Collassabile aperto={aperta} id={corpo} className="grid gap-4 tablet:grid-cols-2 tablet:items-start">{children}</Collassabile>
+      <Collassabile aperto={aperta} id={corpo} className="grid gap-4 tablet:grid-cols-2 tablet:items-start tablet:[&>:last-child:nth-child(odd)]:col-span-2">{children}</Collassabile>
     </section>
   );
 }

@@ -5,6 +5,7 @@ import { elencoInsegnamenti } from '@core/orari.js';
 import { migraSeguiti } from '@core/importazione.js';
 import { formatoDurata, nomeLeggibile, GIORNI } from '@core/testi.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
+import { basePasti, FASCE_PASTI } from '@core/abitudini.js';
 import { Pulsante } from '../componenti/base.jsx';
 import { Scelta, Segmenti, Spunta } from '../componenti/moduli.jsx';
 import { Icona, Monogramma } from '../componenti/Icona.jsx';
@@ -129,6 +130,23 @@ export function PassoOre({ imp, inProfilo = false }) {
             opzioni={[0, 30, 45, 60, 90, 120].map((m) => ({ valore: String(m), testo: m ? formatoDurata(m) : 'Niente' }))} />
         </div>
       </section>
+      <section aria-labelledby="titolo-pasti" className={scheda}>
+        <h2 id="titolo-pasti" className="font-sans text-[1rem] font-bold tracking-normal">I tuoi pasti</h2>
+        <p className="text-dettaglio text-testo-3">Sono orari di riferimento: dopo qualche giorno MedlyMate li affina da sola, e un pasto lo correggi dal turno di oggi.</p>
+        <div className="grid divide-y divide-linea">
+          {Object.entries({ pranzo: 'Pranzo di solito', cena: 'Cena di solito' }).map(([fascia, etichetta]) => {
+            const p = basePasti(imp)[fascia];
+            const durata = p.aMin - p.daMin;
+            const [da, a] = FASCE_PASTI[fascia];
+            const inizi = tra(da, Math.min(a, 1350), 15);
+            if (!inizi.includes(p.daMin)) inizi.push(p.daMin);
+            return (
+              <Scelta key={fascia} inRiga etichetta={etichetta} valore={String(p.daMin)} onCambia={(v) => salva({ pastiAbituali: { ...basePasti(imp), [fascia]: { daMin: Number(v), aMin: Number(v) + durata } } })}
+                opzioni={inizi.sort((x, y) => x - y).map((m) => ({ valore: String(m), testo: orarioOpz(m) }))} />
+            );
+          })}
+        </div>
+      </section>
       <section aria-labelledby="titolo-ore" className={scheda}>
         <h2 id="titolo-ore" className="font-sans text-[1rem] font-bold tracking-normal">Ore di studio</h2>
         <p className="text-dettaglio text-testo-3">Il massimo che vuoi studiare ogni giorno. {riepilogo}.</p>
@@ -157,6 +175,8 @@ export function Configurazione({ onFinita }) {
 
   const vai = (verso) => {
     const i = PASSI.indexOf(passo);
+    // gli orari di pranzo e cena mostrati diventano le abitudini di partenza solo quando lo studente prosegue
+    if (verso > 0 && passo === 'ore' && !leggi(CHIAVI.impostazioni, {}).pastiAbituali) salva({ pastiAbituali: basePasti(leggi(CHIAVI.impostazioni, {})) });
     if (verso < 0) salva({ passo: PASSI[Math.max(0, i - 1)] });
     else if (i < PASSI.length - 1) salva({ passo: PASSI[i + 1] });
     else {

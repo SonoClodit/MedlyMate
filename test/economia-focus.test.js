@@ -25,3 +25,31 @@ test('stessa simulazione per chi studia Odontoiatria: stessi criteri', () => {
 test('la simulazione è ripetibile (seme fisso)', () => {
   assert.deepEqual(r('leggero'), r('leggero'));
 });
+
+// ---- Aggiunte: doppio acquisto e coppie di sinergia ----
+import { OSPEDALE_INIZIALE as OSP0 } from '../src/core/ospedale.js';
+import { GIORNO as G0 } from '../src/core/costruzione.js';
+import { contoOspedale as contoO, acquistaFocus as acquista0, coppieSinergia } from '../src/core/economia.js';
+
+test('acquistaFocus ripetuto due volte sullo stesso reparto: il secondo dà errore e non cambia nulla', () => {
+  const T0 = Date.parse('2026-12-10T00:00:00Z'), ad = T0 + 5 * G0;
+  const c = (o) => contoO({ attivazione: T0, adesso: ad, ospedale: o, storici: 9000, puntiFocus: 100000, corso: 'medicina' });
+  const uno = acquista0(OSP0, 'laboratorio', c(OSP0), ad, 'c1');
+  assert.equal(uno.errore, null);
+  const due = acquista0(uno.ospedale, 'laboratorio', c(uno.ospedale), ad, 'c2');
+  assert.ok(due.errore);
+  assert.equal(due.ospedale, uno.ospedale);
+  assert.equal(c(due.ospedale).saldo, c(uno.ospedale).saldo);
+});
+test('coppieSinergia: ordinate, uniche, deterministiche e di sola lettura', () => {
+  const T0 = Date.parse('2026-12-10T00:00:00Z'), ad = T0 + 5 * G0;
+  const o = { ...OSP0, acquisti: ['laboratorio', 'medicina-generale', 'laboratorio-microbiologia'].map((id) => ({ id: `reparto:${id}`, tipo: 'reparto', voce: id, costo: 1, quando: '2026-11-01T10:00:00Z' })) };
+  const copia = JSON.stringify(o);
+  const x = coppieSinergia(o, ad);
+  assert.deepEqual(x, coppieSinergia(o, ad));
+  assert.equal(JSON.stringify(o), copia);
+  assert.ok(x.every(([a, b]) => a < b));
+  assert.deepEqual(x, [...x].sort((p, q) => (p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : p[1] < q[1] ? -1 : p[1] > q[1] ? 1 : 0)));
+  assert.equal(new Set(x.map((p) => p.join('|'))).size, x.length);
+  assert.ok(x.length >= 1);
+});
