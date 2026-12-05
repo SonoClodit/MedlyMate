@@ -60,6 +60,8 @@ App web installabile (PWA) per studenti di Medicina e Odontoiatria di UniTS Trie
 - Schede degli insegnamenti: catalogo ufficiale UniTS `units.coursecatalogue.cineca.it/api/v1` (API pubblica, raggiungibile da questo ambiente insieme a www.units.it dal 29/11/2026).
 - Esse3 rifiuta le richieste automatiche (403, provato il 24/11/2026): non aggirare la protezione, gli appelli si inseriscono a mano.
 
+  - Fase A.1 (stabilizzazione, 05/12/2026, `docs/RAPPORTO-FASE-A1.md`): pasti con «No» esplicito (`pastiSaltati`, `segnaPastoSaltato`) distinto da «Non ora», `cambiaAbituale` dal Profilo, finestra di 28 giorni solo con abitudine impostata, un pasto per fascia (`fasciaDi`), insiemi uniti nella sincronia, guardie in `traslaPiano` (senza test dedicato); scena 3D: annulla spostamento con rientro animato, niente scroll su telefono, sinergie e cantieri visibili (`scenaLogica.js`), ciclo a riposo alleggerito sulle scene pesanti.
+
 ## Identità visiva e design
 - Brief in `design/brand/README.md` (approvato / da finalizzare). Kit del logo **approvato** (direzione B "Doppio nastro") in `design/brand/kit/`, regole in `kit/README.md`. Logo e icone non si cambiano. Prima di usare un PNG del kit controllare che il simbolo ci sia davvero (il 24/11/2026 `apple-touch-icon.png` era vuoto, rigenerato).
 - Icone sulla schermata Home: iOS usa una sola icona per le app web (niente varianti scure o colorate, in modalità colorata la tinge da sé); fondo Deep Green e simbolo Green Mint restano leggibili in tutti i casi. Android: icona maskable, più le monocromatiche nel manifest.
