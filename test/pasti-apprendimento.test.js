@@ -106,11 +106,30 @@ test('domandaPasto: non oltre 3 ore dalla fine prevista del pasto', () => {
   assert.notEqual(domandaPasto(imp, OGGI, h(23, 0))?.fascia, 'pranzo', 'alle 23 non chiede più il pranzo');
 });
 
-test('domandaPasto: dopo 3 giorni di fila chiesti senza registrazione smette (chi salta il pasto)', () => {
-  const chiesti = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [addDays(OGGI, -(i + 1)), { eventi: [], pastiChiesti: ['pranzo'] }]));
+test('domandaPasto: dopo 3 «No» di fila senza registrazione smette (chi salta il pasto)', () => {
+  const chiesti = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [addDays(OGGI, -(i + 1)), { eventi: [], pastiChiesti: ['pranzo'], pastiSaltati: ['pranzo'] }]));
   assert.equal(domandaPasto({ pastiAbituali: BASE, perGiorno: chiesti(2) }, OGGI, h(14))?.fascia, 'pranzo');
   assert.equal(domandaPasto({ pastiAbituali: BASE, perGiorno: chiesti(3) }, OGGI, h(14)), null);
   // una registrazione in uno di quei giorni interrompe la serie: si torna a chiedere
   const conRegistrazione = { pastiAbituali: BASE, perGiorno: chiesti(3), pastiStorico: storico([[2, h(13)]]) };
   assert.equal(domandaPasto(conRegistrazione, OGGI, h(14))?.fascia, 'pranzo');
+});
+
+test('registrazioni vecchie di oltre 28 giorni non contano: il modello torna alla base', () => {
+  const vecchie = Array.from({ length: 7 }, (_, i) => [60 + i, h(15)]); // 60–66 giorni fa, tutte alle 15:00
+  const m = modelloPasti(storico(vecchie), BASE, OGGI);
+  assert.equal(m.pranzo.daMin, h(13), 'solo la base: le abitudini di due mesi fa non pesano');
+  assert.equal(m.pranzo.n, 0);
+  // senza `oggi` (nessun riferimento) si usa l'ultima registrazione: comportamento invariato
+  assert.equal(modelloPasti(storico(vecchie), BASE).pranzo.daMin, h(15));
+});
+
+test('una registrazione recente pesa, una di 29 giorni fa no', () => {
+  const m = modelloPasti(storico([[1, h(14)], [29, h(15)]]), BASE, OGGI);
+  assert.equal(m.pranzo.n, 1);
+});
+
+test('la prima settimana: dopo 1, 2, 3 e 7 giorni di pranzo alle 14:00 con base 13:00 il modello si sposta gradualmente', () => {
+  const dopo = (n) => modelloPasti(storico(Array.from({ length: n }, (_, i) => [i + 1, h(14)])), BASE, OGGI).pranzo.daMin;
+  assert.deepEqual([0, 1, 2, 3, 4, 7].map(dopo), [h(13), h(13), h(13), h(13), h(14), h(14)]);
 });

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { creaScena } from './scena.js';
+import { provaAttiva } from '../dati/prova.js';
 
 // luce: minuti dalla mezzanotte per la luce dinamica giorno/sera (solo nell'Ospedale); senza, la luce è quella di sempre
 // modifica: { id, pos, da, altri, posti, valida(pos), onCambia(pos, esito) } mentre si piazza o si sposta un reparto; comando: ref che riceve
@@ -21,6 +22,7 @@ export default function Ospedale3D({ stato, etichetta, className = '', vicino = 
   useEffect(() => {
     try {
       scena.current = creaScena(box.current, { ridotto, vicino, luceDinamica }); primaLuce.current = true;
+      if (provaAttiva() && !vicino) window.__scena = scena.current; // collaudi: telecamera e contatori del renderer
     } catch {
       setErrore(true);
     }

@@ -32,3 +32,10 @@ export function coppieNuove(prima, dopo) {
 
 // Quanti piani (anche frazionari) mostrare per un cantiere a quel progresso.
 export const pianiCantiere = (progresso, piani) => Math.max(0, Math.min(1, progresso)) * piani;
+
+// Scena pesante (tanti reparti) e ferma salvo la rotazione lenta: 30 fotogrammi al secondo bastano e dimezzano il lavoro della GPU.
+// Durante un gesto, un'animazione o la modifica (rotazione automatica spenta) il ritmo resta pieno.
+export const CHIAMATE_PESANTE = 450;
+export const INTERVALLO_CALMO_MS = 30;
+export const scenaPesante = (chiamate) => Number.isFinite(chiamate) && chiamate > CHIAMATE_PESANTE;
+export const saltaFotogramma = ({ pesante, autoRotate, animando, ultimoMs, oraMs }) => Boolean(pesante && autoRotate && !animando && ultimoMs && oraMs - ultimoMs < INTERVALLO_CALMO_MS);

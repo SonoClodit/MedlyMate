@@ -5,7 +5,7 @@
 // Davanti = +z, appoggiato a y = 0; reparti.js lo adatta all'ingombro 1,2 × 1,0 × 1,2.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const G = Math.PI / 180;
@@ -94,7 +94,8 @@ export function compatta(gruppo) {
   });
   const out = new THREE.Group();
   for (const [mat, geos] of perMat) {
-    const unita = new THREE.Mesh(mergeGeometries(geos, false), mat);
+    // riunisce i vertici identici (posizione, normale, uv): stesso disegno, ma un terzo dei vertici da elaborare e da tenere in memoria
+    const unita = new THREE.Mesh(mergeVertices(mergeGeometries(geos, false), 1e-4), mat);
     unita.castShadow = !mat.transparent;
     unita.receiveShadow = true;
     out.add(unita);

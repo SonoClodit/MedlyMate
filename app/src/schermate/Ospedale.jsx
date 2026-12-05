@@ -10,7 +10,7 @@ import { negozioFocus, acquistaFocus, potenziaFocus, statoPotenziamento, livello
 import { decisioneBozza, giaFatto, nuovaBozza } from '@core/piazzamento.js';
 import { validaPosizione, validaNuovaPosizione, trovaPosto, ingombroDi, nomeArea, PIANO_BASE } from '@core/terreno.js';
 import { progettiInCorso } from '@core/costruzione.js';
-import { progressiCantieri } from '@core/scenaLogica.js';
+import { progressiCantieri, coppieNuove } from '@core/scenaLogica.js';
 import { principaliRichiesti } from '@core/progressione.js';
 import { curvaUscita, motoAvviso } from '@sistema/movimento.js';
 import { Pulsante, PulsanteSalva } from '../componenti/base.jsx';
@@ -55,13 +55,15 @@ function ospedaleFocus(dati, percorso, eco, adesso) {
 // dell'ambiente (giorno, tramonto, sera) segue l'ora. Sempre il 3D vero: niente immagini al suo posto.
 function Scena({ o, luce, oraMin, percorso, onCostruisci, pronti, piazza = null, modifica = null, comando = null, onTocco = null, onSollevamento = null, progresso = null, barra = null }) {
   const sezione = useRef(null);
-  useEffect(() => { if (piazza) sezione.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [piazza?.avvio]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Dal pulsante la mappa si porta in vista e si allarga; con la pressione lunga sulla scena niente scorrimento né cambio di altezza: il dito è sul reparto
+  const daScena = piazza?.origine === 'scena';
+  useEffect(() => { if (piazza && !daScena) sezione.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [piazza?.avvio]); // eslint-disable-line react-hooks/exhaustive-deps
   const s = STADI[o.stato.indiceStadio];
   const descrizione = `${o.stato.nome}: ${s.nome.toLowerCase()} con ${o.stato.reparti.length} ${o.stato.reparti.length === 1 ? 'reparto' : 'reparti'}. Trascina per girarlo${o.focus ? ', tocca un reparto per aprirlo' : ''}.`;
   const lv = percorso.livello;
   const quota = (lv.punti - (lv.livello - 1) * 200) / 200;
   return (
-    <section ref={sezione} data-scena aria-labelledby="nome-ospedale" className={`relative isolate overflow-hidden rounded-scheda bg-scena-fondo text-luce shadow-scheda ${piazza
+    <section ref={sezione} data-scena aria-labelledby="nome-ospedale" className={`relative isolate overflow-hidden rounded-scheda bg-scena-fondo text-luce shadow-scheda ${piazza && !daScena
       ? 'h-[calc(100dvh-196px)] min-h-[440px] tablet:landscape:h-[calc(100dvh-152px)] desktop:h-[min(calc(100dvh-64px),780px)]'
       : 'h-[clamp(320px,58dvh,560px)] tablet:h-[min(54dvh,620px)] tablet:landscape:h-[calc(100dvh-152px)] tablet:landscape:min-h-[420px] desktop:h-[min(calc(100dvh-64px),780px)]'}`}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_75%_at_50%_0%,var(--scena-alto)_0%,var(--scena-fondo)_60%,#071717_100%)]" />
@@ -265,7 +267,7 @@ const FRECCE = [
   { nome: 'giù', d: [0, 1], posto: 'col-start-2 row-start-2', giro: 'rotate-90' },
   { nome: 'destra', d: [1, 0], posto: 'col-start-3 row-start-2', giro: '' },
 ];
-function BarraPiazzamento({ p, saldo, onAnnulla, onConferma, onRuota, onSposta }) {
+function BarraPiazzamento({ p, saldo, onAnnulla, onConferma, onRuota, onSposta, compatta = false }) {
   const [frecce, setFrecce] = useState(false);
   const nuovo = p.modo === 'nuovo' || p.modo === 'nuovo-speciale';
   const verbo = nuovo ? 'Costruisci' : p.modo === 'ricolloca' ? 'Risistema' : 'Sposta';
@@ -302,7 +304,7 @@ function BarraPiazzamento({ p, saldo, onAnnulla, onConferma, onRuota, onSposta }
         <button type="button" onClick={onRuota} aria-label="Ruota di 90 gradi" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10"><Icona nome="ruota" size={20} /></button>
         <button type="button" onClick={() => setFrecce((v) => !v)} aria-pressed={frecce} aria-label="Frecce per spostare di una cella" className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${frecce ? 'bg-white/30' : 'bg-white/10'}`}><Icona nome="cambia" size={20} /></button>
         <button type="button" disabled={!valido || mancano} onClick={onConferma}
-          className="ml-auto inline-flex h-11 min-w-[9.5rem] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-moneta px-3.5 font-bold text-[#3A2600] disabled:cursor-not-allowed disabled:opacity-45">
+          className={`ml-auto inline-flex h-11 ${compatta ? 'min-w-[8rem]' : 'min-w-[9.5rem]'} flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-moneta px-3.5 font-bold text-[#3A2600] disabled:cursor-not-allowed disabled:opacity-45`}>
           {nuovo ? <>Costruisci{p.costo > 0 && <><Moneta size={18} /><span className="numeri">{p.costo.toLocaleString('it-IT')}</span></>}</> : <><Icona nome="spunta" size={18} />{p.modo === 'ricolloca' ? 'Metti qui' : 'Sposta qui'}</>}
         </button>
       </div>
@@ -598,7 +600,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
   const [piazza, setPiazza] = useState(null); // il reparto che si sta mettendo o spostando sulla mappa
   const comando = useRef(null);
   const oBase = (piazza?.modo === 'sposta' || piazza?.modo === 'ricolloca') && o.terreno // mentre si sposta, il reparto non è più al suo posto: c'è il fantasma
-    ? { ...o, stato: { ...o.stato, terreno: { ...o.terreno, posti: Object.fromEntries(Object.entries(o.terreno.posti).filter(([k]) => k !== piazza.id)) } } } : o;
+    ? { ...o, stato: { ...o.stato, terreno: { ...o.terreno, sollevato: piazza.id } } } : o; // la scena tiene l'originale nascosto e lo rimette giù (annullato: torna al suo posto con una molla)
   const luce = d.pianificatoOggi ? Math.min(1, d.registratoOggi / d.pianificatoOggi) : 0;
   const pronti = o.negozio.filter((x) => x.stato === 'pronto').length;
   const apri = () => setNegozio(true);
@@ -613,6 +615,18 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
   const sinergie = useMemo(() => (o.focus ? coppieSinergia(o.dati, o.adesso) : []), [chiaveScena, o.focus]); // eslint-disable-line react-hooks/exhaustive-deps
   const progresso = useMemo(() => (o.focus ? progressiCantieri(o.dati.progetti, o.adesso) : null), [chiaveScena, o.focus]); // eslint-disable-line react-hooks/exhaustive-deps
   const oScena = o.focus ? { ...oBase, stato: { ...oBase.stato, sinergie } } : oBase;
+  // Una sinergia che nasce (reparto finito, spostato o sincronizzato da un altro dispositivo) si dice a voce, oltre a vedersi nella scena
+  const sinPrima = useRef(null); const sinTimer = useRef(null); const [avvisoSin, setAvvisoSin] = useState(null);
+  useEffect(() => {
+    if (!o.focus) return;
+    const nuove = sinPrima.current ? coppieNuove(sinPrima.current, sinergie) : [];
+    sinPrima.current = sinergie;
+    if (!nuove.length) return;
+    const nomeR = (id) => REPARTI.find((r) => r.id === id)?.nome ?? SPECIALI.find((r) => r.id === id)?.nome ?? id;
+    setAvvisoSin(nuove.length === 1 ? `Sinergia attivata: ${nomeR(nuove[0][0])} e ${nomeR(nuove[0][1])}` : `${nuove.length} nuove sinergie attive`);
+    clearTimeout(sinTimer.current); sinTimer.current = setTimeout(() => setAvvisoSin(null), 4600);
+  }, [sinergie, o.focus]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => clearTimeout(sinTimer.current), []);
   useEffect(() => {
     if (!o.focus) return;
     const dati = leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE);
@@ -624,7 +638,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
   // La bozza (modo, reparto, posto) sta solo sul dispositivo: se l'app si chiude a metà si riprende da dove era, se ha ancora senso.
   const inConferma = useRef(false);
   const salvaBozza = (b) => { try { scrivi(CHIAVI.piazzamento, b); } catch { /* la bozza è solo una comodità */ } };
-  const inizia = ({ modo, x, da, pos, avvio }) => {
+  const inizia = ({ modo, x, da, pos, avvio, origine }) => {
     let pos0 = pos ?? da;
     if (!pos && (modo === 'nuovo' || modo === 'nuovo-speciale' || (modo === 'ricolloca' && !da))) {
       pos0 = trovaPosto(x.id, PIANO_BASE[x.id], o.ingombri.filter((q) => q.id !== x.id), { accesso: true, distanza: modo !== 'ricolloca' });
@@ -634,7 +648,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
     inConferma.current = false;
     const inizio = avvio ?? Date.now();
     const riuscito = pos && da && (da.c !== pos.c || da.r !== pos.r || (da.rot ? 1 : 0) !== (pos.rot ? 1 : 0));
-    setPiazza({ modo, id: x.id, nome: x.nome, colore: x.colore, costo: modo === 'nuovo' ? x.costo ?? 0 : 0, da: modo === 'sposta' || modo === 'ricolloca' ? da ?? null : null, pos0, pos: pos0, esito: null, mosso: Boolean(pos && (modo === 'nuovo' || riuscito)), errore: null, avvio: inizio });
+    setPiazza({ modo, id: x.id, nome: x.nome, colore: x.colore, costo: modo === 'nuovo' ? x.costo ?? 0 : 0, da: modo === 'sposta' || modo === 'ricolloca' ? da ?? null : null, pos0, pos: pos0, esito: null, mosso: Boolean(pos && (modo === 'nuovo' || riuscito)), errore: null, avvio: inizio, origine });
     if (modo === 'nuovo' || modo === 'sposta' || modo === 'ricolloca') salvaBozza(nuovaBozza({ modo, id: x.id, pos: { c: pos0.c, r: pos0.r, rot: pos0.rot ? 1 : 0 }, avvio: inizio }));
   };
   const annulla = () => { salvaBozza(null); inConferma.current = false; setPiazza(null); };
@@ -704,7 +718,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
     if ((o.dati.mappa?.[id]?.fino ?? 0) > o.adesso || o.cantieri.some((p) => p.reparto === id)) return false; // già in viaggio o con lavori in corso
     if (!SPECIALI.some((r) => r.id === id) && o.conto.costruttoriLiberi < 1) { fatto('Tutti i costruttori sono al lavoro: aspetta che uno si liberi'); return false; }
     try { navigator.vibrate?.(10); } catch { /* non su tutti i dispositivi */ }
-    inizia({ modo: 'sposta', x, da: qui });
+    inizia({ modo: 'sposta', x, da: qui, origine: 'scena' });
     return true;
   };
   const tocca = (id) => { if (piazza) return; const x = o.negozio.find((r) => r.id === id && (r.stato === 'fatto' || r.stato === 'incorso')) ?? SPECIALI.find((r) => r.id === id && o.posti[id]); if (x) setReparto(x); };
@@ -716,7 +730,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
       <h1 className="sr-only">Il tuo ospedale</h1>
       {o.focus && !piazza && <AvvisiTerreno o={o} onScegli={inizia} onVisto={(id) => scrivi(CHIAVI.ospedale, vistoAvviso(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), id))} />}
       <div className="tablet:landscape:sticky tablet:landscape:top-4"><Scena o={oScena} luce={luce} oraMin={oraMin} percorso={percorso} onCostruisci={apri} pronti={pronti} piazza={piazza} modifica={modifica} comando={comando} onTocco={o.focus ? tocca : null} onSollevamento={o.focus ? solleva : null} progresso={progresso}
-        barra={piazza && <BarraPiazzamento p={piazza} saldo={o.saldo} onAnnulla={annulla} onConferma={conferma} onRuota={() => comando.current?.ruota()} onSposta={(dc, dr) => comando.current?.sposta(dc, dr)} />} /></div>
+        barra={piazza && <BarraPiazzamento p={piazza} compatta={piazza.origine === 'scena'} saldo={o.saldo} onAnnulla={annulla} onConferma={conferma} onRuota={() => comando.current?.ruota()} onSposta={(dc, dr) => comando.current?.sposta(dc, dr)} />} /></div>
       <div className="grid content-start gap-4 tablet:grid-cols-2 tablet:items-start tablet:landscape:grid-cols-1 desktop:grid-cols-1">
         {o.focus && <Cantieri o={o} />}
         <Crescita o={o} pronti={pronti} onCostruisci={apri} />
@@ -735,6 +749,14 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
       </div>
       <AnimatePresence>{reparto && <FoglioReparto o={o} x={reparto} onChiudi={() => setReparto(null)} onFatto={fatto} onPiazza={inizia} />}</AnimatePresence>
       <AnimatePresence>{negozio && <Costruisci o={o} onChiudi={chiudi} onPiazza={inizia} onFatto={fatto} sessioniInsieme={insieme?.sessioni ?? 0} onInvita={onInvita ? () => { chiudi(); onInvita(); } : undefined} />}</AnimatePresence>
+      <AnimatePresence>
+        {avvisoSin && !piazza && (
+          <motion.p role="status" {...motoAvviso(ridotto)}
+            className="fixed inset-x-4 bottom-[calc(152px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[420px] items-center gap-3 rounded-full bg-superficie px-4 py-3 font-bold shadow-scheda desktop:bottom-24">
+            <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full bg-moneta shadow-[0_0_0_4px_rgba(240,185,74,0.28)]" />{avvisoSin}
+          </motion.p>
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {avviso && (
           <motion.p role="status" {...motoAvviso(ridotto)}

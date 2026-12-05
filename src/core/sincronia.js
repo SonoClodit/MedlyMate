@@ -62,6 +62,15 @@ function unisciPerId(base, locale, remoto) {
   return out;
 }
 
+// Elenchi di stringhe che sono insiemi (le fasce già chieste oggi, i pasti tolti per oggi): aggiunto da una parte resta,
+// tolto da una parte sola e invariato dall'altra resta tolto. Mai sostituiti dall'elenco di un solo dispositivo.
+const INSIEMI = new Set(['pastiChiesti', 'pastiNo', 'pastiSaltati']);
+function unisciInsieme(base, locale, remoto) {
+  const b = new Set(Array.isArray(base) ? base : []);
+  const l = new Set(locale); const r = new Set(remoto);
+  return [...new Set([...locale, ...remoto])].filter((x) => (l.has(x) && r.has(x)) || (l.has(x) && !b.has(x)) || (r.has(x) && !b.has(x)));
+}
+
 function unisci(base, locale, remoto) {
   if (uguali(locale, remoto)) return locale;
   if (uguali(locale, base)) return remoto;
@@ -70,6 +79,7 @@ function unisci(base, locale, remoto) {
   if (oggetto(locale) && oggetto(remoto)) {
     const out = {};
     for (const k of new Set([...Object.keys(locale), ...Object.keys(remoto)])) {
+      if (INSIEMI.has(k) && Array.isArray(locale[k]) && Array.isArray(remoto[k])) { out[k] = unisciInsieme(oggetto(base) ? base[k] : undefined, locale[k], remoto[k]); continue; }
       const v = unisci(oggetto(base) ? base[k] : undefined, locale[k], remoto[k]);
       if (v !== undefined) out[k] = v;
     }

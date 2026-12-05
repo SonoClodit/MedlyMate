@@ -54,3 +54,21 @@ test('pianiCantiere: l\'edificio sale per piani con il progresso', () => {
   assert.equal(pianiCantiere(2, 3), 3);
   assert.equal(pianiCantiere(-1, 3), 0);
 });
+
+// ---- Ritmo ridotto per le scene pesanti ferme (solo rotazione lenta)
+import { CHIAMATE_PESANTE, INTERVALLO_CALMO_MS, scenaPesante, saltaFotogramma } from '../src/core/scenaLogica.js';
+test('scenaPesante: oltre la soglia di chiamate di disegno', () => {
+  assert.equal(CHIAMATE_PESANTE, 450);
+  assert.equal(scenaPesante(450), false);
+  assert.equal(scenaPesante(451), true);
+  assert.equal(scenaPesante(undefined), false);
+});
+test('saltaFotogramma: solo scena pesante, in sola rotazione, e se l\'ultimo disegno è recente', () => {
+  const base = { pesante: true, autoRotate: true, animando: false, ultimoMs: 1000, oraMs: 1000 + INTERVALLO_CALMO_MS - 1 };
+  assert.equal(saltaFotogramma(base), true);
+  assert.equal(saltaFotogramma({ ...base, oraMs: 1000 + INTERVALLO_CALMO_MS }), false, 'passato l\'intervallo si disegna');
+  assert.equal(saltaFotogramma({ ...base, pesante: false }), false, 'scena leggera: ritmo pieno');
+  assert.equal(saltaFotogramma({ ...base, autoRotate: false }), false, 'durante un gesto o la modifica: ritmo pieno');
+  assert.equal(saltaFotogramma({ ...base, animando: true }), false, 'animazioni in corso: ritmo pieno');
+  assert.equal(saltaFotogramma({ ...base, ultimoMs: 0 }), false, 'il primo disegno non si salta mai');
+});

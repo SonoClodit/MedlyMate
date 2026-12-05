@@ -3,6 +3,7 @@
 // Lo stato arriva da src/core/ospedale.js (statoOspedale): stadio, reparti, facciata. Le parti nuove crescono.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { REPARTI, SPECIALI } from '@core/ospedale.js';
 import { META, AREA, CORPO, INGRESSO, dimensioni, centro, rettangolo, percorsi } from '@core/terreno.js';
 import { modelloSpeciale } from './speciali.js';
@@ -10,7 +11,7 @@ import { modelloReparto, modelloGiardino, modelloEliporto, modelloPerAnteprima, 
 import { zoccolo, parapetto, impianti, pensilina, insegna, vialetti } from './dettagli.js';
 import { caricaAmbiente, alberiGiardino, arredi } from './ambiente.js';
 import { PRESET, luceAllOra, mescola, prestazioniLimitate } from './luce.js';
-import { deveSollevare, coppieNuove, pianiCantiere, LONG_PRESS_MS } from '@core/scenaLogica.js';
+import { deveSollevare, coppieNuove, pianiCantiere, scenaPesante, saltaFotogramma, LONG_PRESS_MS } from '@core/scenaLogica.js';
 
 const FACCIATE = {
   acciaio: { colore: '#DCE6E4', metallo: 0.15, ruvido: 0.55 },
@@ -272,6 +273,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   let modifica_ = null; // il controllo del piazzamento, se aperto
   let sollevato = null; // { pointerId, x, y, scarto, adottato } dopo una pressione prolungata: la modifica prende in carico lo stesso dito
   let sulSollevamento_ = null;
+  let rientro_ = null; // dove stava il fantasma quando si è chiusa la modifica: da lì il reparto annullato torna al suo posto
   let animaMod_ = null; // le animazioni del fantasma (comparsa, sollevamento, aggancio, collisione), se la modifica è aperta
   let faroScala = 1; // il terreno libero è più grande: il faro sale e si allarga
   let arredo = null;
@@ -305,11 +307,19 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     const solaio = new THREE.MeshStandardMaterial({ color: '#F0B94A', roughness: 0.6 });
     const solai = [];
     for (let k = 1; k <= CANT_PIANI; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(p.w - 0.35, 0.06, p.h - 0.35), solaio); m.position.set(p.x, 0.25 + k * 0.5, p.z); m.visible = false; solai.push(m); g.add(m); }
+    // una piccola gru a torre (fissa) sull'angolo: dice «lavori in corso» anche quando il cantiere è ancora basso
+    const gruMat = new THREE.MeshStandardMaterial({ color: '#F0B94A', roughness: 0.55, metalness: 0.2 });
+    const gx = p.x - p.w / 2 + 0.28, gz = p.z - p.h / 2 + 0.28; const braccio = Math.min(p.w, p.h) * 0.8 + 0.4;
+    const torre = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.2, 0.11), gruMat); torre.position.set(gx, 1.1, gz);
+    const sbalzo = new THREE.Mesh(new THREE.BoxGeometry(braccio, 0.09, 0.09), gruMat); sbalzo.position.set(gx + braccio / 2 - 0.35, 2.25, gz);
+    const contro = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.16), new THREE.MeshStandardMaterial({ color: '#7A8B87', roughness: 0.8 })); contro.position.set(gx - 0.3, 2.22, gz);
+    const fune = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.55, 0.02), new THREE.MeshStandardMaterial({ color: '#2B3B38' })); fune.position.set(gx + braccio - 0.55, 1.95, gz);
+    for (const m of [torre, sbalzo, contro, fune]) { m.castShadow = true; g.add(m); }
     g.userData.cantiere = true;
     g.userData.reparto = p.id;
     g.userData.imposta = (progresso) => {
       const piani = pianiCantiere(progresso, CANT_PIANI);
-      const alto = 0.25 + piani * 0.5;
+      const alto = 0.25 + piani * 0.5; g.userData.alto = alto; g.userData.piani = Math.floor(piani + 1e-6);
       volume.scale.y = alto; volume.position.set(p.x, alto / 2, p.z);
       for (const m of pali) { m.scale.y = alto + 0.4; m.position.y = (alto + 0.4) / 2; }
       solai.forEach((m, i) => { m.visible = alto >= 0.25 + (i + 1) * 0.5 - 1e-6 && piani > 0; });
@@ -339,55 +349,129 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     return g;
   }
 
-  // ---- Sinergie a riposo: collegamenti dorati sottili tra le coppie attive (un solo InstancedMesh) e un alone sul terreno sotto i reparti
-  // coinvolti (un altro). Le coppie nuove fanno un impulso una sola volta: un pallino di luce che corre lungo il collegamento. Con "riduci
-  // movimento" niente impulso: i collegamenti restano. Nessun disegno continuo: gli impulsi usano il ciclo solo finché durano.
+  // ---- Sinergie: ogni coppia attiva è un arco di luce dorata sopra i tetti con impulsi che scorrono (un solo mesh fuso), ogni reparto coinvolto ha una
+  // tenda di luce attorno al suo ingombro con il bordo acceso a terra (un solo InstancedMesh) e una piastra dorata sul terreno. Le coppie nuove fanno
+  // un lampo con un pallino che corre lungo l'arco e un anello sui due reparti. Il tempo arriva da `uSin.uTempo`, aggiornato nel ciclo che già gira
+  // (rotazione, gesti, crescita): le sinergie NON tengono acceso il disegno. Con "riduci movimento" restano ferme, con gli stessi segni.
   const sinGruppo = new THREE.Group();
   scena.add(sinGruppo);
-  const geoTubo = new THREE.CylinderGeometry(0.035, 0.035, 1, 6);
+  const geoPallino = new THREE.SphereGeometry(0.16, 10, 8);
   const geoAlone = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const geoPallino = new THREE.SphereGeometry(0.15, 10, 8);
-  const matTubo = new THREE.MeshBasicMaterial({ color: '#F0B94A', transparent: true, opacity: 0.7, depthWrite: false });
-  const matAlone = new THREE.MeshBasicMaterial({ color: '#F0B94A', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
-  let sinTubi = null; let sinAlone = null;
+  const uSin = { uTempo: { value: 0 }, uAnim: { value: ridotto ? 0 : 1 }, uFlash: { value: 0 }, uOro: { value: new THREE.Color('#F0B94A') }, uChiaro: { value: new THREE.Color('#FFF3CF') } };
+  const matArco = new THREE.ShaderMaterial({
+    uniforms: uSin, transparent: true, depthWrite: false, toneMapped: false,
+    vertexShader: 'attribute float aL; attribute float aN; varying float vD; varying float vN; void main() { vD = uv.x * aL; vN = aN; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uTempo; uniform float uAnim; uniform float uFlash; uniform vec3 uOro; uniform vec3 uChiaro; varying float vD; varying float vN;
+      void main() {
+        float f = fract(vD * 0.42 - uTempo * 0.7 * uAnim);
+        float picco = pow(max(0.0, 1.0 - abs(f - 0.5) * 2.0), 4.0);
+        float fl = uFlash * vN;
+        vec3 c = mix(uOro, uChiaro, clamp(picco * 0.95 + fl, 0.0, 1.0));
+        gl_FragColor = vec4(c, clamp(0.7 + 0.3 * picco + 0.4 * fl, 0.0, 1.0));
+        #include <colorspace_fragment>
+      }`,
+  });
+  const matTenda = new THREE.ShaderMaterial({
+    uniforms: uSin, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    vertexShader: `attribute vec2 aInfo; varying float vY; varying float vN; varying float vF; varying float vNy;
+      void main() {
+        vec4 p = vec4(position, 1.0); vY = position.y; vNy = abs(normal.y); vN = aInfo.x; vF = aInfo.y;
+        #ifdef USE_INSTANCING
+          p = instanceMatrix * p;
+        #endif
+        gl_Position = projectionMatrix * modelViewMatrix * p;
+      }`,
+    fragmentShader: `uniform float uTempo; uniform float uAnim; uniform float uFlash; uniform vec3 uOro; uniform vec3 uChiaro; varying float vY; varying float vN; varying float vF; varying float vNy;
+      void main() {
+        if (vNy > 0.5) discard;
+        float respiro = 0.84 + 0.16 * sin(uTempo * 2.2 + vF * 6.2831) * uAnim;
+        float orlo = smoothstep(0.08, 0.0, vY);
+        float fl = uFlash * vN;
+        float a = (pow(1.0 - vY, 1.5) * 0.42 + orlo * 0.75) * respiro + fl * 0.6 * (1.0 - vY);
+        vec3 c = mix(uOro, uChiaro, clamp(orlo * 0.55 + fl * 0.7, 0.0, 1.0));
+        gl_FragColor = vec4(c, clamp(a, 0.0, 1.0));
+        #include <colorspace_fragment>
+      }`,
+  });
+  const matAlone = new THREE.MeshBasicMaterial({ color: '#F0B94A', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
+  let sinArchi = null; let sinTende = null; let sinAlone = null;
   let coppieDisegnate = null; // le coppie viste l'ultima volta (per sapere quali sono nuove)
   let sinDaFare = null; // { coppie, pos, silenzioso }: in attesa che finiscano gli scivolamenti
   const impulsi = []; // pallini in corsa
   const anelli = []; // anelli che si allargano sul posto
-  const Y = new THREE.Vector3(0, 1, 0);
-  function disegnaSinergie({ coppie, pos, silenzioso }) {
-    for (const m of [sinTubi, sinAlone]) if (m) { sinGruppo.remove(m); m.dispose(); }
-    sinTubi = sinAlone = null;
-    const valide = coppie.filter(([a, b]) => pos.get(a) && pos.get(b));
-    if (valide.length) {
-      sinTubi = new THREE.InstancedMesh(geoTubo, matTubo, valide.length);
-      const ids = [...new Set(valide.flat())];
-      sinAlone = new THREE.InstancedMesh(geoAlone, matAlone, ids.length);
-      const m = new THREE.Matrix4(); const q = new THREE.Quaternion(); const a = new THREE.Vector3(); const b = new THREE.Vector3(); const s = new THREE.Vector3(); const p = new THREE.Vector3();
-      valide.forEach(([i, j], n) => {
-        const u = pos.get(i), v = pos.get(j);
-        a.set(u.x, 0.35, u.z); b.set(v.x, 0.35, v.z);
-        const dir = b.clone().sub(a); const lungo = dir.length();
-        q.setFromUnitVectors(Y, dir.normalize()); p.copy(a).lerp(b, 0.5); s.set(1, lungo, 1);
-        sinTubi.setMatrixAt(n, m.compose(p, q, s));
-      });
-      ids.forEach((id, n) => { const u = pos.get(id); q.identity(); sinAlone.setMatrixAt(n, m.compose(p.set(u.x, 0.045, u.z), q, s.set(u.w + 0.5, 1, u.h + 0.5))); });
-      sinTubi.frustumCulled = false; sinAlone.frustumCulled = false; // le istanze sono sparse: il riquadro della geometria sola non basta
-      sinGruppo.add(sinAlone, sinTubi);
+  let lampoSin = null; // inizio del lampo delle sinergie nuove
+  const curvaArco = (a, b) => { // un arco sopra i tetti: alto quanto il più alto dei due più una quota che cresce con la distanza
+    const A = new THREE.Vector3(a.x, a.cima + 0.2, a.z), B = new THREE.Vector3(b.x, b.cima + 0.2, b.z);
+    const picco = Math.max(a.cima, b.cima) + 0.9 + 0.1 * A.distanceTo(B);
+    return new THREE.QuadraticBezierCurve3(A, new THREE.Vector3((a.x + b.x) / 2, picco * 2 - (A.y + B.y) / 2, (a.z + b.z) / 2), B);
+  };
+  function geoArchi(lista) { // lista: [{ curva, nuovo }] → una sola geometria con la posizione lungo l'arco (uv.x), la lunghezza e il flag "nuovo"
+    const parti_ = lista.map(({ curva, nuovo }) => {
+      const g = new THREE.TubeGeometry(curva, 28, 0.075, 6, false);
+      const n = g.attributes.position.count; const L = curva.getLength();
+      g.setAttribute('aL', new THREE.BufferAttribute(new Float32Array(n).fill(L), 1));
+      g.setAttribute('aN', new THREE.BufferAttribute(new Float32Array(n).fill(nuovo ? 1 : 0), 1));
+      return g;
+    });
+    const g = mergeGeometries(parti_); parti_.forEach((x) => x.dispose());
+    return g;
+  }
+  // la cima di un reparto (senza il badge): quanto è alto davvero, dai suoi pezzi
+  const cimaDi = (id) => {
+    for (const v of oggetti.values()) {
+      if (v.obj.userData.reparto !== id || v.obj.userData.cantiere) continue;
+      const box = new THREE.Box3(); const t = new THREE.Box3();
+      v.obj.traverse((o) => { if (o.isMesh && !o.isSprite) { t.setFromObject(o); if (!t.isEmpty()) box.union(t); } });
+      return box.isEmpty() ? 1.6 : Math.max(0.8, box.max.y - (v.obj.position.y - v.yFinale));
     }
+    return 1.6;
+  };
+  // Tenda di luce + piastra a terra per un gruppo di reparti ({ id, x, z, w, h, cima }); `nuoviId` lampeggiano all'attivazione
+  function evidenze(lista, nuoviId = new Set()) {
+    const geoTenda = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+    const tende = new THREE.InstancedMesh(geoTenda, matTenda, lista.length);
+    const alone = new THREE.InstancedMesh(geoAlone, matAlone, lista.length);
+    const info = new Float32Array(lista.length * 2);
+    const m = new THREE.Matrix4(); const q = new THREE.Quaternion(); const p = new THREE.Vector3(); const sc = new THREE.Vector3();
+    lista.forEach((u, n) => {
+      tende.setMatrixAt(n, m.compose(p.set(u.x, 0.02, u.z), q, sc.set(u.w + 0.34, u.cima + 0.5, u.h + 0.34)));
+      alone.setMatrixAt(n, m.compose(p.set(u.x, 0.045, u.z), q, sc.set(u.w + 0.9, 1, u.h + 0.9)));
+      info[n * 2] = nuoviId.has(u.id) ? 1 : 0; info[n * 2 + 1] = (n * 0.37) % 1;
+    });
+    geoTenda.setAttribute('aInfo', new THREE.InstancedBufferAttribute(info, 2));
+    tende.frustumCulled = false; alone.frustumCulled = false; // le istanze sono sparse: il riquadro della geometria sola non basta
+    alone.renderOrder = 1; tende.renderOrder = 4;
+    return { tende, alone };
+  }
+  function disegnaSinergie({ coppie, pos, silenzioso }) {
+    for (const m of [sinArchi, sinTende, sinAlone]) if (m) { sinGruppo.remove(m); if (m !== sinAlone) m.geometry.dispose(); m.dispose?.(); }
+    sinArchi = sinTende = sinAlone = null;
+    const valide = coppie.filter(([a, b]) => pos.get(a) && pos.get(b));
     // "nuove" si confronta con le coppie chieste l'ultima volta (non con quelle disegnate): chi annulla uno spostamento non fa partire impulsi
     const nuove = silenzioso || ridotto ? [] : coppieNuove(coppieDisegnate, coppie).filter(([a, b]) => pos.get(a) && pos.get(b));
+    const chiaveC = (c) => [...c].sort().join('|'); const setNuove = new Set(nuove.map(chiaveC));
     coppieDisegnate = coppie;
-    for (const [i, j] of nuove) {
-      const mat = new THREE.MeshBasicMaterial({ color: '#FFF1C8', transparent: true, opacity: 1, depthWrite: false });
-      const mesh = new THREE.Mesh(geoPallino, mat);
-      scena.add(mesh);
-      impulsi.push({ mesh, a: pos.get(i), b: pos.get(j), t0: performance.now(), dur: 1100 });
+    const cime = new Map();
+    for (const id of new Set(valide.flat())) cime.set(id, { ...pos.get(id), cima: cimaDi(id) });
+    if (valide.length) {
+      const archi = valide.map(([i, j]) => ({ curva: curvaArco(cime.get(i), cime.get(j)), nuovo: setNuove.has(chiaveC([i, j])), i, j }));
+      sinArchi = new THREE.Mesh(geoArchi(archi), matArco);
+      sinArchi.frustumCulled = false; sinArchi.renderOrder = 5;
+      ({ tende: sinTende, alone: sinAlone } = evidenze([...cime.values()].map((u, n) => ({ ...u, id: [...cime.keys()][n] })), new Set(nuove.flat())));
+      sinGruppo.add(sinAlone, sinTende, sinArchi);
+      const ora = performance.now();
+      for (const a of archi) if (a.nuovo) {
+        const mat = new THREE.MeshBasicMaterial({ color: '#FFF1C8', transparent: true, opacity: 1, depthWrite: false, toneMapped: false });
+        const mesh = new THREE.Mesh(geoPallino, mat); scena.add(mesh);
+        impulsi.push({ mesh, curva: a.curva, t0: ora, dur: 1250 });
+        for (const id of [a.i, a.j]) { const u = cime.get(id); anello(u.x, u.z, Math.max(u.w, u.h) / 2 + 0.3); }
+      }
+      if (nuove.length) lampoSin = ora;
     }
     sinGruppo.visible = true;
     disegna();
   }
-  const sinergieOra = () => { if (sinDaFare && ![...oggetti.values()].some((v) => v.scivola)) { const d = sinDaFare; sinDaFare = null; disegnaSinergie(d); } };
+  const sinergieOra = () => { if (sinDaFare && ![...oggetti.values()].some((v) => v.scivola || v.rientra || v.completa || (v.arrivo && !v.attaccato))) { const d = sinDaFare; sinDaFare = null; disegnaSinergie(d); } };
   // un anello che si allarga sul posto (reparto che arriva, spostamento che si posa, cantiere che parte)
   const geoAnello = new THREE.RingGeometry(0.82, 1, 48).rotateX(-Math.PI / 2);
   function anello(x, z, raggio) {
@@ -403,9 +487,13 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
       const f = impulsi[i]; const t = (ora - f.t0) / f.dur;
       if (t >= 1) { scena.remove(f.mesh); f.mesh.material.dispose(); impulsi.splice(i, 1); continue; }
       const e = Math.max(0, t) ** 0.85;
-      f.mesh.position.set(f.a.x + (f.b.x - f.a.x) * e, 0.4, f.a.z + (f.b.z - f.a.z) * e);
-      f.mesh.material.opacity = 1 - Math.max(0, t) ** 3; f.mesh.scale.setScalar(1 + 0.6 * Math.sin(Math.PI * Math.max(0, t)));
+      f.mesh.position.copy(f.curva.getPoint(Math.min(1, e)));
+      f.mesh.material.opacity = 1 - Math.max(0, t) ** 3; f.mesh.scale.setScalar(1 + 0.7 * Math.sin(Math.PI * Math.max(0, t)));
       ancora = true;
+    }
+    if (lampoSin != null) { // il lampo delle sinergie nuove: sale subito e si spegne in 1,8 s
+      const t = (ora - lampoSin) / 1800;
+      if (t >= 1) { lampoSin = null; uSin.uFlash.value = 0; } else { uSin.uFlash.value = t < 0.15 ? t / 0.15 : (1 - (t - 0.15) / 0.85) ** 1.5; ancora = true; }
     }
     for (let i = anelli.length - 1; i >= 0; i--) {
       const f = anelli[i]; const t = (ora - f.t0) / f.dur;
@@ -444,8 +532,10 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     const chiavi = new Set(nuove.map((p) => chiaveDi(p, stato)));
     // un cambio di facciata non è un pezzo nuovo: si anima solo ciò che prima non c'era o ha cambiato piani
     const pianiPrima = new Map([...oggetti.keys()].map((k) => { const [c, pi] = k.split('|'); return [c, pi]; }));
+    const cantieriFiniti = new Set(); // lavori finiti in questo giro: il reparto vero sale dove c'era il cantiere
     for (const [k, v] of oggetti) {
       if (!chiavi.has(k)) {
+        if (v.obj.userData.cantiere) cantieriFiniti.add(v.obj.userData.reparto);
         gruppo.remove(v.obj); oggetti.delete(k);
         // libera la memoria della GPU: geometrie e i materiali fatti per quel pezzo (insegna, facciate)
         v.obj.traverse((x) => {
@@ -457,12 +547,29 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
       }
     }
     const prima = oggetti.size === 0;
+    const sollevatoId = stato.terreno?.sollevato ?? null; // il reparto sollevato dallo studente: al suo posto c'è il fantasma, l'originale resta nascosto
+    const rientro = rientro_; rientro_ = null;
     for (const p of nuove) {
       const k = chiaveDi(p, stato);
       if (oggetti.has(k)) {
-        // un reparto che cambia posto scivola nel nuovo (non rifà l'arrivo dall'alto)
         const v = oggetti.get(k);
-        if (p.w && v.obj.userData.reparto && (p.tipo === 'reparto' || p.tipo === 'speciale')) {
+        const mobile = p.w && v.obj.userData.reparto && (p.tipo === 'reparto' || p.tipo === 'speciale');
+        const nascosto = Boolean(mobile && p.id === sollevatoId);
+        if (mobile && nascosto !== Boolean(v.nascosto)) {
+          v.nascosto = nascosto; v.obj.visible = !nascosto; v.rientra = null; ombraSporca = true;
+          if (!nascosto) { // rimesso giù: annullato torna al suo posto, confermato (e già finito) si posa dove lo studente l'ha messo; se i lavori sono partiti resta dov'è
+            const rot0 = -(p.rot ?? 0) * Math.PI / 2; const o0 = v.obj;
+            const cambiato = Math.abs(o0.position.x - p.x) > 1e-3 || Math.abs(o0.position.z - p.z) > 1e-3 || Math.abs(o0.rotation.y - rot0) > 1e-3;
+            const inViaggio = Boolean(stato.terreno?.arrivi?.[p.id]);
+            if (rientro && rientro.id === p.id && !ridotto && !inViaggio) {
+              v.rientra = { x0: rientro.x, z0: rientro.z, r0: rientro.rot, y0: rientro.y, x1: p.x, z1: p.z, r1: rot0, t0: performance.now(), anello: cambiato, r: Math.max(p.w, p.h) / 2 };
+              o0.position.set(rientro.x, v.yFinale + rientro.y, rientro.z); o0.rotation.y = rientro.rot; sinGruppo.visible = false;
+              continue;
+            }
+          }
+        }
+        // un reparto che cambia posto scivola nel nuovo (non rifà l'arrivo dall'alto)
+        if (mobile && !v.rientra) {
           const rot = -(p.rot ?? 0) * Math.PI / 2; const o = v.obj;
           if (Math.abs(o.position.x - p.x) > 1e-3 || Math.abs(o.position.z - p.z) > 1e-3 || Math.abs(o.rotation.y - rot) > 1e-3) {
             if (ridotto) { o.position.x = p.x; o.position.z = p.z; o.rotation.y = rot; }
@@ -485,18 +592,21 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
       else if (p.tipo === 'sentieri') { obj = sentieri(p); }
       else obj = p.tipo === 'giardino' ? giardino(p) : p.tipo === 'eliporto' ? eliporto(p) : edificio(p);
       gruppo.add(obj);
+      if (p.w && p.id && p.id === sollevatoId && (p.tipo === 'reparto' || p.tipo === 'speciale')) obj.visible = false;
       // le parti nuove: i reparti arrivano dall'alto e si attaccano (poi l'ospedale lampeggia di bianco), il resto
       // cresce dal telo. Non al primo disegno, non con "riduci movimento".
       const anima = !(prima || ridotto) && p.tipo !== 'cantiere' && (!pianiPrima.has(p.chiave) || pianiPrima.get(p.chiave) !== String(p.piani ?? ''));
-      const arrivo = anima && (p.tipo === 'reparto' || p.tipo === 'speciale' || p.tipo === 'eliporto');
-      oggetti.set(k, { obj, nascita: anima ? performance.now() : -Infinity, arrivo, yFinale: obj.position.y, ancoraAnello: arrivo ? Math.max(p.w ?? 2, p.h ?? 2) / 2 : 0 });
+      const completa = anima && p.tipo === 'reparto' && cantieriFiniti.has(p.id); // finito il cantiere: l'edificio cresce sul posto (niente caduta dall'alto)
+      const arrivo = anima && !completa && (p.tipo === 'reparto' || p.tipo === 'speciale' || p.tipo === 'eliporto');
+      oggetti.set(k, { obj, nascosto: !obj.visible, nascita: anima ? performance.now() : -Infinity, arrivo, completa, yFinale: obj.position.y, ancoraAnello: arrivo ? Math.max(p.w ?? 2, p.h ?? 2) / 2 : 0 });
       if (p.tipo === 'cantiere' && !prima && !ridotto) anello(p.x, p.z, Math.max(p.w, p.h) / 2); // i lavori partono: anello sul posto
       if (arrivo) obj.position.y += 12;
       else if (anima) obj.scale.set(1, 0.001, 1);
+      if (completa) { iniziaLampo(performance.now()); anello(p.x, p.z, Math.max(p.w, p.h) / 2 + 0.2); }
     }
     // sinergie a riposo: posizioni dei reparti finiti, coppie dallo stato (le calcola il motore); se c'è uno scivolamento si aspetta la fine
     {
-      const pos = new Map(nuove.filter((p) => (p.tipo === 'reparto' || p.tipo === 'speciale') && p.w).map((p) => [p.id, { x: p.x, z: p.z, w: p.w, h: p.h }]));
+      const pos = new Map(nuove.filter((p) => (p.tipo === 'reparto' || p.tipo === 'speciale') && p.w && p.id !== sollevatoId).map((p) => [p.id, { x: p.x, z: p.z, w: p.w, h: p.h }]));
       sinDaFare = { coppie: stato.sinergie ?? [], pos, silenzioso: prima || coppieDisegnate === null };
       sinergieOra();
     }
@@ -552,13 +662,6 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     return raggio_.ray.intersectPlane(suolo, tmp) ? { x: tmp.x + META, z: tmp.z + META } : null;
   };
   const rettDi = (id, p) => { const d = dimensioni(id, p.rot); return { c0: p.c, r0: p.r, c1: p.c + d.w, r1: p.r + d.h }; };
-  const tubo = (a, b, colore) => {
-    const lungo = a.distanceTo(b);
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, lungo, 6), new THREE.MeshBasicMaterial({ color: colore, transparent: true, opacity: 0.9 }));
-    m.position.copy(a).lerp(b, 0.5);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-    return m;
-  };
   function apriModifica(cfg) {
     chiudiModifica();
     const { id } = cfg;
@@ -695,11 +798,18 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
         if (!esito.ok && (esitoPrima.ok || esitoPrima.con !== esito.con || esitoPrima.codice !== esito.codice)) scuoti = ora;
       }
       aggiornaSegno(esito); applicaAlzo();
-      collegamenti.children.slice().forEach((m) => { collegamenti.remove(m); m.geometry.dispose(); m.material.dispose(); });
-      if (esito.ok) for (const pid of esito.partner ?? []) {
-        const q = cfg.posti?.[pid]; if (!q) continue;
-        const pc = centro(pid, q);
-        collegamenti.add(tubo(new THREE.Vector3(cc.x, 0.5, cc.z), new THREE.Vector3(pc.x, 0.5, pc.z), '#F0B94A'));
+      // le sinergie che nascerebbero qui: un arco dal fantasma a ogni partner e i partner accesi (tenda e piastra), che si aggiornano a ogni cella
+      for (const m of collegamenti.children.slice()) { collegamenti.remove(m); if (m.geometry !== geoAlone) m.geometry.dispose(); }
+      if (esito.ok) {
+        const elenco = (esito.partner ?? []).filter((pid) => cfg.posti?.[pid]);
+        if (elenco.length) {
+          let cimaF = 1.6; { const box = new THREE.Box3(); const t = new THREE.Box3(); modello.traverse((o) => { if (o.isMesh && !o.isSprite) { t.setFromObject(o); if (!t.isEmpty()) box.union(t); } }); if (!box.isEmpty()) cimaF = Math.max(0.8, box.max.y - dir.position.y); }
+          const A = { x: cc.x, z: cc.z, cima: cimaF };
+          const lista = elenco.map((pid) => { const q = cfg.posti[pid]; const c = centro(pid, q); const dd = dimensioni(pid, q.rot); return { id: pid, x: c.x, z: c.z, w: dd.w, h: dd.h, cima: cimaDi(pid) }; });
+          const arco = new THREE.Mesh(geoArchi(lista.map((u) => ({ curva: curvaArco(A, u), nuovo: false }))), matArco); arco.frustumCulled = false; arco.renderOrder = 5;
+          const { tende, alone } = evidenze(lista);
+          collegamenti.add(alone, tende, arco);
+        }
       }
       if (notifica) cfg.onCambia?.({ ...pos }, esito);
       disegna();
@@ -807,6 +917,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
       ruota,
       chiudi() {
         if (modifica_ !== controllo) return;
+        rientro_ = { id, x: fantasma.position.x, z: fantasma.position.z, rot: dir.rotation.y, y: dir.position.y };
         modifica_ = null; animaMod_ = null;
         cancelAnimationFrame(scorre);
         el.removeEventListener('pointerdown', giu, { capture: true });
@@ -819,7 +930,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
         el.style.touchAction = salvato.tocco;
         scena.remove(sovra);
         texX.dispose();
-        sovra.traverse((o) => { o.geometry?.dispose?.(); for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) m.dispose(); });
+        sovra.traverse((o) => { o.geometry?.dispose?.(); for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) if (m !== matArco && m !== matTenda && m !== matAlone) m.dispose(); });
         controlli.autoRotate = !ridotto;
         raggioPrima = 0; inquadra(); disegna();
       },
@@ -902,6 +1013,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   const CRESCITA_MS = 1150;
   const ARRIVO_MS = 1350;
   const SCIVOLA_MS = 650;
+  const RIENTRO_MS = 620;
   const LAMPO_MS = 1100;
   const esce = (t) => 1 - (1 - t) ** 3;
   let lampo = null; // { inizio, originali: Map(materiale → { colore, intensita }) }
@@ -926,12 +1038,20 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
         obj.position.set(s.x0 + (s.x1 - s.x0) * e, v.yFinale + 0.6 * Math.sin(Math.PI * t), s.z0 + (s.z1 - s.z0) * e); obj.rotation.y = s.r0 + dr * e;
         if (t >= 1) { obj.position.y = v.yFinale; v.scivola = null; anello(s.x1, s.z1, s.r); sinergieOra(); } else ancora = true;
       }
+      if (v.rientra) { // annullato: dal punto in cui era il fantasma il reparto scende al suo posto con una breve molla (niente lampo né anello di costruzione)
+        const s = v.rientra; const t = Math.min(1, (ora - s.t0) / RIENTRO_MS); const e = esce(Math.min(1, t * 1.15));
+        const dr = ((s.r1 - s.r0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        const rimbalzo = t > 0.62 ? 0.07 * Math.sin(Math.PI * (t - 0.62) / 0.38) * (1 - (t - 0.62) / 0.38) : 0;
+        obj.position.set(s.x0 + (s.x1 - s.x0) * e, v.yFinale + s.y0 * (1 - e) + rimbalzo, s.z0 + (s.z1 - s.z0) * e); obj.rotation.y = s.r0 + dr * e;
+        const q = Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.55) / 0.3))); obj.scale.set(1 + 0.06 * q, 1 - 0.1 * q, 1 + 0.06 * q);
+        if (t >= 1) { obj.position.set(s.x1, v.yFinale, s.z1); obj.rotation.y = s.r1; obj.scale.set(1, 1, 1); v.rientra = null; if (s.anello) anello(s.x1, s.z1, s.r); sinergieOra(); } else ancora = true;
+      }
       if (nascita === -Infinity) continue;
       if (v.arrivo) {
         const t = Math.min(1, (ora - nascita) / ARRIVO_MS);
         obj.position.y = v.yFinale + 12 * (1 - esce(t) ** 0.8);
         if (t < 1) ancora = true;
-        else if (!v.attaccato) { v.attaccato = ora; iniziaLampo(ora); anello(obj.position.x, obj.position.z, v.ancoraAnello); }
+        else if (!v.attaccato) { v.attaccato = ora; iniziaLampo(ora); anello(obj.position.x, obj.position.z, v.ancoraAnello); sinergieOra(); }
         // all'attacco una breve schiacciata, sempre sopra il telo
         if (v.attaccato) {
           const s2 = Math.min(1, (ora - v.attaccato) / 420);
@@ -942,6 +1062,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
         const t = Math.min(1, (ora - nascita) / CRESCITA_MS);
         obj.scale.y = Math.max(0.001, esce(t));
         if (t < 1) ancora = true;
+        else if (v.completa) { v.completa = false; sinergieOra(); }
       }
     }
     if (animaEffetti(ora)) ancora = true;
@@ -964,16 +1085,27 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
 
   let attivo = true;
   let inVista = true;
+  // Scena pesante (tanti reparti: centinaia di chiamate di disegno) e ferma salvo la rotazione lenta: 30 fotogrammi al secondo bastano (3,6° al secondo)
+  // e dimezzano il lavoro della GPU e la batteria. Durante un gesto, un'animazione o la modifica si torna al ritmo pieno; la rotazione resta
+  // alla stessa velocità perché con il ritmo ridotto si passa il tempo trascorso a OrbitControls.
+  let pesante = false; let ultimoDisegno = 0;
   function giro(ora) {
-    const crescita = anima(ora ?? performance.now()) || animaLuce(ora ?? performance.now());
+    const t = ora ?? performance.now();
+    const crescita = anima(t) || animaLuce(t);
+    const animando = Boolean(crescita || lampo || animaMod_ || modifica_);
+    if (saltaFotogramma({ pesante, autoRotate: controlli.autoRotate, animando, ultimoMs: ultimoDisegno, oraMs: t })) return;
+    const calmo = pesante && controlli.autoRotate && !animando;
+    const dtCalmo = calmo && ultimoDisegno ? Math.min(0.1, (t - ultimoDisegno) / 1000) : null;
+    ultimoDisegno = t;
+    if (!ridotto && uSin) uSin.uTempo.value = t / 1000; // gli impulsi delle sinergie scorrono quando il ciclo gira già
     const dt = Math.min(0.1, orologio.getDelta());
     arredo?.aggiorna(dt);
-    if (!ridotto) animaAcqua((ora ?? performance.now()) / 1000);
-    const muove = controlli.update();
-    const t = ora ?? performance.now();
+    if (!ridotto) animaAcqua(t / 1000);
+    const muove = dtCalmo != null ? controlli.update(dtCalmo) : controlli.update();
     // gli arrivi sono fluidi; le persone che camminano hanno un'ombra piccola: ogni 300 ms bastano
     if (ombraSporca || ((crescita || lampo) && t - ultimaOmbra > 60) || (arredo?.vivo && t - ultimaOmbra > 300)) { renderer.shadowMap.needsUpdate = true; ultimaOmbra = t; ombraSporca = false; }
     renderer.render(scena, camera);
+    pesante = scenaPesante(renderer.info.render.calls);
     // il ciclo gira solo quando serve: rotazione automatica, smorzamento o crescita
     if (attivo && inVista && (controlli.autoRotate || muove || crescita || arredo?.vivo)) renderer.setAnimationLoop(giro);
     else renderer.setAnimationLoop(null);
@@ -1008,6 +1140,8 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     sulTocco(f) { sulTocco_ = f; },
     sulSollevamento(f) { sulSollevamento_ = f; },
     impostaProgresso,
+    // solo per i collaudi (esposta in modalità prova): renderer, camera e un'istantanea di ciò che sta animando
+    diagnostica: { renderer, camera, controlli, scena, stato: () => ({ lampo: Boolean(lampo), lampoSin: lampoSin != null, anelli: anelli.length, impulsi: impulsi.length, pesante, rientranti: [...oggetti.values()].filter((v) => v.rientra).length, scivolanti: [...oggetti.values()].filter((v) => v.scivola).length, arrivi: [...oggetti.values()].filter((v) => v.arrivo && !v.attaccato).length, nascosti: [...oggetti.values()].filter((v) => v.nascosto).length, cantieri: [...oggetti.values()].filter((v) => v.obj.userData.cantiere).map((v) => ({ id: v.obj.userData.reparto, alto: v.obj.userData.alto, piani: v.obj.userData.piani })), completamenti: [...oggetti.values()].filter((v) => v.completa).length }) },
     distruggi() {
       chiudiModifica();
       attivo = false;

@@ -187,6 +187,9 @@ function traslaPiano({ occupazioni, attivita, fisse, usati, opzioni, ritardo }) 
     if (usati.get(p.id)?.has(k)) continue; // questa è già stata fatta: sta nei fatti, con il suo orario vero
     pezzi.push(p.daMin >= ritardo.da ? { ...p, daMin: p.daMin + delta, aMin: p.aMin + delta } : p);
   }
+  // Il ritardo è misurato sul piano che lo studente vedeva: se il piano è cambiato dopo (check-in, pasto, spunta) e un pezzo
+  // ancora da fare resterebbe prima dell'ora reale, non si trasla: si ricalcola da lì in poi con l'algoritmo di sempre.
+  if (pezzi.some((p) => p.daMin < ritardo.a)) return null;
   const occ = [...occupazioni, ...fisse.map((x) => ({ daMin: x.daMin, aMin: x.aMin, tipo: 'impegno', margine: 0, viaggio: false }))];
   const finestre = finestreStudio(occ, { ...g, minimoMin: 1 });
   if (!pezzi.every((p) => finestre.some(([a, b]) => p.daMin >= a && p.aMin <= b))) return null;
@@ -195,7 +198,9 @@ function traslaPiano({ occupazioni, attivita, fisse, usati, opzioni, ritardo }) 
     const daFare = pezzi.filter((p) => p.id === a.id).reduce((t, p) => t + (p.aMin - p.daMin), 0);
     if (fatte + daFare !== a.minuti) return null;
   }
-  const pause = originale.pause.map((q) => (q.daMin >= ritardo.da ? { daMin: q.daMin + delta, aMin: q.aMin + delta } : q));
+  // le pause restano solo tra due sessioni: una pausa prima dell'ora reale o staccata dalle sessioni non ha più senso
+  const pause = originale.pause.map((q) => (q.daMin >= ritardo.da ? { daMin: q.daMin + delta, aMin: q.aMin + delta } : q))
+    .filter((q) => pezzi.some((p) => p.aMin === q.daMin) && pezzi.some((p) => p.daMin >= q.aMin));
   return { pezzi, pause, nonCollocati: [] };
 }
 

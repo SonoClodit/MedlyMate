@@ -22,6 +22,7 @@ function mediana(valori) {
 // ---------------------------------------------------------------------------------------------------------------
 export const REGISTRAZIONI_MINIME = 7; // il modello usa al massimo le ultime 7; con meno, la base riempie i posti mancanti
 const GIORNI_AFFIDABILE = 14;
+const GIORNI_VALIDITA = 28; // una registrazione più vecchia di 4 settimane non descrive più l'abitudine: torna la base
 const SCARTO_AFFIDABILE_MIN = 15;
 const CONSERVATE = 30;
 
@@ -64,8 +65,9 @@ const senzaRegistrazione = (s, fascia, data) => ({ ...s, [fascia]: s[fascia].fil
 export function modelloPasti(storico = {}, base = null, oggi = null) {
   const out = {};
   for (const f of Object.keys(FASCE_PASTI)) {
-    const r = [...(storico[f] ?? [])].sort(perData);
     const b = base?.[f];
+    // senza orari impostati le registrazioni non scadono (il modello non sparisce in silenzio)
+    const r = [...(storico[f] ?? [])].filter((x) => !b || !oggi || !x.data || x.data > addDays(oggi, -GIORNI_VALIDITA)).sort(perData);
     if (r.length < REGISTRAZIONI_MINIME && !b) continue;
     const ultime = r.slice(-REGISTRAZIONI_MINIME);
     const mancanti = REGISTRAZIONI_MINIME - ultime.length;
@@ -95,9 +97,10 @@ export const basePasti = (imp = {}) => ({ ...BASE_PASTI, ...(imp.pastiAbituali ?
 const modelloDi = (imp, oggi) => modelloPasti(storicoPasti(imp), imp.pastiAbituali ?? null, oggi);
 
 // I pasti di un giorno: quelli segnati per quel giorno hanno la precedenza sulla previsione; "Non oggi" toglie la previsione.
-export function pastiDelGiorno(imp = {}, data) {
+// `rif` = il giorno rispetto a cui si valutano le registrazioni (oggi): per i giorni futuri è lo stesso di oggi.
+export function pastiDelGiorno(imp = {}, data, rif = data) {
   const g = imp.perGiorno?.[data] ?? {};
-  const modello = modelloDi(imp, data);
+  const modello = modelloDi(imp, rif);
   const out = [];
   for (const f of Object.keys(FASCE_PASTI)) {
     const e = (g.eventi ?? []).find((x) => inFascia(f, x));
@@ -113,7 +116,7 @@ const TITOLO = { pranzo: 'Pranzo', cena: 'Cena' };
 export function occupazioniPasti(imp = {}, dal, al) {
   const out = [];
   for (let d = dal; d <= al; d = addDays(d, 1)) {
-    for (const p of pastiDelGiorno(imp, d)) {
+    for (const p of pastiDelGiorno(imp, d, dal)) {
       if (p.origine !== 'previsto') continue;
       out.push({ data: d, daMin: p.daMin, aMin: p.aMin, tipo: 'pasto', titolo: TITOLO[p.fascia], margine: 0, viaggio: false, previsto: true });
     }
@@ -172,11 +175,12 @@ export function togliPasto(imp, data, fascia) {
 // affidabile. Ritorna { fascia, daMin, aMin } oppure null.
 const FINESTRA_DOMANDA_MIN = 180; // oltre 3 ore dalla fine prevista non si chiede più
 const GIORNI_SENZA_PASTO = 3;
-// Chi salta davvero un pasto: gli ultimi 3 giorni la domanda è stata fatta senza che ne risultasse una registrazione.
+const CHIAVE_SALTATI = 'pastiSaltati';
+// Chi salta davvero un pasto: negli ultimi 3 giorni ha risposto «No» (non «Non ora») senza che ne risultasse una registrazione.
 function serieSenzaPasto(imp, oggi, f, storico) {
   for (let i = 1; i <= GIORNI_SENZA_PASTO; i++) {
     const d = addDays(oggi, -i);
-    if (!(imp.perGiorno?.[d]?.pastiChiesti ?? []).includes(f) || storico[f].some((r) => r.data === d)) return false;
+    if (!(imp.perGiorno?.[d]?.[CHIAVE_SALTATI] ?? []).includes(f) || storico[f].some((r) => r.data === d)) return false;
   }
   return true;
 }
@@ -199,4 +203,21 @@ export function domandaPasto(imp = {}, oggi, oraMin) {
 export function segnaPastoChiesto(giorno, fascia) {
   const c = giorno.pastiChiesti ?? [];
   return c.includes(fascia) ? giorno : { ...giorno, pastiChiesti: [...c, fascia] };
+}
+
+// Risposta «No» esplicita: vale anche come domanda già fatta oggi. «Non ora» (o chiudere il foglio) usa solo `segnaPastoChiesto`.
+export function segnaPastoSaltato(giorno, fascia) {
+  const s = giorno.pastiSaltati ?? [];
+  if (s.includes(fascia)) return giorno;
+  return segnaPastoChiesto({ ...giorno, pastiSaltati: [...s, fascia] }, fascia);
+}
+
+// Cambio dell'orario abituale dal Profilo: vale subito. Le registrazioni precedenti a oggi di quella fascia si tolgono
+// (non descrivono più l'abitudine che lo studente ha appena dichiarato); quella di oggi, se c'è, resta.
+export function cambiaAbituale(imp = {}, fascia, orario, oggi) {
+  const storico = storicoPasti(imp);
+  return {
+    pastiAbituali: { ...basePasti(imp), [fascia]: { daMin: orario.daMin, aMin: orario.aMin } },
+    pastiStorico: { ...storico, [fascia]: storico[fascia].filter((r) => r.data === oggi) },
+  };
 }

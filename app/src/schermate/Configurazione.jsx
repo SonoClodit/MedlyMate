@@ -5,7 +5,7 @@ import { elencoInsegnamenti } from '@core/orari.js';
 import { migraSeguiti } from '@core/importazione.js';
 import { formatoDurata, nomeLeggibile, GIORNI } from '@core/testi.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
-import { basePasti, FASCE_PASTI } from '@core/abitudini.js';
+import { basePasti, cambiaAbituale, FASCE_PASTI } from '@core/abitudini.js';
 import { Pulsante } from '../componenti/base.jsx';
 import { Scelta, Segmenti, Spunta } from '../componenti/moduli.jsx';
 import { Icona, Monogramma } from '../componenti/Icona.jsx';
@@ -13,6 +13,7 @@ import { ProfiloGioco } from '../componenti/ProfiloGioco.jsx';
 import { cacheGiocatore, rimandaProfilo } from '../dati/gioco.js';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from '../dati/archivio.js';
 import { aggiornaOrari, orariValidi, useStatoOrari } from '../dati/orari.js';
+import { oggiLocale } from '../dati/tempo.js';
 
 export const CORSI = { medicina: 'Medicina e Chirurgia', odontoiatria: 'Odontoiatria e Protesi Dentaria' };
 const ORDINE_GIORNI = [1, 2, 3, 4, 5, 6, 0];
@@ -141,7 +142,7 @@ export function PassoOre({ imp, inProfilo = false }) {
             const inizi = tra(da, Math.min(a, 1350), 15);
             if (!inizi.includes(p.daMin)) inizi.push(p.daMin);
             return (
-              <Scelta key={fascia} inRiga etichetta={etichetta} valore={String(p.daMin)} onCambia={(v) => salva({ pastiAbituali: { ...basePasti(imp), [fascia]: { daMin: Number(v), aMin: Number(v) + durata } } })}
+              <Scelta key={fascia} inRiga etichetta={etichetta} valore={String(p.daMin)} onCambia={(v) => salva(cambiaAbituale(imp, fascia, { daMin: Number(v), aMin: Number(v) + durata }, oggiLocale()))}
                 opzioni={inizi.sort((x, y) => x - y).map((m) => ({ valore: String(m), testo: orarioOpz(m) }))} />
             );
           })}

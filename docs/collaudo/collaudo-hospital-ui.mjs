@@ -3,7 +3,7 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const DEV = process.argv[2] ?? 'desktop';
-const BASE = process.env.URL ?? 'http://localhost:4173/';
+const BASE = process.env.URL ?? 'http://localhost:4180/';
 const OUT = '/tmp/claude-0/-home-user-MedlyMate/4d83d188-8f6a-5ea8-8be3-2ca1be2e9f98/scratchpad/collaudo-hospital-ui'; mkdirSync(OUT, { recursive: true });
 const PROFILI = {
   desktop: { viewport: { width: 1280, height: 800 } },
@@ -142,8 +142,73 @@ async function prova(ridotto) {
   ok(`[${etichetta}] un tocco breve non avvia lo spostamento`, !(await inModifica(A)));
   ok(`[${etichetta}] nessun errore di pagina`, A.errori.length === 0, A.errori.join('|'));
 }
+// ---- Annullare uno spostamento: il reparto torna al suo posto con un'animazione di ripristino (niente caduta dall'alto, lampo o anello di costruzione).
+// Registra i fotogrammi con lo screencast di Chrome e interroga la scena (window.__scena.diagnostica, solo in modalità prova). Non serve su ?COSA=scroll.
+async function annullaAnimato(ridotto) {
+  const et = ridotto ? 'ridotto' : 'normale';
+  const A = await apri('N' + et, ridotto);
+  await A.goto(BASE + '?prova=hospital#ospedale'); await A.waitForTimeout(5000);
+  const prima = JSON.stringify((await ospedale(A))?.mappa ?? null);
+  const trovato = await trovaReparto(A);
+  ok(`[annulla ${et}] la pressione lunga solleva un reparto`, trovato);
+  if (!trovato) return;
+  const { x, y, dito } = trovato;
+  const verso = [{ x: x + 150, y: y + 60 }];
+  if (!tocco) { for (const q of verso) await A.mouse.move(q.x, q.y, { steps: 8 }); }
+  else { for (const q of verso) for (let i = 1; i <= 8; i++) await A.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + ((q.x - x) * i) / 8, y: y + ((q.y - y) * i) / 8 }] }); }
+  await A.waitForTimeout(500);
+  await dito.su(); await A.waitForTimeout(700);
+  await A.screenshot({ path: `${OUT}/${DEV}-annulla-${et}-0-fantasma-lontano.png` });
+  const st0 = await A.evaluate(() => window.__scena.diagnostica.stato());
+  ok(`[annulla ${et}] l'originale è nascosto sotto il fantasma`, st0.nascosti === 1, JSON.stringify(st0));
+  const cdp = await A.context().newCDPSession(A); const frames = [];
+  cdp.on('Page.screencastFrame', async (f) => { frames.push({ t: f.metadata.timestamp, d: f.data }); try { await cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }); } catch { /* chiusa */ } });
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, everyNthFrame: 1 });
+  await A.evaluate(() => { window.__log = []; const t0 = performance.now(); window.__iv = setInterval(() => window.__log.push({ t: Math.round(performance.now() - t0), ...window.__scena.diagnostica.stato() }), 16); });
+  await A.getByRole('button', { name: 'Annulla' }).first().click();
+  await A.waitForTimeout(1400);
+  const log = await A.evaluate(() => { clearInterval(window.__iv); return window.__log; });
+  await cdp.send('Page.stopScreencast');
+  frames.forEach((f, i) => writeFileSync(`${OUT}/${DEV}-annulla-${et}-frame-${String(i).padStart(2, '0')}.jpg`, Buffer.from(f.d, 'base64')));
+  const max = (k) => Math.max(...log.map((l) => Number(l[k])));
+  console.log(`   annulla ${et}: ${frames.length} fotogrammi, rientranti max ${max('rientranti')}, anelli max ${max('anelli')}, lampo ${log.some((l) => l.lampo)}, arrivi max ${max('arrivi')}`);
+  ok(`[annulla ${et}] niente lampo né anello di costruzione né caduta dall'alto`, !log.some((l) => l.lampo) && max('anelli') === 0 && max('arrivi') === 0, `lampo/anelli/arrivi`);
+  ok(`[annulla ${et}] ${ridotto ? 'con riduci movimento nessuna animazione' : "il reparto rientra con l'animazione di ripristino"}`, ridotto ? max('rientranti') === 0 : max('rientranti') === 1, `rientranti max ${max('rientranti')}`);
+  const fine = log.at(-1);
+  ok(`[annulla ${et}] a fine corsa l'originale è di nuovo visibile al suo posto`, fine.nascosti === 0 && fine.rientranti === 0 && JSON.stringify((await ospedale(A))?.mappa ?? null) === prima);
+  ok(`[annulla ${et}] nessun errore di pagina`, A.errori.length === 0, A.errori.join('|'));
+}
+// ---- Su telefono la pressione lunga non deve far scorrere la pagina né cambiare l'altezza della scena
+async function scorrimento() {
+  if (!tocco) return;
+  const A = await apri('S', false);
+  await A.goto(BASE + '?prova=hospital#ospedale'); await A.waitForTimeout(5000);
+  const leggi = () => A.evaluate(() => { const r = document.querySelector('[data-scena]').getBoundingClientRect(); return { y: window.scrollY, top: Math.round(r.top * 10) / 10, h: Math.round(r.height * 10) / 10 }; });
+  const prima = await leggi();
+  const trovato = await trovaReparto(A);
+  ok('[scroll] la pressione lunga solleva un reparto', trovato);
+  if (!trovato) return;
+  const { x, y, dito } = trovato;
+  const campioni = [await leggi()];
+  for (let i = 1; i <= 10; i++) { await A.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + i * 9, y: y + i * 11 }] }); await A.waitForTimeout(60); campioni.push(await leggi()); }
+  await A.waitForTimeout(500); campioni.push(await leggi());
+  await A.screenshot({ path: `${OUT}/${DEV}-scroll-durante.png` });
+  await dito.su(); await A.waitForTimeout(900); campioni.push(await leggi());
+  const dy = Math.max(...campioni.map((c) => Math.abs(c.y - prima.y))), dt = Math.max(...campioni.map((c) => Math.abs(c.top - prima.top))), dh = Math.max(...campioni.map((c) => Math.abs(c.h - prima.h)));
+  console.log('   scroll: prima', JSON.stringify(prima), 'scarti max: scrollY', dy, 'top scena', dt, 'altezza scena', dh);
+  ok('[scroll] la pagina non scorre durante la pressione lunga e il trascinamento', dy <= 1 && dt <= 1, `scrollY ±${dy}px, top scena ±${dt}px`);
+  ok('[scroll] la scena non cambia altezza (la mappa non scorre sotto il dito)', dh <= 1, `altezza ±${dh}px`);
+  await A.getByRole('button', { name: 'Annulla' }).first().click().catch(() => {}); await A.waitForTimeout(500);
+}
+if (process.env.COSA === 'scroll') { await scorrimento(); }
+else if (process.env.COSA === 'annulla') { await annullaAnimato(false); await annullaAnimato(true); }
+else {
 await prova(false);
 await prova(true);
+await annullaAnimato(false);
+await annullaAnimato(true);
+await scorrimento();
+}
 writeFileSync(`${OUT}/${DEV}-esiti.json`, JSON.stringify(esiti, null, 1));
 console.log(esiti.filter((e) => e.ok).length + '/' + esiti.length + ' ok');
 await b.close();
