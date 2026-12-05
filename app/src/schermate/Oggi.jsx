@@ -268,16 +268,20 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia, onPasto }) {
 export function Libretto({ esami, compatto = false, percorso = null, larga = false }) {
   const attivi = esami.filter((e) => e.stato === 'in-linea' || e.stato === 'a-rischio');
   const senzaData = esami.filter((e) => e.stato === 'senza-data').length;
+  const dueColonne = larga && attivi.length > 1;
   return (
     <Scheda aria-labelledby="libretto-titolo" className="grid gap-1">
       <div className="flex items-baseline justify-between gap-3 pb-2">
         <h2 id="libretto-titolo" className="text-sezione font-[650]">Il tuo libretto</h2>
         <span className="text-dettaglio font-semibold text-testo-3">{attivi.length} {attivi.length === 1 ? 'esame' : 'esami'} in programma</span>
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_40px_60px] gap-2 border-b border-linea pb-2 text-[0.72rem] font-semibold text-testo-3">
-        <span>Esame</span><span className="text-right">CFU</span><span className="text-right">Appello</span>
-      </div>
-      <div className={larga ? 'grid gap-x-8 tablet:grid-cols-2' : 'grid'}>
+      {/* A.2: con due colonne (tablet largo e più di un esame) le etichette stanno sotto i valori; un solo esame occupa tutta la riga */}
+      {!dueColonne && (
+        <div className="grid grid-cols-[minmax(0,1fr)_40px_60px] gap-2 border-b border-linea pb-2 text-[0.72rem] font-semibold text-testo-3">
+          <span>Esame</span><span className="text-right">CFU</span><span className="text-right">Appello</span>
+        </div>
+      )}
+      <div className={dueColonne ? 'grid gap-x-8 tablet:grid-cols-2' : 'grid'}>
       {attivi.map((e) => {
         const coperto = e.fattiMin >= e.fabbisognoMin;
         return (
@@ -286,7 +290,7 @@ export function Libretto({ esami, compatto = false, percorso = null, larga = fal
               {e.nome}
               <span className="mt-0.5 block text-dettaglio font-semibold text-testo-3">{dataLunga(e.data)}</span>
             </h3>
-            <span className="text-right font-display text-[1rem] font-semibold numeri">{e.cfu}</span>
+            <span className="text-right font-display text-[1rem] font-semibold numeri">{e.cfu}{dueColonne && <small className="block font-sans text-[0.66rem] font-semibold text-testo-3">CFU</small>}</span>
             <span className="text-right font-display text-[1rem] font-semibold numeri">
               {e.giorniMancanti}<small className="block font-sans text-[0.66rem] font-semibold text-testo-3">{e.giorniMancanti === 1 ? 'giorno' : 'giorni'}</small>
             </span>
