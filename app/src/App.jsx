@@ -19,6 +19,8 @@ import { ProfiloGioco } from './componenti/ProfiloGioco.jsx';
 import { Foglio } from './componenti/Foglio.jsx';
 import { useGiocatore, usaInvito, chiInvita, cacheGiocatore } from './dati/gioco.js';
 import { useStudioInsieme } from './dati/insieme.js';
+import { useNovita } from './dati/novita.js';
+import { PannelloNovita, ToastNovita } from './componenti/Novita.jsx';
 import { useStanze, useStanza, useSincroStanza, statoLocale, creaStanza, entraInStanza, esciDaStanza, invitaInStanza, rispondiRichiesta, impostaAccesso, comandaStanza, proponiPausa, finisciTurno, lasciaProposta, scegliAttivitaStanza, dimenticaStanza, riapriTurno } from './dati/stanze.js';
 import { AvvisoStanza } from './componenti/Stanze.jsx';
 import { FoglioNotifiche, useStatoNotifiche } from './componenti/Notifiche.jsx';
@@ -232,6 +234,8 @@ function AppPrincipale({ onEsci }) {
   // Studiare insieme: la mia presenza in Focus agli amici, chi di loro studia, gli inviti a studiare ricevuti
   const iniziale = (giocatore.profilo?.nome_utente ?? utente()?.email ?? '?').slice(0, 1);
   const insieme = useStudioInsieme({ sessione: f.sessione, attivo: gioco && Boolean(giocatore.profilo), mostra: d.imp.mostraStudio !== false });
+  const novita = useNovita({ attivo: true });
+  const [novitaAperte, setNovitaAperte] = useState(false);
   const [foglioGioco, setFoglioGioco] = useState(false);
   const [foglioInvita, setFoglioInvita] = useState(false);
   const [avviso, setAvviso] = useState(null); // messaggio breve in basso
@@ -399,6 +403,7 @@ function AppPrincipale({ onEsci }) {
   const apriAzione = (a) => {
     if (a === 'checkin') { location.hash = '#oggi'; setCheckin(true); }
     if (a === 'esiti') location.hash = '#esami';
+    if (a === 'novita') setNovitaAperte(true);
   };
 
   // Primo Focus del giorno, da qualunque punto parta (Oggi, Casa di Focus, notifica, stanza): l'ora d'inizio è quella
@@ -443,7 +448,7 @@ function AppPrincipale({ onEsci }) {
   useEffect(() => {
     if (!AZIONE || azioneFatta || !d.imp.configurato) return;
     azioneFatta = true;
-    if (AZIONE === 'checkin' || AZIONE === 'esiti') { apriAzione(AZIONE); return; }
+    if (AZIONE === 'checkin' || AZIONE === 'esiti' || AZIONE === 'novita') { apriAzione(AZIONE); return; }
     const a = AZIONE === 'avvia' && !f.sessione ? prossimaAttivita(d.g, oraMin) : null;
     if (a && !a.fatto) avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti });
     else location.hash = '#focus';
@@ -462,7 +467,8 @@ function AppPrincipale({ onEsci }) {
     <div className="min-h-dvh" aria-hidden={inFocus || undefined} inert={inFocus || undefined}>
       <a href="#contenuto" onClick={(e) => { e.preventDefault(); document.getElementById('contenuto')?.focus(); }}
         className="fixed left-3 top-3 z-50 inline-flex min-h-[44px] -translate-y-24 items-center rounded-full bg-azione px-4 py-2 font-bold text-su-azione focus:translate-y-0">Salta al contenuto</a>
-      <Intestazione vista={vista} iniziale={iniziale} gioco={gioco} saldo={gioco ? ospedale.saldo : null} focusAttiva={Boolean(f.sessione)} />
+      <Intestazione vista={vista} iniziale={iniziale} gioco={gioco} saldo={gioco ? ospedale.saldo : null} focusAttiva={Boolean(f.sessione)}
+        novita={{ nonLette: novita.nonLette.totale, aperta: novitaAperte, onApri: () => { novita.chiudiToast(); setNovitaAperte(true); } }} />
       <DockMobile vista={vista} gioco={gioco} />
       <div className="min-w-0">
         <StatoRete />
@@ -502,6 +508,8 @@ function AppPrincipale({ onEsci }) {
           </Foglio>
         )}
       </AnimatePresence>
+      <AnimatePresence>{novitaAperte && <PannelloNovita key="novita" n={novita} onChiudi={() => setNovitaAperte(false)} />}</AnimatePresence>
+      {!inFocus && !novitaAperte && <ToastNovita voce={novita.toast} onApri={() => { novita.chiudiToast(); setNovitaAperte(true); }} onChiudi={novita.chiudiToast} />}
       <AnimatePresence>{foglioInvita && <FoglioInvita profilo={giocatore.profilo} onChiudi={() => setFoglioInvita(false)} onCreaProfilo={() => { setFoglioInvita(false); setFoglioGioco(true); }} />}</AnimatePresence>
       <AnimatePresence>
         {avviso && (
@@ -549,7 +557,7 @@ const AZIONE = (() => {
   if (!a) return null;
   q.delete('azione');
   history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}${location.hash}`);
-  return ['avvia', 'focus', 'checkin', 'esiti'].includes(a) ? a : null;
+  return ['avvia', 'focus', 'checkin', 'esiti', 'novita'].includes(a) ? a : null;
 })();
 let azioneFatta = false;
 

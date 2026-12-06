@@ -7,7 +7,7 @@ import { molle, curvaIos, curvaUscita } from '@sistema/movimento.js';
 import { TastoChiudi } from './base.jsx';
 import { useBloccaPagina } from './bloccoPagina.js';
 
-function usaPannello(onChiudi) {
+export function usaPannello(onChiudi) {
   const pannello = useRef(null);
   const chiudi = useRef(onChiudi);
   chiudi.current = onChiudi;

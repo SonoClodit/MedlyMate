@@ -8,6 +8,7 @@ import { molle } from '@sistema/movimento.js';
 import { Icona, Monogramma } from './Icona.jsx';
 import { Indicatore } from './Indicatore.jsx';
 import { Saldo } from './Moneta.jsx';
+import { CampanellaNovita } from './Novita.jsx';
 import { CHIAVI, scrivi } from '../dati/archivio.js';
 
 // Gli id restano quelli di sempre (#oggi, #planner = Piano, #ospedale, #amici = Community) più il nuovo #esami.
@@ -124,7 +125,7 @@ export function Avatar({ iniziale, attivo }) {
   );
 }
 
-export function Intestazione({ vista, gioco = true, saldo = null, focusAttiva = false, iniziale = '?' }) {
+export function Intestazione({ vista, gioco = true, saldo = null, focusAttiva = false, iniziale = '?', novita = null }) {
   const ridotto = useReducedMotion();
   const voci = gioco ? VOCI : VOCI.filter((v) => !SOLO_GIOCO.includes(v.id));
   const pillola = usaPillola(`${vista}|${voci.length}`);
@@ -150,6 +151,7 @@ export function Intestazione({ vista, gioco = true, saldo = null, focusAttiva = 
         {saldo !== null && <span className="hidden tablet:block"><Saldo valore={saldo} /></span>}
         <span className="hidden desktop:block"><TemaSegmentato /></span>
         <span className="hidden tablet:block desktop:hidden"><TemaCiclico /></span>
+        {novita && <CampanellaNovita nonLette={novita.nonLette} aperta={novita.aperta} onClick={novita.onApri} />}
         <Avatar iniziale={iniziale} attivo={vista === 'profilo'} />
       </div>
     </header>
