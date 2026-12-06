@@ -1,11 +1,11 @@
 // L'ambiente attorno all'ospedale con modelli già pronti (licenze in public/modelli/v2/LICENZE.txt):
 // ambulanza e auto davanti all'ingresso, elicottero sull'eliporto, alberi, cespugli e fiori del giardino,
-// una dottoressa e un visitatore che passeggiano sul vialetto e una sedia a rotelle all'ingresso.
+// cinque persone che passeggiano davanti all'ospedale e una sedia a rotelle all'ingresso.
 // Si caricano dopo il primo disegno: finché non arrivano (o se non arrivano) resta l'ospedale fatto in codice.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { fuoriDaiRettangoli } from '@core/vialetto.js';
+import { passo, metaCasuale } from '@core/passeggiata.js';
 import { clone as clonaConScheletro } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const BASE = '/modelli/v2/'; // compressi con gltf-transform (meshopt), texture dentro i file
@@ -13,7 +13,8 @@ const FILE = {
   ambulanza: 'auto/ambulance.glb', auto: 'auto/sedan.glb', elicottero: 'elicottero.glb',
   quercia: 'natura/tree_oak.glb', albero: 'natura/tree_default.glb', pino: 'natura/tree_pineRoundA.glb',
   cespuglio: 'natura/plant_bushLarge.glb', fioriRossi: 'natura/flower_redA.glb', fioriGialli: 'natura/flower_yellowA.glb', fioriViola: 'natura/flower_purpleA.glb',
-  donna: 'persone/character-female-e.glb', uomo: 'persone/character-male-b.glb', sedia: 'persone/wheelchair.glb',
+  donna: 'persone/character-female-e.glb', uomo: 'persone/character-male-b.glb',
+  donnaA: 'persone/character-female-a.glb', uomoC: 'persone/character-male-c.glb', uomoD: 'persone/character-male-d.glb', sedia: 'persone/wheelchair.glb',
 };
 
 let promessa = null;
@@ -85,8 +86,8 @@ export function alberiGiardino(modelli, raggio) {
 // Le cose che si muovono o stanno attorno: dipendono da stadio, reparti e posizione dell'eliporto.
 const OMBRA_GEO = new THREE.CircleGeometry(0.2, 20);
 const OMBRA_MAT = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
-// Ritorna { gruppo, aggiorna(dtSecondi) } per le persone che camminano.
-export function arredi(modelli, { indiceStadio, reparti, eliporto, raggioViale, ridotto, ostacoli = [] }) {
+// `zona` = { x0, x1, z0, z1 }: il piazzale davanti all'ospedale dove passeggiano. Ritorna { gruppo, vivo, aggiorna(dtSecondi) }.
+export function arredi(modelli, { indiceStadio, reparti, eliporto, zona, ridotto, ostacoli = [] }) {
   const gruppo = new THREE.Group();
   const mixers = [];
   const tutti = [...ostacoli]; // ingombri a terra da schivare, anche quelli dei veicoli qui sotto
@@ -119,12 +120,13 @@ export function arredi(modelli, { indiceStadio, reparti, eliporto, raggioViale, 
     e.rotation.y = 0.7;
     gruppo.add(e);
   }
-  // due persone sul vialetto, in versi opposti. Quando si incontrano si fermano, si girano l'una verso l'altra e si
-  // salutano (cenno del capo e mano alzata); poi si scansano, una verso l'interno e una verso l'esterno, si
-  // superano e tornano al centro del vialetto. Con "riduci movimento" restano ferme.
+  // Cinque persone passeggiano davanti all'ospedale, ognuna verso un punto scelto a caso (poi sosta un attimo e
+  // riparte). Curvano piano per non toccare edifici, alberi, veicoli e le altre persone; se due si incontrano
+  // possono fermarsi a salutarsi (cenno e braccio destro alzato). Con "riduci movimento" restano ferme.
   const persone = [];
-  if (raggioViale) {
-    [['donna', 0.3, 1, -1], ['uomo', 3.4, -1, 1]].forEach(([nome, partenza, verso, lato]) => {
+  if (zona) {
+    const spazio = (x, z, m = 0.55) => !tutti.some((r) => x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m);
+    ['donna', 'uomo', 'donnaA', 'uomoC', 'uomoD'].forEach((nome) => {
       const gltf = modelli.get(nome);
       if (!gltf) return;
       const p = copia(gltf, { alto: 0.55 }, true);
@@ -132,15 +134,24 @@ export function arredi(modelli, { indiceStadio, reparti, eliporto, raggioViale, 
       const ombra = new THREE.Mesh(OMBRA_GEO, OMBRA_MAT);
       ombra.rotation.x = -Math.PI / 2;
       ombra.renderOrder = 1;
-      gruppo.add(ombra);
       const mixer = new THREE.AnimationMixer(p);
       const azione = (n) => { const c = THREE.AnimationClip.findByName(gltf.animations, n); return c ? mixer.clipAction(c) : null; };
       const azioni = { walk: azione('walk'), idle: azione('idle'), saluto: azione('emote-yes') };
-      const prima = ridotto ? azioni.idle : azioni.walk;
-      prima?.play();
+      // punto di partenza libero e lontano dalle altre
+      let pos = null;
+      for (let k = 0; k < 40 && !pos; k++) {
+        const q = metaCasuale(zona, tutti, null);
+        if (q && persone.every((o) => Math.hypot(o.x - q.x, o.z - q.z) > 1.3)) pos = q;
+      }
+      if (!pos) return;
+      const x = {
+        p, ombra, mixer, azioni, attuale: null, x: pos.x, z: pos.z, rot: Math.random() * Math.PI * 2, meta: null,
+        stato: ridotto ? 'sosta' : 'cammina', timer: 0, ferma: 0, ultimoSaluto: -99, senzaProgressi: 0, ultimaDistanza: 0,
+        braccio: p.getObjectByName('arm-right'), alzata: 0,
+      };
       mixers.push(mixer);
-      gruppo.add(p);
-      persone.push({ p, ombra, angolo: partenza, verso, lato, scarto: 0, mira: 0, azioni, attuale: prima, braccio: p.getObjectByName('arm-right'), alzata: 0 });
+      gruppo.add(p, ombra);
+      persone.push(x);
     });
   }
   const passa = (x, nome) => {
@@ -150,57 +161,58 @@ export function arredi(modelli, { indiceStadio, reparti, eliporto, raggioViale, 
     x.attuale?.fadeOut(0.25);
     x.attuale = nuova;
   };
-  const dove = (x) => new THREE.Vector3(Math.sin(x.angolo) * (raggioViale + x.scarto), 0.02, Math.cos(x.angolo) * (raggioViale + x.scarto));
+  const scegli = (x) => { x.meta = metaCasuale(zona, tutti, x); x.senzaProgressi = 0; x.ultimaDistanza = x.meta ? Math.hypot(x.meta.x - x.x, x.meta.z - x.z) : 0; };
   const posa = () => persone.forEach((x) => {
-    x.p.position.copy(dove(x));
-    const fuori = fuoriDaiRettangoli(x.p.position.x, x.p.position.z, tutti);
-    x.p.position.x = fuori.x; x.p.position.z = fuori.z;
-    x.ombra.position.set(fuori.x, 0.05, fuori.z);
-    if (!x.guarda) x.p.rotation.y = x.angolo + (x.verso > 0 ? Math.PI / 2 : -Math.PI / 2);
+    x.p.position.set(x.x, 0.02, x.z);
+    x.p.rotation.y = x.rot;
+    x.ombra.position.set(x.x, 0.05, x.z);
   });
+  persone.forEach((x) => { passa(x, ridotto ? 'idle' : 'walk'); if (!ridotto) scegli(x); });
   posa();
-  // distanza lungo il vialetto e se si stanno avvicinando
-  const sep = () => {
-    const [a, b] = persone;
-    let d = (b.angolo - a.angolo) % (2 * Math.PI);
-    if (d < 0) d += 2 * Math.PI;
-    return { arco: Math.min(d, 2 * Math.PI - d) * raggioViale, avvicina: d < Math.PI ? a.verso > 0 : a.verso < 0 };
-  };
-  let stato = 'cammina', timer = 0;
   const SALUTO_S = 2.2;
+  let tempo = 0;
   return {
     gruppo,
     vivo: persone.length > 0 && !ridotto,
     aggiorna(dt) {
       if (ridotto || !persone.length) return;
+      tempo += dt;
       mixers.forEach((m) => m.update(dt));
-      const coppia = persone.length === 2 ? sep() : null;
-      if (coppia && stato === 'cammina' && coppia.avvicina && coppia.arco < 1.0) {
-        stato = 'saluto'; timer = 0;
-        persone.forEach((x) => passa(x, 'saluto'));
-      } else if (stato === 'saluto') {
-        timer += dt;
-        // si girano l'una verso l'altra
-        const [a, b] = persone;
-        const pa = dove(a), pb = dove(b);
-        a.guarda = b.guarda = true;
-        a.p.rotation.y = Math.atan2(pb.x - pa.x, pb.z - pa.z);
-        b.p.rotation.y = Math.atan2(pa.x - pb.x, pa.z - pb.z);
-        if (timer > SALUTO_S) {
-          stato = 'scansa';
-          persone.forEach((x) => { x.guarda = false; x.mira = x.lato * 0.35; passa(x, 'walk'); });
-        }
-      } else if (stato === 'scansa' && coppia && !coppia.avvicina && coppia.arco > 1.1) {
-        stato = 'cammina';
-        persone.forEach((x) => { x.mira = 0; });
-      }
       persone.forEach((x) => {
-        if (stato !== 'saluto') x.angolo += (x.verso * 0.28 * dt) / Math.max(1, raggioViale / 6);
-        x.scarto += (x.mira - x.scarto) * Math.min(1, dt * 3);
+        const altri = persone.filter((o) => o !== x);
+        if (x.stato === 'cammina') {
+          if (!x.meta) { scegli(x); if (!x.meta) return; }
+          const d = Math.hypot(x.meta.x - x.x, x.meta.z - x.z);
+          if (d < 0.3) { x.stato = 'sosta'; x.ferma = 1.5 + Math.random() * 3.5; passa(x, 'idle'); return; }
+          // se non si avvicina alla meta da troppo tempo (angolo stretto tra due ostacoli) ne sceglie un'altra
+          x.senzaProgressi += dt;
+          if (d < x.ultimaDistanza - 0.4) { x.ultimaDistanza = d; x.senzaProgressi = 0; }
+          if (x.senzaProgressi > 7) { scegli(x); return; }
+          // incontro: due persone vicine, che camminano, a volte si fermano a salutarsi
+          const vicina = altri.find((o) => o.stato === 'cammina' && Math.hypot(o.x - x.x, o.z - x.z) < 0.9 && tempo - o.ultimoSaluto > 15 && tempo - x.ultimoSaluto > 15);
+          if (vicina && Math.random() < 0.35) {
+            [x, vicina].forEach((q) => { q.stato = 'saluto'; q.timer = 0; q.ultimoSaluto = tempo; passa(q, 'saluto'); });
+            return;
+          }
+          const n = passo(x, x.meta, tutti, altri, dt);
+          x.x = n.x; x.z = n.z; x.rot = n.rot;
+        } else if (x.stato === 'sosta') {
+          x.ferma -= dt;
+          if (x.ferma <= 0) { x.stato = 'cammina'; passa(x, 'walk'); scegli(x); }
+        } else if (x.stato === 'saluto') {
+          x.timer += dt;
+          const o = persone.find((q) => q !== x && q.stato === 'saluto');
+          if (o) { // si girano l'una verso l'altra, senza scatti
+            const voluta = Math.atan2(o.x - x.x, o.z - x.z);
+            let diff = voluta - x.rot; while (diff > Math.PI) diff -= 2 * Math.PI; while (diff < -Math.PI) diff += 2 * Math.PI;
+            x.rot += Math.max(-4 * dt, Math.min(4 * dt, diff));
+          }
+          if (x.timer > SALUTO_S) { x.stato = 'cammina'; passa(x, 'walk'); scegli(x); }
+        }
         // la mano si alza a metà saluto e oscilla un poco, poi torna giù
-        const voluta = stato === 'saluto' && timer > 0.3 && timer < SALUTO_S - 0.3 ? 1 : 0;
+        const voluta = x.stato === 'saluto' && x.timer > 0.3 && x.timer < SALUTO_S - 0.3 ? 1 : 0;
         x.alzata += (voluta - x.alzata) * Math.min(1, dt * 6);
-        if (x.braccio && x.alzata > 0.01) x.braccio.rotation.x += x.alzata * (2.9 + Math.sin(timer * 9) * 0.3); // braccio destro alzato di lato, la mano oscilla
+        if (x.braccio && x.alzata > 0.01) x.braccio.rotation.x += x.alzata * (2.9 + Math.sin(x.timer * 9) * 0.3);
       });
       posa();
     },

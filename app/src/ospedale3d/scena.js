@@ -5,7 +5,6 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { REPARTI, SPECIALI } from '@core/ospedale.js';
-import { raggioVialetto } from '@core/vialetto.js';
 import { cadutaReparto, polvereReparto, ALTEZZA as ALTEZZA_CADUTA, POLVERE_N } from '@core/cadutaReparto.js';
 import { META, AREA, CORPO, INGRESSO, dimensioni, centro, rettangolo, percorsi } from '@core/terreno.js';
 import { modelloSpeciale } from './speciali.js';
@@ -644,8 +643,8 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
       arredo = arredi(modelli, {
         indiceStadio: stato.indiceStadio ?? 0, reparti: stato.reparti ?? [], ridotto,
         eliporto: e ? { x: e.x ?? 0, y: e.y * 0.9 + 0.12 + 0.11, z: e.z ?? 0 } : null,
-        // il percorso gira fuori da corpo e padiglioni; alberi, fontana e aiuole si schivano con i loro ingombri
-        raggioViale: raggioVialetto(nuove.filter((q) => q.tipo === 'edificio'), nuove.filter((q) => q.tipo === 'reparto' || q.tipo === 'speciale').map((q) => ({ x: q.x, z: q.z, w: q.w, d: q.h }))),
+        // il piazzale davanti all'ospedale: dal fronte degli edifici del corpo (ingresso compreso) fino ai padiglioni
+        zona: { x0: -6.5, x1: 6.5, z0: Math.max(0, ...nuove.filter((q) => q.tipo === 'edificio').map((q) => q.z + q.d / 2)) + 0.9, z1: 7.6 },
         ostacoli: ostacoliAlSuolo(scena, arredo?.gruppo),
       });
       scena.add(arredo.gruppo);

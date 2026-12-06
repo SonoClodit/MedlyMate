@@ -1,6 +1,6 @@
 Modelli 3D usati nella scena dell'ospedale di MedlyMate.
 
-auto/ (ambulance, sedan), persone/ (character-female-e, character-male-b, wheelchair), natura/ (alberi, cespugli, fiori):
+auto/ (ambulance, sedan), persone/ (character-female-a, character-female-e, character-male-b, character-male-c, character-male-d, wheelchair), natura/ (alberi, cespugli, fiori):
   Kenney (www.kenney.nl): Car Kit 3.1, Mini Characters, Nature Kit. Licenza Creative Commons Zero (CC0).
 
 elicottero.glb: "Helicopter" di kazuma, da Poly Pizza (poly.pizza). Attribuzione indicata in Profilo › Informazioni.
