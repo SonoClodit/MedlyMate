@@ -73,9 +73,6 @@ function Scena({ o, luce, oraMin, percorso, onCostruisci, pronti, piazza = null,
       ? 'h-[calc(100dvh-196px)] min-h-[440px] tablet:landscape:h-[calc(100dvh-152px)] desktop:h-[min(calc(100dvh-64px),780px)]'
       : 'h-[clamp(320px,58dvh,560px)] tablet:h-[min(54dvh,620px)] tablet:landscape:h-[calc(100dvh-152px)] tablet:landscape:min-h-[420px] desktop:h-[min(calc(100dvh-64px),780px)]'}`}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_75%_at_50%_0%,var(--scena-alto)_0%,var(--scena-fondo)_60%,#071717_100%)]" />
-      {/* la scialitica: la sua luce è lo studio di oggi */}
-      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[-70px] h-[260px] w-[360px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(244,251,248,0.55),rgba(244,251,248,0)_70%)] transition-opacity duration-700"
-        style={{ opacity: 0.25 + 0.75 * luce }} />
       <Suspense fallback={<CaricamentoScena />}>
         <Ospedale3D stato={o.stato} etichetta={descrizione} luce={oraMin} modifica={modifica} comando={comando} sulTocco={onTocco} sulSollevamento={onSollevamento} progresso={progresso} />
       </Suspense>
