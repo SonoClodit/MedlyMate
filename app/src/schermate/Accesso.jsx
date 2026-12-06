@@ -14,7 +14,7 @@ const TESTI = {
   recupera: { titolo: 'Password dimenticata', invio: 'Mandami il link', password: null },
 };
 
-// Accesso nella sala operatoria: pagina sempre scura, luce della scialitica in alto, un ospedale d'esempio che
+// Accesso nella sala operatoria: pagina sempre scura con sfondo sfumato, un ospedale d'esempio che
 // gira sul telo (il 3D si carica a parte), il modulo in una scheda d'acciaio scuro.
 const Ospedale3D = lazy(() => import('../ospedale3d/Ospedale3D.jsx'));
 const ESEMPIO = { indiceStadio: 3, reparti: ['laboratorio', 'giardino', 'radiologia', 'odontoiatria', 'sala-operatoria', 'pronto-soccorso'], facciata: 'acciaio' };
@@ -38,9 +38,6 @@ function Guscio({ children }) {
   return (
     <div className="sempre-scuro relative isolate min-h-dvh overflow-hidden bg-fondo text-testo">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_70%_at_50%_0%,var(--scena-alto)_0%,var(--fondo)_62%)]" />
-      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[-230px] -z-10 h-[340px] w-[520px] -translate-x-1/2 tablet:top-[-120px]">
-        <div className="h-full w-full rounded-full bg-[radial-gradient(closest-side,rgba(244,251,248,0.45),rgba(244,251,248,0)_72%)] focus-respiro" />
-      </div>
       <main className="gutter mx-auto grid min-h-dvh w-full max-w-[1120px] content-center gap-6 py-8 tablet:grid-cols-[minmax(0,1.15fr)_minmax(340px,1fr)] tablet:items-center tablet:gap-12">
         <header className="order-1 grid gap-4 tablet:order-none tablet:col-start-1 tablet:row-start-1 tablet:self-end">
           <span className="inline-flex items-center gap-2">
