@@ -324,7 +324,7 @@ export function Libretto({ esami, compatto = false, percorso = null, larga = fal
       </div>
       {!compatto && senzaData > 0 && (
         <p className="pt-2 text-dettaglio text-testo-3">
-          {senzaData === 1 ? '1 esame non ha' : `${senzaData} esami non hanno`} ancora un appello scelto. <a href="#esami" className="font-semibold underline underline-offset-2">Scegli gli appelli</a>
+          {senzaData === 1 ? '1 esame non ha' : `${senzaData} esami non hanno`} ancora un appello scelto. <a href="#esami" className="-mx-2 -my-3 inline-block px-2 py-3 font-semibold underline underline-offset-2">Scegli gli appelli</a>
         </p>
       )}
     </Scheda>

@@ -276,7 +276,7 @@ function AppelliConAmici({ imp, condividi }) {
         <span className="text-dettaglio text-testo-3">Condividi solo esame e data degli appelli che inserisci; in cambio vedi quelli dei tuoi amici e li aggiungi con un tocco.</span>
       </span>
       <input type="checkbox" role="switch" checked={condividi} onChange={(e) => cambia(e.target.checked)}
-        className="h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-[var(--traccia)] transition-colors duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] before:block before:h-5 before:w-5 before:translate-x-0.5 before:translate-y-0.5 before:rounded-full before:bg-superficie before:shadow before:transition-transform before:duration-[280ms] before:ease-[cubic-bezier(0.32,0.72,0,1)] checked:bg-grafica checked:before:translate-x-[22px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grafica" />
+        className="interruttore" />
     </label>
   );
 }
