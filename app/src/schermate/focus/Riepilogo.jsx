@@ -51,7 +51,8 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
   const [nota, setNota] = useState('');
   const [ripasso, setRipasso] = useState(false);
   const [annulla, setAnnulla] = useState(false);
-  const materie = [...new Set(attivita.map((a) => a.esameId))];
+  // Materie: dai tratti di studio, così con Segmenti ≥ 1 non esce 0 anche se i minuti per materia sono sotto il minuto
+  const materie = [...new Set([...attivita.map((a) => a.esameId), ...s.segmenti.filter((x) => x.tipo === 'studio').map((x) => x.esameId)].filter(Boolean))];
   const obiettivo = s.obiettivoMin ? Math.min(100, Math.round((r.studioMin / s.obiettivoMin) * 100)) : null;
   const entra = (i) => (ridotto ? {} : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.32, ease: curvaUscita, delay: 0.05 + i * 0.06 } });
 
@@ -94,14 +95,14 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
           : r.studioMin > 0 && <p className="text-[0.85rem] text-focus-testo-2">I MedlyPoints arrivano da {FOCUS_MINIMO_MIN} minuti di studio.</p>)}
       </motion.div>
 
-      <motion.dl className="focus-scheda m-0 grid grid-cols-2 gap-x-6 gap-y-4 rounded-[24px] p-5 tablet:grid-cols-[repeat(auto-fit,minmax(120px,1fr))]" {...entra(1)}>
+      <motion.dl className="focus-scheda m-0 grid grid-cols-2 gap-x-4 gap-y-4 rounded-[24px] p-5 text-center tablet:grid-cols-4" {...entra(1)}>
         {[
           ['Pause', formatoDurata(r.pausaMin + r.interruzioniMin)],
           ['Segmenti', String(s.segmenti.length)],
           ['Materie', String(materie.length)],
           ['Obiettivo', obiettivo !== null ? `${obiettivo}% di ${formatoDurata(s.obiettivoMin)}` : s.ciclo ? `cicli ${s.ciclo.studioMin}+${s.ciclo.pausaMin}` : 'libero'],
         ].map(([k, v]) => (
-          <div key={k} className="grid gap-0.5"><dt className="text-[0.75rem] font-semibold text-focus-testo-2">{k}</dt><dd className="m-0 font-display text-[1.15rem] font-semibold numeri">{v}</dd></div>
+          <div key={k} className="grid content-start justify-items-center gap-0.5"><dt className="text-[0.75rem] font-semibold text-focus-testo-2">{k}</dt><dd className="m-0 font-display text-[1.15rem] font-semibold numeri">{v}</dd></div>
         ))}
       </motion.dl>
 
@@ -142,13 +143,13 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
         </motion.section>
       )}
 
-      <motion.div className="grid gap-2" {...entra(3)}>
+      <motion.div className="mx-auto grid w-full max-w-sm gap-2" {...entra(3)}>
         {r.studioMin > 0 ? (<>
           <FPulsante className="h-14 w-full text-[1rem]" onClick={completa}>Completa sessione</FPulsante>
           <FPulsante variante="testo" className="w-full" onClick={() => setAnnulla(true)}>Non registrare questa sessione</FPulsante>
         </>) : (<>
           <p className="text-center text-[0.92rem] text-focus-testo-2">Meno di un minuto di studio: la sessione non viene registrata.</p>
-          <FPulsante className="h-14 w-full text-[1rem]" onClick={() => { f.scarta(); onFatto('Sessione chiusa'); }}>Chiudi</FPulsante>
+          <FPulsante className="h-14 w-full text-[1rem]" onClick={() => { f.scarta(); onFatto(null); }}>Chiudi</FPulsante>
         </>)}
       </motion.div>
 

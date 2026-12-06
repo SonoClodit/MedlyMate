@@ -42,16 +42,16 @@ export function FPulsante({ variante = 'principale', className = '', children, .
   );
 }
 
-export function TastoTondo({ etichetta, onClick, grande = false, attivo = false, children, sotto }) {
+export function TastoTondo({ etichetta, onClick, grande = false, attivo = false, avviso = false, children, sotto }) {
   return (
     <div className="grid justify-items-center gap-2">
       <button type="button" onClick={onClick} aria-label={etichetta}
         className={`focus-premi grid place-items-center rounded-full transition-colors duration-300 ${grande
           ? `h-[84px] w-[84px] ${attivo ? 'bg-focus-accento text-[#0B1511] shadow-[0_16px_40px_-14px_rgba(54,217,149,0.7)]' : 'bg-focus-testo text-[#0B1511]'}`
-          : 'h-14 w-14 bg-[var(--focus-tasto)] text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)] hover:bg-white/10'}`}>
+          : avviso ? 'h-14 w-14 bg-[#EE9677] text-[#0B1511]' : 'h-14 w-14 bg-[var(--focus-tasto)] text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)] hover:bg-white/10'}`}>
         {children}
       </button>
-      {sotto && <span className="text-[0.72rem] font-semibold text-focus-testo-2">{sotto}</span>}
+      {sotto && <span aria-live="polite" className={`text-[0.72rem] font-semibold ${avviso ? 'text-[#EE9677]' : 'text-focus-testo-2'}`}>{sotto}</span>}
     </div>
   );
 }

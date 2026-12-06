@@ -99,13 +99,14 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
   return (
     <div className="mx-auto grid min-h-dvh w-full max-w-[1180px] grid-rows-[auto_1fr] gap-6 pb-[max(20px,env(safe-area-inset-bottom))] pt-[max(14px,env(safe-area-inset-top))] gutter">
       <Testata d={d} onEsci={onEsci} />
-      <div className="grid content-start gap-8 desktop:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] desktop:items-start desktop:gap-14 desktop:pt-6">
-        <div className="grid gap-6">
-          <motion.div className="grid gap-1.5 pt-2" {...entra(0)}>
-            <h1 className="text-[clamp(2rem,6vw,3rem)] font-[650] leading-[1.05]">{benvenuto}</h1>
-            <p className="text-[1rem] text-focus-testo-2">Il prossimo passo parte da qui.</p>
-          </motion.div>
+      <div className="grid content-start gap-8">
+        <motion.div className="grid gap-1.5 pt-2" {...entra(0)}>
+          <h1 className="text-[clamp(2rem,6vw,3rem)] font-[650] leading-[1.05]">{benvenuto}</h1>
+          <p className="text-[1rem] text-focus-testo-2">Il prossimo passo parte da qui.</p>
+        </motion.div>
 
+        <div className="grid content-start gap-6 desktop:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] desktop:items-start desktop:gap-14">
+        <div className="grid gap-6">
           {scelta ? (
             <motion.section aria-labelledby="consigliata" className="focus-scheda relative grid gap-4 overflow-hidden rounded-[28px] p-5 tablet:p-6" {...entra(1)}>
               <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[radial-gradient(closest-side,rgba(54,217,149,0.16),transparent)]" />
@@ -121,22 +122,9 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
                   <Icona nome="info" size={16} className="mt-0.5 shrink-0 text-focus-accento-2" /><span>{scelta.perche}</span>
                 </p>
               )}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <FPulsante onClick={avvia} className="h-14 px-7 text-[1rem]"><Icona nome="avvia" size={18} />Inizia</FPulsante>
-                <FPulsante variante="secondario" onClick={() => setFoglio(true)}><Icona nome="cambia" size={18} />Cambia attività</FPulsante>
-              </div>
-            </motion.section>
-          ) : (
-            <motion.section className="focus-scheda grid gap-3 rounded-[28px] p-6" {...entra(1)}>
-              <h2 className="text-sezione font-[650]">Niente in programma, per ora</h2>
-              <p className="text-focus-testo-2">Puoi comunque studiare un esame del tuo anno in una sessione libera.</p>
-              <div><FPulsante onClick={() => setFoglio(true)}><Icona nome="avvia" size={18} />Scegli cosa studiare</FPulsante></div>
-            </motion.section>
-          )}
-
-          {scelta && (
-            <motion.fieldset className="m-0 grid gap-3 border-0 p-0" {...entra(2)}>
-              <legend className="mb-3 text-[0.85rem] font-bold text-focus-testo-2">Come vuoi studiare?</legend>
+              <div aria-hidden="true" className="h-px bg-[var(--focus-linea)]" />
+              <fieldset className="m-0 grid gap-3 border-0 p-0">
+              <legend className="mb-2 text-[0.85rem] font-bold text-focus-testo-2">Come vuoi studiare?</legend>
               <div className="grid grid-cols-3 gap-1 rounded-full bg-[var(--focus-tasto)] p-1 shadow-[inset_0_0_0_1px_var(--focus-linea)]">
                 {MODI.map(([v, n]) => (
                   <button key={v} type="button" aria-pressed={modo === v} onClick={() => setModo(v)}
@@ -161,11 +149,23 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
                   </motion.div>
                 )}
               </AnimatePresence>
-            </motion.fieldset>
+            </fieldset>
+              <div className="flex flex-wrap items-center gap-2 pt-0">
+                <FPulsante onClick={avvia} className="h-14 px-7 text-[1rem]"><Icona nome="avvia" size={18} />Inizia</FPulsante>
+                <FPulsante variante="secondario" onClick={() => setFoglio(true)}><Icona nome="scambia" size={18} />Cambia attività</FPulsante>
+              </div>
+            </motion.section>
+          ) : (
+            <motion.section className="focus-scheda grid gap-3 rounded-[28px] p-6" {...entra(1)}>
+              <h2 className="text-sezione font-[650]">Niente in programma, per ora</h2>
+              <p className="text-focus-testo-2">Puoi comunque studiare un esame del tuo anno in una sessione libera.</p>
+              <div><FPulsante onClick={() => setFoglio(true)}><Icona nome="avvia" size={18} />Scegli cosa studiare</FPulsante></div>
+            </motion.section>
           )}
+
         </div>
 
-        <div className="grid content-start gap-4 desktop:mt-[84px]">
+        <div className="grid content-start gap-4">
           {stanza && (
             <motion.div className="grid gap-3" {...entra(3)}>
               <ElencoStanze elenco={stanza.elenco} io={stanza.io} scuro onEntra={stanza.apri} onNuova={stanza.nuova} />
@@ -175,6 +175,7 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
           <motion.div className="focus-scheda rounded-[28px] p-5 tablet:p-6" {...entra(3)}>
             <OggiInFocus d={d} storico={storico} oggi={oggi} />
           </motion.div>
+        </div>
         </div>
       </div>
 

@@ -49,10 +49,11 @@ function Avanzamento({ sessione }) {
 function Segmenti({ sessione, nomeDi }) {
   const ora = useOrologio(15_000);
   return (
-    <section aria-labelledby="segmenti" className="focus-scheda grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-[24px] p-5">
+    <section aria-labelledby="segmenti" className="focus-scheda grid min-h-[220px] min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-[24px] p-4 opacity-90">
       <h2 id="segmenti" className="font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2">Questa sessione</h2>
       <ol className="m-0 grid list-none gap-2.5 p-0">
-        {sessione.segmenti.map((x, i) => (
+        {sessione.segmenti.length > 4 && <li className="text-dettaglio text-focus-testo-2">+ {sessione.segmenti.length - 4} tratti precedenti</li>}
+        {sessione.segmenti.slice(-4).map((x, i) => (
           <li key={i} className="grid grid-cols-[10px_minmax(0,1fr)_auto] items-baseline gap-3 text-[0.88rem]">
             <i className={`h-2 w-2 translate-y-[-1px] rounded-full ${x.tipo === 'studio' ? 'bg-focus-accento' : 'bg-focus-testo-2/50'}`} aria-hidden="true" />
             <span className="min-w-0 line-clamp-2 leading-snug">{x.tipo === 'studio' ? nomeDi(x.esameId) : x.tipo === 'pausa' ? 'Pausa' : 'Assenza'}</span>
@@ -67,9 +68,9 @@ function Segmenti({ sessione, nomeDi }) {
 function RestoDelGiorno({ d, nomeDi }) {
   const aperti = d.g.daFare.filter((a) => !a.fatto).slice(0, 4);
   return (
-    <section aria-labelledby="resto" className="focus-scheda grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-[24px] p-5">
+    <section aria-labelledby="resto" className="focus-scheda grid min-h-[220px] min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-[24px] p-4 opacity-90">
       <h2 id="resto" className="font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2">Oggi</h2>
-      <p className="font-display text-[1.8rem] font-light leading-none numeri">{formatoDurata(d.registratoOggi)}<span className="ml-2 font-sans text-[0.8rem] font-semibold text-focus-testo-2">registrate su {formatoDurata(d.pianificatoOggi)}</span></p>
+      <p className="font-display text-[1.5rem] font-light leading-none numeri">{formatoDurata(d.registratoOggi)}<span className="ml-2 font-sans text-[0.8rem] font-semibold text-focus-testo-2">registrate su {formatoDurata(d.pianificatoOggi)}</span></p>
       {aperti.length > 0 && (
         <ul className="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)] list-none gap-2 p-0 text-[0.88rem]">
           {aperti.map((a) => (
@@ -140,6 +141,13 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
   const [foglio, setFoglio] = useState(false);
   const [conferma, setConferma] = useState(false);
   const [dettagli, setDettagli] = useState(false);
+  const [minima, setMinima] = useState(false); // vista minima: solo il timer, senza le schede laterali
+  const [pronto, setPronto] = useState(false); // "Termina" chiede un secondo tocco entro 3 secondi
+  useEffect(() => {
+    if (!pronto) return undefined;
+    const t = setTimeout(() => setPronto(false), 3000);
+    return () => clearTimeout(t);
+  }, [pronto]);
   useSchermoAcceso(s.stato === 'attiva');
   const studioOra = tempi(s, Date.now()).studioMs;
   const obiettivo = s.ciclo ? `Cicli ${formatoDurata(s.ciclo.studioMin)} + ${formatoDurata(s.ciclo.pausaMin)}` : s.obiettivoMin ? `Obiettivo ${formatoDurata(s.obiettivoMin)}` : 'Studio libero';
@@ -152,11 +160,17 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
           <span className={`h-2 w-2 rounded-full ${inPausa ? 'bg-focus-testo-2' : 'bg-focus-accento focus-respiro'}`} aria-hidden="true" />
           {inPausa ? 'In pausa' : 'Sessione attiva'}
         </span>
-        <div className="col-start-3 flex justify-end"><TastoEsci onClick={onEsci} sessione /></div>
+        <div className="col-start-3 flex items-center justify-end gap-2">
+          <button type="button" onClick={() => setMinima((v) => !v)} aria-pressed={minima} aria-label="Vista minima: solo il timer"
+            className={`focus-premi inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-[0.85rem] font-semibold shadow-[inset_0_0_0_1px_var(--focus-linea)] hover:bg-white/5 ${minima ? 'bg-white/10 text-focus-testo' : 'text-focus-testo-2'}`}>
+            <Icona nome={minima ? 'occhioBarrato' : 'occhio'} size={18} /><span className="hidden desktop:inline">Vista minima</span>
+          </button>
+          <TastoEsci onClick={onEsci} sessione />
+        </div>
       </header>
 
-      <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] desktop:grid-cols-[280px_minmax(0,1fr)_280px] desktop:items-center desktop:gap-10">
-        <div className="hidden min-w-0 desktop:block"><Segmenti sessione={s} nomeDi={nomeDi} /></div>
+      <div className={`grid min-h-0 grid-cols-[minmax(0,1fr)] desktop:items-center desktop:gap-10 ${minima ? '' : 'desktop:grid-cols-[260px_minmax(0,1fr)_260px]'}`}>
+        {!minima && <div className="hidden min-w-0 desktop:block"><Segmenti sessione={s} nomeDi={nomeDi} /></div>}
 
         <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_auto] justify-items-center gap-3 pt-3 tablet:gap-4">
           <div className="grid justify-items-center gap-0.5 text-center">
@@ -182,8 +196,8 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
 
           <div className="grid w-full justify-items-center gap-3">
             {guida && <Proposte proposte={proposte} onPausa={perTutti(f.pausa, 'pausa')} onNonOra={() => proposte.forEach((p) => stanza.lascia(p.user_id))} />}
-            <div className="flex items-start justify-center gap-6 pt-1 tablet:gap-8">
-              <TastoTondo etichetta="Cambia attività" sotto="Cambia" onClick={() => setFoglio(true)}><Icona nome="cambia" /></TastoTondo>
+            <div className="flex items-start justify-center gap-8 pt-1 tablet:gap-14">
+              <TastoTondo etichetta="Cambia attività" sotto="Cambia" onClick={() => setFoglio(true)}><Icona nome="scambia" size={22} /></TastoTondo>
               {inStanza && !guida ? (
                 stanzaInPausa || hoProposto ? (
                   <div className="grid h-[84px] w-[150px] place-items-center rounded-full px-4 text-center text-[0.8rem] leading-snug text-focus-testo-2 shadow-[inset_0_0_0_1px_var(--focus-linea)]" role="status">
@@ -193,10 +207,14 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
               ) : inPausa
                 ? <TastoTondo grande attivo etichetta={guida ? 'Riprendi per tutti' : 'Riprendi'} sotto="Riprendi" onClick={perTutti(f.riprendi, 'riprendi')}><Icona nome="avvia" size={28} /></TastoTondo>
                 : <TastoTondo grande etichetta={guida ? 'Pausa per tutti' : 'Pausa'} sotto="Pausa" onClick={perTutti(f.pausa, 'pausa')}><Icona nome="pausa" size={28} /></TastoTondo>}
-              <TastoTondo etichetta={guida ? 'Termina la sessione per tutti' : inStanza ? 'Termina la tua sessione' : 'Termina sessione'} sotto="Termina" onClick={() => setConferma(true)}><Icona nome="ferma" size={18} /></TastoTondo>
+              <TastoTondo avviso={pronto} etichetta={pronto ? 'Conferma: termina la sessione' : guida ? 'Termina la sessione per tutti' : inStanza ? 'Termina la tua sessione' : 'Termina sessione'} sotto={pronto ? 'Confermi?' : 'Termina'}
+                onClick={() => {
+                  if (inStanza) { setConferma(true); return; } // in stanza resta la finestra che spiega cosa succede agli altri
+                  if (pronto) { setPronto(false); perTutti(f.termina, 'termina')(); } else setPronto(true);
+                }}><Icona nome="ferma" size={18} /></TastoTondo>
             </div>
             {/* telefono e iPad: le schede laterali del computer stanno qui, a richiesta, così il timer resta solo in scena */}
-            <button type="button" onClick={() => setDettagli(true)} aria-haspopup="dialog" className="focus-premi inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.85rem] font-semibold text-focus-testo-2 hover:text-focus-testo desktop:hidden">
+            <button type="button" onClick={() => setDettagli(true)} aria-haspopup="dialog" className={`focus-premi inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.85rem] font-semibold text-focus-testo-2 hover:text-focus-testo desktop:hidden ${minima ? 'hidden' : ''}`}>
               <Icona nome="info" size={16} />Dettagli della sessione
             </button>
             {inStanza && !guida && (
@@ -207,7 +225,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
           </div>
         </div>
 
-        <div className="hidden min-w-0 desktop:block"><RestoDelGiorno d={d} nomeDi={nomeDi} /></div>
+        {!minima && <div className="hidden min-w-0 desktop:block"><RestoDelGiorno d={d} nomeDi={nomeDi} /></div>}
       </div>
 
       <AnimatePresence>

@@ -7,6 +7,7 @@ import { tempi, statoCiclo, pausaInCorsoMs } from '@core/focus.js';
 import { formatoDurata } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { useOrologio } from '../../dati/tempo.js';
+import { Icona } from '../../componenti/Icona.jsx';
 import { cronometro } from './parti.jsx';
 
 const R_LAMPADE = 182;
@@ -35,6 +36,11 @@ export function Quadrante({ sessione }) {
   const pausaOra = pausaInCorsoMs(sessione, ora);
   const colore = inPausa ? 'var(--focus-testo-2)' : 'var(--focus-accento)';
   const testa = l.quota * 2 * Math.PI - Math.PI / 2;
+  // Tocco sul numero: tempo trascorso o tempo che manca alla fine del ciclo / all'obiettivo (solo presentazione).
+  const [rimanente, setRimanente] = useState(false);
+  const mancaMs = l.ciclo ? Math.max(0, l.ciclo.durataMs - l.ciclo.trascorsoMs) : l.obiettivoMs ? Math.max(0, l.obiettivoMs - l.t.studioMs) : null;
+  const mostraManca = rimanente && mancaMs !== null;
+  const valore = cronometro(mostraManca ? mancaMs : l.t.studioMs);
 
   // Una sola volta, quando l'obiettivo (o il tratto del ciclo) si compie: un'onda leggera, senza fermare nulla.
   const prima = useRef(l.raggiunto);
@@ -65,15 +71,16 @@ export function Quadrante({ sessione }) {
           const forza = inPausa ? accesa * 0.35 : accesa;
           return (
             <g key={i}>
-              <circle cx={x} cy={y} r="12" fill="var(--focus-elevata)" stroke="var(--focus-linea)" strokeWidth="1.5" />
+              <circle cx={x} cy={y} r="12" fill="var(--focus-elevata)" stroke="var(--focus-testo-2)" strokeOpacity="0.6" strokeWidth="2" />
+              <circle cx={x} cy={y} r="3" fill="var(--focus-testo-2)" opacity="0.4" />
               <circle cx={x} cy={y} r="18" fill={inPausa ? 'var(--focus-testo-2)' : '#E9FFF7'} filter="url(#luce-lampada)" style={{ opacity: forza * 0.55, transition: 'opacity 900ms ease' }} />
               <circle cx={x} cy={y} r="9" fill={inPausa ? 'var(--focus-testo-2)' : '#F4FBF8'} style={{ opacity: forza, transition: 'opacity 900ms ease, fill 500ms ease' }} />
               <circle cx={x} cy={y} r="4" fill={inPausa ? 'var(--focus-testo-2)' : 'var(--focus-accento-2)'} style={{ opacity: forza, transition: 'opacity 900ms ease' }} />
             </g>
           );
         })}
-        <circle cx="200" cy="200" r={R_ARCO} fill="none" stroke="var(--focus-traccia)" strokeWidth="3" />
-        <circle cx="200" cy="200" r={R_ARCO} fill="none" stroke={colore} strokeWidth="3" strokeLinecap="round" transform="rotate(-90 200 200)"
+        <circle cx="200" cy="200" r={R_ARCO} fill="none" stroke="var(--focus-traccia)" strokeWidth="4" />
+        <circle cx="200" cy="200" r={R_ARCO} fill="none" stroke={colore} strokeWidth="4" strokeLinecap="round" transform="rotate(-90 200 200)"
           strokeDasharray={C} strokeDashoffset={C * (1 - l.quota)}
           style={{ opacity: inPausa ? 0.45 : 1, transition: `stroke-dashoffset ${ridotto ? 0 : 1000}ms linear, stroke 500ms ease, opacity 500ms ease` }} />
         {l.quota > 0.005 && (
@@ -88,11 +95,19 @@ export function Quadrante({ sessione }) {
           initial={{ opacity: 0.7, scale: 1 }} animate={{ opacity: 0, scale: 1.12 }} transition={{ duration: 1.4, ease: curvaUscita }} />
       )}
       <div className="relative grid justify-items-center gap-2 px-6 text-center">
-        <span role="timer" aria-live="off" aria-label={`Studio ${cronometro(l.t.studioMs)}`}
-          className={`font-display font-light leading-none tracking-[-0.035em] numeri transition-opacity duration-500 [font-variation-settings:'opsz'_96] ${inPausa ? 'opacity-55' : ''}`}
-          style={{ fontSize: 'clamp(3.6rem, 17vw, 6.2rem)' }}>
-          {cronometro(l.t.studioMs)}
-        </span>
+        {mancaMs !== null ? (
+          <button type="button" onClick={() => setRimanente((v) => !v)} aria-pressed={rimanente}
+            aria-label={mostraManca ? `Tempo rimanente ${valore}. Tocca per vedere il tempo trascorso` : `Tempo trascorso ${valore}. Tocca per vedere il tempo rimanente`}
+            className="focus-premi grid min-h-11 min-w-11 justify-items-center gap-1 rounded-[28px] px-3 py-1">
+            <span role="timer" aria-live="off" className={`font-display font-light leading-none tracking-[-0.035em] numeri transition-opacity duration-500 [font-variation-settings:'opsz'_96] ${inPausa ? 'opacity-55' : ''}`}
+              style={{ fontSize: 'clamp(3.6rem, 17vw, 6.2rem)' }}>{valore}</span>
+            <span className="inline-flex items-center gap-1 text-[0.72rem] font-semibold text-focus-testo-2"><Icona nome="scambia" size={12} />{mostraManca ? 'rimanente' : 'trascorso'}</span>
+          </button>
+        ) : (
+          <span role="timer" aria-live="off" aria-label={`Studio ${valore}`}
+            className={`font-display font-light leading-none tracking-[-0.035em] numeri transition-opacity duration-500 [font-variation-settings:'opsz'_96] ${inPausa ? 'opacity-55' : ''}`}
+            style={{ fontSize: 'clamp(3.6rem, 17vw, 6.2rem)' }}>{valore}</span>
+        )}
         <span className={`max-w-[22ch] text-[0.82rem] font-semibold numeri ${inPausa || l.raggiunto ? 'text-focus-accento' : 'text-focus-testo-2'}`}>{sotto}</span>
       </div>
     </div>
