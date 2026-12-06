@@ -123,7 +123,7 @@ function Meta({ etichetta, valore, serve }) {
   );
 }
 
-function Crescita({ o, pronti, onCostruisci }) {
+function Crescita({ o }) {
   const s = STADI[o.stato.indiceStadio];
   const p = o.stato.prossimo;
   const prossimo = p ? STADI.find((x) => x.id === p.id) : null;
@@ -147,10 +147,6 @@ function Crescita({ o, pronti, onCostruisci }) {
           <p className="text-dettaglio text-testo-3">{o.focus ? 'Lo stadio non si compra: arriva da solo con il livello e tutti i reparti principali degli stadi prima. Gli altri reparti sono un extra.' : 'Lo stadio non si compra: arriva da solo quando hai il livello e i reparti, studiando e costruendo.'}</p>
         </div>
       )}
-      <div className="flex items-center justify-between gap-3 rounded-riga bg-superficie-2 p-2 pl-4">
-        <p className="m-0 text-[0.9rem] font-semibold">{pronti > 0 ? `${pronti} ${pronti === 1 ? 'reparto che puoi costruire' : 'reparti che puoi costruire'} adesso` : 'Nessun reparto alla tua portata: studia e guadagna MedlyPoints'}</p>
-        <Pulsante variante="secondario" onClick={onCostruisci} className="shrink-0">Apri</Pulsante>
-      </div>
     </section>
   );
 }
@@ -741,7 +737,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
         barra={piazza && <BarraPiazzamento p={piazza} compatta={piazza.origine === 'scena'} saldo={o.saldo} onAnnulla={annulla} onConferma={conferma} onRuota={() => comando.current?.ruota()} onSposta={(dc, dr) => comando.current?.sposta(dc, dr)} />} /></div>
       <div className="grid content-start gap-4 tablet:grid-cols-2 tablet:items-start tablet:landscape:grid-cols-1 desktop:grid-cols-1">
         {o.focus && <Cantieri o={o} />}
-        <Crescita o={o} pronti={pronti} onCostruisci={apri} />
+        <Crescita o={o} />
         <Reparti o={o} onCostruisci={apri} onReparto={setReparto} />
         {percorso.attivo && <Percorso p={percorso} prossima={(() => { const a = prossimaAttivita(d.g, oraMin); return a && !a.fatto ? a : null; })()} />}
         <div className="grid overflow-hidden rounded-scheda bg-superficie shadow-scheda">
