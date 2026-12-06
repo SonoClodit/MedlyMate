@@ -341,7 +341,7 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
       </Gruppo>
     ),
     'grp-account': (
-      <Gruppo key="grp-account" id="grp-account" icona="mail" titolo={GRUPPI[4][1]} sotto={account.utente()?.email ?? GRUPPI[4][2]}>
+      <Gruppo key="grp-account" id="grp-account" icona="profilo" titolo={GRUPPI[4][1]} sotto={account.utente()?.email ?? GRUPPI[4][2]}>
         <Account onEsci={onEsci} />
       </Gruppo>
     ),
