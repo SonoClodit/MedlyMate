@@ -91,8 +91,15 @@ const vistaDa = (hash) => { const h = hash.slice(1); if (h === 'planner-esami') 
 
 function useVista() {
   const [vista, setVista] = useState(() => vistaDa(location.hash));
+  const mostrata = useRef(vista);
   useEffect(() => {
-    const cambia = () => setVista(vistaDa(location.hash));
+    // A ogni pagina nuova si riparte dall'alto (tornando da Focus la pagina resta dov'era). Lo scroll si azzera PRIMA
+    // di cambiare vista, nello stesso gestore: la pillola del dock non vede mai la pagina scorrere durante il cambio.
+    const cambia = () => {
+      const nuova = vistaDa(location.hash);
+      if (nuova !== 'focus' && nuova !== mostrata.current) { mostrata.current = nuova; window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }
+      setVista(nuova);
+    };
     window.addEventListener('hashchange', cambia);
     return () => window.removeEventListener('hashchange', cambia);
   }, []);
@@ -446,14 +453,6 @@ function AppPrincipale({ onEsci }) {
   const inFocus = vista === 'focus';
   const verso = 0; // le cinque voci sono pari: nessuna direzione di scorrimento tra una e l'altra
   const ultima = useRef('oggi');
-  // A ogni pagina nuova si riparte dall'alto,
-  // tornando da Focus la pagina resta dov'era.
-  const mostrata = useRef(vista);
-  useEffect(() => {
-    if (vista === 'focus' || vista === mostrata.current) return;
-    mostrata.current = vista;
-    window.scrollTo(0, 0);
-  }, [vista]);
   if (!inFocus) ultima.current = vista;
   const esciDaFocus = () => { location.hash = `#${ultima.current}`; };
 

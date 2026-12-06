@@ -2,7 +2,7 @@
 // il Dock a pillola con le cinque voci (la pillola attiva scivola con layoutId) e, a destra, ▶ Focus, i MedlyPoints, il
 // tema e l'avatar del Profilo. Sotto 744 px resta la barra in alto compatta (marchio, ▶ Focus, avatar) e le cinque
 // voci passano nel dock flottante in basso.
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { molle } from '@sistema/movimento.js';
 import { Icona, Monogramma } from './Icona.jsx';
@@ -19,6 +19,41 @@ export const VOCI = [
   { id: 'amici', nome: 'Community', icona: 'amici' },
 ];
 export const SOLO_GIOCO = ['ospedale', 'amici'];
+
+// Pillola del dock: si muove solo dentro la barra. x e larghezza vengono dalla voce attiva (offsetLeft e offsetWidth nel
+// contenitore della barra), non dalle coordinate della finestra: lo scorrimento della pagina non la tocca mai.
+// Niente layoutId (che misura rispetto al viewport e, su Safari, con barra fixed/sticky, la faceva saltare in verticale).
+const MOLLA_PILLOLA = { type: 'spring', stiffness: 450, damping: 32 };
+function usaPillola(chiave) {
+  const barra = useRef(null);
+  const [riquadro, setRiquadro] = useState(null); // ultimo riquadro misurato, { x, w }
+  const [presente, setPresente] = useState(false);
+  useLayoutEffect(() => {
+    const el = barra.current;
+    if (!el) return undefined;
+    const misura = () => {
+      const voce = el.querySelector('[aria-current="page"]');
+      if (!voce || !el.offsetWidth) { setPresente(false); return; }
+      setRiquadro((r) => (r && r.x === voce.offsetLeft && r.w === voce.offsetWidth ? r : { x: voce.offsetLeft, w: voce.offsetWidth }));
+      setPresente(true);
+    };
+    misura();
+    const osserva = typeof ResizeObserver === 'function' ? new ResizeObserver(misura) : null;
+    osserva?.observe(el); el.querySelectorAll('a').forEach((a) => osserva?.observe(a));
+    window.addEventListener('resize', misura);
+    return () => { osserva?.disconnect(); window.removeEventListener('resize', misura); };
+  }, [chiave]);
+  return { barra, riquadro, presente };
+}
+function Pillola({ riquadro, presente, className, raggio = 9999, inset = 0 }) {
+  const ridotto = useReducedMotion();
+  if (!riquadro) return null;
+  return (
+    <motion.span aria-hidden="true" initial={false} animate={{ x: riquadro.x, width: riquadro.w, opacity: presente ? 1 : 0 }}
+      transition={ridotto ? { duration: 0 } : MOLLA_PILLOLA}
+      className={`pointer-events-none absolute left-0 ${className}`} style={{ top: inset, bottom: inset, borderRadius: raggio }} />
+  );
+}
 
 export function Marchio() {
   return (
@@ -92,17 +127,18 @@ export function Avatar({ iniziale, attivo }) {
 export function Intestazione({ vista, gioco = true, saldo = null, focusAttiva = false, iniziale = '?' }) {
   const ridotto = useReducedMotion();
   const voci = gioco ? VOCI : VOCI.filter((v) => !SOLO_GIOCO.includes(v.id));
+  const pillola = usaPillola(`${vista}|${voci.length}`);
   return (
     <header className="vetro sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-linea px-4 tablet:grid tablet:grid-cols-[1fr_auto_1fr] tablet:px-6">
       <div className="flex min-w-0 items-center"><Marchio /></div>
-      <nav aria-label="Principale" className="hidden items-center gap-0.5 rounded-full bg-superficie-2 p-1 shadow-scheda bordo-sottile tablet:flex">
+      <nav ref={pillola.barra} aria-label="Principale" className="relative hidden items-center gap-0.5 rounded-full bg-superficie-2 p-1 shadow-scheda bordo-sottile tablet:flex">
+        <Pillola riquadro={pillola.riquadro} presente={pillola.presente} className="bg-azione" inset={4} />
         {voci.map((v) => {
           const on = vista === v.id;
           return (
             <motion.a key={v.id} href={`#${v.id}`} aria-current={on ? 'page' : undefined} aria-label={v.nome}
               whileTap={ridotto ? undefined : { scale: 0.97 }} transition={molle.tocco}
               className={`relative flex h-11 items-center gap-2 rounded-full px-3 text-[0.92rem] font-bold no-underline transition-colors desktop:px-4 ${on ? 'text-su-azione' : 'text-testo-2 hover:text-testo'}`}>
-              <Indicatore attivo={on} gruppo="dock-attivo" className="bg-azione" />
               <Icona nome={v.icona} size={18} className="relative shrink-0 desktop:hidden" />
               <span className={`relative ${on ? '' : 'sr-only desktop:not-sr-only'}`} aria-hidden={on ? undefined : 'true'}>{v.nome}</span>
             </motion.a>
@@ -124,13 +160,14 @@ export function Intestazione({ vista, gioco = true, saldo = null, focusAttiva = 
 export function DockMobile({ vista, gioco = true }) {
   const ridotto = useReducedMotion();
   const voci = gioco ? VOCI : VOCI.filter((v) => !SOLO_GIOCO.includes(v.id));
+  const pillola = usaPillola(`${vista}|${voci.length}`);
   return (
-    <nav aria-label="Principale" className="vetro bordo-sottile fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-[68px] max-w-[460px] items-center rounded-[28px] px-1.5 shadow-scheda tablet:hidden"
+    <nav ref={pillola.barra} aria-label="Principale" className="vetro bordo-sottile fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-[68px] max-w-[460px] items-center rounded-[28px] px-1.5 shadow-scheda tablet:hidden"
       style={{ gridTemplateColumns: `repeat(${voci.length}, minmax(0, 1fr))` }}>
+      <Pillola riquadro={pillola.riquadro} presente={pillola.presente} className="bg-superficie-2" raggio={20} inset={6} />
       {voci.map((v) => (
         <motion.a key={v.id} href={`#${v.id}`} aria-current={vista === v.id ? 'page' : undefined} whileTap={ridotto ? undefined : { scale: 0.94 }} transition={molle.tocco}
           className={`relative mx-0.5 flex h-14 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[0.7rem] font-bold leading-[1.2] no-underline transition-colors ${vista === v.id ? 'text-azione' : 'text-testo-3'}`}>
-          <Indicatore attivo={vista === v.id} gruppo="dock-mobile-attivo" raggio={20} className="bg-superficie-2" />
           <Icona nome={v.icona} size={22} className="relative shrink-0" />
           <span className={`relative block ${v.nome.length > 8 ? 'text-[0.66rem] tracking-[-0.005em] max-[340px]:text-[0.6rem]' : ''}`}>{v.nome}</span>
         </motion.a>
