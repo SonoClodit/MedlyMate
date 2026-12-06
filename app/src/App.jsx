@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { nomeLeggibile } from '@core/testi.js';
 import { tempi } from '@core/focus.js';
-import { schermata, curvaUscita, curvaIos, pressione, motoAvviso } from '@sistema/movimento.js';
+import { schermata, curvaUscita, curvaIos, motoAvviso } from '@sistema/movimento.js';
 import { useGiornata } from './dati/useGiornata.js';
 import { useFocus } from './dati/useFocus.js';
 import { provaAttiva } from './dati/prova.js';
@@ -13,7 +13,7 @@ import { oggiLocale, oraLocale, useOrologio } from './dati/tempo.js';
 import { usePercorso } from './dati/percorso.js';
 import { useEconomia } from './dati/economia.js';
 import { FestaPercorso } from './componenti/Percorso.jsx';
-import { Saldo } from './componenti/Moneta.jsx';
+import { VOCI, SOLO_GIOCO, Intestazione, DockMobile } from './componenti/Guscio.jsx';
 import { Ospedale, useOspedale } from './schermate/Ospedale.jsx';
 import { ProfiloGioco } from './componenti/ProfiloGioco.jsx';
 import { Foglio } from './componenti/Foglio.jsx';
@@ -37,7 +37,7 @@ import { domandaPasto } from '@core/abitudini.js';
 import { DomandaPasto } from './componenti/DomandaPasto.jsx';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
 import { Indicatore } from './componenti/Indicatore.jsx';
-import { Icona, Monogramma } from './componenti/Icona.jsx';
+import { Icona } from './componenti/Icona.jsx';
 import { Oggi, prossimaAttivita } from './schermate/Oggi.jsx';
 import { AvvioFocus } from './componenti/AvvioFocus.jsx';
 import { Pulsante } from './componenti/base.jsx';
@@ -81,23 +81,13 @@ const precarica = () => {
   if ('requestIdleCallback' in window) requestIdleCallback(vai, { timeout: 4000 }); else setTimeout(vai, 2500);
 };
 
-// Navigazione (Fase C): Oggi, Piano, Focus al centro (grande, come il "+" delle app), Ospedale, Community; Profilo dall'avatar.
-// Gli id restano quelli di sempre (#oggi, #planner) perché link e preferenze salvate continuino a funzionare.
-// Fase C: Oggi, Piano, Focus (al centro), Ospedale (l'ospedale 3D e il gioco) e Community (amici, classifica, stanze).
-// Il Profilo si apre dall'avatar. Gli id interni restano quelli di sempre (#oggi, #planner, #ospedale, #amici,
-// #profilo): i nomi nuovi (#piano, #mondo, #community) sono alias, così nessun link già in uso smette di funzionare.
-const VISTE = [
-  { id: 'oggi', nome: 'Oggi', icona: 'oggi' },
-  { id: 'planner', nome: 'Piano', icona: 'planner' },
-  { id: 'focus', nome: 'Focus', icona: 'focus' },
-  { id: 'ospedale', nome: 'Ospedale', icona: 'ospedale' },
-  { id: 'amici', nome: 'Community', icona: 'amici' },
-];
-const SOLO_GIOCO = ['ospedale', 'amici'];
+// Navigazione (shell senza barra laterale): intestazione con dock a pillola e, su telefono, dock in basso (componenti/Guscio.jsx).
+// Gli id restano quelli di sempre (#oggi, #planner = Piano, #ospedale, #amici = Community, #profilo) più #esami; i nomi
+// #piano, #mondo, #community e il vecchio #planner-esami sono alias, così nessun link già in uso smette di funzionare.
 const ALIAS = { piano: 'planner', mondo: 'ospedale', community: 'amici' };
-const TUTTE = [...VISTE.map((v) => v.id), 'profilo'];
+const TUTTE = [...VOCI.map((v) => v.id), 'focus', 'profilo'];
 // #profilo-percorso apre il Profilo su quella sezione; senza hash o con un hash sconosciuto si parte da Oggi
-const vistaDa = (hash) => { const g = hash.slice(1).split('-')[0]; const v = ALIAS[g] ?? g; return TUTTE.includes(v) ? v : 'oggi'; };
+const vistaDa = (hash) => { const h = hash.slice(1); if (h === 'planner-esami') return 'esami'; const g = h.split('-')[0]; const v = ALIAS[g] ?? g; return TUTTE.includes(v) ? v : 'oggi'; };
 
 function useVista() {
   const [vista, setVista] = useState(() => vistaDa(location.hash));
@@ -107,96 +97,6 @@ function useVista() {
     return () => window.removeEventListener('hashchange', cambia);
   }, []);
   return vista;
-}
-
-const TEMI = ['auto', 'light', 'dark'];
-const NOMI_TEMA = { auto: 'automatico', light: 'chiaro', dark: 'scuro' };
-function TastoTema({ compatto = false }) {
-  const [tema, setTema] = useState(() => document.documentElement.dataset.theme ?? 'auto');
-  const prossimo = TEMI[(TEMI.indexOf(tema) + 1) % TEMI.length];
-  return (
-    <button type="button" onClick={() => { document.documentElement.dataset.theme = prossimo; scrivi(CHIAVI.tema, prossimo); setTema(prossimo); }}
-      className={`${compatto ? "relative grid h-9 w-9 place-items-center rounded-full bg-superficie-2 before:absolute before:-inset-1 before:content-['']" : 'grid h-11 w-11 place-items-center rounded-full'} text-testo-2 hover:bg-superficie-2`} aria-label={`Tema ${NOMI_TEMA[tema]}: passa a ${NOMI_TEMA[prossimo]}`}>
-      <Icona nome="tema" />
-    </button>
-  );
-}
-
-function Marchio() {
-  return (
-    <span className="inline-flex items-center gap-2 text-testo">
-      <Monogramma size={26} className="text-grafica" />
-      <span className="font-sans text-[0.95rem] font-semibold tracking-[0.06em]">MEDLY<span className="text-marchio">MATE</span></span>
-    </span>
-  );
-}
-
-// Il tasto Focus: cerchio verde rialzato al centro della barra (telefono e iPad), pulsante pieno in cima alla
-// barra laterale (computer). Da qui parte il passaggio a Focus (cerchio che si allarga dal tasto).
-function TastoFocus({ laterale = false, attiva = false }) {
-  if (laterale) {
-    return (
-      <a href="#focus" id="tasto-focus-laterale" className="focus-premi mb-[clamp(0.25rem,1.5dvh,1rem)] flex h-[clamp(2.5rem,6dvh,3rem)] shrink-0 items-center gap-3 rounded-full border border-azione/50 bg-tenue px-4 text-[1rem] font-bold text-azione no-underline">
-        <Icona nome="focus" size={24} />{attiva ? 'Torna a Focus' : 'Focus'}
-        {attiva && <span className="ml-auto h-2.5 w-2.5 rounded-full bg-azione focus-respiro" aria-hidden="true" />}
-      </a>
-    );
-  }
-  // il cerchio sta sopra la barra; sotto, la stessa struttura delle altre voci (posto dell'icona e scritta in uno
-  // span), così "Focus" sta alla stessa altezza di Ospedale, Turno, Piano e Profilo anche in Safari
-  return (
-    <a href="#focus" id="tasto-focus" aria-label={attiva ? 'Torna a Focus, sessione in corso' : 'Focus'}
-      className="relative mx-0.5 flex h-14 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-bold leading-[1.2] text-azione no-underline">
-      <span aria-hidden="true" className="block h-[22px] w-[22px] shrink-0" />
-      <span className="focus-premi absolute -top-[31px] left-1/2 grid h-[58px] w-[58px] -translate-x-1/2 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#6EF0B8,#1FB87A_70%)] text-[#05231A] shadow-[0_0_0_3px_var(--fondo),0_14px_28px_-10px_var(--ombra-azione)]">
-        <Icona nome="focus" size={26} />
-        {attiva && <span className="absolute right-0.5 top-0.5 h-3.5 w-3.5 rounded-full bg-[#F4FBF8] shadow-[0_0_0_3px_var(--fondo)] focus-respiro" aria-hidden="true" />}
-      </span>
-      <span className="block">Focus</span>
-    </a>
-  );
-}
-
-// L'avatar apre il Profilo: l'iniziale del nome utente (o dell'email), mai altri dati.
-function Avatar({ iniziale, attivo, grande = false, compatto = false }) {
-  return (
-    <a href="#profilo" aria-label="Profilo" aria-current={attivo ? 'page' : undefined}
-      className={`grid shrink-0 place-items-center rounded-full bg-azione font-display font-bold uppercase text-su-azione no-underline ${compatto ? "relative h-9 w-9 text-[0.95rem] before:absolute before:-inset-1 before:content-['']" : grande ? 'h-11 w-11 text-[1.1rem]' : 'h-11 w-11 text-[1.05rem]'} ${attivo ? 'shadow-[0_0_0_3px_var(--fondo),0_0_0_5px_var(--azione)]' : ''}`}>
-      {iniziale}
-    </a>
-  );
-}
-
-function Navigazione({ vista, gioco = true, saldo = null, focusAttiva = false, iniziale = '?' }) {
-  const ridotto = useReducedMotion();
-  const viste = gioco ? VISTE : VISTE.filter((v) => !SOLO_GIOCO.includes(v.id));
-  return (
-    <>
-      <nav aria-label="Principale" className="vetro bordo-sottile fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-[68px] max-w-[460px] items-center rounded-[28px] px-1.5 shadow-scheda desktop:hidden" style={{ gridTemplateColumns: viste.length === 5 ? 'minmax(0, 1.14fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.14fr)' : `repeat(${viste.length}, minmax(0, 1fr))` }}>
-        {viste.map((v) => (v.id === 'focus' ? <TastoFocus key="focus" attiva={focusAttiva} /> : (
-          <motion.a key={v.id} href={`#${v.id}`} aria-current={vista === v.id ? 'page' : undefined} whileTap={ridotto ? undefined : { scale: 0.94 }} transition={pressione.transition}
-            className={`relative mx-0.5 flex h-14 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[0.7rem] font-bold leading-[1.2] no-underline transition-colors ${vista === v.id ? 'text-azione' : 'text-testo-3'}`}>
-            {vista === v.id && <Indicatore attivo gruppo="voce-attiva" raggio={20} className="bg-superficie-2" />}
-            <Icona nome={v.icona} size={22} className="relative shrink-0" /><span className={`relative block ${v.nome.length > 8 ? 'text-[0.66rem] tracking-[-0.005em] max-[340px]:text-[0.6rem]' : ''}`}>{v.nome}</span>
-          </motion.a>
-        )))}
-      </nav>
-      <nav aria-label="Principale" className="hidden desktop:flex desktop:h-full desktop:min-h-0 desktop:w-64 desktop:shrink-0 desktop:flex-col desktop:gap-[clamp(2px,0.5dvh,4px)] desktop:overflow-hidden desktop:border-r desktop:border-linea desktop:p-[clamp(0.75rem,2.5dvh,1.25rem)]">
-        <div className="mb-[clamp(0.25rem,1.5dvh,1rem)] shrink-0 px-2 py-1"><Marchio /></div>
-        <TastoFocus laterale attiva={focusAttiva} />
-        {viste.filter((v) => v.id !== 'focus').map((v) => (
-          <a key={v.id} href={`#${v.id}`} aria-current={vista === v.id ? 'page' : undefined}
-            className={`flex h-[clamp(2.25rem,6dvh,3rem)] shrink-0 items-center gap-3 rounded-full px-4 text-[0.98rem] font-semibold no-underline ${vista === v.id ? 'bg-superficie-2 text-azione' : 'text-testo-2 hover:bg-superficie'}`}>
-            <Icona nome={v.icona} size={22} />{v.nome}
-          </a>
-        ))}
-        <div className="mt-auto flex shrink-0 items-center justify-between gap-2 px-1">
-          {saldo !== null ? <Saldo valore={saldo} compatto /> : <span />}
-          <span className="flex items-center gap-2"><TastoTema compatto /><Avatar iniziale={iniziale} attivo={vista === 'profilo'} compatto /></span>
-        </div>
-      </nav>
-    </>
-  );
 }
 
 // Passaggio a Focus: un cerchio che si allarga dal tasto Focus (o dalla pillola) fino a coprire lo schermo, e si
@@ -250,7 +150,7 @@ function PillolaFocus({ sessione, nomeDi }) {
   const corrente = [...sessione.segmenti].reverse().find((x) => x.tipo === 'studio');
   return (
     <motion.a href="#focus" id="pillola-focus" initial={ridotto ? false : { y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-      className="vetro bordo-sottile fixed inset-x-3.5 bottom-[calc(max(12px,env(safe-area-inset-bottom))+84px)] z-20 mx-auto flex h-12 max-w-[420px] items-center gap-3 rounded-full pl-4 pr-2 text-testo no-underline shadow-scheda desktop:bottom-6 desktop:left-auto desktop:right-6 desktop:mx-0 desktop:w-[340px]">
+      className="vetro bordo-sottile fixed inset-x-3.5 bottom-[calc(max(12px,env(safe-area-inset-bottom))+84px)] z-20 mx-auto flex h-12 max-w-[420px] items-center gap-3 rounded-full pl-4 pr-2 text-testo no-underline shadow-scheda tablet:bottom-6 tablet:left-auto tablet:right-6 tablet:mx-0 tablet:w-[340px]">
       <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${sessione.stato === 'attiva' ? 'bg-grafica' : 'bg-testo-3'}`} />
       <span className="min-w-0 flex-1 truncate text-[0.9rem] font-bold">{nomeDi(corrente.esameId)}{sessione.stato === 'pausa' ? ' · in pausa' : ''}</span>
       <span className="font-display font-semibold numeri">{cronometro(tempi(sessione, ora).studioMs)}</span>
@@ -260,9 +160,9 @@ function PillolaFocus({ sessione, nomeDi }) {
 }
 
 const NOMI_CORSO = { medicina: 'Medicina e Chirurgia', odontoiatria: 'Odontoiatria e Protesi Dentaria' };
-const SCHEDE_PLANNER = [['settimana', 'Settimana'], ['esami', 'Esami'], ['andamento', 'Andamento']];
+const SCHEDE_PLANNER = [['settimana', 'Settimana'], ['andamento', 'Andamento']];
 function Planner({ d, oggi }) {
-  // #planner-esami (o -settimana, -andamento) apre direttamente quella scheda; se no l'ultima usata
+  // #planner-andamento (o -settimana) apre direttamente quella scheda; se no l'ultima usata
   const daHash = () => { const v = location.hash.slice(1).split('-')[1]; return SCHEDE_PLANNER.some(([k]) => k === v) ? v : null; };
   const [scheda, setScheda] = useState(() => { try { const v = daHash() ?? localStorage.getItem('medlymate.schedaPlanner'); return SCHEDE_PLANNER.some(([k]) => k === v) ? v : 'settimana'; } catch { return 'settimana'; } });
   const ordine = SCHEDE_PLANNER.map(([k]) => k);
@@ -282,7 +182,7 @@ function Planner({ d, oggi }) {
           <p className="text-dettaglio font-semibold text-testo-3">{d.imp.anno}° anno · {NOMI_CORSO[d.imp.corso] ?? 'Il tuo corso'}</p>
           <h1 className="text-titolo font-[650]">Piano</h1>
         </div>
-        <div role="tablist" aria-label="Sezioni del Piano" className="grid grid-cols-3 gap-1 rounded-full bg-superficie-2 p-1">
+        <div role="tablist" aria-label="Sezioni del Piano" className="grid grid-cols-2 gap-1 rounded-full bg-superficie-2 p-1">
           {SCHEDE_PLANNER.map(([v, n]) => (
             <button key={v} type="button" role="tab" id={`tab-${v}`} aria-selected={scheda === v} aria-controls={`pannello-${v}`} onClick={() => scegli(v)}
               className={`relative h-11 rounded-full px-3.5 text-[0.9rem] font-bold transition-colors duration-200 tablet:px-5 ${scheda === v ? 'text-su-azione' : 'text-testo-2'}`}>
@@ -292,7 +192,7 @@ function Planner({ d, oggi }) {
       </header>
       <div key={scheda} role="tabpanel" id={`pannello-${scheda}`} aria-labelledby={`tab-${scheda}`} className="pannello-entra" style={{ '--dx': `${dx}px` }}>
         <Suspense fallback={<Attesa />}>
-          {scheda === 'settimana' ? <Settimana d={d} oggi={oggi} /> : scheda === 'esami' ? <Esami d={d} oggi={oggi} /> : <Andamento d={d} oggi={oggi} />}
+          {scheda === 'settimana' ? <Settimana d={d} oggi={oggi} /> : <Andamento d={d} oggi={oggi} />}
         </Suspense>
       </div>
     </div>
@@ -486,12 +386,12 @@ function AppPrincipale({ onEsci }) {
     if (primaVista.current) { primaVista.current = false; return; }
     if (vista !== 'focus') document.getElementById('contenuto')?.focus({ preventScroll: true });
   }, [vista]);
-  useEffect(() => { document.title = `${VISTE.find((v) => v.id === vista)?.nome ?? 'Profilo'} · MedlyMate`; }, [vista]);
+  useEffect(() => { document.title = `${[...VOCI, { id: 'focus', nome: 'Focus' }].find((v) => v.id === vista)?.nome ?? 'Profilo'} · MedlyMate`; }, [vista]);
 
-  // Dai link delle notifiche: il buongiorno apre il check-in nel turno, l'esito da segnare apre Piano › Esami
+  // Dai link delle notifiche: il buongiorno apre il check-in nel turno, l'esito da segnare apre Esami
   const apriAzione = (a) => {
     if (a === 'checkin') { location.hash = '#oggi'; setCheckin(true); }
-    if (a === 'esiti') location.hash = '#planner-esami';
+    if (a === 'esiti') location.hash = '#esami';
   };
 
   // Primo Focus del giorno, da qualunque punto parta (Oggi, Casa di Focus, notifica, stanza): l'ora d'inizio è quella
@@ -546,14 +446,13 @@ function AppPrincipale({ onEsci }) {
   const inFocus = vista === 'focus';
   const verso = 0; // le cinque voci sono pari: nessuna direzione di scorrimento tra una e l'altra
   const ultima = useRef('oggi');
-  // Su computer e iPad orizzontale scorre solo la colonna del contenuto (la barra laterale è fissa): a ogni pagina nuova si riparte dall'alto,
+  // A ogni pagina nuova si riparte dall'alto,
   // tornando da Focus la pagina resta dov'era.
-  const colonna = useRef(null);
   const mostrata = useRef(vista);
   useEffect(() => {
     if (vista === 'focus' || vista === mostrata.current) return;
     mostrata.current = vista;
-    colonna.current?.scrollTo?.(0, 0);
+    window.scrollTo(0, 0);
   }, [vista]);
   if (!inFocus) ultima.current = vista;
   const esciDaFocus = () => { location.hash = `#${ultima.current}`; };
@@ -561,28 +460,22 @@ function AppPrincipale({ onEsci }) {
   return (
     <AvvioFocus.Provider value={{ avvia: avviaDaOggi, inCorso: Boolean(f.sessione) }}>
     {provaAttiva() && <div role="status" className="pointer-events-none fixed left-1/2 top-0 z-[60] -translate-x-1/2 rounded-b-xl bg-recupero px-3 py-0.5 text-xs font-bold text-white">Modalità prova: nulla va all’account · ?prova=off per uscire</div>}
-    <div className="min-h-dvh desktop:flex desktop:h-dvh desktop:overflow-hidden" aria-hidden={inFocus || undefined} inert={inFocus || undefined}>
+    <div className="min-h-dvh" aria-hidden={inFocus || undefined} inert={inFocus || undefined}>
       <a href="#contenuto" onClick={(e) => { e.preventDefault(); document.getElementById('contenuto')?.focus(); }}
         className="fixed left-3 top-3 z-50 inline-flex min-h-[44px] -translate-y-24 items-center rounded-full bg-azione px-4 py-2 font-bold text-su-azione focus:translate-y-0">Salta al contenuto</a>
-      <Navigazione vista={vista} iniziale={iniziale} gioco={gioco} saldo={gioco ? ospedale.saldo : null} focusAttiva={Boolean(f.sessione)} />
-      <div ref={colonna} className="min-w-0 flex-1 desktop:h-full desktop:min-h-0 desktop:overflow-y-auto desktop:overscroll-contain">
-        <header className="gutter flex h-14 items-center justify-between desktop:hidden">
-          <Marchio />
-          <span className="flex items-center gap-1">
-            {gioco ? <Saldo valore={ospedale.saldo} /> : <TastoTema />}
-            <Avatar iniziale={iniziale} attivo={vista === 'profilo'} />
-          </span>
-        </header>
+      <Intestazione vista={vista} iniziale={iniziale} gioco={gioco} saldo={gioco ? ospedale.saldo : null} focusAttiva={Boolean(f.sessione)} />
+      <DockMobile vista={vista} gioco={gioco} />
+      <div className="min-w-0">
         <StatoRete />
         <AnimatePresence mode="wait" initial={false} custom={verso}>
           <motion.main key={inFocus ? ultima.current : vista} id="contenuto" tabIndex={-1} custom={verso}
             variants={{
-              entra: (v) => (ridotto ? schermata.ridotto : v ? { opacity: 0, x: v * 36 } : { opacity: 0, y: 10 }),
-              visibile: ridotto ? schermata.ridotto : { opacity: 1, x: 0, y: 0, transition: { duration: verso ? 0.42 : 0.3, ease: curvaIos } },
+              entra: (v) => (ridotto ? schermata.ridotto : v ? { opacity: 0, x: v * 36 } : { opacity: 0, y: 6 }),
+              visibile: ridotto ? schermata.ridotto : { opacity: 1, x: 0, y: 0, transition: { duration: verso ? 0.42 : 0.18, ease: curvaIos } },
               esce: (v) => ({ opacity: 0, x: ridotto ? 0 : v * -28, transition: { duration: v ? 0.22 : 0.11, ease: curvaUscita } }),
             }}
             initial="entra" animate="visibile" exit="esce"
-            className="gutter mx-auto w-full max-w-[1080px] pb-[calc(120px+env(safe-area-inset-bottom))] outline-none desktop:pt-8 desktop:pb-16">
+            className={`gutter mx-auto w-full pb-[calc(120px+env(safe-area-inset-bottom))] outline-none tablet:pb-16 tablet:pt-6 ${(inFocus ? ultima.current : vista) === 'esami' ? 'max-w-[1280px]' : 'max-w-[1080px]'}`}>
             {(inFocus ? ultima.current : vista) === 'amici' && gioco ? (
               <Suspense fallback={<Attesa />}><Amici giocatore={giocatore} percorso={percorso} insieme={insieme} stanza={stanza} onStudia={(id) => nuovaStanza([id])} mostraStudio={d.imp.mostraStudio !== false} onInvita={() => setFoglioInvita(true)} /></Suspense>
             ) : ['ospedale', 'amici'].includes(inFocus ? ultima.current : vista) && gioco ? (
@@ -592,7 +485,7 @@ function AppPrincipale({ onEsci }) {
                 {proposta.proposta === 'promemoria' && <div className="pt-2"><PromemoriaInstalla oggi={oggi} onApri={() => setFoglioHome('proposta')} /></div>}
                 <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} percorso={percorso} onCheckin={() => setCheckin(true)} ospedale={gioco ? ospedale : null} insieme={gioco && giocatore.profilo ? insieme : null} stanza={stanza} />
               </div>
-            ) : (inFocus ? ultima.current : vista) === 'profilo' ? <Suspense fallback={<Attesa />}><Profilo onEsci={onEsci} installata={proposta.installata} onIstruzioniHome={() => setFoglioHome('profilo')} percorso={percorso} oggi={oggi} giocatore={giocatore} /></Suspense> : <Planner d={d} oggi={oggi} />}
+            ) : (inFocus ? ultima.current : vista) === 'esami' ? <Suspense fallback={<Attesa />}><Esami d={d} oggi={oggi} /></Suspense> : (inFocus ? ultima.current : vista) === 'profilo' ? <Suspense fallback={<Attesa />}><Profilo onEsci={onEsci} installata={proposta.installata} onIstruzioniHome={() => setFoglioHome('profilo')} percorso={percorso} oggi={oggi} giocatore={giocatore} /></Suspense> : <Planner d={d} oggi={oggi} />}
           </motion.main>
         </AnimatePresence>
       </div>
@@ -614,7 +507,7 @@ function AppPrincipale({ onEsci }) {
       <AnimatePresence>
         {avviso && (
           <motion.p role="status" {...motoAvviso(ridotto)}
-            className="fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[420px] items-center gap-3 rounded-full bg-superficie px-4 py-3 font-bold shadow-scheda desktop:bottom-8">
+            className="fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[420px] items-center gap-3 rounded-full bg-superficie px-4 py-3 font-bold shadow-scheda tablet:bottom-8">
             <Icona nome="amici" size={20} className="shrink-0 text-grafica" />{avviso}
           </motion.p>
         )}

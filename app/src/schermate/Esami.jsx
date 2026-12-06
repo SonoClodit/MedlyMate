@@ -1,7 +1,7 @@
-// Esami nel Planner: per ogni insegnamento del proprio anno le ore (fatto, nel piano, mancante), gli appelli
+// Pagina Esami (shell senza barra laterale): per ogni insegnamento del proprio anno le ore (fatto, nel piano, mancante), gli appelli
 // con il verdetto di fattibilità e la scelta di quale dare. Semestre e moduli vengono dal piano di studi ufficiale:
 // lo studente può solo unire i moduli che si fanno lo stesso giorno (o separarli di nuovo).
-import { createContext, useContext, useId, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { PulsanteFocus } from '../componenti/AvvioFocus.jsx';
 import piani from '@dati-piani';
 import { formatoDurata, dataLunga, nomeLeggibile } from '@core/testi.js';
@@ -18,14 +18,13 @@ import { useAppelliAmici } from '../dati/appelliamici.js';
 import { proposteAmici } from '@core/appelliamici.js';
 
 const Proposte = createContext(new Map()); // date degli appelli proposte dagli amici, per esame
-import { usePercorso } from '../dati/percorso.js';
-import { Timbri, LivelloEsame } from '../componenti/Percorso.jsx';
 import { Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
 import { Esito, Scelta } from '../componenti/moduli.jsx';
 import { Foglio } from '../componenti/Foglio.jsx';
-import { AnimatePresence } from 'motion/react';
-import { Collassabile } from '../componenti/Collassabile.jsx';
-import { Chevron } from '../componenti/Chevron.jsx';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { molle } from '@sistema/movimento.js';
+import { Drawer, Modale } from '../componenti/Drawer.jsx';
+import { Indicatore } from '../componenti/Indicatore.jsx';
 import { Icona } from '../componenti/Icona.jsx';
 import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 
@@ -39,9 +38,9 @@ function salvaAppelli(chiave, nuovi) {
   scrivi(CHIAVI.appelli, { ...tutti, [chiave]: nuovi });
 }
 
-function Appelli({ e, chiave, oggi }) {
+function Appelli({ e, chiave, oggi, apriSubito = false }) {
   const [data, setData] = useState('');
-  const [nuovo, setNuovo] = useState(false); // il campo per una data nuova si apre a richiesta
+  const [nuovo, setNuovo] = useState(apriSubito); // il campo per una data nuova si apre a richiesta
   const [esito, setEsito] = useState(null);
   const tutti = () => leggi(CHIAVI.appelli, {})[chiave] ?? {};
   const aggiungi = (ev) => {
@@ -283,7 +282,7 @@ function AppelliConAmici({ imp, condividi }) {
 }
 
 // Visualizzazione rapida: la corona che si riempie con gli esami superati di tutto il corso, e la media (privata)
-function CoronaEsami({ imp, oggi }) {
+function CoronaEsami({ imp, oggi, onAnniPrima = null }) {
   const [anniPrima, setAnniPrima] = useState(false);
   const c = corona(imp, piani, imp.corso);
   const prima = imp.anno > 1;
@@ -314,11 +313,11 @@ function CoronaEsami({ imp, oggi }) {
       </div>
       </div>
       {prima && (
-          <div className="border-t border-linea pt-3"><Pulsante variante="secondario" className="!h-12 w-full !px-4 !text-[0.9rem] tablet:w-auto" onClick={() => setAnniPrima(true)}>
+          <div className="border-t border-linea pt-3"><Pulsante variante="secondario" className="!h-12 w-full !px-4 !text-[0.9rem] tablet:w-auto" onClick={() => (onAnniPrima ? onAnniPrima() : setAnniPrima(true))}>
             {primaSegnati ? <>Esami degli anni prima<Icona nome="freccia" size={16} /></> : <><Icona nome="piu" size={16} />Aggiungi gli esami degli anni prima</>}
           </Pulsante></div>
         )}
-      <AnimatePresence>{anniPrima && <FoglioAnniPrima imp={imp} oggi={oggi} onChiudi={() => setAnniPrima(false)} />}</AnimatePresence>
+      <AnimatePresence>{!onAnniPrima && anniPrima && <FoglioAnniPrima imp={imp} oggi={oggi} onChiudi={() => setAnniPrima(false)} />}</AnimatePresence>
     </section>
   );
 }
@@ -330,7 +329,7 @@ function Superati({ chiave, imp }) {
   return (
     <section aria-labelledby="titolo-superati" className="grid gap-3">
       <h2 id="titolo-superati" className="text-sezione font-[650]">Superati</h2>
-      <ul className="m-0 grid list-none gap-2 p-0 desktop:grid-cols-2">
+      <ul className="m-0 grid list-none gap-2 p-0">
         {elenco.map((nome) => {
           const quando = imp.superatiQuando?.[`${chiave}|${nome}`];
           const voto = testoVoto(esitoDi(imp, chiave, nome));
@@ -350,82 +349,7 @@ function Superati({ chiave, imp }) {
   );
 }
 
-// Il resto di un esame (appelli, stima delle ore, ore già studiate, programma, "Ho superato"): chiuso all'inizio,
-// così la pagina mostra subito come va ogni esame invece di un modulo lungo.
-function Dettagli({ titolo, nome, children }) {
-  const [aperto, setAperto] = useState(false);
-  const id = useId();
-  return (
-    <div className="grid gap-3">
-      <button type="button" aria-expanded={aperto} aria-controls={id} onClick={() => setAperto(!aperto)}
-        aria-label={`${titolo} di ${nomeLeggibile(nome)}`}
-        className="flex min-h-12 items-center justify-between gap-2 rounded-riga bg-superficie-2 px-3.5 text-left text-[0.92rem] font-semibold text-azione bordo-sottile transition-colors hover:bg-tenue active:bg-tenue">
-        <span>{titolo}</span>
-        <Chevron aperto={aperto} />
-      </button>
-      <Collassabile aperto={aperto} id={id} className="grid gap-3">{children}</Collassabile>
-    </div>
-  );
-}
-
-function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0, percorso = null }) {
-  const Titolo = sotto ? 'h3' : 'h2';
-  const coperto = e.fabbisognoMin > 0 && e.fattiMin >= e.fabbisognoMin;
-  const conData = e.stato === 'in-linea' || e.stato === 'a-rischio';
-  const ultimo = esitoDi(leggi(CHIAVI.impostazioni, {}), chiave, e.id);
-  return (
-    <article id={`esame-${e.id}`} className={`grid gap-3 scroll-mt-4 ${sotto ? 'border-t border-linea pt-4' : 'rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5'}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="grid min-w-0 gap-0.5">
-          <Titolo className={`${sotto ? 'font-sans text-[1rem] font-bold tracking-normal' : 'text-sezione font-[650]'} leading-snug`}>{titolo ?? e.nome}</Titolo>
-          <p className="text-dettaglio font-semibold text-testo-3 numeri">
-            {cfu(e.cfu)} CFU · {ore(e.fabbisognoMin)} di studio consigliate{conData ? ` · esame il ${dataLunga(e.data)}, ${quando(e.giorniMancanti)}` : ''}
-          </p>
-          {percorso?.attivo && percorso.perEsame.get(e.id) && !(e.fabbisognoMin > 0 && e.fattiMin >= e.fabbisognoMin) && (conData || percorso.perEsame.get(e.id).fattiMin > 0) && (
-            <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"><LivelloEsame x={percorso.perEsame.get(e.id)} /><Timbri x={percorso.perEsame.get(e.id)} /></span>
-          )}
-          {pratici > 0 && (
-            <p className="text-dettaglio text-testo-3">
-              {pratici === e.cfu ? 'Tirocinio o laboratorio: carico ridotto, è soprattutto pratica.' : `Comprende ${cfu(pratici)} CFU di tirocinio o laboratorio, con carico ridotto: è soprattutto pratica.`}
-            </p>
-          )}
-        </div>
-        {coperto ? <Sigillo size={40} className="-my-1 shrink-0" />
-          : e.stato === 'a-rischio' ? <Badge tono="recupero">A rischio</Badge>
-          : e.stato === 'in-linea' ? <Badge tono="verde">In linea</Badge>
-          : e.stato === 'passato' ? <Badge tono="verde">Appello {e.giorniMancanti === 0 ? 'oggi' : 'passato'}</Badge> : null}
-      </div>
-      {conData && (
-        <div className="grid gap-1.5">
-          <BarraTreParti fatto={e.fattiMin} pianificato={e.pianificatiMin} fabbisogno={e.fabbisognoMin}
-            etichetta={`${ore(e.fattiMin)} fatte, ${ore(e.pianificatiMin)} nel piano, ${ore(e.mancantiMin)} senza spazio, su ${ore(e.fabbisognoMin)}`} />
-          <p className="flex flex-wrap gap-x-3 text-dettaglio font-semibold text-testo-3 numeri">
-            <span><b className="text-testo-2">{ore(e.fattiMin)}</b> fatte</span>
-            {e.pianificatiMin > 0 && <span><b className="text-testo-2">{ore(e.pianificatiMin)}</b> nel piano</span>}
-            {e.mancantiMin > 0 && <span className="text-recupero">{ore(e.mancantiMin)} senza spazio anche usando tutto il tempo libero</span>}
-          </p>
-        </div>
-      )}
-      {conData && <div><PulsanteFocus esameId={e.id} nome={titolo ?? e.nome} etichetta="Studia in Focus" variante="discreto" /></div>}
-      {e.stato === 'senza-data' && (
-        <p className="text-[0.92rem] text-testo-2">{e.appelli.length ? 'Scegli l’appello che vuoi dare: l’esame entra nel piano.' : 'Aggiungi la data di un appello per metterlo nel piano.'}</p>
-      )}
-      {e.stato === 'passato' && <FormEsito key={e.data} id={e.id} nome={e.id} chiave={chiave} data={e.data} stima={istantanea(e)} />}
-      {ultimo && ultimo.esito !== 'superato' && e.stato !== 'passato' && (
-        <p className="text-dettaglio text-testo-3">Appello del {dataLunga(ultimo.data)}: {ultimo.esito === 'non-superato' ? 'non superato' : 'non sei andato'}.</p>
-      )}
-      {e.stato === 'senza-data' && <Appelli e={e} chiave={chiave} oggi={oggi} />}
-      <Dettagli titolo={e.stato === 'senza-data' || e.stato === 'passato' ? 'Ore e programma' : 'Appelli, ore e programma'} nome={titolo ?? e.nome}>
-        {conData && <Appelli e={e} chiave={chiave} oggi={oggi} />}
-        <StimaOre stima={e.stima} studiateMin={e.studiateMin} />
-        <GiaStudiato e={e} oggi={oggi} />
-        <Programma chiave={chiave} esame={e.id} />
-        {!sotto && e.stato !== 'passato' && <SegnaSuperato nome={e.gruppo ?? e.id} chiave={chiave} oggi={oggi} />}
-      </Dettagli>
-    </article>
-  );
-}
-
+const NOMI_CORSO = { medicina: 'Medicina e Chirurgia', odontoiatria: 'Odontoiatria e Protesi Dentaria' };
 // Moduli che si fanno lo stesso giorno: si selezionano e si uniscono in un solo appello. Nessun modulo si aggiunge
 // o si toglie: sono quelli del piano di studi. Unendo o separando, gli appelli già inseriti passano al gruppo nuovo.
 function UnisciModuli({ esame, gruppi, chiave }) {
@@ -491,93 +415,206 @@ function UnisciModuli({ esame, gruppi, chiave }) {
   );
 }
 
-// Panoramica del Piano: quanti esami si preparano, quanto è fatto, i prossimi appelli (i tre più vicini) e gli appelli
-// già passati da segnare. Solo lettura dei dati di d.esami: nessun calcolo nuovo. Toccando un appello si va alla sua scheda.
-function Panoramica({ esami, senza = 0 }) {
-  const inPiano = esami.filter((e) => e.stato === 'in-linea' || e.stato === 'a-rischio');
-  const daSegnare = esami.filter((e) => e.stato === 'passato');
-  if (!inPiano.length && !daSegnare.length) return null;
-  const fatti = inPiano.reduce((t, e) => t + e.fattiMin, 0);
-  const pianificati = inPiano.reduce((t, e) => t + e.pianificatiMin, 0);
-  const fabbisogno = inPiano.reduce((t, e) => t + e.fabbisognoMin, 0);
-  const aRischio = inPiano.filter((e) => e.stato === 'a-rischio').length;
-  const prossimi = [...inPiano].sort((a, b) => a.data.localeCompare(b.data)).slice(0, 3);
-  const vai = (id) => document.getElementById(`esame-${id}`)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Pagina Esami (Figma "Esami · Top Header"): titolo con tre numeri, Bento 60/40. A sinistra gli esami in preparazione
+// (schede uguali), a destra da pianificare, appelli degli amici e libretto. "Configura" apre il pannello laterale.
+// Nessun calcolo nuovo: tutto viene da d.esami e dai gruppi di moduli già usati prima.
+const LIVELLI = ['Avvio', 'In corso', 'Consolidato', 'Pronto'];
+const livelloDi = (quota) => (quota >= 1 ? 3 : quota >= 0.6 ? 2 : quota >= 0.25 ? 1 : 0);
+const FILTRI = [['tutti', 'Tutti'], [1, '1° sem.'], [2, '2° sem.'], ['annuale', 'Annuali']];
+const MOSTRA_ALTRI = 5;
+
+const nomeParte = (g, e) => (g.parti.length > 1 ? `${nomeLeggibile(g.esame.nome)} › ${e.nome === g.esame.nome ? 'tutti i moduli' : nomeLeggibile(e.nome)}` : nomeLeggibile(g.esame.nome));
+const titoloParte = (g, e) => {
+  const m = g.moduli?.find((x) => idGruppo(g.esame, x) === e.id);
+  return m ? m.join(' + ') : 'Tutti i moduli insieme';
+};
+const sommaGruppo = (g) => g.parti.reduce((t, e) => ({ fatti: t.fatti + e.fattiMin, piano: t.piano + e.pianificatiMin, fabb: t.fabb + e.fabbisognoMin, manc: t.manc + e.mancantiMin }), { fatti: 0, piano: 0, fabb: 0, manc: 0 });
+const conDataDi = (g) => g.parti.filter((e) => e.stato === 'in-linea' || e.stato === 'a-rischio');
+const vicino = (g) => [...conDataDi(g)].sort((a, b) => a.data.localeCompare(b.data))[0];
+
+function PillolaNumero({ valore, etichetta, tono }) {
   return (
-    <section aria-labelledby="titolo-panoramica" className="grid gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
-      <h2 id="titolo-panoramica" className="text-sezione font-[650]">Come stai andando</h2>
-      <div role="group" aria-label="Riepilogo degli esami nel piano" className="grid grid-cols-3 divide-x divide-linea">
-        <p className="m-0 grid gap-0.5 pr-3"><span className="font-display text-[1.5rem] font-bold leading-none numeri">{inPiano.length}</span><span className="text-[0.75rem] font-semibold text-testo-3">{inPiano.length === 1 ? 'esame nel piano' : 'esami nel piano'}</span></p>
-        <p className="m-0 grid gap-0.5 px-3"><span className={`font-display text-[1.5rem] font-bold leading-none numeri ${aRischio ? 'text-recupero' : ''}`}>{aRischio}</span><span className="text-[0.75rem] font-semibold text-testo-3">{aRischio === 1 ? 'a rischio' : 'a rischio'}</span></p>
-        <div className="grid content-start gap-1.5 pl-3">
-          <p className="m-0 grid gap-0.5"><span className="font-display text-[1.5rem] font-bold leading-none numeri">{ore(fatti)}</span><span className="text-[0.75rem] font-semibold text-testo-3">fatte su {ore(fabbisogno)}</span></p>
-          <BarraTreParti fatto={fatti} pianificato={pianificati} fabbisogno={fabbisogno}
-            etichetta={`Preparazione complessiva: ${ore(fatti)} fatte, ${ore(pianificati)} nel piano, su ${ore(fabbisogno)} consigliate`} />
+    <p className={`m-0 inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.88rem] font-semibold ${tono === 'recupero' ? 'bg-[color-mix(in_srgb,var(--recupero)_16%,transparent)] text-recupero' : 'bg-superficie-2 text-testo-2'}`}>
+      <b className="font-display text-[1.1rem] numeri">{valore}</b>{etichetta}
+    </p>
+  );
+}
+
+function SchedaEsame({ g, onConfigura }) {
+  const ridotto = useReducedMotion();
+  const p = vicino(g);
+  const t = sommaGruppo(g);
+  const aRischio = conDataDi(g).some((e) => e.stato === 'a-rischio');
+  const quota = t.fabb ? t.fatti / t.fabb : 0;
+  const liv = livelloDi(quota);
+  const pct = Math.min(100, Math.round(quota * 100));
+  const nome = nomeLeggibile(g.esame.nome);
+  return (
+    <motion.li layout={ridotto ? false : 'position'} transition={molle.foglio}
+      initial={ridotto ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.14 } }}
+      className="m-0 flex list-none flex-col justify-between gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+      <div className="grid gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="grid min-w-0 gap-0.5">
+            <h3 className="font-display text-[1.15rem] font-[650] leading-snug">{nome}</h3>
+            <p className="text-dettaglio font-semibold text-testo-3 numeri">{cfu(g.esame.cfu)} CFU{g.parti.length > 1 ? ` · ${g.parti.length} esami` : ''}</p>
+          </div>
+          {aRischio && <Badge tono="recupero">A rischio</Badge>}
+        </div>
+        <p className="m-0 flex items-baseline gap-2">
+          <span className="font-display text-[1.9rem] font-bold leading-none numeri">{p.giorniMancanti === 0 ? 'Oggi' : p.giorniMancanti}</span>
+          <span className="text-[0.9rem] font-semibold text-testo-2">{p.giorniMancanti === 0 ? 'è l’appello' : p.giorniMancanti === 1 ? 'giorno · ' : 'giorni · '}{p.giorniMancanti === 0 ? '' : dataLunga(p.data)}</span>
+        </p>
+        <div className="grid gap-1.5">
+          <BarraTreParti fatto={t.fatti} pianificato={t.piano} fabbisogno={t.fabb}
+            etichetta={`${ore(t.fatti)} fatte, ${ore(t.piano)} nel piano, ${ore(t.manc)} senza spazio, su ${ore(t.fabb)}`} />
+          <p className="flex flex-wrap gap-x-3 text-dettaglio font-semibold text-testo-3 numeri">
+            <span><b className="text-testo-2">{ore(t.fatti)}</b> su {ore(t.fabb)}</span>
+            <span>{pct}%</span>
+            {t.manc > 0 && <span className="text-recupero">{ore(t.manc)} senza spazio</span>}
+          </p>
+        </div>
+        <div className="flex items-center gap-2" role="img" aria-label={`Livello di preparazione: ${LIVELLI[liv]}`}>
+          <span className="flex gap-1" aria-hidden="true">{LIVELLI.map((l, i) => <span key={l} className={`h-1.5 w-6 rounded-full ${i <= liv ? 'bg-grafica' : 'bg-traccia'}`} />)}</span>
+          <span className="text-dettaglio font-semibold text-testo-3">{LIVELLI[liv]}</span>
         </div>
       </div>
-      {senza > 0 && <p className="m-0 text-[0.9rem] text-testo-2">{senza === 1 ? 'Un esame è ancora senza data' : `${senza} esami sono ancora senza data`}: aprili qui sotto per aggiungere un appello.</p>}
-      {daSegnare.length > 0 && (
-        <p role="status" className="m-0 flex items-start gap-2 rounded-riga bg-tenue p-3 text-[0.9rem] text-testo-2">
-          <Icona nome="info" size={18} className="mt-0.5 shrink-0 text-azione" />
-          <span><b className="text-testo">{daSegnare.length === 1 ? 'Un appello è passato' : `${daSegnare.length} appelli sono passati`}.</b> Segna com’è andato: {daSegnare.map((e, i) => (
-            <span key={e.id}>{i > 0 && ', '}<button type="button" onClick={() => vai(e.id)} className="font-semibold text-azione underline underline-offset-2">{nomeLeggibile(e.nome)}</button></span>
-          ))}.</span>
-        </p>
-      )}
-      {prossimi.length > 0 && (
-        <div className="grid gap-2">
-          <h3 className="font-sans text-[0.9rem] font-bold tracking-normal text-testo-2">Prossimi appelli</h3>
-          <ul className="m-0 grid list-none gap-2 p-0 tablet:grid-cols-3">
-            {prossimi.map((e) => {
-              const quota = e.fabbisognoMin ? Math.min(100, Math.round((e.fattiMin / e.fabbisognoMin) * 100)) : 0;
-              return (
-                <li key={e.id} className="flex h-full flex-col gap-2 rounded-riga bg-fondo p-3 bordo-sottile">
-                  <button type="button" onClick={() => vai(e.id)} aria-label={`${nomeLeggibile(e.nome)}, appello ${dataLunga(e.data)}, ${quando(e.giorniMancanti)}, ${quota}% studiato${e.stato === 'a-rischio' ? ', a rischio' : ''}. Vai alla scheda`}
-                    className="flex min-h-11 w-full flex-1 flex-col justify-between gap-1.5 rounded-riga text-left transition-colors hover:bg-tenue">
-                    <span className="grid gap-1.5">
-                      <span className="flex items-start justify-between gap-2"><b className="min-w-0 text-[0.95rem] leading-snug">{nomeLeggibile(e.nome)}</b>{e.stato === 'a-rischio' && <Badge tono="recupero">A rischio</Badge>}</span>
-                      <span className="text-dettaglio font-semibold text-testo-3 numeri">{dataLunga(e.data)} · {quando(e.giorniMancanti)}</span>
-                    </span>
-                    <span className="grid gap-1.5">
-                      <span className="h-1.5 overflow-hidden rounded-full bg-traccia" aria-hidden="true"><span className="block h-full rounded-full bg-grafica" style={{ width: `${quota}%` }} /></span>
-                      <span className="text-dettaglio font-semibold text-testo-2 numeri">{quota}% · {ore(e.fattiMin)} su {ore(e.fabbisognoMin)}</span>
-                    </span>
-                  </button>
-                  <PulsanteFocus esameId={e.id} nome={nomeLeggibile(e.nome)} etichetta="Studia in Focus" variante="discreto" className="w-full justify-center" />
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-    </section>
+      <div className="flex flex-wrap items-center gap-2">
+        <Pulsante variante="secondario" className="!h-11 !px-4 !text-[0.88rem]" onClick={onConfigura} aria-label={`Configura ${nome}`}><Icona nome="regola" size={16} />Configura</Pulsante>
+        <PulsanteFocus esameId={p.id} nome={nome} etichetta="Focus" />
+      </div>
+    </motion.li>
   );
 }
 
-// Sezione di semestre che si apre e si chiude: "Con appello" è sempre aperta, le altre partono chiuse se c'è già
-// qualcosa con appello (gli esami senza data si aprono quando servono).
-function SezioneEsami({ id, titolo, quanti, apertaDi, children }) {
-  const [aperta, setAperta] = useState(apertaDi);
-  const corpo = useId();
+function RigaDaPianificare({ g, onData }) {
+  const ridotto = useReducedMotion();
+  const nome = nomeLeggibile(g.esame.nome);
   return (
-    <section aria-labelledby={`semestre-${id}`} className="grid gap-3">
-      <h2 id={`semestre-${id}`} className="text-sezione font-[650]">
-        <button type="button" aria-expanded={aperta} aria-controls={corpo} onClick={() => setAperta(!aperta)}
-          className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-riga px-2 text-left hover:bg-tenue">
-          <span>{titolo} <span className="ml-1 text-[0.9rem] font-semibold text-testo-3 numeri">{quanti} {quanti === 1 ? 'esame' : 'esami'}</span></span>
-          <Chevron aperto={aperta} size={18} className="text-azione" />
-        </button>
-      </h2>
-      <Collassabile aperto={aperta} id={corpo} className="grid gap-4 tablet:grid-cols-2 tablet:items-start tablet:[&>:last-child:nth-child(odd)]:col-span-2">{children}</Collassabile>
-    </section>
+    <motion.li layout={ridotto ? false : 'position'} transition={molle.foglio}
+      initial={ridotto ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: ridotto ? 0 : -12, transition: { duration: 0.14 } }}
+      className="m-0 flex min-h-12 list-none items-center gap-2 rounded-riga bg-superficie-2 py-1 pl-3 pr-1">
+      <span className="grid min-w-0 flex-1">
+        <span className="truncate text-[0.92rem] font-semibold leading-snug">{nome}</span>
+        <span className="text-dettaglio text-testo-3 numeri">{cfu(g.esame.cfu)} CFU · {g.semestre === 'annuale' ? 'annuale' : `${g.semestre}° semestre`}</span>
+      </span>
+      <Pulsante variante="secondario" className="!h-11 !bg-superficie !px-3.5 !text-[0.85rem]" onClick={onData} aria-label={`Aggiungi una data per ${nome}`}><Icona nome="piu" size={16} />Data</Pulsante>
+    </motion.li>
   );
 }
 
-// In cima gli esami con un appello scelto (dal più vicino), tolti dal loro semestre; poi 1°, 2° semestre e annuali.
-const SEMESTRI = [['appello', 'Con appello'], [1, '1° semestre'], [2, '2° semestre'], ['annuale', 'Annuali']];
+function Toast({ testo }) {
+  const ridotto = useReducedMotion();
+  return (
+    <AnimatePresence>
+      {testo && (
+        <motion.p key={testo} role="status" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.16 } }} transition={molle.foglio}
+          className="fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-[45] mx-auto flex max-w-[360px] items-center gap-2 rounded-full bg-testo px-4 py-3 text-[0.92rem] font-bold text-fondo shadow-scheda tablet:bottom-8">
+          <Icona nome="spunta" size={18} className="shrink-0" />{testo}
+        </motion.p>
+      )}
+    </AnimatePresence>
+  );
+}
+
+// Pannello "Configura esame": appelli e moduli, stima delle ore con studio pregresso, programma. Si salva da solo
+// a ogni modifica: "Salva modifiche" conferma e chiude. "Ho superato l'esame" apre il voto in cima.
+function ConfiguraEsame({ g, chiave, oggi, onChiudi }) {
+  const [superato, setSuperato] = useState(false);
+  useEffect(() => { if (superato) document.getElementById('configura-superato')?.scrollIntoView({ block: 'nearest' }); }, [superato]);
+  const nome = nomeLeggibile(g.esame.nome);
+  const sezione = (id, titolo, children) => (
+    <section aria-labelledby={`cfg-${id}`} className="grid gap-3 border-b border-linea pb-5 last:border-b-0 last:pb-0">
+      <h3 id={`cfg-${id}`} className="font-sans text-[1rem] font-bold tracking-normal">{titolo}</h3>
+      {children}
+    </section>
+  );
+  const partiConData = g.parti.filter((e) => e.stato !== 'passato');
+  return (
+    <Drawer titolo="Configura esame" soprattitolo={nome} sottotitolo={`${cfu(g.esame.cfu)} CFU`} onChiudi={onChiudi}
+      piede={(
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Pulsante variante="secondario" className="!h-11 !px-4 !text-[0.88rem]" onClick={() => setSuperato(true)} disabled={superato}><Icona nome="spunta" size={16} />Ho superato l’esame</Pulsante>
+          <Pulsante className="!h-11" onClick={() => onChiudi('Modifiche salvate')}>Salva modifiche</Pulsante>
+        </div>
+      )}>
+      <div className="grid gap-5">
+        {superato && (
+          <div id="configura-superato">
+            <FormEsito id={g.esame.nome} nome={g.esame.nome} chiave={chiave} data={oggi} soloSuperato onAnnulla={() => setSuperato(false)} />
+          </div>
+        )}
+        {sezione('appelli', 'Appelli e moduli', (
+          <>
+            {g.parti.map((e) => (
+              <div key={e.id} className="grid gap-2">
+                {g.parti.length > 1 && <h4 className="font-sans text-[0.92rem] font-bold tracking-normal text-testo-2">{titoloParte(g, e)}</h4>}
+                {e.stato === 'passato' && <FormEsito key={e.data} id={e.id} nome={e.id} chiave={chiave} data={e.data} stima={istantanea(e)} />}
+                <Appelli e={e} chiave={chiave} oggi={oggi} />
+              </div>
+            ))}
+            {g.moduli && <UnisciModuli key={JSON.stringify(g.moduli)} esame={g.esame} gruppi={g.moduli} chiave={chiave} />}
+          </>
+        ))}
+        {sezione('ore', 'Stima ore e studio pregresso', partiConData.map((e) => (
+          <div key={e.id} className="grid gap-3">
+            {g.parti.length > 1 && <h4 className="font-sans text-[0.92rem] font-bold tracking-normal text-testo-2">{titoloParte(g, e)}</h4>}
+            <StimaOre stima={e.stima} studiateMin={e.studiateMin} />
+            <GiaStudiato e={e} oggi={oggi} />
+          </div>
+        )))}
+        {sezione('programma', 'Programma', partiConData.map((e) => (
+          <div key={e.id} className="grid gap-2">
+            {g.parti.length > 1 && <h4 className="font-sans text-[0.92rem] font-bold tracking-normal text-testo-2">{titoloParte(g, e)}</h4>}
+            <Programma chiave={chiave} esame={e.id} />
+          </div>
+        )))}
+      </div>
+    </Drawer>
+  );
+}
+
+// Aggiunta rapida di un appello: scegli l'esame, tocca una data proposta dagli amici o scrivine una. L'esame entra nel piano.
+function ModaleAppello({ gruppi, inizialeId, chiave, oggi, onChiudi }) {
+  const opzioni = gruppi.flatMap((g) => g.parti.filter((e) => e.stato !== 'passato').map((e) => ({ valore: e.id, testo: nomeParte(g, e) })));
+  const [id, setId] = useState(inizialeId && opzioni.some((o) => o.valore === inizialeId) ? inizialeId : opzioni[0]?.valore);
+  const parte = gruppi.flatMap((g) => g.parti).find((e) => e.id === id);
+  return (
+    <Modale titolo="Aggiungi appello" onChiudi={() => onChiudi()}>
+      {opzioni.length ? (
+        <>
+          <Scelta etichetta="Esame" valore={id} onCambia={setId} opzioni={opzioni} />
+          {parte && <Appelli key={parte.id} e={parte} chiave={chiave} oggi={oggi} apriSubito />}
+          <div className="flex justify-end"><Pulsante onClick={() => onChiudi(parte?.stato === 'in-linea' || parte?.stato === 'a-rischio' ? 'Esame nel piano' : undefined)}>Fatto</Pulsante></div>
+        </>
+      ) : <p className="text-[0.95rem] text-testo-2">Non ci sono esami a cui aggiungere un appello.</p>}
+    </Modale>
+  );
+}
+
+function LibrettoCard({ imp, onApri }) {
+  const c = corona(imp, piani, imp.corso);
+  const m = media(imp, piani, imp.corso);
+  if (!c.totale) return null;
+  return (
+    <section aria-labelledby="titolo-libretto" className="flex items-center gap-4 rounded-scheda bg-superficie p-4 shadow-scheda">
+      <Corona totale={c.totale} superati={c.superati.length} size={96}>
+        <span className="font-display text-[1.4rem] font-semibold leading-none numeri">{c.superati.length}</span>
+        <span className="text-[0.7rem] font-semibold text-testo-3 numeri">su {c.totale}</span>
+      </Corona>
+      <div className="grid min-w-0 flex-1 gap-1">
+        <h2 id="titolo-libretto" className="text-[1.05rem] font-[650] leading-snug">Libretto e corona d’alloro</h2>
+        <p className="text-dettaglio text-testo-3 numeri">{m ? <>Media <b className="text-testo">{virgola(m.ponderata)}</b> · base {virgola(m.base110)}/110, la vedi solo tu</> : 'Segna gli esami superati per accendere le foglie'}</p>
+        <div><Pulsante variante="secondario" className="!h-11 !px-4 !text-[0.85rem]" onClick={onApri}>Apri il libretto<Icona nome="freccia" size={14} /></Pulsante></div>
+      </div>
+    </section>
+  );
+}
 
 export function Esami({ d, oggi }) {
-  const percorso = usePercorso(d, oggi);
+  const ridotto = useReducedMotion();
   const { imp, chiave, esami } = d;
   const delCorso = piani.filter((e) => e.corso === imp.corso && e.anno === imp.anno);
   const moduliSalvati = leggi(CHIAVI.moduli, {})[chiave] ?? {};
@@ -586,76 +623,169 @@ export function Esami({ d, oggi }) {
 
   const amici = useAppelliAmici({ imp, chiave, oggi });
   const proposte = proposteAmici(amici.remoti, appelliSalvati, oggi);
-  const inPiano = esami.filter((e) => e.stato === 'in-linea' || e.stato === 'a-rischio');
-  const aRischio = inPiano.filter((e) => e.stato === 'a-rischio').length;
-  const senza = esami.filter((e) => e.stato === 'senza-data').length;
-  let frase = 'Nessun esame nel piano: aggiungi le date degli appelli e scegli quale dare.';
-  if (inPiano.length) {
-    frase = aRischio ? `${aRischio} ${aRischio === 1 ? 'esame è' : 'esami sono'} a rischio su ${inPiano.length} nel piano.` : `${inPiano.length} ${inPiano.length === 1 ? 'esame nel piano' : 'esami nel piano'}, tutti in linea.`;
-    if (senza) frase += ` ${senza} ${senza === 1 ? 'è' : 'sono'} ancora senza data.`;
-  }
 
-  // Un gruppo per insegnamento (esame unico o moduli), poi per semestre.
+  const [configura, setConfigura] = useState(null); // nome dell'esame (insegnamento) aperto nel pannello
+  const [modale, setModale] = useState(null); // { id } aperta, id dell'esame preselezionato
+  const [libretto, setLibretto] = useState(false);
+  const [anniPrima, setAnniPrima] = useState(false);
+  const [filtro, setFiltro] = useState('tutti');
+  const [espansa, setEspansa] = useState(false);
+  const [toast, setToast] = useState(null);
+  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(null), 2600); return () => clearTimeout(t); }, [toast]);
+
+  // Un gruppo per insegnamento (esame unico o moduli), ordinato per prima data.
   const gruppi = delCorso.map((esame) => {
     const parti = esami.filter((e) => (e.gruppo ?? e.id) === esame.nome);
     return { esame, parti, moduli: gruppiModuli(esame, moduliSalvati[esame.nome], appelliSalvati), semestre: semestreDi(esame, periodi) };
   }).filter((g) => g.parti.length);
   const primaData = (g) => g.parti.map((e) => e.data).filter(Boolean).sort()[0] ?? '9999';
-  const conAppello = (g) => g.parti.some((e) => e.data);
   gruppi.sort((a, b) => primaData(a).localeCompare(primaData(b)) || a.esame.nome.localeCompare(b.esame.nome));
+
+  const inPrep = gruppi.filter((g) => conDataDi(g).length);
+  const daSegnare = gruppi.flatMap((g) => g.parti.filter((e) => e.stato === 'passato').map((e) => ({ g, e })));
+  const daPian = gruppi.filter((g) => !conDataDi(g).length && !g.parti.some((e) => e.stato === 'passato'));
+  const aRischio = inPrep.filter((g) => conDataDi(g).some((e) => e.stato === 'a-rischio')).length;
+  const filtrati = daPian.filter((g) => filtro === 'tutti' || g.semestre === filtro);
+  const visibili = espansa ? filtrati : filtrati.slice(0, MOSTRA_ALTRI);
+
+  const aperto = configura ? gruppi.find((g) => g.esame.nome === configura) : null;
+  // se l'esame segnato superato esce dal piano, il pannello si chiude da solo
+  useEffect(() => { if (configura && !aperto) { setConfigura(null); setToast('Esame segnato come superato'); } }, [configura, aperto]);
+  const chiudiPannello = (messaggio) => { setConfigura(null); if (typeof messaggio === 'string') setToast(messaggio); };
+
+  const proposteElenco = [...proposte.entries()].flatMap(([id, lista]) => {
+    const g = gruppi.find((x) => x.parti.some((e) => e.id === id));
+    const e = g?.parti.find((x) => x.id === id);
+    return g ? lista.map((x) => ({ id, g, e, ...x })) : [];
+  }).sort((a, b) => a.data.localeCompare(b.data));
+  const aggiungiDaAmici = (x) => {
+    const r = aggiungiAppello(appelliSalvati, x.id, x.data, oggi);
+    if (r.appelli !== appelliSalvati) salvaAppelli(chiave, r.appelli);
+    setToast(r.esito.errore ? r.esito.errore : 'Appello aggiunto: l’esame è nel piano');
+  };
+  const nomeSezione = 'text-[1.1rem] font-[650] leading-snug';
 
   return (
     <Proposte.Provider value={proposte}>
-    <div className="grid gap-6">
-      {!inPiano.length && <p className="max-w-[60ch] text-[1.05rem] font-semibold text-testo">{frase}</p>}
-      <Panoramica esami={esami} senza={senza} />
-      <CoronaEsami imp={imp} oggi={oggi} />
-      {amici.attivo && <AppelliConAmici imp={imp} condividi={amici.condividi} />}
-      {SEMESTRI.map(([n, titolo]) => {
-        const del = gruppi.filter((g) => (n === 'appello' ? conAppello(g) : !conAppello(g) && g.semestre === n));
-        if (!del.length) return null;
-        return (
-          <SezioneEsami key={n} id={n} titolo={titolo} quanti={del.length} apertaDi={n === 'appello' || !gruppi.some(conAppello)}>
-            <>
-              {del.map((g) => {
-                if (!g.moduli) return <Scheda key={g.esame.nome} e={g.parti[0]} chiave={chiave} oggi={oggi} percorso={percorso} />;
-                const nMod = g.esame.moduli.length;
-                const esamiN = g.moduli.length;
-                const righe = g.moduli.map((m) => [m, g.parti.find((e) => e.id === idGruppo(g.esame, m))]).filter(([, e]) => e);
-                // in "Con appello" i moduli senza data stanno a parte, ben distinti: l'appello è di altri moduli dello stesso insegnamento
-                const separa = n === 'appello' && righe.some(([, e]) => e.data) && righe.some(([, e]) => !e.data);
-                const scheda = ([m, e]) => <Scheda key={e.id} e={e} chiave={chiave} oggi={oggi} sotto titolo={e.gruppo ? m.join(' + ') : 'Tutti i moduli insieme'} pratici={cfuPraticiGruppo(g.esame, m)} percorso={percorso} />;
-                return (
-                  <article key={g.esame.nome} className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
-                    <div className="grid gap-0.5">
-                      <h2 className="text-sezione font-[650] leading-snug">{nomeLeggibile(g.esame.nome)}</h2>
-                      <p className="text-dettaglio font-semibold text-testo-3 numeri">
-                        {cfu(g.esame.cfu)} CFU · {nMod} moduli {esamiN === 1 ? 'in un solo esame' : esamiN === nMod ? 'con esami separati' : `in ${esamiN} esami`}
-                      </p>
-                    </div>
-                    {separa ? (
-                      <>
-                        {righe.filter(([, e]) => e.data).map(scheda)}
-                        <div className="grid gap-1 rounded-riga border border-dashed border-linea p-3">
-                          <p className="m-0 text-[0.9rem] font-bold text-testo-2">Senza data d’appello</p>
-                          <p className="m-0 text-dettaglio text-testo-3">Questi moduli non hanno ancora un appello scelto: non sono nel piano.</p>
-                          {righe.filter(([, e]) => !e.data).map(scheda)}
-                        </div>
-                      </>
-                    ) : righe.map(scheda)}
-                    <UnisciModuli key={JSON.stringify(g.moduli)} esame={g.esame} gruppi={g.moduli} chiave={chiave} />
-                    <SegnaSuperato nome={g.esame.nome} chiave={chiave} oggi={oggi} />
-                  </article>
-                );
-              })}
-            </>
-          </SezioneEsami>
-        );
-      })}
-      <Superati chiave={chiave} imp={imp} />
+    <div className="grid gap-5 pt-2 tablet:gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+        <div className="grid gap-0.5">
+          <p className="text-dettaglio font-semibold text-testo-3">{NOMI_CORSO[imp.corso] ?? 'Il tuo corso'}</p>
+          <h1 className="text-titolo font-[650]">Esami · {imp.anno}° anno</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <PillolaNumero valore={inPrep.length} etichetta="in preparazione" />
+          <PillolaNumero valore={daPian.length} etichetta="da pianificare" />
+          <PillolaNumero valore={aRischio} etichetta="a rischio" tono={aRischio ? 'recupero' : undefined} />
+          <Pulsante className="!h-11" onClick={() => setModale({ id: null })}><Icona nome="piu" size={18} />Aggiungi appello</Pulsante>
+        </div>
+      </header>
+
+      <div className="grid items-start gap-5 min-[900px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] tablet:gap-6">
+        <div className="grid gap-5 tablet:gap-6">
+          {daSegnare.length > 0 && (
+            <section aria-labelledby="titolo-segnare" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+              <h2 id="titolo-segnare" className={nomeSezione}>Da segnare</h2>
+              {daSegnare.map(({ g, e }) => (
+                <div key={e.id} className="grid gap-2">
+                  <p className="m-0 text-[0.95rem] font-bold">{nomeParte(g, e)}</p>
+                  <FormEsito id={e.id} nome={e.id} chiave={chiave} data={e.data} stima={istantanea(e)} />
+                </div>
+              ))}
+            </section>
+          )}
+          <section aria-labelledby="titolo-prep" className="grid gap-3">
+            <h2 id="titolo-prep" className={nomeSezione}>In preparazione</h2>
+            {inPrep.length ? (
+              <ul className="m-0 grid list-none gap-4 p-0 tablet:grid-cols-2 min-[900px]:grid-cols-1 desktop:grid-cols-2">
+                <AnimatePresence initial={false} mode="popLayout">
+                  {inPrep.map((g) => <SchedaEsame key={g.esame.nome} g={g} onConfigura={() => setConfigura(g.esame.nome)} />)}
+                </AnimatePresence>
+              </ul>
+            ) : (
+              <div className="grid gap-3 rounded-scheda bg-superficie p-5 shadow-scheda">
+                <p className="m-0 max-w-[48ch] text-[1rem] font-semibold">Nessun esame nel piano.</p>
+                <p className="m-0 max-w-[52ch] text-[0.92rem] text-testo-2">Aggiungi la data di un appello: l’esame entra nel piano e qui vedi quanto manca e a che punto sei.</p>
+                <div><Pulsante onClick={() => setModale({ id: null })}><Icona nome="piu" size={18} />Aggiungi appello</Pulsante></div>
+              </div>
+            )}
+          </section>
+        </div>
+
+        <div className="grid gap-5 tablet:gap-6">
+          <section aria-labelledby="titolo-dapian" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 id="titolo-dapian" className={nomeSezione}>Da pianificare</h2>
+              <span className="text-dettaglio font-semibold text-testo-3 numeri">{filtrati.length} {filtrati.length === 1 ? 'esame' : 'esami'}</span>
+            </div>
+            <div role="group" aria-label="Filtra per semestre" className="flex flex-wrap gap-1 rounded-full bg-superficie-2 p-1">
+              {FILTRI.map(([v, n]) => (
+                <button key={v} type="button" aria-pressed={filtro === v} onClick={() => { setFiltro(v); setEspansa(false); }}
+                  className={`relative h-11 flex-1 rounded-full px-3 text-[0.85rem] font-bold transition-colors ${filtro === v ? 'text-su-azione' : 'text-testo-2'}`}>
+                  <Indicatore attivo={filtro === v} gruppo="filtro-semestre" className="bg-azione" /><span className="relative">{n}</span>
+                </button>
+              ))}
+            </div>
+            {visibili.length ? (
+              <ul className="m-0 grid list-none gap-2 p-0">
+                <AnimatePresence initial={false} mode="popLayout">
+                  {visibili.map((g) => <RigaDaPianificare key={g.esame.nome} g={g} onData={() => setModale({ id: (g.parti.find((e) => e.stato === 'senza-data') ?? g.parti[0]).id })} />)}
+                </AnimatePresence>
+              </ul>
+            ) : <p className="m-0 text-[0.92rem] text-testo-2">{daPian.length ? 'Nessun esame in questo semestre.' : 'Tutti gli esami hanno un appello: ottimo.'}</p>}
+            {filtrati.length > MOSTRA_ALTRI && (
+              <div><Pulsante variante="testo" className="!h-11 !px-1" aria-expanded={espansa} onClick={() => setEspansa(!espansa)}>
+                {espansa ? 'Mostra meno' : `Mostra altri ${filtrati.length - MOSTRA_ALTRI}`}
+              </Pulsante></div>
+            )}
+          </section>
+
+          <section aria-labelledby="titolo-amici" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+            <h2 id="titolo-amici" className={nomeSezione}>Appelli degli amici</h2>
+            {!amici.attivo ? (
+              <p className="m-0 text-[0.92rem] text-testo-2">Con il profilo di gioco vedi le date che i tuoi amici del {imp.anno}° anno hanno scelto e le aggiungi con un tocco.</p>
+            ) : (
+              <>
+                <AppelliConAmici imp={imp} condividi={amici.condividi} />
+                {proposteElenco.length ? (
+                  <ul aria-label="Appelli proposti dagli amici" className="m-0 grid list-none gap-2 p-0">
+                    {proposteElenco.map((x) => (
+                      <li key={`${x.id}${x.data}`} className="flex min-h-12 items-center gap-2 rounded-riga bg-superficie-2 py-1 pl-3 pr-1">
+                        <span className="grid min-w-0 flex-1">
+                          <span className="truncate text-[0.92rem] font-semibold">{nomeParte(x.g, x.e)}</span>
+                          <span className="truncate text-dettaglio text-testo-3 numeri">{dataLunga(x.data)} · {x.nomi.join(', ')}</span>
+                        </span>
+                        <Pulsante variante="secondario" className="!h-11 !bg-superficie !px-3.5 !text-[0.85rem]" aria-label={`Aggiungi l’appello del ${dataLunga(x.data)} di ${nomeParte(x.g, x.e)}, proposto da ${x.nomi.join(', ')}`} onClick={() => aggiungiDaAmici(x)}>Aggiungi</Pulsante>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="m-0 text-[0.92rem] text-testo-2">Nessuna data nuova dai tuoi amici.</p>}
+              </>
+            )}
+          </section>
+
+          <LibrettoCard imp={imp} onApri={() => setLibretto(true)} />
+        </div>
+      </div>
+
       <p className="max-w-[56ch] text-dettaglio text-testo-3">
         Gli esami sono quelli del piano di studi 2025/26 di UniTS. Semestri e moduli sono quelli del piano ufficiale. Le ore consigliate sono una stima per una preparazione solida, non una garanzia: partono da un sondaggio anonimo tra studenti (per gli esami misurati le loro ore, per gli altri un valore per tipo di studio) e non scendono mai sotto lo studio individuale indicato nella scheda ufficiale dell’insegnamento. Tirocini e laboratori contano 3 ore per CFU. Si aggiorneranno con più risposte.
       </p>
+
+      <AnimatePresence>{aperto && <ConfiguraEsame key={aperto.esame.nome} g={aperto} chiave={chiave} oggi={oggi} onChiudi={chiudiPannello} />}</AnimatePresence>
+      <AnimatePresence>{modale && <ModaleAppello key="modale-appello" gruppi={gruppi} inizialeId={modale.id} chiave={chiave} oggi={oggi} onChiudi={(m) => { setModale(null); if (m) setToast(m); }} />}</AnimatePresence>
+      <AnimatePresence>
+        {libretto && (
+          <Drawer titolo="Libretto" sottotitolo="Corona d’alloro e media" onChiudi={() => setLibretto(false)}>
+            <div className="grid gap-5">
+              <CoronaEsami imp={imp} oggi={oggi} onAnniPrima={() => { setLibretto(false); setAnniPrima(true); }} />
+              <Superati chiave={chiave} imp={imp} />
+            </div>
+          </Drawer>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>{anniPrima && <FoglioAnniPrima imp={imp} oggi={oggi} onChiudi={() => setAnniPrima(false)} />}</AnimatePresence>
+      <Toast testo={toast} />
     </div>
     </Proposte.Provider>
   );

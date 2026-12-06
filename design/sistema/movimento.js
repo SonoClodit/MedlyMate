@@ -19,6 +19,8 @@ export const durate = {
 export const molle = {
   foglio: { type: 'spring', stiffness: 300, damping: 36, mass: 1 },
   tasto: { type: 'spring', stiffness: 460, damping: 30 },
+  // Feedback tattile di pulsanti, chip e voci del dock (Esami e nuovo guscio).
+  tocco: { type: 'spring', stiffness: 450, damping: 32 },
   // Indicatore che scivola sotto il dito (barra, schede, segmenti): rapido, senza rimbalzo percettibile.
   indicatore: { type: 'spring', stiffness: 560, damping: 42, mass: 0.85 },
   // Sezioni che si aprono e si chiudono, con la freccia che gira insieme: morbide, appena elastiche.

@@ -324,7 +324,7 @@ export function Libretto({ esami, compatto = false, percorso = null, larga = fal
       </div>
       {!compatto && senzaData > 0 && (
         <p className="pt-2 text-dettaglio text-testo-3">
-          {senzaData === 1 ? '1 esame non ha' : `${senzaData} esami non hanno`} ancora un appello scelto. <a href="#planner-esami" className="font-semibold underline underline-offset-2">Scegli gli appelli</a>
+          {senzaData === 1 ? '1 esame non ha' : `${senzaData} esami non hanno`} ancora un appello scelto. <a href="#esami" className="font-semibold underline underline-offset-2">Scegli gli appelli</a>
         </p>
       )}
     </Scheda>
@@ -352,7 +352,7 @@ function Vuoto({ lezioniScaricate }) {
         Scegli la data di almeno un appello: MedlyMate calcola le ore che servono e le distribuisce nei giorni liberi
         {lezioniScaricate ? ', intorno alle tue lezioni.' : '. Le lezioni si scaricano da orari.units.it appena scegli corso e anno.'}
       </p>
-      <div><Pulsante onClick={() => { location.hash = '#planner-esami'; }}>Scegli gli appelli</Pulsante></div>
+      <div><Pulsante onClick={() => { location.hash = '#esami'; }}>Scegli gli appelli</Pulsante></div>
     </Scheda>
   );
 }
