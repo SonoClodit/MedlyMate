@@ -33,7 +33,7 @@ export function useStatoNotifiche() {
   return { stato, rileggi: leggi };
 }
 
-export function FoglioNotifiche({ stato, onAttivate, onNonOra, onIstruzioniHome }) {
+export function FoglioNotifiche({ stato, onAttivate, onNonOra, onSenza, onIstruzioniHome }) {
   const [inCorso, setInCorso] = useState(false);
   const [errore, setErrore] = useState(null);
   const accendi = async () => {
@@ -44,7 +44,7 @@ export function FoglioNotifiche({ stato, onAttivate, onNonOra, onIstruzioniHome 
   };
   return (
     <Foglio titolo="Attiva le notifiche">
-      <p className="text-[0.95rem] text-testo-2">Ti avviso solo per queste cose:</p>
+      <p className="text-[0.95rem] text-testo-2">Ti avviso solo per queste cose, e le scegli tu: puoi spegnerne qualcuna quando vuoi da Profilo › Notifiche. Se preferisci, MedlyMate funziona anche senza.</p>
       <ul className="m-0 grid list-none gap-3 p-0">
         {COSA.map(([icona, titolo, testo]) => (
           <li key={titolo} className="flex gap-3">
@@ -58,17 +58,20 @@ export function FoglioNotifiche({ stato, onAttivate, onNonOra, onIstruzioniHome 
           <p className="rounded-riga bg-tenue p-3 text-[0.92rem]">Su iPhone e iPad le notifiche arrivano solo con MedlyMate aggiunta alla schermata Home. Aggiungila, aprila dall’icona e attivale da lì.</p>
           <Pulsante onClick={onIstruzioniHome}><Icona nome="aggiungiHome" size={18} />Come aggiungerla alla Home</Pulsante>
           <Pulsante variante="testo" onClick={onNonOra}>Non ora</Pulsante>
+          <Pulsante variante="testo" onClick={onSenza}>Continua senza notifiche</Pulsante>
         </div>
       ) : stato === 'negate' ? (
         <div className="grid gap-3">
           <p className="rounded-riga bg-tenue p-3 text-[0.92rem]">Le notifiche sono bloccate per MedlyMate. Riattivale dalle impostazioni del dispositivo (su iPhone: Impostazioni › Notifiche › MedlyMate) e torna qui.</p>
           <Pulsante variante="testo" onClick={onNonOra}>Non ora</Pulsante>
+          <Pulsante variante="testo" onClick={onSenza}>Continua senza notifiche</Pulsante>
         </div>
       ) : (
         <div className="grid gap-2">
           <Pulsante onClick={accendi} disabled={inCorso} className="w-full"><Icona nome="campana" size={18} />{inCorso ? 'Un attimo…' : 'Attiva le notifiche'}</Pulsante>
           {errore && <p role="alert" className="text-dettaglio font-semibold text-recupero">{errore}</p>}
           <Pulsante variante="testo" onClick={onNonOra}>Non ora</Pulsante>
+          <Pulsante variante="testo" onClick={onSenza}>Continua senza notifiche</Pulsante>
         </div>
       )}
     </Foglio>

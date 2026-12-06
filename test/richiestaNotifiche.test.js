@@ -33,3 +33,8 @@ test('durante il rinvio non si chiede; arrivata la data si richiede', () => {
   assert.equal(daChiedereNotifiche({ ...base, oggi: '2026-12-03', nonOraFinoA: '2026-12-04' }), false);
   assert.equal(daChiedereNotifiche({ ...base, oggi: '2026-12-04', nonOraFinoA: '2026-12-04' }), true);
 });
+
+test('"Continua senza notifiche" non si richiede più, anche con appelli e permesso da dare', () => {
+  assert.equal(daChiedereNotifiche({ ...base, senzaNotifiche: true }), false);
+  assert.equal(daChiedereNotifiche({ ...base, senzaNotifiche: true, stato: 'negate' }), false);
+});

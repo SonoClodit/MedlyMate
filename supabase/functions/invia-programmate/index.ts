@@ -22,10 +22,15 @@ Deno.serve(async (req) => {
     if (!dovute?.length) return json({ inviate: 0 });
 
     const utenti = [...new Set(dovute.map((d) => d.user_id))];
+    // tipi spenti dallo studente (preferenze_notifiche): non si mandano, ma si segnano come passate
+    const { data: pref } = await admin.from('preferenze_notifiche').select('user_id, spente').in('user_id', utenti);
+    const spente = new Map((pref ?? []).map((p) => [p.user_id, p.spente as string[]]));
+    const GRUPPO: Record<string, string> = { mattino: 'mattino', ripasso: 'esami', esame: 'esami', esito: 'esami', novita: 'novita' };
     const { data: iscrizioni } = await admin.from('push_iscrizioni').select('endpoint, p256dh, auth, user_id').in('user_id', utenti);
     let inviate = 0;
     for (const n of dovute) {
-      for (const s of (iscrizioni ?? []).filter((x) => x.user_id === n.user_id)) {
+      const spenta = (spente.get(n.user_id) ?? []).includes(GRUPPO[n.tipo] ?? n.tipo);
+      for (const s of spenta ? [] : (iscrizioni ?? []).filter((x) => x.user_id === n.user_id)) {
         try {
           await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
             JSON.stringify({ titolo: n.titolo, testo: n.testo, url: n.url, tag: n.tipo }), { TTL: 3 * 3600, urgency: 'normal' });

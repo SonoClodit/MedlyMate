@@ -5,7 +5,8 @@ import { statoAmico } from '@core/insieme.js';
 import { Icona } from './Icona.jsx';
 import { useEffect, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { supporto, attive, attiva } from '../dati/notifiche.js';
+import { supporto, attive, attiva, leggiSpente, scriviSpente } from '../dati/notifiche.js';
+import { TIPI_NOTIFICA, attiva as tipoAcceso, cambia } from '@core/tipiNotifica.js';
 import { FoglioInstalla } from './Installa.jsx';
 
 const BONUS = 'Studiando almeno 25 minuti insieme a un amico, la sessione vale il 10% in più.';
@@ -65,5 +66,32 @@ export function InterruttoreNotifiche() {
       {s === 'no' && <p className="text-dettaglio text-testo-3">Questo browser non riceve notifiche.</p>}
       {errore && <p role="alert" className="text-dettaglio font-semibold text-recupero">{errore}</p>}
     </div>
+  );
+}
+
+// Quali notifiche ricevere: un interruttore per tipo, salvato nel database così vale anche per le notifiche
+// mandate dal server. Visibile solo con le notifiche attive su questo dispositivo.
+export function TipiNotifiche() {
+  const [spente, setSpente] = useState(null); // null = ancora da leggere o non disponibile
+  const [errore, setErrore] = useState(null);
+  useEffect(() => { leggiSpente().then(setSpente); }, []);
+  if (spente === null) return null;
+  const cambiaTipo = async (id, acceso) => {
+    const prima = spente, dopo = cambia(spente, id, acceso);
+    setSpente(dopo); setErrore(null);
+    try { await scriviSpente(dopo); } catch { setSpente(prima); setErrore('Non sono riuscita a salvare la scelta: riprova tra poco.'); }
+  };
+  return (
+    <fieldset className="m-0 grid gap-0 border-0 border-t border-linea p-0 pt-2">
+      <legend className="sr-only">Quali notifiche ricevere</legend>
+      <p className="py-1 text-dettaglio text-testo-3">Scegli quali ricevere: le altre non arrivano.</p>
+      {TIPI_NOTIFICA.map(([id, nome, dettaglio]) => (
+        <label key={id} className="flex min-h-12 cursor-pointer items-center justify-between gap-3 py-1">
+          <span className="grid"><span className="text-[0.95rem]">{nome}</span><span className="text-dettaglio text-testo-3">{dettaglio}</span></span>
+          <input type="checkbox" role="switch" checked={tipoAcceso(spente, id)} onChange={(e) => cambiaTipo(id, e.target.checked)} className="interruttore" />
+        </label>
+      ))}
+      {errore && <p role="alert" className="text-dettaglio font-semibold text-recupero">{errore}</p>}
+    </fieldset>
   );
 }

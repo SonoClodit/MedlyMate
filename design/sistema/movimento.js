@@ -46,6 +46,20 @@ export const schermata = {
   ridotto: { opacity: 1, y: 0, transition: { duration: 0.14 } },
 };
 
+// Transizioni tra pagine (solo transform e opacity, mai scale sulla scena 3D).
+// Dock: la pagina nuova entra di 14 px dal lato verso cui scorre la pillola, la vecchia esce di 14 px dal lato opposto.
+export const curvaPagina = [0.22, 1, 0.36, 1];
+export const pagina = {
+  scarto: 14,
+  entra: 0.21,
+  esce: 0.1,
+  focusEntra: 0.24,
+  focusEsce: 0.16,
+  profiloEntra: 0.2,
+  schedaScarto: 10,
+  scheda: 0.18,
+};
+
 // Sigillo: il monogramma MM impresso quando le ore di un esame sono coperte o la giornata è completa.
 export const sigillo = {
   iniziale: { opacity: 0, scale: 1.6, rotate: -12 },

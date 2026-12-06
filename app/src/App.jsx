@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { nomeLeggibile } from '@core/testi.js';
 import { tempi } from '@core/focus.js';
-import { schermata, curvaUscita, curvaIos, motoAvviso } from '@sistema/movimento.js';
+import { schermata, curvaUscita, curvaIos, curvaPagina, pagina, motoAvviso } from '@sistema/movimento.js';
 import { useGiornata } from './dati/useGiornata.js';
 import { useFocus } from './dati/useFocus.js';
 import { provaAttiva } from './dati/prova.js';
@@ -108,6 +108,16 @@ function useVista() {
   return vista;
 }
 
+// Direzione tra le cinque voci del dock (ordine di VOCI): +1 verso destra, -1 verso sinistra, 0 se una delle due
+// non è nel dock (Profilo) o è la stessa. Con "riduci movimento" solo dissolvenza.
+const indiceDock = (id) => VOCI.findIndex((v) => v.id === id);
+const direzione = (da, a) => { const i = indiceDock(da), j = indiceDock(a); return i < 0 || j < 0 || i === j ? 0 : j > i ? 1 : -1; };
+const variantiPagina = (ridotto) => ({
+  entra: ({ dir, vista }) => (ridotto ? { opacity: 0 } : vista === 'profilo' ? { opacity: 0, y: -8 } : { opacity: 0, x: dir * pagina.scarto }),
+  visibile: ({ vista }) => ({ opacity: 1, x: 0, y: 0, transition: { duration: ridotto ? 0.12 : vista === 'profilo' ? pagina.profiloEntra : pagina.entra, ease: curvaPagina } }),
+  esce: ({ dir }) => ({ opacity: 0, x: ridotto ? 0 : dir * -pagina.scarto, transition: { duration: ridotto ? 0.08 : pagina.esce, ease: curvaPagina } }),
+});
+
 // Passaggio a Focus: un cerchio che si allarga dal tasto Focus (o dalla pillola) fino a coprire lo schermo, e si
 // richiude lì uscendo. Con "riduci movimento" solo dissolvenza. Sotto, l'app resta ferma dove era.
 function origineFocus() {
@@ -145,7 +155,7 @@ function PassaggioFocus({ children }) {
         style={{ left: o.px - raggio, top: o.py - raggio, width: raggio * 2, height: raggio * 2 }}
         variants={{ chiuso: { scale: 0, transition: { duration: 0.55, ease: curva, delay: 0.12 } }, aperto: { scale: 1, transition: { duration: 0.8, ease: curva } } }} />
       <motion.div className="absolute inset-0 overflow-y-auto"
-        variants={{ chiuso: { opacity: 0, transition: { duration: 0.18 } }, aperto: { opacity: 1, transition: { duration: 0.35, delay: 0.5 } } }}>
+        variants={{ chiuso: { opacity: 0, scale: 0.985, transition: { duration: pagina.focusEsce, ease: curvaPagina } }, aperto: { opacity: 1, scale: 1, transition: { duration: pagina.focusEntra, ease: curvaPagina, delay: 0.5 } } }}>
         {children}
       </motion.div>
     </motion.div>
@@ -175,9 +185,10 @@ function Planner({ d, oggi }) {
   const daHash = () => { const v = location.hash.slice(1).split('-')[1]; return SCHEDE_PLANNER.some(([k]) => k === v) ? v : null; };
   const [scheda, setScheda] = useState(() => { try { const v = daHash() ?? localStorage.getItem('medlymate.schedaPlanner'); return SCHEDE_PLANNER.some(([k]) => k === v) ? v : 'settimana'; } catch { return 'settimana'; } });
   const ordine = SCHEDE_PLANNER.map(([k]) => k);
-  const prima = useRef(ordine.indexOf(scheda));
-  const dx = 14 * (Math.sign(ordine.indexOf(scheda) - prima.current) || 0); // da che parte arriva il contenuto
-  useEffect(() => { prima.current = ordine.indexOf(scheda); }, [scheda]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ridotto = useReducedMotion();
+  const memo = useRef({ scheda, dir: 0 });
+  if (memo.current.scheda !== scheda) memo.current = { scheda, dir: Math.sign(ordine.indexOf(scheda) - ordine.indexOf(memo.current.scheda)) }; // da che parte arriva il contenuto
+  const dir = memo.current.dir;
   const scegli = (v) => { setScheda(v); try { localStorage.setItem('medlymate.schedaPlanner', v); } catch { /* solo per questa visita */ } };
   useEffect(() => {
     const cambia = () => { const v = daHash(); if (v) scegli(v); };
@@ -199,11 +210,19 @@ function Planner({ d, oggi }) {
           ))}
         </div>
       </header>
-      <div key={scheda} role="tabpanel" id={`pannello-${scheda}`} aria-labelledby={`tab-${scheda}`} className="pannello-entra" style={{ '--dx': `${dx}px` }}>
-        <Suspense fallback={<Attesa />}>
-          {scheda === 'settimana' ? <Settimana d={d} oggi={oggi} /> : <Andamento d={d} oggi={oggi} />}
-        </Suspense>
-      </div>
+      <AnimatePresence mode="wait" initial={false} custom={dir}>
+        <motion.div key={scheda} role="tabpanel" id={`pannello-${scheda}`} aria-labelledby={`tab-${scheda}`} custom={dir}
+          variants={{
+            entra: (v) => ({ opacity: 0, x: ridotto ? 0 : v * pagina.schedaScarto }),
+            visibile: { opacity: 1, x: 0, transition: { duration: ridotto ? 0.12 : pagina.scheda, ease: curvaPagina } },
+            esce: (v) => ({ opacity: 0, x: ridotto ? 0 : v * -pagina.schedaScarto, transition: { duration: ridotto ? 0.08 : pagina.esce, ease: curvaPagina } }),
+          }}
+          initial="entra" animate="visibile" exit="esce">
+          <Suspense fallback={<Attesa />}>
+            {scheda === 'settimana' ? <Settimana d={d} oggi={oggi} /> : <Andamento d={d} oggi={oggi} />}
+          </Suspense>
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
@@ -348,12 +367,15 @@ function AppPrincipale({ onEsci }) {
   const notifiche = useStatoNotifiche();
   // "Non ora": 3 giorni la prima volta, 7 le volte dopo; ricordato solo su questo dispositivo
   const [nonOra, setNonOra] = useState(() => { try { return JSON.parse(localStorage.getItem('medlymate.notificheNonOra')) ?? {}; } catch { return {}; } });
+  // "Continua senza notifiche": si va avanti e il foglio non torna più su questo dispositivo
+  const [senzaNotifiche, setSenzaNotifiche] = useState(() => { try { return localStorage.getItem('medlymate.senzaNotifiche') === '1'; } catch { return false; } });
+  const rinunciaNotifiche = () => { setSenzaNotifiche(true); try { localStorage.setItem('medlymate.senzaNotifiche', '1'); } catch { /* resta per questa apertura */ } };
   const rimandaNotifiche = () => {
     const n = dopoNonOra({ oggi, volte: nonOra.volte ?? 0 });
     setNonOra(n);
     try { localStorage.setItem('medlymate.notificheNonOra', JSON.stringify(n)); } catch { /* resta per questa apertura */ }
   };
-  const chiediNotifiche = daChiedereNotifiche({ configurato: Boolean(d.imp.configurato), conAppelli: d.conAppelli, stato: notifiche.stato, inFocus: vista === 'focus', oggi, nonOraFinoA: nonOra.nonOraFinoA });
+  const chiediNotifiche = daChiedereNotifiche({ configurato: Boolean(d.imp.configurato), conAppelli: d.conAppelli, stato: notifiche.stato, inFocus: vista === 'focus', oggi, nonOraFinoA: nonOra.nonOraFinoA, senzaNotifiche });
   useProgrammaNotifiche({ imp: d.imp, chiave: d.chiave, oggi, attivo: Boolean(d.imp.configurato) });
   // si propone una volta al giorno su questo dispositivo: chi lo chiude senza rispondere non lo rivede a ogni pagina
   const [propostoIl, setPropostoIl] = useState(() => { try { return localStorage.getItem('medlymate.checkinProposto'); } catch { return null; } });
@@ -456,9 +478,13 @@ function AppPrincipale({ onEsci }) {
 
   // Focus si apre sopra l'app: l'app resta sotto, ferma dove era. L'ultima pagina diversa da Focus è quella a cui si torna.
   const inFocus = vista === 'focus';
-  const verso = 0; // le cinque voci sono pari: nessuna direzione di scorrimento tra una e l'altra
   const ultima = useRef('oggi');
   if (!inFocus) ultima.current = vista;
+  // direzione del cambio pagina (indici del dock): calcolata una volta per pagina mostrata, anche con tocchi rapidi
+  const mostrata = ultima.current;
+  const passo = useRef({ vista: mostrata, dir: 0 });
+  if (passo.current.vista !== mostrata) passo.current = { vista: mostrata, dir: direzione(passo.current.vista, mostrata) };
+  const cambio = { dir: passo.current.dir, vista: mostrata };
   const esciDaFocus = () => { location.hash = `#${ultima.current}`; };
 
   return (
@@ -472,13 +498,9 @@ function AppPrincipale({ onEsci }) {
       <DockMobile vista={vista} gioco={gioco} />
       <div className="min-w-0">
         <StatoRete />
-        <AnimatePresence mode="wait" initial={false} custom={verso}>
-          <motion.main key={inFocus ? ultima.current : vista} id="contenuto" tabIndex={-1} custom={verso}
-            variants={{
-              entra: (v) => (ridotto ? schermata.ridotto : v ? { opacity: 0, x: v * 36 } : { opacity: 0, y: 6 }),
-              visibile: ridotto ? schermata.ridotto : { opacity: 1, x: 0, y: 0, transition: { duration: verso ? 0.42 : 0.18, ease: curvaIos } },
-              esce: (v) => ({ opacity: 0, x: ridotto ? 0 : v * -28, transition: { duration: v ? 0.22 : 0.11, ease: curvaUscita } }),
-            }}
+        <AnimatePresence mode="wait" initial={false} custom={cambio}>
+          <motion.main key={mostrata} id="contenuto" tabIndex={-1} custom={cambio}
+            variants={variantiPagina(ridotto)}
             initial="entra" animate="visibile" exit="esce"
             className={`gutter mx-auto w-full pb-[calc(120px+env(safe-area-inset-bottom))] outline-none tablet:pb-16 tablet:pt-6 max-w-[1280px]`}>
             {(inFocus ? ultima.current : vista) === 'amici' && gioco ? (
@@ -521,7 +543,7 @@ function AppPrincipale({ onEsci }) {
       </AnimatePresence>
       <AnimatePresence>
         {chiediNotifiche && !foglioHome && (
-          <FoglioNotifiche stato={notifiche.stato} onAttivate={() => notifiche.rileggi()} onNonOra={rimandaNotifiche}
+          <FoglioNotifiche stato={notifiche.stato} onAttivate={() => notifiche.rileggi()} onNonOra={rimandaNotifiche} onSenza={rinunciaNotifiche}
             onIstruzioniHome={() => setFoglioHome('profilo')} />
         )}
       </AnimatePresence>

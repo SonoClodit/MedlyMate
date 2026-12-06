@@ -4,6 +4,7 @@
 // Le invia la funzione avvisa-amici di Supabase (supabase/functions/avvisa-amici), che ha le chiavi: qui solo la pubblica.
 import { dati, utente } from './supabase.js';
 import { apertaDallaHome } from './installazione.js';
+import { tipiSpenti } from '@core/tipiNotifica.js';
 
 const FUNZIONE = '/functions/v1/avvisa-amici';
 const daBase64 = (b) => { const p = '='.repeat((4 - (b.length % 4)) % 4); const s = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, (c) => c.charCodeAt(0)); };
@@ -62,3 +63,17 @@ export async function disattiva() {
 
 // Quando inizio una sessione Focus: la funzione avvisa gli amici iscritti (lei decide chi e quando)
 export const avvisaAmici = () => dati(FUNZIONE, { metodo: 'POST', corpo: {} }).catch(() => {});
+
+// Tipi di notifica spenti dallo studente (tabella preferenze_notifiche; senza riga si riceve tutto)
+export async function leggiSpente() {
+  try {
+    const r = await dati(`/rest/v1/preferenze_notifiche?select=spente&user_id=eq.${utente().id}`);
+    return tipiSpenti(r?.[0]?.spente);
+  } catch { return null; }
+}
+export async function scriviSpente(spente) {
+  await dati('/rest/v1/preferenze_notifiche?on_conflict=user_id', {
+    metodo: 'POST', corpo: { user_id: utente().id, spente: tipiSpenti(spente), aggiornata: new Date().toISOString() },
+    intestazioni: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+  });
+}

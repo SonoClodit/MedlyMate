@@ -31,7 +31,16 @@ async function chiavi() {
 }
 
 // Manda la stessa notifica a tutti i dispositivi iscritti di queste persone; ritorna chi l'ha ricevuta
-async function manda(destinatari: string[], messaggio: Record<string, string>) {
+// Tipi di notifica spenti dallo studente (preferenze_notifiche): chi ha spento questo tipo non la riceve
+async function senzaSpenti(utenti: string[], tipo: string) {
+  if (!utenti.length) return [];
+  const { data } = await admin.from('preferenze_notifiche').select('user_id').in('user_id', utenti).contains('spente', [tipo]);
+  const no = new Set((data ?? []).map((x) => x.user_id));
+  return utenti.filter((u) => !no.has(u));
+}
+
+async function manda(tutti: string[], messaggio: Record<string, string>, tipo: string) {
+  const destinatari = await senzaSpenti(tutti, tipo);
   if (!destinatari.length) return new Set<string>();
   const { data: iscrizioni } = await admin.from('push_iscrizioni').select('endpoint, p256dh, auth, user_id').in('user_id', destinatari);
   const avvisati = new Set<string>();
@@ -63,7 +72,7 @@ async function avvisoStanza(io: string, c: { tipo: string; stanza?: string; a?: 
     if (!inv || (inv.avvisato && Date.parse(inv.avvisato) > Date.parse(prima))) return { inviati: 0 };
     await admin.from('stanza_inviti').update({ avvisato: new Date().toISOString() }).eq('stanza', s.id).eq('a', c.a);
     const n = await nomeDi(io);
-    const r = await manda([c.a], { titolo: `${n} ti invita a studiare`, testo: 'Entra nella sua stanza: il Focus lo guida lui, voi studiate insieme.', url, tag: `stanza-${s.id}` });
+    const r = await manda([c.a], { titolo: `${n} ti invita a studiare`, testo: 'Entra nella sua stanza: il Focus lo guida lui, voi studiate insieme.', url, tag: `stanza-${s.id}` }, 'stanze');
     return { inviati: r.size };
   }
   if (c.tipo === 'stanza-richiesta') {
@@ -71,14 +80,14 @@ async function avvisoStanza(io: string, c: { tipo: string; stanza?: string; a?: 
     if (!ric || ric.stato !== 'attesa' || ric.avvisato) return { inviati: 0 };
     await admin.from('stanza_richieste').update({ avvisato: new Date().toISOString() }).eq('stanza', s.id).eq('user_id', io);
     const n = await nomeDi(io);
-    const r = await manda([s.host], { titolo: `${n} vuole entrare nella tua stanza`, testo: 'Apri la stanza per farlo entrare.', url, tag: `richiesta-${s.id}` });
+    const r = await manda([s.host], { titolo: `${n} vuole entrare nella tua stanza`, testo: 'Apri la stanza per farlo entrare.', url, tag: `richiesta-${s.id}` }, 'stanze');
     return { inviati: r.size };
   }
   if (c.tipo === 'stanza-avvio') {
     if (s.host !== io || s.fase !== 'studio') return { inviati: 0 };
     const { data: m } = await admin.from('stanza_membri').select('user_id, segno').eq('stanza', s.id).neq('user_id', io).lt('segno', new Date(Date.now() - 90_000).toISOString());
     const n = await nomeDi(io);
-    const r = await manda((m ?? []).map((x) => x.user_id), { titolo: `${n} ha iniziato la sessione`, testo: 'Si studia: apri MedlyMate per seguire il Focus della stanza.', url, tag: `stanza-${s.id}` });
+    const r = await manda((m ?? []).map((x) => x.user_id), { titolo: `${n} ha iniziato la sessione`, testo: 'Si studia: apri MedlyMate per seguire il Focus della stanza.', url, tag: `stanza-${s.id}` }, 'stanze');
     return { inviati: r.size };
   }
   if (c.tipo === 'stanza-pausa') {
@@ -87,7 +96,7 @@ async function avvisoStanza(io: string, c: { tipo: string; stanza?: string; a?: 
     if (!pr || pr.avvisato) return { inviati: 0 };
     await admin.from('stanza_proposte').update({ avvisato: new Date().toISOString() }).eq('stanza', s.id).eq('user_id', io);
     const n = await nomeDi(io);
-    const r = await manda([s.host], { titolo: `${n} propone una pausa`, testo: 'Decidi tu: apri la stanza per metterla per tutti.', url, tag: `pausa-${s.id}` });
+    const r = await manda([s.host], { titolo: `${n} propone una pausa`, testo: 'Decidi tu: apri la stanza per metterla per tutti.', url, tag: `pausa-${s.id}` }, 'stanze');
     return { inviati: r.size };
   }
   return { inviati: 0 };
@@ -100,13 +109,13 @@ async function avvisoAmicizia(io: string, c: { tipo: string; a?: string }) {
   if (c.tipo === 'amicizia') {
     const { data: r } = await admin.from('amicizie').select('a, creata').eq('da', io).eq('stato', 'attesa').gt('creata', prima).order('creata', { ascending: false }).limit(1).maybeSingle();
     if (!r) return { inviati: 0 };
-    const s = await manda([r.a], { titolo: `${n} vuole essere tuo amico`, testo: 'Accetta da Classifica e amici: vedrete i vostri ospedali e potrete studiare insieme.', url: '/#amici', tag: `amicizia-${io}` });
+    const s = await manda([r.a], { titolo: `${n} vuole essere tuo amico`, testo: 'Accetta da Classifica e amici: vedrete i vostri ospedali e potrete studiare insieme.', url: '/#amici', tag: `amicizia-${io}` }, 'amicizie');
     return { inviati: s.size };
   }
   if (!c.a || !UUID.test(c.a)) return { inviati: 0 };
   const { data: r } = await admin.from('amicizie').select('da').eq('da', c.a).eq('a', io).eq('stato', 'accettata').maybeSingle();
   if (!r) return { inviati: 0 };
-  const s = await manda([c.a], { titolo: `${n} ha accettato la tua amicizia`, testo: 'Ora vedete i vostri ospedali e potete studiare insieme in una stanza.', url: '/#amici', tag: `amicizia-${io}` });
+  const s = await manda([c.a], { titolo: `${n} ha accettato la tua amicizia`, testo: 'Ora vedete i vostri ospedali e potete studiare insieme in una stanza.', url: '/#amici', tag: `amicizia-${io}` }, 'amicizie');
   return { inviati: s.size };
 }
 
@@ -143,7 +152,7 @@ Deno.serve(async (req) => {
     const { data: gia } = await admin.from('avvisi_inviati').select('a').eq('da', user.id).gt('quando', new Date(adesso - 30 * 60_000).toISOString());
     const { data: occupati } = await admin.from('presenze').select('user_id').in('user_id', amici).gt('aggiornato', new Date(adesso - 120_000).toISOString());
     const esclusi = new Set([...(gia ?? []).map((x) => x.a), ...(occupati ?? []).map((x) => x.user_id)]);
-    const destinatari = amici.filter((id) => !esclusi.has(id));
+    const destinatari = await senzaSpenti(amici.filter((id) => !esclusi.has(id)), 'amici-studiano');
     if (!destinatari.length) return json({ inviati: 0 });
 
     const { data: iscrizioni } = await admin.from('push_iscrizioni').select('endpoint, p256dh, auth, user_id').in('user_id', destinatari);

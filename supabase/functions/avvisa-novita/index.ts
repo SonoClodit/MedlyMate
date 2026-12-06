@@ -34,7 +34,10 @@ Deno.serve(async (req) => {
     const { data: k } = await admin.from('chiavi_push').select('pubblica, privata').eq('id', 1).maybeSingle();
     if (!k) return json({ inviati: 0 });
     webpush.setVapidDetails('https://medlymate.vercel.app', k.pubblica, k.privata);
-    const { data: iscrizioni } = await admin.from('push_iscrizioni').select('endpoint, p256dh, auth');
+    const { data: tutte } = await admin.from('push_iscrizioni').select('endpoint, p256dh, auth, user_id');
+    const { data: no } = await admin.from('preferenze_notifiche').select('user_id').contains('spente', ['novita']);
+    const spenti = new Set((no ?? []).map((x) => x.user_id)); // chi ha spento "Novità e avvisi" non la riceve
+    const iscrizioni = (tutte ?? []).filter((x) => !spenti.has(x.user_id));
     const messaggio = JSON.stringify({
       titolo: n.categoria === 'avviso' ? `Avviso: ${n.titolo}` : `Novità: ${n.titolo}`,
       testo: n.estratto ?? 'Apri MedlyMate per leggere i dettagli.',

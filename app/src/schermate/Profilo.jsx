@@ -15,7 +15,7 @@ import { account, eliminaAccount } from '../dati/sincronia.js';
 import { PassoCorso, PassoLezioni, PassoOre } from './Configurazione.jsx';
 import { SezionePercorso } from '../componenti/Percorso.jsx';
 import { riassunto } from '@core/statistiche.js';
-import { InterruttoreNotifiche } from '../componenti/Insieme.jsx';
+import { InterruttoreNotifiche, TipiNotifiche } from '../componenti/Insieme.jsx';
 
 
 function Sessione({ imp }) {
@@ -320,6 +320,7 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
         <Aspetto />
         <Sezione id="sez-notifiche" titolo="Notifiche" descrizione="Il buongiorno con il check-in, l’inizio del ripasso, l’in bocca al lupo, il voto da segnare, gli amici e le stanze.">
           <InterruttoreNotifiche />
+          <TipiNotifiche />
         </Sezione>
       </Gruppo>
     ),
