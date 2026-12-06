@@ -197,15 +197,17 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
         <Nodo tipo="studio" fatto={a.fatto} />
         <div className={`flex min-w-0 flex-1 items-center gap-1 rounded-riga transition-colors ${a.fatto ? 'bg-tenue hover:bg-superficie-2' : 'bg-superficie-2'}`}>
           <button type="button" onClick={onApri} aria-expanded="false" aria-label={`${a.esame}, ${orario(a.daMin)}: mostra le azioni`}
-            className="grid min-h-11 min-w-0 flex-1 gap-0 rounded-riga py-1.5 pl-3 pr-1 text-left">
-            <span className={`truncate text-[0.95rem] font-bold leading-snug ${a.fatto ? 'text-testo-2' : ''}`}>{a.esame}</span>
-            <span className={`truncate text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{a.tipo === 'studio' && !a.modalitaEsame ? '' : ` · ${a.etichetta}`} · <span className="whitespace-nowrap">{ore(a.minuti)}</span>{a.fatto ? ' · fatta' : ''}</span>
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-1 rounded-riga py-1.5 pl-3 pr-1 text-left">
+            <span className="grid min-w-0 flex-1 gap-0">
+              <span className={`truncate text-[0.95rem] font-bold leading-snug ${a.fatto ? 'text-testo-2' : ''}`}>{a.esame}</span>
+              <span className={`truncate text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{a.tipo === 'studio' && !a.modalitaEsame ? '' : ` · ${a.etichetta}`} · <span className="whitespace-nowrap">{ore(a.minuti)}</span>{a.fatto ? ' · fatta' : ''}</span>
+            </span>
+            {a.fatto && onApri && <span aria-hidden="true" className="grid h-9 w-7 shrink-0 place-items-center text-testo-3"><Icona nome="freccia" size={16} className="rotate-90" /></span>}
           </button>
           {punti}
           {a.fatto ? (
             <span aria-hidden="true" className="mr-1 flex shrink-0 items-center gap-0.5">
               <span className="grid h-7 w-7 place-items-center rounded-full bg-grafica text-su-azione"><Icona nome="spunta" size={16} /></span>
-              {onApri && <span className="grid h-9 w-7 place-items-center text-testo-3"><Icona nome="freccia" size={16} className="rotate-90" /></span>}
             </span>
           ) : (
             <button type="button" onClick={() => onAvvia(a)} aria-label={`Avvia Focus su ${a.esame}`}
