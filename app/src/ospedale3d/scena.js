@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { REPARTI, SPECIALI } from '@core/ospedale.js';
+import { cadutaReparto, polvereReparto, ALTEZZA as ALTEZZA_CADUTA, POLVERE_N } from '@core/cadutaReparto.js';
 import { META, AREA, CORPO, INGRESSO, dimensioni, centro, rettangolo, percorsi } from '@core/terreno.js';
 import { modelloSpeciale } from './speciali.js';
 import { modelloReparto, modelloGiardino, modelloEliporto, modelloPerAnteprima, animaAcqua } from './reparti.js';
@@ -245,7 +246,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     riempimento.color.set(p.riempimento.colore); riempimento.intensity = p.riempimento.i;
     renderer.toneMappingExposure = p.esposizione;
     if (luciFinestre) gruppo.traverse((o) => {
-      for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) if (m.userData?.finestre && !lampo) m.emissiveIntensity = p.finestre * 1.1;
+      for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) if (m.userData?.finestre) m.emissiveIntensity = p.finestre * 1.1;
     });
     // il fondo dietro la scena (trasparente) lo dà il CSS: si passano i colori al riquadro che li usa
     const riquadro = contenitore.closest('[data-scena]');
@@ -536,6 +537,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     for (const [k, v] of oggetti) {
       if (!chiavi.has(k)) {
         if (v.obj.userData.cantiere) cantieriFiniti.add(v.obj.userData.reparto);
+        if (v.ombra) { gruppo.remove(v.ombra); v.ombra.geometry.dispose(); v.ombra.material.dispose(); }
         gruppo.remove(v.obj); oggetti.delete(k);
         // libera la memoria della GPU: geometrie e i materiali fatti per quel pezzo (insegna, facciate)
         v.obj.traverse((x) => {
@@ -593,16 +595,20 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
       else obj = p.tipo === 'giardino' ? giardino(p) : p.tipo === 'eliporto' ? eliporto(p) : edificio(p);
       gruppo.add(obj);
       if (p.w && p.id && p.id === sollevatoId && (p.tipo === 'reparto' || p.tipo === 'speciale')) obj.visible = false;
-      // le parti nuove: i reparti arrivano dall'alto e si attaccano (poi l'ospedale lampeggia di bianco), il resto
-      // cresce dal telo. Non al primo disegno, non con "riduci movimento".
-      const anima = !(prima || ridotto) && p.tipo !== 'cantiere' && (!pianiPrima.has(p.chiave) || pianiPrima.get(p.chiave) !== String(p.piani ?? ''));
-      const completa = anima && p.tipo === 'reparto' && cantieriFiniti.has(p.id); // finito il cantiere: l'edificio cresce sul posto (niente caduta dall'alto)
-      const arrivo = anima && !completa && (p.tipo === 'reparto' || p.tipo === 'speciale' || p.tipo === 'eliporto');
-      oggetti.set(k, { obj, nascosto: !obj.visible, nascita: anima ? performance.now() : -Infinity, arrivo, completa, yFinale: obj.position.y, ancoraAnello: arrivo ? Math.max(p.w ?? 2, p.h ?? 2) / 2 : 0 });
+      // le parti nuove: solo i reparti appena costruiti cadono dall'alto. Non al primo disegno (cambio pagina, ricarica), non con "riduci movimento".
+      // Anima solo il reparto appena arrivato (caduta dal cielo): il resto dell'ospedale non si deforma e non cambia colore mai.
+      const nuovoPezzo = !(prima || ridotto) && p.tipo !== 'cantiere' && (!pianiPrima.has(p.chiave) || pianiPrima.get(p.chiave) !== String(p.piani ?? ''));
+      const arrivo = nuovoPezzo && (p.tipo === 'reparto' || p.tipo === 'speciale' || p.tipo === 'eliporto' || p.tipo === 'giardino');
+      oggetti.set(k, { obj, nascosto: !obj.visible, nascita: arrivo ? performance.now() : -Infinity, arrivo, completa: false, yFinale: obj.position.y, ancoraAnello: arrivo ? Math.max(p.w ?? 2, p.h ?? 2) / 2 : 0 });
       if (p.tipo === 'cantiere' && !prima && !ridotto) anello(p.x, p.z, Math.max(p.w, p.h) / 2); // i lavori partono: anello sul posto
-      if (arrivo) obj.position.y += 12;
-      else if (anima) obj.scale.set(1, 0.001, 1);
-      if (completa) { iniziaLampo(performance.now()); anello(p.x, p.z, Math.max(p.w, p.h) / 2 + 0.2); }
+      if (arrivo) { // in quota, inclinato, con la sua ombra morbida a terra: dal primo fotogramma ha materiali e colori veri
+        const v = oggetti.get(k);
+        obj.position.y += ALTEZZA_CADUTA; obj.rotation.z = cadutaReparto(0).rotZ; obj.rotation.x = cadutaReparto(0).rotX;
+        const mat = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.1, depthWrite: false });
+        const disco = new THREE.Mesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), mat);
+        disco.position.set(obj.position.x, v.yFinale + 0.06, obj.position.z); disco.renderOrder = 2; disco.frustumCulled = false;
+        gruppo.add(disco); v.ombra = disco;
+      }
     }
     // sinergie a riposo: posizioni dei reparti finiti, coppie dallo stato (le calcola il motore); se c'è uno scivolamento si aspetta la fine
     {
@@ -632,7 +638,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   function inquadra() {
     if (modifica_) return; // mentre si piazza, la camera la guida lo studente
     const box = new THREE.Box3();
-    for (const [k, { obj }] of oggetti) { if (k.startsWith('giardino')) continue; const s = obj.scale.y; obj.scale.y = 1; box.expandByObject(obj); obj.scale.y = s; }
+    for (const [k, { obj, yFinale, arrivo, attaccato }] of oggetti) { if (k.startsWith('giardino')) continue; const s = obj.scale.y, y = obj.position.y; obj.scale.y = 1; if (arrivo && !attaccato) { obj.position.y = yFinale; obj.updateMatrixWorld(true); } box.expandByObject(obj); obj.scale.y = s; obj.position.y = y; obj.updateMatrixWorld(true); } // un reparto in caduta conta dov'è atterrato, non in quota
     if (box.isEmpty()) return;
     const sfera = box.getBoundingSphere(new THREE.Sphere());
     const raggio = Math.max(3.5, sfera.radius);
@@ -1010,23 +1016,33 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     el.addEventListener('touchmove', (e) => { if (sollevato && e.cancelable) e.preventDefault(); }, { passive: false });
   }
 
-  const CRESCITA_MS = 1150;
-  const ARRIVO_MS = 1350;
   const SCIVOLA_MS = 650;
   const RIENTRO_MS = 620;
-  const LAMPO_MS = 1100;
   const esce = (t) => 1 - (1 - t) ** 3;
-  let lampo = null; // { inizio, originali: Map(materiale → { colore, intensita }) }
-  const bianco = new THREE.Color('#ffffff');
-  function iniziaLampo(ora) {
-    const originali = new Map();
-    gruppo.traverse((o) => {
-      (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach((m) => {
-        if (m.emissive && !originali.has(m)) originali.set(m, { colore: m.emissive.clone(), intensita: m.emissiveIntensity, mappa: m.emissiveMap });
-        if (m.emissiveMap && m.userData?.finestre) { m.emissiveMap = null; m.needsUpdate = true; } // il lampo bianca tutta la facciata, come prima
-      });
-    });
-    lampo = { inizio: ora, originali };
+  // Polvere all'impatto: 6-8 nuvolette low-poly che si allargano e rimpiccioliscono; geometria e materiale temporanei si liberano alla fine.
+  const nuvole = [];
+  let rinculo = 0;
+  function sbuffo(x, z, raggio, ora) {
+    const geo = new THREE.IcosahedronGeometry(0.2, 0);
+    const mat = new THREE.MeshBasicMaterial({ color: '#E6EEEA', transparent: true, opacity: 0.85, depthWrite: false });
+    const g = new THREE.Group(); g.position.set(x, 0.16, z); g.renderOrder = 3;
+    const puffs = [];
+    for (let i = 0; i < POLVERE_N; i++) {
+      const a = (i / POLVERE_N) * Math.PI * 2 + 0.3;
+      const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; g.add(m); puffs.push({ m, dx: Math.cos(a), dz: Math.sin(a) });
+    }
+    gruppo.add(g); nuvole.push({ t0: ora, g, geo, mat, puffs, raggio: Math.max(0.5, raggio) });
+  }
+  function animaPolvere(ora) {
+    let ancora = false;
+    for (let i = nuvole.length - 1; i >= 0; i--) {
+      const n = nuvole[i]; const d = polvereReparto(ora - n.t0);
+      if (d.fine) { gruppo.remove(n.g); n.geo.dispose(); n.mat.dispose(); nuvole.splice(i, 1); continue; }
+      n.mat.opacity = d.opacita;
+      for (const { m, dx, dz } of n.puffs) { const r = n.raggio * (0.7 + 0.8 * d.fuori); m.position.set(dx * r, 0.25 * d.fuori, dz * r); m.scale.setScalar(Math.max(0.0001, d.scala) * (0.9 + 0.3 * n.raggio)); }
+      ancora = true;
+    }
+    return ancora;
   }
   function anima(ora) {
     let ancora = false;
@@ -1047,39 +1063,24 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
         if (t >= 1) { obj.position.set(s.x1, v.yFinale, s.z1); obj.rotation.y = s.r1; obj.scale.set(1, 1, 1); v.rientra = null; if (s.anello) anello(s.x1, s.z1, s.r); sinergieOra(); } else ancora = true;
       }
       if (nascita === -Infinity) continue;
-      if (v.arrivo) {
-        const t = Math.min(1, (ora - nascita) / ARRIVO_MS);
-        obj.position.y = v.yFinale + 12 * (1 - esce(t) ** 0.8);
-        if (t < 1) ancora = true;
-        else if (!v.attaccato) { v.attaccato = ora; iniziaLampo(ora); anello(obj.position.x, obj.position.z, v.ancoraAnello); sinergieOra(); }
-        // all'attacco una breve schiacciata, sempre sopra il telo
-        if (v.attaccato) {
-          const s2 = Math.min(1, (ora - v.attaccato) / 420);
-          obj.scale.set(1 + 0.08 * Math.sin(Math.PI * s2), 1 - 0.14 * Math.sin(Math.PI * s2), 1 + 0.08 * Math.sin(Math.PI * s2));
-          if (s2 < 1) ancora = true;
-        }
-      } else {
-        const t = Math.min(1, (ora - nascita) / CRESCITA_MS);
-        obj.scale.y = Math.max(0.001, esce(t));
-        if (t < 1) ancora = true;
-        else if (v.completa) { v.completa = false; sinergieOra(); }
+      if (v.arrivo && !v.attaccato) { // caduta dal cielo, impatto con schiacciata, polvere e rinculo: solo il reparto nuovo
+        const ms = ora - nascita; const c = cadutaReparto(ms);
+        obj.position.y = v.yFinale + c.y; obj.rotation.x = c.rotX; obj.rotation.z = c.rotZ; obj.scale.set(c.scala[0], c.scala[1], c.scala[2]);
+        if (v.ombra) { v.ombra.material.opacity = c.ombra.opacita; v.ombra.scale.setScalar(Math.max(0.3, v.ancoraAnello * 0.95 * c.ombra.raggio)); }
+        if (c.impatto && !v.impatto) { v.impatto = ora; sbuffo(obj.position.x, obj.position.z, v.ancoraAnello * 0.8, ora); }
+        if (c.thud < rinculo) rinculo = c.thud;
+        if (c.fine) {
+          obj.position.y = v.yFinale; obj.rotation.x = 0; obj.rotation.z = 0; obj.scale.set(1, 1, 1);
+          if (v.ombra) { gruppo.remove(v.ombra); v.ombra.geometry.dispose(); v.ombra.material.dispose(); v.ombra = null; }
+          v.attaccato = ora; sinergieOra();
+        } else ancora = true;
       }
     }
+    if (scena.position.y !== rinculo) { scena.position.y = rinculo; ombraSporca = true; }
+    rinculo = 0;
+    if (animaPolvere(ora)) ancora = true;
     if (animaEffetti(ora)) ancora = true;
     if (animaMod_ && animaMod_(ora)) ancora = true;
-    // il lampo: tutto l'ospedale diventa bianco un istante, poi torna com'era con il pezzo nuovo
-    if (lampo) {
-      const t = Math.min(1, (ora - lampo.inizio) / LAMPO_MS);
-      const f = t < 0.3 ? t / 0.3 : 1 - (t - 0.3) / 0.7;
-      for (const [m, o] of lampo.originali) {
-        m.emissive.copy(o.colore).lerp(bianco, f);
-        m.emissiveIntensity = o.intensita + (1.3 - o.intensita) * f;
-      }
-      if (t >= 1) {
-        for (const [m, o] of lampo.originali) { m.emissive.copy(o.colore); m.emissiveIntensity = o.intensita; if (o.mappa && !m.emissiveMap) { m.emissiveMap = o.mappa; m.needsUpdate = true; } }
-        lampo = null;
-      } else ancora = true;
-    }
     return ancora;
   }
 
@@ -1092,7 +1093,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   function giro(ora) {
     const t = ora ?? performance.now();
     const crescita = anima(t) || animaLuce(t);
-    const animando = Boolean(crescita || lampo || animaMod_ || modifica_);
+    const animando = Boolean(crescita || animaMod_ || modifica_);
     if (saltaFotogramma({ pesante, autoRotate: controlli.autoRotate, animando, ultimoMs: ultimoDisegno, oraMs: t })) return;
     const calmo = pesante && controlli.autoRotate && !animando;
     const dtCalmo = calmo && ultimoDisegno ? Math.min(0.1, (t - ultimoDisegno) / 1000) : null;
@@ -1103,7 +1104,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     if (!ridotto) animaAcqua(t / 1000);
     const muove = dtCalmo != null ? controlli.update(dtCalmo) : controlli.update();
     // gli arrivi sono fluidi; le persone che camminano hanno un'ombra piccola: ogni 300 ms bastano
-    if (ombraSporca || ((crescita || lampo) && t - ultimaOmbra > 60) || (arredo?.vivo && t - ultimaOmbra > 300)) { renderer.shadowMap.needsUpdate = true; ultimaOmbra = t; ombraSporca = false; }
+    if (ombraSporca || (crescita && t - ultimaOmbra > 60) || (arredo?.vivo && t - ultimaOmbra > 300)) { renderer.shadowMap.needsUpdate = true; ultimaOmbra = t; ombraSporca = false; }
     renderer.render(scena, camera);
     pesante = scenaPesante(renderer.info.render.calls);
     // il ciclo gira solo quando serve: rotazione automatica, smorzamento o crescita
@@ -1141,11 +1142,13 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     sulSollevamento(f) { sulSollevamento_ = f; },
     impostaProgresso,
     // solo per i collaudi (esposta in modalità prova): renderer, camera e un'istantanea di ciò che sta animando
-    diagnostica: { renderer, camera, controlli, scena, stato: () => ({ lampo: Boolean(lampo), lampoSin: lampoSin != null, anelli: anelli.length, impulsi: impulsi.length, pesante, rientranti: [...oggetti.values()].filter((v) => v.rientra).length, scivolanti: [...oggetti.values()].filter((v) => v.scivola).length, arrivi: [...oggetti.values()].filter((v) => v.arrivo && !v.attaccato).length, nascosti: [...oggetti.values()].filter((v) => v.nascosto).length, cantieri: [...oggetti.values()].filter((v) => v.obj.userData.cantiere).map((v) => ({ id: v.obj.userData.reparto, alto: v.obj.userData.alto, piani: v.obj.userData.piani })), completamenti: [...oggetti.values()].filter((v) => v.completa).length }) },
+    diagnostica: { renderer, camera, controlli, scena, stato: () => ({ lampo: false, cadute: [...oggetti.values()].filter((v) => v.arrivo && !v.attaccato).length, nuvole: nuvole.length, lampoSin: lampoSin != null, anelli: anelli.length, impulsi: impulsi.length, pesante, rientranti: [...oggetti.values()].filter((v) => v.rientra).length, scivolanti: [...oggetti.values()].filter((v) => v.scivola).length, arrivi: [...oggetti.values()].filter((v) => v.arrivo && !v.attaccato).length, nascosti: [...oggetti.values()].filter((v) => v.nascosto).length, cantieri: [...oggetti.values()].filter((v) => v.obj.userData.cantiere).map((v) => ({ id: v.obj.userData.reparto, alto: v.obj.userData.alto, piani: v.obj.userData.piani })), completamenti: [...oggetti.values()].filter((v) => v.completa).length }) },
     distruggi() {
       chiudiModifica();
       attivo = false;
       distrutta = true;
+      for (const n of nuvole.splice(0)) { gruppo.remove(n.g); n.geo.dispose(); n.mat.dispose(); }
+      scena.position.y = 0;
       renderer.setAnimationLoop(null);
       clearTimeout(ripresa);
       ro.disconnect(); io.disconnect();
