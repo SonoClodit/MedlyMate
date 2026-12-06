@@ -681,7 +681,7 @@ export function Esami({ d, oggi }) {
         </div>
       </header>
 
-      <div className="grid items-start gap-5 min-[900px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] tablet:gap-6">
+      <div className="grid items-start gap-5 tablet:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] tablet:gap-6">
         <div className="grid gap-5 tablet:gap-6">
           {daSegnare.length > 0 && (
             <section aria-labelledby="titolo-segnare" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
@@ -697,7 +697,7 @@ export function Esami({ d, oggi }) {
           <section aria-labelledby="titolo-prep" className="grid gap-3">
             <h2 id="titolo-prep" className={nomeSezione}>In preparazione</h2>
             {inPrep.length ? (
-              <ul className="m-0 grid list-none gap-4 p-0 tablet:grid-cols-2 min-[900px]:grid-cols-1 desktop:grid-cols-2">
+              <ul className="m-0 grid list-none gap-4 p-0 desktop:grid-cols-2">
                 <AnimatePresence initial={false} mode="popLayout">
                   {inPrep.map((g) => <SchedaEsame key={g.esame.nome} g={g} onConfigura={() => setConfigura(g.esame.nome)} />)}
                 </AnimatePresence>
@@ -768,7 +768,7 @@ export function Esami({ d, oggi }) {
         </div>
       </div>
 
-      <p className="max-w-[56ch] text-dettaglio text-testo-3">
+      <p className="w-full text-dettaglio text-testo-3">
         Gli esami sono quelli del piano di studi 2025/26 di UniTS. Semestri e moduli sono quelli del piano ufficiale. Le ore consigliate sono una stima per una preparazione solida, non una garanzia: partono da un sondaggio anonimo tra studenti (per gli esami misurati le loro ore, per gli altri un valore per tipo di studio) e non scendono mai sotto lo studio individuale indicato nella scheda ufficiale dell’insegnamento. Tirocini e laboratori contano 3 ore per CFU. Si aggiorneranno con più risposte.
       </p>
 
