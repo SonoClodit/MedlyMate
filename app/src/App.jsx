@@ -110,12 +110,12 @@ function useVista() {
 
 const TEMI = ['auto', 'light', 'dark'];
 const NOMI_TEMA = { auto: 'automatico', light: 'chiaro', dark: 'scuro' };
-function TastoTema() {
+function TastoTema({ compatto = false }) {
   const [tema, setTema] = useState(() => document.documentElement.dataset.theme ?? 'auto');
   const prossimo = TEMI[(TEMI.indexOf(tema) + 1) % TEMI.length];
   return (
     <button type="button" onClick={() => { document.documentElement.dataset.theme = prossimo; scrivi(CHIAVI.tema, prossimo); setTema(prossimo); }}
-      className="grid h-11 w-11 place-items-center rounded-full text-testo-2 hover:bg-superficie-2" aria-label={`Tema ${NOMI_TEMA[tema]}: passa a ${NOMI_TEMA[prossimo]}`}>
+      className={`${compatto ? "relative grid h-9 w-9 place-items-center rounded-full bg-superficie-2 before:absolute before:-inset-1 before:content-['']" : 'grid h-11 w-11 place-items-center rounded-full'} text-testo-2 hover:bg-superficie-2`} aria-label={`Tema ${NOMI_TEMA[tema]}: passa a ${NOMI_TEMA[prossimo]}`}>
       <Icona nome="tema" />
     </button>
   );
@@ -135,9 +135,9 @@ function Marchio() {
 function TastoFocus({ laterale = false, attiva = false }) {
   if (laterale) {
     return (
-      <a href="#focus" id="tasto-focus-laterale" className="focus-premi mb-[clamp(0.25rem,1.5dvh,1rem)] flex h-[clamp(2.75rem,7dvh,3.5rem)] shrink-0 items-center gap-3 rounded-full bg-azione px-5 text-[1.05rem] font-bold text-su-azione no-underline shadow-[0_14px_30px_-14px_var(--ombra-azione)]">
+      <a href="#focus" id="tasto-focus-laterale" className="focus-premi mb-[clamp(0.25rem,1.5dvh,1rem)] flex h-[clamp(2.5rem,6dvh,3rem)] shrink-0 items-center gap-3 rounded-full border border-azione/50 bg-tenue px-4 text-[1rem] font-bold text-azione no-underline">
         <Icona nome="focus" size={24} />{attiva ? 'Torna a Focus' : 'Focus'}
-        {attiva && <span className="ml-auto h-2.5 w-2.5 rounded-full bg-su-azione focus-respiro" aria-hidden="true" />}
+        {attiva && <span className="ml-auto h-2.5 w-2.5 rounded-full bg-azione focus-respiro" aria-hidden="true" />}
       </a>
     );
   }
@@ -157,10 +157,10 @@ function TastoFocus({ laterale = false, attiva = false }) {
 }
 
 // L'avatar apre il Profilo: l'iniziale del nome utente (o dell'email), mai altri dati.
-function Avatar({ iniziale, attivo, grande = false }) {
+function Avatar({ iniziale, attivo, grande = false, compatto = false }) {
   return (
     <a href="#profilo" aria-label="Profilo" aria-current={attivo ? 'page' : undefined}
-      className={`grid shrink-0 place-items-center rounded-full bg-azione font-display font-bold uppercase text-su-azione no-underline ${grande ? 'h-11 w-11 text-[1.1rem]' : 'h-11 w-11 text-[1.05rem]'} ${attivo ? 'shadow-[0_0_0_3px_var(--fondo),0_0_0_5px_var(--azione)]' : ''}`}>
+      className={`grid shrink-0 place-items-center rounded-full bg-azione font-display font-bold uppercase text-su-azione no-underline ${compatto ? "relative h-9 w-9 text-[0.95rem] before:absolute before:-inset-1 before:content-['']" : grande ? 'h-11 w-11 text-[1.1rem]' : 'h-11 w-11 text-[1.05rem]'} ${attivo ? 'shadow-[0_0_0_3px_var(--fondo),0_0_0_5px_var(--azione)]' : ''}`}>
       {iniziale}
     </a>
   );
@@ -190,8 +190,8 @@ function Navigazione({ vista, gioco = true, saldo = null, focusAttiva = false, i
           </a>
         ))}
         <div className="mt-auto flex shrink-0 items-center justify-between gap-2 px-1">
-          {saldo !== null ? <Saldo valore={saldo} /> : <span />}
-          <span className="flex items-center gap-1"><TastoTema /><Avatar iniziale={iniziale} attivo={vista === 'profilo'} /></span>
+          {saldo !== null ? <Saldo valore={saldo} compatto /> : <span />}
+          <span className="flex items-center gap-2"><TastoTema compatto /><Avatar iniziale={iniziale} attivo={vista === 'profilo'} compatto /></span>
         </div>
       </nav>
     </>

@@ -27,3 +27,10 @@ export const giornoSettimana = (iso) => GIORNI[weekdayOf(iso)];
 
 // "1 h" e "1 h 30" si leggono "un'ora (e mezza)": verbo al singolare. "45 min", "2 h": plurale.
 export const singolare = (min) => min >= 60 && min < 120;
+
+// Titolo lungo: il nome dell'esame sopra, il modulo (dopo "›" o "+") come sottotitolo, così non occupa quattro righe grandi.
+export function dividiTitolo(nome) {
+  const m = / › | \+ /.exec(nome);
+  if (!m || m.index < 4) return { titolo: nome, sotto: '' };
+  return { titolo: nome.slice(0, m.index), sotto: (m[0].trim() === '+' ? '+ ' : '') + nome.slice(m.index + m[0].length) };
+}
