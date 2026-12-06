@@ -189,7 +189,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
       <Moneta size={18} className={a.fatto ? '' : 'opacity-60 grayscale'} />+{PUNTI.sessione}
     </span>
   );
-  // Sessioni che non sono la prossima: una riga sola (titolo, orario, punti e il solo ▶); si toccano per aprire i tre pulsanti.
+  // Sessioni che non sono la prossima: una riga sola (orario, titolo, stato e ▾ dentro un unico pulsante; ▶ Focus a parte).
   if (!espansa) {
     return (
       <li className="flex items-start gap-3 py-1">
@@ -197,22 +197,24 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
         <Nodo tipo="studio" fatto={a.fatto} />
         <div className={`flex min-w-0 flex-1 items-center gap-1 rounded-riga transition-colors ${a.fatto ? 'bg-tenue hover:bg-superficie-2' : 'bg-superficie-2'}`}>
           <button type="button" onClick={onApri} aria-expanded="false" aria-label={`${a.esame}, ${orario(a.daMin)}: mostra le azioni`}
-            className="flex min-h-11 min-w-0 flex-1 items-center gap-1 rounded-riga py-1.5 pl-3 pr-1 text-left">
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-riga py-1.5 pl-3 pr-1 text-left">
             <span className="grid min-w-0 flex-1 gap-0">
               <span className={`truncate text-[0.95rem] font-bold leading-snug ${a.fatto ? 'text-testo-2' : ''}`}>{a.esame}</span>
               <span className={`truncate text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{a.tipo === 'studio' && !a.modalitaEsame ? '' : ` · ${a.etichetta}`} · <span className="whitespace-nowrap">{ore(a.minuti)}</span>{a.fatto ? ' · fatta' : ''}</span>
             </span>
-            {a.fatto && onApri && <span aria-hidden="true" className="grid h-9 w-7 shrink-0 place-items-center text-testo-3"><Icona nome="freccia" size={16} className="rotate-90" /></span>}
+            {a.fatto ? (
+              <span aria-hidden="true" className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-grafica/15 bordo-sottile px-2.5 text-[0.8rem] font-bold text-grafica">
+                <Icona nome="spunta" size={14} />Fatta<Icona nome="freccia" size={14} className="rotate-90" />
+              </span>
+            ) : onApri && (
+              <span aria-hidden="true" className="grid h-9 w-7 shrink-0 place-items-center text-testo-3"><Icona nome="freccia" size={16} className="rotate-90" /></span>
+            )}
           </button>
           {punti}
-          {a.fatto ? (
-            <span aria-hidden="true" className="mr-1 flex shrink-0 items-center gap-0.5">
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-grafica text-su-azione"><Icona nome="spunta" size={16} /></span>
-            </span>
-          ) : (
+          {!a.fatto && (
             <button type="button" onClick={() => onAvvia(a)} aria-label={`Avvia Focus su ${a.esame}`}
-              className="mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-azione text-su-azione transition-transform active:scale-[0.96]">
-              <Icona nome="avvia" size={16} />
+              className="mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-grafica transition-transform active:scale-[0.96]">
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-grafica/15 bordo-sottile"><Icona nome="avvia" size={16} /></span>
             </button>
           )}
         </div>
@@ -240,21 +242,21 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
             </button>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-1">
+        <div className={a.fatto ? 'grid grid-cols-2 gap-2.5' : 'flex flex-wrap gap-2.5'}>
           {!a.fatto && (
-            <button type="button" onClick={() => onAvvia(a)} className="inline-flex h-11 items-center gap-2 rounded-full bg-azione pl-3 pr-4 text-[0.9rem] font-bold text-su-azione transition-transform active:scale-[0.98]" aria-label={`Avvia Focus su ${a.esame}`}>
+            <button type="button" onClick={() => onAvvia(a)} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-azione px-4 text-[0.9rem] font-bold text-su-azione transition-transform active:scale-[0.98]" aria-label={`Avvia Focus su ${a.esame}`}>
               <Icona nome="avvia" size={16} />Focus
             </button>
           )}
           <motion.button type="button" whileTap={ridotto ? undefined : { scale: 0.97 }} transition={molle.tocco}
             onClick={() => { cambiaFatto(a.id, d, oggi); if (!a.fatto) onFatta?.(a); }} aria-pressed={Boolean(a.fatto)}
             aria-label={`${a.fatto ? 'Fatta, annulla' : 'Segna fatta'}: ${a.esame}`}
-            className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[0.88rem] font-bold transition-colors ${a.fatto ? 'bg-grafica/15 text-grafica bordo-sottile hover:bg-grafica/25' : 'bg-superficie text-testo-2 bordo-sottile hover:text-azione active:bg-tenue'}`}>
+            className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[0.88rem] font-bold transition-colors ${a.fatto ? 'bg-grafica/15 text-grafica bordo-sottile hover:bg-grafica/25' : 'bg-superficie text-testo-2 bordo-sottile hover:text-azione active:bg-tenue'}`}>
             <Icona nome="spunta" size={16} />{a.fatto ? 'Fatta · Annulla' : 'Segna fatta'}
           </motion.button>
-          <button type="button" onClick={() => onCambia(a)} className="ml-auto inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-superficie pl-3 pr-3.5 text-[0.85rem] font-bold text-testo-2 bordo-sottile hover:text-azione"
-            aria-label={a.fatto ? `${a.esame}: ho studiato altro` : `Cambia materia al posto di ${a.esame}`}>
-            <Icona nome="cambia" size={20} />{a.fatto ? 'Altro' : 'Cambia'}
+          <button type="button" onClick={() => onCambia(a)} className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-superficie px-3.5 text-[0.88rem] font-bold text-testo-2 bordo-sottile hover:text-azione"
+            aria-label={`Cambia materia al posto di ${a.esame}`}>
+            <Icona nome="cambia" size={18} />Cambia
           </button>
         </div>
       </div>
