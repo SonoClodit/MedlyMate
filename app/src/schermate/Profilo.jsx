@@ -349,7 +349,7 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
   return (
     <div className="grid gap-5 pt-2">
       <Identita imp={imp} giocatore={giocatore} percorso={percorso} etichetta={etichetta} />
-      <nav aria-label="Sezioni del profilo" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+      <nav aria-label="Sezioni del profilo" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 tablet:hidden">
         {[['profilo-percorso', 'Percorso'], ...GRUPPI.map(([id, nome]) => [id, nome]), ['sez-informazioni', 'Informazioni']].map(([id, nome]) => (
           <button key={id} type="button" onClick={() => vai(id)} className="h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[0.88rem] font-semibold text-testo-2 bordo-sottile hover:text-azione">{nome}</button>
         ))}

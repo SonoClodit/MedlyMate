@@ -11,7 +11,6 @@ import { STADI } from '@core/ospedale.js';
 import { moderaNome } from '@core/moderazione.js';
 import { statoAmico } from '@core/insieme.js';
 import { scrivi as scriviDato, leggi as leggiDato, CHIAVI } from '../dati/archivio.js';
-import { Spunta } from '../componenti/moduli.jsx';
 import { ChiStudia, InterruttoreNotifiche } from '../componenti/Insieme.jsx';
 import { ElencoStanze } from '../componenti/Stanze.jsx';
 import { chiediAmicizia, classifica, classificaSettimana, leMieAmicizie, mieiInvitati, profiloDi, rispondiAmicizia, segnala, togliAmicizia } from '../dati/gioco.js';
@@ -314,7 +313,6 @@ function Testata({ p, settimana, onInvita, onModifica, numeri = [], inStudio = 0
       <h1 className="pt-1 text-titolo font-[650] leading-tight">Community</h1>
       <motion.div initial={ridotto ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: curvaUscita }}
         className="relative isolate grid gap-3.5 overflow-hidden rounded-scheda bg-scena-fondo p-4 text-luce shadow-scheda tablet:p-5">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(55%_90%_at_105%_-25%,var(--scena-alto)_0%,transparent_65%)] opacity-70" />
         {p && (
           <div className="flex items-center gap-3">
             <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#36D995] font-display text-[1.15rem] font-bold uppercase text-[#0B2223]">{p.nome_utente.slice(0, 1)}</span>
@@ -359,7 +357,7 @@ function Testata({ p, settimana, onInvita, onModifica, numeri = [], inStudio = 0
               </dl>
             )}
             <button type="button" onClick={onInvita}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#36D995] px-6 font-bold text-[#0B2223] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.8)] transition-transform active:scale-[0.97]">
+              className="inline-flex h-12 w-fit items-center justify-center gap-2 rounded-full bg-[#36D995] px-6 font-bold text-[#0B2223] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.8)] transition-transform active:scale-[0.97]">
               <Icona nome="condividi" size={18} />Invita un amico
             </button>
           </div>
@@ -376,8 +374,11 @@ function QuandoStudi({ mostra, notifiche }) {
       <h2 id="titolo-quando-studi" className="text-sezione font-[650]">Quando studi</h2>
       <div className="grid gap-1">
         <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Visibilità agli amici</h3>
-        <Spunta etichetta="Mostra ai tuoi amici quando sei in Focus (solo che studi e da quanto, mai l’esame)" checked={mostra}
-          onChange={(v) => scriviDato(CHIAVI.impostazioni, { ...leggiDato(CHIAVI.impostazioni, {}), mostraStudio: v })} />
+        <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 py-1">
+          <span className="grid"><span className="text-[0.95rem]">Mostra agli amici quando sei in Focus</span><span className="text-dettaglio text-testo-3">Solo che studi e da quanto, mai l’esame.</span></span>
+          <input type="checkbox" role="switch" checked={mostra} className="interruttore"
+            onChange={(e) => scriviDato(CHIAVI.impostazioni, { ...leggiDato(CHIAVI.impostazioni, {}), mostraStudio: e.target.checked })} />
+        </label>
       </div>
       <div className="grid gap-1 border-t border-linea pt-3">
         <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Avvisi sul dispositivo</h3>
@@ -417,7 +418,8 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
   const conto = { punti: percorso.punti.totale, livello: percorso.livello.livello };
   const inStudio = (insieme?.amici ?? []).filter((x) => statoAmico(x)).length;
   const stanzeAperte = stanza?.elenco?.length ?? 0;
-  const numeri = [[amiciIds.size, amiciIds.size === 1 ? 'amico' : 'amici'], [inStudio, 'in Focus ora'], [stanzeAperte, stanzeAperte === 1 ? 'stanza aperta' : 'stanze aperte']];
+  const tuttiNumeri = [[amiciIds.size, amiciIds.size === 1 ? 'amico' : 'amici'], [inStudio, 'in Focus ora'], [stanzeAperte, stanzeAperte === 1 ? 'stanza aperta' : 'stanze aperte']];
+  const numeri = tuttiNumeri.some(([v]) => v > 0) ? tuttiNumeri : [];
   const mostra = (k) => (scheda === k ? 'grid pannello-entra' : 'hidden tablet:grid');
 
   return (

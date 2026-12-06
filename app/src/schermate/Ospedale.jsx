@@ -134,9 +134,6 @@ function Crescita({ o }) {
           <h2 id="crescita-titolo" className="text-sezione font-[650]">{s.nome}</h2>
           <p className="text-dettaglio font-semibold text-testo-3">{prossimo ? `Verso ${prossimo.nome.toLowerCase()}` : 'Hai raggiunto lo stadio più alto'}</p>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-tenue py-1 pl-1 pr-3 font-display text-[1.05rem] font-bold text-moneta-testo numeri" aria-label={`${o.saldo.toLocaleString('it-IT')} MedlyPoints da spendere`}>
-          <Moneta size={26} />{o.saldo.toLocaleString('it-IT')}
-        </span>
       </div>
       {p && (
         <div className="grid gap-3">
