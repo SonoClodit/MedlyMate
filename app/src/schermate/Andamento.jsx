@@ -192,7 +192,7 @@ export function Andamento({ d, oggi }) {
         <p>Hai studiato in {r.giorniUltimi28} degli ultimi 28 giorni{r.focusMedia ? `; in Focus una sessione dura in media ${ore(r.focusMedia)}` : ''}.</p>
         <div className="pt-1"><PulsanteRiepilogo oggi={oggi} /></div>
       </div>
-      <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start">
+      <div className="grid gap-4 tablet:grid-cols-2 tablet:items-start">
         <Scheda titolo="Ore per settimana" id="titolo-sett" nota="Le ultime 8 settimane, da lunedì. Contano i blocchi spuntati e il Focus; le ore inserite a mano in Esami no.">
           <BarreSettimane dati={sett} />
         </Scheda>

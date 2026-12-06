@@ -353,9 +353,9 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
           <button key={id} type="button" onClick={() => vai(id)} className="h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[0.88rem] font-semibold text-testo-2 bordo-sottile hover:text-azione">{nome}</button>
         ))}
       </nav>
-      <div className="grid items-start gap-5 min-[1024px]:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] min-[1024px]:gap-6">
+      <div className="grid items-start gap-5 tablet:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] tablet:gap-6">
         {/* su computer la colonna di profilo e progressi resta in vista mentre si scorrono le impostazioni a destra */}
-        <div className="grid content-start gap-5 self-start min-[1024px]:sticky min-[1024px]:top-6 min-[1024px]:max-h-[calc(100dvh-3rem)] min-[1024px]:overflow-y-auto min-[1024px]:overscroll-contain min-[1024px]:pr-1">
+        <div className="grid content-start gap-5 self-start tablet:sticky tablet:top-6 tablet:max-h-[calc(100dvh-3rem)] tablet:overflow-y-auto tablet:overscroll-contain tablet:pr-1">
           <Progressi oggi={oggi} />
           {percorso && <SezionePercorso p={percorso} oggi={oggi} onAttiva={(v) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), gamification: v })} />}
         </div>

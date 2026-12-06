@@ -339,12 +339,23 @@ function Testata({ p, settimana, onInvita, onModifica, numeri = [], inStudio = 0
           <div className="grid gap-3 tablet:grid-cols-[minmax(0,1fr)_auto] tablet:items-center">
             {numeri.length > 0 && (
               <dl className="m-0 grid grid-cols-3 divide-x divide-white/15 tablet:max-w-[420px]" aria-label="La tua community in breve">
-                {numeri.map(([v, k], i) => (
-                  <div key={k} className={`grid gap-0.5 ${i === 0 ? 'pr-3' : i === numeri.length - 1 ? 'pl-3' : 'px-3'}`}>
-                    <dt className="order-2 text-[0.75rem] font-semibold leading-tight text-[#DCEBE6]">{k}</dt>
-                    <dd className="m-0 order-1 font-display text-[1.35rem] font-bold leading-none numeri">{v}</dd>
-                  </div>
-                ))}
+                {numeri.map(([v, k], i) => {
+                  const live = k === 'in Focus ora' && v > 0;
+                  return (
+                    <div key={k} className={`grid gap-0.5 ${i === 0 ? 'pr-3' : i === numeri.length - 1 ? 'pl-3' : 'px-3'}`}>
+                      <dt className="order-2 text-[0.75rem] font-semibold leading-tight text-[#DCEBE6]">{k}</dt>
+                      <dd className="m-0 order-1 font-display text-[1.35rem] font-bold leading-none numeri">
+                        {live ? (
+                          <button type="button" onClick={() => document.getElementById('chi-studia')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                            aria-label={`${v} amici in Focus ora: vedi chi sta studiando`}
+                            className="-my-2 inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[#36D995] px-3.5 text-[#0B2223]">
+                            <span className="h-2 w-2 rounded-full bg-[#0B2223] focus-respiro" aria-hidden="true" />{v}
+                          </button>
+                        ) : v}
+                      </dd>
+                    </div>
+                  );
+                })}
               </dl>
             )}
             <button type="button" onClick={onInvita}
@@ -407,7 +418,7 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
   const inStudio = (insieme?.amici ?? []).filter((x) => statoAmico(x)).length;
   const stanzeAperte = stanza?.elenco?.length ?? 0;
   const numeri = [[amiciIds.size, amiciIds.size === 1 ? 'amico' : 'amici'], [inStudio, 'in Focus ora'], [stanzeAperte, stanzeAperte === 1 ? 'stanza aperta' : 'stanze aperte']];
-  const mostra = (k) => (scheda === k ? 'grid pannello-entra' : 'hidden desktop:grid');
+  const mostra = (k) => (scheda === k ? 'grid pannello-entra' : 'hidden tablet:grid');
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 pt-2">
@@ -421,7 +432,7 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
         </section>
       ) : (
         <>
-          <div role="tablist" aria-label="Sezioni di Community" className="grid grid-cols-3 gap-1 rounded-full bg-superficie-2 p-1 desktop:hidden">
+          <div role="tablist" aria-label="Sezioni di Community" className="grid grid-cols-3 gap-1 rounded-full bg-superficie-2 p-1 tablet:hidden">
             {SCHEDE.map(([k, n]) => (
               <button key={k} type="button" role="tab" id={`tab-com-${k}`} aria-selected={scheda === k} aria-controls={`pannello-com-${k}`} onClick={() => scegli(k)}
                 className={`relative inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[0.9rem] font-bold transition-colors duration-200 ${scheda === k ? 'text-su-azione' : 'text-testo-2'}`}>
@@ -431,11 +442,11 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
               </button>
             ))}
           </div>
-          <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start" style={{ '--dx': `${dx}px` }}>
+          <div className="grid gap-4 tablet:grid-cols-2 tablet:items-start" style={{ '--dx': `${dx}px` }}>
             <div className="grid content-start gap-4">
               <div role="tabpanel" id="pannello-com-insieme" aria-labelledby="tab-com-insieme" className={`${mostra('insieme')} content-start gap-4`}>
                 {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} titolo="Stanze di studio" nota="Studiando in stanza almeno 25 minuti insieme a un amico, la sessione vale il 10% di punti in più." />}
-                {insieme && <ChiStudia amici={insieme.amici} conBonus={false} />}
+                {insieme && <div id="chi-studia" className="scroll-mt-20"><ChiStudia amici={insieme.amici} conBonus={false} /></div>}
                 {!stanza && !insieme && <p className="rounded-scheda bg-superficie p-4 text-[0.95rem] text-testo-2 shadow-scheda">Le stanze di studio si aprono dopo aver scelto il nome utente.</p>}
                 <QuandoStudi mostra={mostraStudio} notifiche={<InterruttoreNotifiche />} />
               </div>

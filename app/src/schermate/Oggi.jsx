@@ -369,7 +369,7 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
   // adesso (check-in, prossimo passo, statistiche), a destra ospedale e percorso di oggi (non sticky: stanze e amici possono
   // allungarla); gli esami occupano tutta la larghezza sotto.
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 tablet:grid-cols-2 tablet:items-start tablet:gap-5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 tablet:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] tablet:items-start tablet:gap-5">
       <div className="grid gap-3 tablet:col-span-2"><Testa g={d.g} oraMin={oraMin} /></div>
       <div className="grid min-w-0 content-start gap-4">
         {d.conAppelli && <RigaCheckin d={d} oggi={oggi} onApri={onCheckin} />}

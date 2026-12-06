@@ -1,12 +1,13 @@
 // Settimana nel Planner: lunedì–domenica giorno per giorno (lezioni, impegni, studio collocato) e totali per esame.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
+import { Drawer } from '../componenti/Drawer.jsx';
 import { PulsanteFocus } from '../componenti/AvvioFocus.jsx';
 import { addDays } from '@core/dates.js';
 import { settimana } from '@core/settimana.js';
 import { formatoDurata, orario } from '@core/testi.js';
 import { Pulsante } from '../componenti/base.jsx';
 import { Icona } from '../componenti/Icona.jsx';
-import { Chevron } from '../componenti/Chevron.jsx';
 import { PulsanteRiepilogo } from '../componenti/PulsanteRiepilogo.jsx';
 import { eventiCalendario, creaIcs } from '@core/ics.js';
 import { CHIAVI, leggi } from '../dati/archivio.js';
@@ -60,9 +61,16 @@ function MiniBarra({ g, inizio, fine, etichetta, passato = false }) { // passato
   );
 }
 
+// Lezioni, impegni e sessioni di un giorno in ordine d'orario; ▶ Focus sulle sessioni ancora da fare (di oggi o di recupero).
+const dettaglioGiorno = (g) => [
+  ...g.lezioniElenco.map((o) => ({ k: `l${o.daMin}`, daMin: o.daMin, aMin: o.aMin, testo: o.titolo, tono: 'bg-lezione' })),
+  ...g.daFare.map((a) => ({ k: a.id, daMin: a.daMin, aMin: a.aMin, testo: `${a.esame}${a.fatto ? ' · fatto' : ''}`, tono: a.tipo === 'recupero' ? 'bg-recupero' : a.fatto ? 'bg-grafica' : 'tratteggio', avvia: !a.fatto && (g.oggi || a.tipo === 'recupero') ? a : null })),
+].sort((x, y) => x.daMin - y.daMin);
+
 export function Settimana({ d, oggi }) {
   const [scarto, setScarto] = useState(0);
   const [aperto, setAperto] = useState(null); // giorno di cui si vede il dettaglio
+  useEffect(() => { const chiudi = () => { if (location.hash === '#focus') setAperto(null); }; window.addEventListener('hashchange', chiudi); return () => window.removeEventListener('hashchange', chiudi); }, []);
   const { calcolo } = d;
   const s = settimana({ dataRif: addDays(oggi, 7 * scarto), oggi, occupazioni: calcolo.occupazioni, pianificati: calcolo.pianificati, esami: calcolo.esami, opzioni: calcolo.opzioni });
   const inizio = calcolo.opzioni.inizioMin ?? 480;
@@ -72,7 +80,7 @@ export function Settimana({ d, oggi }) {
   for (let h = Math.ceil(inizio / 60) * 60; h <= fine; h += 240) tacche.push(h);
 
   return (
-    <div className="grid gap-4 desktop:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] desktop:items-start">
+    <div className="grid gap-4 tablet:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] tablet:items-start tablet:gap-5">
       <section aria-labelledby="titolo-settimana" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="grid">
@@ -104,14 +112,9 @@ export function Settimana({ d, oggi }) {
             if (g.passato) parti.push('passato');
             else if (g.studioMin) parti.push(`${formatoDurata(g.studioMin)} di studio${g.recuperoMin ? `, di cui ${formatoDurata(g.recuperoMin)} di recupero` : ''}`);
             else parti.push('niente studio');
-            const apertoQui = aperto === g.data;
-            const dettaglio = [
-              ...g.lezioniElenco.map((o) => ({ k: `l${o.daMin}`, daMin: o.daMin, aMin: o.aMin, testo: o.titolo, tono: 'bg-lezione' })),
-              ...g.daFare.map((a) => ({ k: a.id, daMin: a.daMin, aMin: a.aMin, testo: `${a.esame}${a.fatto ? ' · fatto' : ''}`, tono: a.tipo === 'recupero' ? 'bg-recupero' : a.fatto ? 'bg-grafica' : 'tratteggio', avvia: !a.fatto && (g.oggi || a.tipo === 'recupero') ? a : null })),
-            ].sort((a, b) => a.daMin - b.daMin);
             return (
               <li key={g.data}>
-                <button type="button" aria-expanded={apertoQui} onClick={() => setAperto(apertoQui ? null : g.data)}
+                <button type="button" aria-haspopup="dialog" onClick={() => setAperto(g.data)}
                   className="grid min-h-14 w-full grid-cols-[52px_minmax(0,1fr)_20px] items-center gap-x-3 rounded-2xl py-2.5 pr-1 text-left transition-colors hover:bg-superficie-2 active:bg-superficie-2">
                   <span className={`grid h-12 place-content-center justify-items-center rounded-2xl leading-none ${g.oggi ? 'bg-azione text-su-azione' : ''}`}>
                     <span className={`text-[0.7rem] font-bold ${g.oggi ? '' : 'text-testo-3'}`}>{g.breve}</span>
@@ -121,20 +124,8 @@ export function Settimana({ d, oggi }) {
                     <MiniBarra g={g} passato={g.passato} inizio={inizio} fine={fine} etichetta={`${g.giorno} ${g.numero}: ${parti.join(', ')}`} />
                     <span className="text-dettaglio text-testo-2 numeri">{g.oggi && <b className="text-testo">Oggi · </b>}{parti.join(' · ')}</span>
                   </span>
-                  <Chevron aperto={apertoQui} size={16} className="text-testo-3" />
+                  <Icona nome="freccia" size={16} className="text-testo-3" />
                 </button>
-                {apertoQui && (
-                  <ul className="m-0 mb-2 ml-[64px] grid list-none gap-1.5 p-0 text-[0.88rem]">
-                    {dettaglio.length ? dettaglio.map((r) => (
-                      <li key={r.k} className="flex min-h-11 items-center gap-2 text-testo-2">
-                        <i className={`h-2.5 w-4 shrink-0 rounded-full ${r.tono}`} aria-hidden="true" />
-                        <span className="numeri text-testo-3">{orario(r.daMin)}–{orario(r.aMin)}</span>
-                        <span className="min-w-0 flex-1 truncate">{r.testo}</span>
-                        {r.avvia && <PulsanteFocus esameId={r.avvia.esameId} argomento={r.avvia.etichetta} bloccoId={r.avvia.id} minuti={r.avvia.minuti} nome={r.avvia.esame} variante="discreto" />}
-                      </li>
-                    )) : <li className="text-testo-3">Niente in programma.</li>}
-                  </ul>
-                )}
               </li>
             );
           })}
@@ -168,6 +159,29 @@ export function Settimana({ d, oggi }) {
         <div><PulsanteRiepilogo oggi={oggi} /></div>
       </section>
       </div>
+      <AnimatePresence>
+        {(() => {
+          const g = s.giorni.find((x) => x.data === aperto);
+          if (!g) return null;
+          const righe = dettaglioGiorno(g);
+          return (
+            <Drawer key={g.data} titolo={`${g.giorno} ${g.numero}`} soprattitolo={g.oggi ? 'Oggi' : 'Giornata'} sottotitolo={g.studioMin ? `${formatoDurata(g.studioMin)} di studio` : 'Niente studio'} onChiudi={() => setAperto(null)}>
+              <ul className="m-0 grid list-none gap-2 p-0">
+                {righe.length ? righe.map((r) => (
+                  <li key={r.k} className="flex min-h-12 items-center gap-3 rounded-riga bg-superficie-2 px-3 py-1.5">
+                    <i className={`h-9 w-1.5 shrink-0 rounded-full ${r.tono}`} aria-hidden="true" />
+                    <span className="grid min-w-0 flex-1">
+                      <span className="truncate text-[0.95rem] font-semibold">{r.testo}</span>
+                      <span className="text-dettaglio text-testo-3 numeri">{orario(r.daMin)}–{orario(r.aMin)}</span>
+                    </span>
+                    {r.avvia && <PulsanteFocus esameId={r.avvia.esameId} argomento={r.avvia.etichetta} bloccoId={r.avvia.id} minuti={r.avvia.minuti} nome={r.avvia.esame} variante="discreto" />}
+                  </li>
+                )) : <li className="text-[0.95rem] text-testo-3">Niente in programma.</li>}
+              </ul>
+            </Drawer>
+          );
+        })()}
+      </AnimatePresence>
     </div>
   );
 }

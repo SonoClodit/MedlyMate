@@ -475,7 +475,7 @@ function AppPrincipale({ onEsci }) {
               esce: (v) => ({ opacity: 0, x: ridotto ? 0 : v * -28, transition: { duration: v ? 0.22 : 0.11, ease: curvaUscita } }),
             }}
             initial="entra" animate="visibile" exit="esce"
-            className={`gutter mx-auto w-full pb-[calc(120px+env(safe-area-inset-bottom))] outline-none tablet:pb-16 tablet:pt-6 ${(inFocus ? ultima.current : vista) === 'esami' ? 'max-w-[1280px]' : 'max-w-[1080px]'}`}>
+            className={`gutter mx-auto w-full pb-[calc(120px+env(safe-area-inset-bottom))] outline-none tablet:pb-16 tablet:pt-6 max-w-[1280px]`}>
             {(inFocus ? ultima.current : vista) === 'amici' && gioco ? (
               <Suspense fallback={<Attesa />}><Amici giocatore={giocatore} percorso={percorso} insieme={insieme} stanza={stanza} onStudia={(id) => nuovaStanza([id])} mostraStudio={d.imp.mostraStudio !== false} onInvita={() => setFoglioInvita(true)} /></Suspense>
             ) : ['ospedale', 'amici'].includes(inFocus ? ultima.current : vista) && gioco ? (
