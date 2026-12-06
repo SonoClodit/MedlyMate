@@ -7,8 +7,10 @@ import { dati, utente } from './supabase.js';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from './archivio.js';
 import { provaAttiva, PROVA_T } from './prova.js';
 
+// I punti da Focus valgono per tutti dal 1° dicembre 2026 (il database, quando li attiva, dà la stessa data o una successiva).
+export const ATTIVAZIONE_PREDEFINITA = PROVA_T;
 const VUOTO = { profilo: null, verificato: false, rimandato: false, attivazione: null };
-export const cacheGiocatore = () => ({ ...VUOTO, ...leggi(CHIAVI.giocatore, VUOTO), ...(provaAttiva() ? { attivazione: PROVA_T } : {}) });
+export const cacheGiocatore = () => { const c = { ...VUOTO, ...leggi(CHIAVI.giocatore, VUOTO) }; return { ...c, attivazione: provaAttiva() ? PROVA_T : (c.attivazione ?? ATTIVAZIONE_PREDEFINITA) }; };
 const aggiornaCache = (cambi) => scrivi(CHIAVI.giocatore, { ...cacheGiocatore(), ...cambi });
 
 const rpc = (nome, corpo = {}) => dati(`/rest/v1/rpc/${nome}`, { metodo: 'POST', corpo });

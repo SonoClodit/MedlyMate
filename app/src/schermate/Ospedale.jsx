@@ -28,7 +28,11 @@ const Anteprima3D = lazy(() => import('../ospedale3d/Anteprima3D.jsx'));
 
 export function useOspedale(percorso, eco, adesso = Date.now()) {
   const dati = leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE);
-  if (eco?.attivo) return ospedaleFocus(dati, percorso, eco, adesso);
+  if (eco?.attivo) { // punti spendibili solo quelli da Focus; acquisto immediato; lo stadio dipende da livello e numero di reparti
+    const c = eco.conto;
+    const conto = { guadagnati: c.guadagnati, livello: c.livello, saldo: c.saldo };
+    return { dati, stato: statoOspedale(dati, c.livello), conto, saldo: c.saldo, negozio: disponibili(dati, conto) };
+  }
   const conto = { guadagnati: percorso.punti.totale, livello: percorso.livello.livello };
   const stato = statoOspedale(dati, conto.livello); // lo stadio sale da solo con livello e reparti
   return { dati, stato, conto, saldo: saldo(conto.guadagnati, dati), negozio: disponibili(dati, conto) };
@@ -114,7 +118,7 @@ function Meta({ etichetta, valore, serve }) {
   const quota = serve ? Math.min(1, valore / serve) : 1;
   return (
     <div className="grid gap-1">
-      <div className="flex items-baseline justify-between text-[0.88rem]"><span className="font-semibold">{etichetta}</span><span className="font-semibold text-testo-2 numeri">{Math.min(valore, serve)} di {serve}</span></div>
+      <div className="flex items-baseline justify-between text-[0.88rem]"><span className="font-semibold">{etichetta}</span><span className="font-semibold text-testo-2 numeri">{Math.min(valore, serve)} su {serve}</span></div>
       <div className="h-2 overflow-hidden rounded-full bg-traccia" role="progressbar" aria-label={etichetta} aria-valuemin={0} aria-valuemax={serve} aria-valuenow={Math.min(valore, serve)}>
         <div className="h-full rounded-full bg-grafica" style={{ width: `${Math.max(quota ? 3 : 0, quota * 100)}%` }} />
       </div>
@@ -139,7 +143,7 @@ function Crescita({ o, pronti, onCostruisci }) {
       </div>
       {p && (
         <div className="grid gap-3">
-          <Meta etichetta={`Livello per ${prossimo.nome.toLowerCase()}`} valore={o.conto.livello} serve={p.livello} />
+          <Meta etichetta="Livello richiesto" valore={o.conto.livello} serve={p.livello} />
           {o.focus
             ? <Meta etichetta="Reparti principali costruiti" valore={Math.max(0, p.richiesti - p.mancanoReparti)} serve={p.richiesti} />
             : <Meta etichetta="Reparti costruiti" valore={o.stato.reparti.length} serve={p.reparti} />}
@@ -469,7 +473,7 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita, onPia
   };
   return (
     <Foglio titolo="Costruisci" onChiudi={onChiudi}>
-      <p className="flex items-center gap-2 text-[0.95rem] text-testo-2">Hai <Moneta size={22} /><b className="font-display text-[1.1rem] text-moneta-testo numeri">{o.saldo.toLocaleString('it-IT')}</b> MedlyPoints da spendere.</p>
+      <p className="flex items-center gap-2 text-[0.95rem] text-testo-2">Hai <Moneta size={22} /><b className="font-display text-[1.1rem] text-moneta-testo numeri">{o.saldo.toLocaleString('it-IT')}</b> MedlyPoints da spendere: si guadagnano studiando in Focus.</p>
       {o.focus && <p className="m-0 text-dettaglio text-testo-3">Si spendono i punti guadagnati in Focus. Quelli di prima restano nel tuo livello e in classifica. Ogni reparto richiede un costruttore libero e un po’ di tempo: {o.conto.costruttoriLiberi} {o.conto.costruttoriLiberi === 1 ? 'libero' : 'liberi'} adesso.</p>}
       {(inVista || scelto === TUTTO) && (
         <div className="sticky -top-5 z-10 -mx-5 bg-superficie px-5 pb-2 pt-5">

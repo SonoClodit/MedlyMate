@@ -28,7 +28,7 @@ export function useEconomia({ percorso, profilo, attivazione, corso, adesso }) {
     const T = typeof attivazione === 'number' ? attivazione : Date.parse(attivazione);
     const locale = puntiFocus(sessioni, { da: T }).totale;
     const focus = provaAttiva() ? PROVA_PUNTI : Math.max(locale, profilo?.punti_focus ?? 0);                 // il database può essere un po' indietro, mai avanti
-    const storici = profilo ? (profilo.punti_storici ?? 0) : storiciSenzaProfilo({ fatti: leggi(CHIAVI.fatti, {}), sessioni, T }); // senza profilo: solo lo studio fatto prima di T, mai spendibile
+    const storici = profilo?.punti_storici ?? storiciSenzaProfilo({ fatti: leggi(CHIAVI.fatti, {}), sessioni, T }); // senza profilo: solo lo studio fatto prima di T, mai spendibile
     const conto = contoOspedale({ attivazione: T, adesso, ospedale, storici, puntiFocus: focus, corso });
     const livello = livelloStudente(conto.punti);
     return { attivo: true, T, storici, focus, conto, percorso: { ...percorso, punti: { ...percorso.punti, totale: conto.punti }, livello } };

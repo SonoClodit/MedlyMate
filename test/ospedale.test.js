@@ -157,3 +157,29 @@ test('colori dei reparti: tutti distinguibili tra loro e dall’oro dei MedlyPoi
     }
   }
 });
+
+// Acquisto immediato con i punti da Focus (conto.saldo già calcolato): stadio solo con livello E numero di reparti.
+test('acquisto immediato con saldo da Focus: serve il saldo del conto, non i punti guadagnati in totale', () => {
+  const povero = { guadagnati: 10_000, livello: 30, saldo: 0 };
+  const primo = REPARTI.find((r) => r.stadio === 'ambulatorio');
+  assert.equal(acquista(OSPEDALE_INIZIALE, { tipo: 'reparto', id: primo.id }, povero, quando).errore.includes('Ti mancano'), true);
+  const r = acquista(OSPEDALE_INIZIALE, { tipo: 'reparto', id: primo.id }, { guadagnati: 0, livello: 1, saldo: primo.costo }, quando);
+  assert.equal(r.errore, null);
+  assert.equal(r.ospedale.acquisti[0].focus, true, 'segnato come pagato con i punti da Focus');
+  assert.equal(r.ospedale.progetti, undefined, 'nessun cantiere: il reparto c’è subito');
+  assert.deepEqual(statoOspedale(r.ospedale, 1).reparti, [primo.id]);
+  // il vecchio conto (senza saldo) continua a funzionare come prima
+  assert.equal(acquista(OSPEDALE_INIZIALE, { tipo: 'reparto', id: primo.id }, { guadagnati: primo.costo, livello: 1 }, quando).ospedale.acquisti[0].focus, undefined);
+});
+
+test('stadio: servono insieme il livello richiesto e il numero di reparti, uno senza l’altro non basta', () => {
+  const prossimo = STADI[1];
+  const costruibili = REPARTI.filter((r) => r.stadio === 'ambulatorio').slice(0, prossimo.reparti);
+  const con = (n) => ({ acquisti: costruibili.slice(0, n).map((r) => ({ id: `reparto:${r.id}`, tipo: 'reparto', voce: r.id, costo: r.costo, quando })) });
+  assert.equal(statoOspedale(con(prossimo.reparti), prossimo.livello - 1).stadio, 'ambulatorio', 'reparti ma livello basso');
+  assert.equal(statoOspedale(con(prossimo.reparti - 1), prossimo.livello + 10).stadio, 'ambulatorio', 'livello ma reparti pochi');
+  const ok = statoOspedale(con(prossimo.reparti), prossimo.livello);
+  assert.equal(ok.stadio, prossimo.id);
+  assert.equal(ok.prossimo.mancaLivello, STADI[2].livello - prossimo.livello);
+  assert.equal(statoOspedale(con(2), 1).prossimo.mancanoReparti, prossimo.reparti - 2);
+});

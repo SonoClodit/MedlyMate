@@ -108,9 +108,10 @@ export function statoOspedale(o = OSPEDALE_INIZIALE, livello = 1) {
 export const saldo = (guadagnati, o) => Math.max(0, guadagnati - statoOspedale(o).spesi);
 
 // Perché una voce si può o non si può comprare: 'pronto' | 'monete' | 'livello' | 'stadio' | 'ordine' | 'fatto'
-function verifica(o, { tipo, id }, { guadagnati, livello }) {
+function verifica(o, { tipo, id }, conto) {
+  const { guadagnati, livello } = conto;
   const s = statoOspedale(o, livello);
-  const soldi = saldo(guadagnati, o);
+  const soldi = Number.isFinite(conto.saldo) ? conto.saldo : saldo(guadagnati, o); // con i punti da Focus il saldo arriva già calcolato
   if (tipo === 'stadio') return { stato: 'sconosciuto', errore: 'Gli stadi non si comprano: arrivano con il livello e i reparti' };
   const r = REPARTI.find((x) => x.id === id);
   if (!r) return { stato: 'sconosciuto', errore: 'Reparto sconosciuto' };
@@ -124,7 +125,7 @@ export function acquista(o, cosa, conto, quando) {
   const v = verifica(o, cosa, conto);
   if (v.errore) return { ospedale: o, errore: v.errore };
   const base = o ?? OSPEDALE_INIZIALE;
-  const acquisto = { id: `${cosa.tipo}:${cosa.id}`, tipo: cosa.tipo, voce: cosa.id, costo: v.voce.costo, quando };
+  const acquisto = { id: `${cosa.tipo}:${cosa.id}`, tipo: cosa.tipo, voce: cosa.id, costo: v.voce.costo, quando, ...(Number.isFinite(conto.saldo) ? { focus: true } : {}) }; // focus = pagato con punti da Focus
   return { ospedale: { ...base, acquisti: [...(base.acquisti ?? []), acquisto] }, errore: null };
 }
 
