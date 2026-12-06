@@ -4,7 +4,9 @@
 import { statoAmico } from '@core/insieme.js';
 import { Icona } from './Icona.jsx';
 import { useEffect, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
 import { supporto, attive, attiva } from '../dati/notifiche.js';
+import { FoglioInstalla } from './Installa.jsx';
 
 const BONUS = 'Studiando almeno 25 minuti insieme a un amico, la sessione vale il 10% in più.';
 
@@ -36,6 +38,7 @@ export function InterruttoreNotifiche() {
   const [acceso, setAcceso] = useState(null);
   const [inCorso, setInCorso] = useState(false);
   const [errore, setErrore] = useState(null);
+  const [guida, setGuida] = useState(false);
   useEffect(() => { attive().then(setAcceso); }, []);
   const accendi = async () => {
     setErrore(null); setInCorso(true);
@@ -52,7 +55,13 @@ export function InterruttoreNotifiche() {
         {acceso ? <span className="inline-flex shrink-0 items-center gap-1.5 text-dettaglio font-bold text-grafica"><Icona nome="spunta" size={16} />Attive</span>
           : s === 'si' && acceso === false ? <button type="button" onClick={accendi} disabled={inCorso} className="inline-flex h-11 shrink-0 items-center rounded-full bg-azione px-4 text-[0.88rem] font-bold text-su-azione disabled:opacity-60">Attiva</button> : null}
       </div>
-      {s === 'aggiungi-home' && <p className="text-dettaglio text-testo-3">Su iPhone e iPad le notifiche arrivano solo con MedlyMate aggiunta alla schermata Home: aprila da lì e attivale.</p>}
+      {s === 'aggiungi-home' && (
+        <div className="grid justify-items-start gap-1">
+          <p className="text-dettaglio text-testo-3">Su iPhone e iPad le notifiche arrivano solo con MedlyMate aggiunta alla schermata Home: aprila da lì e attivale.</p>
+          <button type="button" onClick={() => setGuida(true)} className="inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.9rem] font-bold text-azione bordo-sottile hover:bg-tenue"><Icona nome="aggiungiHome" size={18} />Come si aggiunge alla Home</button>
+        </div>
+      )}
+      <AnimatePresence>{guida && <FoglioInstalla oggi={new Date().toLocaleDateString('sv')} conScelte={false} onChiudi={() => setGuida(false)} />}</AnimatePresence>
       {s === 'no' && <p className="text-dettaglio text-testo-3">Questo browser non riceve notifiche.</p>}
       {errore && <p role="alert" className="text-dettaglio font-semibold text-recupero">{errore}</p>}
     </div>

@@ -77,7 +77,7 @@ function Scena({ o, luce, oraMin, percorso, onCostruisci, pronti, piazza = null,
         className="focus-premi absolute left-3 top-3 flex min-h-11 items-center gap-2.5 rounded-full bg-[rgba(7,23,23,0.78)] py-1.5 pl-1.5 pr-4 text-luce no-underline shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)]">
         <span className="grid h-8 w-8 place-items-center rounded-full bg-moneta font-display text-[1rem] font-bold text-[#3A2600] numeri" aria-hidden="true">{lv.livello}</span>
         <span className="grid gap-1">
-          <span className="text-[0.8rem] font-bold leading-none">Livello {lv.livello}</span>
+          <span className="text-[0.8rem] font-bold leading-none">Livello</span>
           <span className="h-1 w-20 overflow-hidden rounded-full bg-white/20" aria-hidden="true"><span className="block h-full rounded-full bg-moneta" style={{ width: `${Math.max(4, quota * 100)}%` }} /></span>
         </span>
       </a>}
@@ -168,7 +168,7 @@ function Reparti({ o, onCostruisci, onReparto }) {
           <Pulsante variante="secondario" onClick={onCostruisci}>Vedi i reparti</Pulsante>
         </div>
       ) : (
-        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2 p-0">
+        <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0">
           {fatti.map((x) => {
             const liv = o.focus ? livelloReparto(o.dati, x.id, o.adesso) : 1;
             const corpo = (
@@ -203,7 +203,7 @@ function Percorso({ p }) {
       <div className="flex items-center gap-3">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tenue font-display text-[1.15rem] font-bold text-azione numeri" aria-hidden="true">{p.livello.livello}</span>
         <span className="grid min-w-0 flex-1 gap-1">
-          <span className="font-bold">Livello {p.livello.livello} <span className="font-semibold text-testo-3 numeri">· {p.livello.manca} punti al {p.livello.livello + 1}</span></span>
+          <span className="font-bold">Livello <span className="sr-only">{p.livello.livello}</span><span className="font-semibold text-testo-3 numeri" aria-hidden="true">· {p.livello.manca} punti al {p.livello.livello + 1}</span><span className="sr-only">, {p.livello.manca} punti al {p.livello.livello + 1}</span></span>
           <span className="h-1.5 overflow-hidden rounded-full bg-traccia"><span className="block h-full rounded-full bg-grafica" style={{ width: `${Math.max(3, quota * 100)}%` }} /></span>
         </span>
         <Icona nome="freccia" size={16} className="text-testo-3" />

@@ -313,8 +313,8 @@ function CoronaEsami({ imp, oggi }) {
       </div>
       </div>
       {prima && (
-          <div className="border-t border-linea pt-3"><Pulsante variante={primaSegnati ? 'testo' : 'secondario'} className="!h-11 w-full !px-4 !text-[0.88rem] tablet:w-auto" onClick={() => setAnniPrima(true)}>
-            {primaSegnati ? 'Esami degli anni prima' : <><Icona nome="piu" size={16} />Aggiungi gli esami degli anni prima</>}
+          <div className="border-t border-linea pt-3"><Pulsante variante="secondario" className="!h-12 w-full !px-4 !text-[0.9rem] tablet:w-auto" onClick={() => setAnniPrima(true)}>
+            {primaSegnati ? <>Esami degli anni prima<Icona nome="freccia" size={16} /></> : <><Icona nome="piu" size={16} />Aggiungi gli esami degli anni prima</>}
           </Pulsante></div>
         )}
       <AnimatePresence>{anniPrima && <FoglioAnniPrima imp={imp} oggi={oggi} onChiudi={() => setAnniPrima(false)} />}</AnimatePresence>
@@ -358,7 +358,7 @@ function Dettagli({ titolo, nome, children }) {
     <div className="grid gap-3">
       <button type="button" aria-expanded={aperto} aria-controls={id} onClick={() => setAperto(!aperto)}
         aria-label={`${titolo} di ${nomeLeggibile(nome)}`}
-        className="-mx-1 flex min-h-11 items-center justify-between gap-2 rounded-riga px-1 text-left text-[0.92rem] font-semibold text-azione hover:bg-tenue">
+        className="flex min-h-12 items-center justify-between gap-2 rounded-riga bg-superficie-2 px-3.5 text-left text-[0.92rem] font-semibold text-azione bordo-sottile transition-colors hover:bg-tenue active:bg-tenue">
         <span>{titolo}</span>
         <Chevron aperto={aperto} />
       </button>
@@ -507,10 +507,12 @@ function Panoramica({ esami, senza = 0 }) {
       <div role="group" aria-label="Riepilogo degli esami nel piano" className="grid grid-cols-3 divide-x divide-linea">
         <p className="m-0 grid gap-0.5 pr-3"><span className="font-display text-[1.5rem] font-bold leading-none numeri">{inPiano.length}</span><span className="text-[0.75rem] font-semibold text-testo-3">{inPiano.length === 1 ? 'esame nel piano' : 'esami nel piano'}</span></p>
         <p className="m-0 grid gap-0.5 px-3"><span className={`font-display text-[1.5rem] font-bold leading-none numeri ${aRischio ? 'text-recupero' : ''}`}>{aRischio}</span><span className="text-[0.75rem] font-semibold text-testo-3">{aRischio === 1 ? 'a rischio' : 'a rischio'}</span></p>
-        <p className="m-0 grid gap-0.5 pl-3"><span className="font-display text-[1.5rem] font-bold leading-none numeri">{ore(fatti)}</span><span className="text-[0.75rem] font-semibold text-testo-3">fatte su {ore(fabbisogno)}</span></p>
+        <div className="grid content-start gap-1.5 pl-3">
+          <p className="m-0 grid gap-0.5"><span className="font-display text-[1.5rem] font-bold leading-none numeri">{ore(fatti)}</span><span className="text-[0.75rem] font-semibold text-testo-3">fatte su {ore(fabbisogno)}</span></p>
+          <BarraTreParti fatto={fatti} pianificato={pianificati} fabbisogno={fabbisogno}
+            etichetta={`Preparazione complessiva: ${ore(fatti)} fatte, ${ore(pianificati)} nel piano, su ${ore(fabbisogno)} consigliate`} />
+        </div>
       </div>
-      <BarraTreParti fatto={fatti} pianificato={pianificati} fabbisogno={fabbisogno}
-        etichetta={`Preparazione complessiva: ${ore(fatti)} fatte, ${ore(pianificati)} nel piano, su ${ore(fabbisogno)} consigliate`} />
       {senza > 0 && <p className="m-0 text-[0.9rem] text-testo-2">{senza === 1 ? 'Un esame è ancora senza data' : `${senza} esami sono ancora senza data`}: aprili qui sotto per aggiungere un appello.</p>}
       {daSegnare.length > 0 && (
         <p role="status" className="m-0 flex items-start gap-2 rounded-riga bg-tenue p-3 text-[0.9rem] text-testo-2">
@@ -529,11 +531,15 @@ function Panoramica({ esami, senza = 0 }) {
               return (
                 <li key={e.id}>
                   <button type="button" onClick={() => vai(e.id)} aria-label={`${nomeLeggibile(e.nome)}, appello ${dataLunga(e.data)}, ${quando(e.giorniMancanti)}, ${quota}% studiato${e.stato === 'a-rischio' ? ', a rischio' : ''}. Vai alla scheda`}
-                    className="grid h-full w-full gap-1.5 rounded-riga bg-fondo p-3 text-left bordo-sottile transition-colors hover:bg-tenue">
-                    <span className="flex items-start justify-between gap-2"><b className="min-w-0 text-[0.95rem] leading-snug">{nomeLeggibile(e.nome)}</b>{e.stato === 'a-rischio' && <Badge tono="recupero">A rischio</Badge>}</span>
-                    <span className="text-dettaglio font-semibold text-testo-3 numeri">{dataLunga(e.data)} · {quando(e.giorniMancanti)}</span>
-                    <span className="h-1.5 overflow-hidden rounded-full bg-traccia" aria-hidden="true"><span className="block h-full rounded-full bg-grafica" style={{ width: `${quota}%` }} /></span>
-                    <span className="text-dettaglio font-semibold text-testo-2 numeri">{quota}% · {ore(e.fattiMin)} su {ore(e.fabbisognoMin)}</span>
+                    className="flex h-full min-h-11 w-full flex-col justify-between gap-1.5 rounded-riga bg-fondo p-3 text-left bordo-sottile transition-colors hover:bg-tenue">
+                    <span className="grid gap-1.5">
+                      <span className="flex items-start justify-between gap-2"><b className="min-w-0 text-[0.95rem] leading-snug">{nomeLeggibile(e.nome)}</b>{e.stato === 'a-rischio' && <Badge tono="recupero">A rischio</Badge>}</span>
+                      <span className="text-dettaglio font-semibold text-testo-3 numeri">{dataLunga(e.data)} · {quando(e.giorniMancanti)}</span>
+                    </span>
+                    <span className="grid gap-1.5">
+                      <span className="h-1.5 overflow-hidden rounded-full bg-traccia" aria-hidden="true"><span className="block h-full rounded-full bg-grafica" style={{ width: `${quota}%` }} /></span>
+                      <span className="text-dettaglio font-semibold text-testo-2 numeri">{quota}% · {ore(e.fattiMin)} su {ore(e.fabbisognoMin)}</span>
+                    </span>
                   </button>
                 </li>
               );
@@ -610,19 +616,30 @@ export function Esami({ d, oggi }) {
             <>
               {del.map((g) => {
                 if (!g.moduli) return <Scheda key={g.esame.nome} e={g.parti[0]} chiave={chiave} oggi={oggi} percorso={percorso} />;
-                const n = g.esame.moduli.length;
+                const nMod = g.esame.moduli.length;
                 const esamiN = g.moduli.length;
+                const righe = g.moduli.map((m) => [m, g.parti.find((e) => e.id === idGruppo(g.esame, m))]).filter(([, e]) => e);
+                // in "Con appello" i moduli senza data stanno a parte, ben distinti: l'appello è di altri moduli dello stesso insegnamento
+                const separa = n === 'appello' && righe.some(([, e]) => e.data) && righe.some(([, e]) => !e.data);
+                const scheda = ([m, e]) => <Scheda key={e.id} e={e} chiave={chiave} oggi={oggi} sotto titolo={e.gruppo ? m.join(' + ') : 'Tutti i moduli insieme'} pratici={cfuPraticiGruppo(g.esame, m)} percorso={percorso} />;
                 return (
                   <article key={g.esame.nome} className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
                     <div className="grid gap-0.5">
                       <h2 className="text-sezione font-[650] leading-snug">{nomeLeggibile(g.esame.nome)}</h2>
                       <p className="text-dettaglio font-semibold text-testo-3 numeri">
-                        {cfu(g.esame.cfu)} CFU · {n} moduli {esamiN === 1 ? 'in un solo esame' : esamiN === n ? 'con esami separati' : `in ${esamiN} esami`}
+                        {cfu(g.esame.cfu)} CFU · {nMod} moduli {esamiN === 1 ? 'in un solo esame' : esamiN === nMod ? 'con esami separati' : `in ${esamiN} esami`}
                       </p>
                     </div>
-                    {g.moduli.map((m) => [m, g.parti.find((e) => e.id === idGruppo(g.esame, m))]).filter(([, e]) => e).map(([m, e]) => (
-                      <Scheda key={e.id} e={e} chiave={chiave} oggi={oggi} sotto titolo={e.gruppo ? m.join(' + ') : 'Tutti i moduli insieme'} pratici={cfuPraticiGruppo(g.esame, m)} percorso={percorso} />
-                    ))}
+                    {separa ? (
+                      <>
+                        {righe.filter(([, e]) => e.data).map(scheda)}
+                        <div className="grid gap-1 rounded-riga border border-dashed border-linea p-3">
+                          <p className="m-0 text-[0.9rem] font-bold text-testo-2">Senza data d’appello</p>
+                          <p className="m-0 text-dettaglio text-testo-3">Questi moduli non hanno ancora un appello scelto: non sono nel piano.</p>
+                          {righe.filter(([, e]) => !e.data).map(scheda)}
+                        </div>
+                      </>
+                    ) : righe.map(scheda)}
                     <UnisciModuli key={JSON.stringify(g.moduli)} esame={g.esame} gruppi={g.moduli} chiave={chiave} />
                     <SegnaSuperato nome={g.esame.nome} chiave={chiave} oggi={oggi} />
                   </article>

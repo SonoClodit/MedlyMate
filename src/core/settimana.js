@@ -29,6 +29,7 @@ export function settimana({ dataRif, oggi, occupazioni, pianificati, esami, opzi
       passato: data < oggi,
       impegni: g.impegni,
       lezioni: g.lezioni.filter((l) => l.tipo === 'lezione' && l.stato !== 'annullata').length,
+      lezioniElenco: g.lezioni.filter((l) => l.stato !== 'annullata'),
       tirocinio: g.lezioni.some((l) => l.tipo === 'tirocinio'),
       daFare: g.daFare,
       studioMin: blocchi.reduce((t, b) => t + b.minuti, 0),

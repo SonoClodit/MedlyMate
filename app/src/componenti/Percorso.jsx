@@ -15,9 +15,9 @@ const ore = (min) => formatoDurata(Math.max(0, Math.round(min / 15) * 15));
 const PERCENTUALI = ['25%', '50%', '75%'];
 
 // Un timbro: piccolo cerchio impresso (pieno) o ancora da guadagnare (tratteggiato).
-function Timbro({ pieno, size = 18 }) {
+function Timbro({ pieno, size = 22 }) {
   return (
-    <svg viewBox="0 0 20 20" width={size} height={size} aria-hidden="true" className={pieno ? 'text-grafica' : 'text-testo-3/45'}>
+    <svg viewBox="0 0 20 20" width={size} height={size} aria-hidden="true" className={pieno ? 'text-grafica' : 'text-testo-2/80'}>
       <circle cx="10" cy="10" r="8.6" fill={pieno ? 'var(--tenue)' : 'none'} stroke="currentColor" strokeWidth="1.5" strokeDasharray={pieno ? undefined : '2 2.4'} />
       {pieno && <svg x="4.5" y="4.5" width="11" height="11" viewBox="0 0 256 256"><path fill="currentColor" d={PERCORSO_MM} /></svg>}
     </svg>
@@ -106,7 +106,7 @@ export function SezionePercorso({ p, oggi, onAttiva }) {
               <span className="font-display text-[1.7rem] font-bold leading-none numeri">{livello.livello}</span>
             </span>
             <div className="grid gap-1.5">
-              <p className="font-bold">Livello {livello.livello} <span className="font-semibold text-testo-3 numeri">· {livello.punti} punti</span></p>
+              <p className="font-bold">Livello<span className="sr-only"> {livello.livello}</span> <span className="font-semibold text-testo-3 numeri">· {livello.punti} punti</span></p>
               <div className="h-2 overflow-hidden rounded-full bg-[var(--traccia)]" role="progressbar" aria-label={`Verso il livello ${livello.livello + 1}`}
                 aria-valuemin={0} aria-valuemax={200} aria-valuenow={Math.round(quota * 200)}>
                 <div className="h-full rounded-full bg-grafica" style={{ width: `${Math.max(2, quota * 100)}%` }} />

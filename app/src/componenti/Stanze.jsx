@@ -7,7 +7,7 @@ import { Icona } from './Icona.jsx';
 import { TastoChiudi } from './base.jsx';
 
 // elenco: righe di stanze_per_me; onEntra(voce, azione) con azione 'entra' | 'chiedi'
-export function ElencoStanze({ elenco = [], io = null, onEntra, onNuova, scuro = false, titolo = 'Studia con gli amici', conNuova = true }) {
+export function ElencoStanze({ elenco = [], io = null, onEntra, onNuova, scuro = false, titolo = 'Studia con gli amici', conNuova = true, nota = null }) {
   const altre = elenco.filter((s) => s.mio !== 'membro');
   const mia = elenco.find((s) => s.mio === 'membro');
   if (!conNuova && !elenco.length) return null;
@@ -19,6 +19,7 @@ export function ElencoStanze({ elenco = [], io = null, onEntra, onNuova, scuro =
     <section aria-labelledby="stanze-titolo" className={`grid gap-3 rounded-scheda p-4 tablet:p-5 ${scuro ? 'focus-scheda rounded-[28px] text-focus-testo' : 'bg-superficie shadow-scheda'}`}>
       <div className="grid gap-0.5">
         <h2 id="stanze-titolo" className={scuro ? 'font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2' : 'text-sezione font-[650]'}>{titolo}</h2>
+        {nota && <p className={`flex items-start gap-1.5 text-dettaglio font-semibold ${scuro ? 'text-focus-testo' : 'text-moneta-testo'}`}><Icona nome="stanza" size={14} className="mt-0.5 shrink-0" />{nota}</p>}
         {!altre.length && !mia && <p className={`text-[0.9rem] ${secondario}`}>Apri una stanza e invita chi vuoi: vedrete i vostri ospedali e studierete con lo stesso Focus, guidato da te.</p>}
       </div>
       {(mia || altre.length > 0) && (

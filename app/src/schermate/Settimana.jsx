@@ -5,6 +5,7 @@ import { settimana } from '@core/settimana.js';
 import { formatoDurata, orario } from '@core/testi.js';
 import { Pulsante } from '../componenti/base.jsx';
 import { Icona } from '../componenti/Icona.jsx';
+import { Chevron } from '../componenti/Chevron.jsx';
 import { PulsanteRiepilogo } from '../componenti/PulsanteRiepilogo.jsx';
 import { eventiCalendario, creaIcs } from '@core/ics.js';
 import { CHIAVI, leggi } from '../dati/archivio.js';
@@ -49,10 +50,10 @@ function MiniBarra({ g, inizio, fine, etichetta, passato = false }) { // passato
   const w = (a, b) => `${((Math.min(fine, b) - Math.max(inizio, a)) / span) * 100}%`;
   const segni = [
     ...g.impegni.map((o) => ({ ...o, colore: o.tipo === 'lezione' || o.tipo === 'tirocinio' ? 'bg-lezione' : 'bg-impegno' })),
-    ...g.daFare.map((a) => ({ ...a, colore: a.tipo === 'recupero' ? 'bg-recupero' : a.fatto ? 'bg-grafica' : 'tratteggio' })),
+    ...g.daFare.map((a) => ({ ...a, colore: a.tipo === 'recupero' ? 'bg-recupero' : a.fatto ? 'bg-grafica' : 'tratteggio opacity-75' })),
   ].filter((s) => s.aMin > inizio && s.daMin < fine);
   return (
-    <div className={`relative h-3 rounded-full bg-traccia ${passato ? 'opacity-60' : ''}`} role="img" aria-label={etichetta}>
+    <div className={`relative h-3.5 rounded-full bg-traccia ${passato ? 'opacity-60' : ''}`} role="img" aria-label={etichetta}>
       {segni.map((s, i) => <span key={i} className={`absolute top-0 h-full rounded-full ${s.colore}`} style={{ left: x(s.daMin), width: `max(4px, calc(${w(s.daMin, s.aMin)} - 2px))` }} />)}
     </div>
   );
@@ -60,6 +61,7 @@ function MiniBarra({ g, inizio, fine, etichetta, passato = false }) { // passato
 
 export function Settimana({ d, oggi }) {
   const [scarto, setScarto] = useState(0);
+  const [aperto, setAperto] = useState(null); // giorno di cui si vede il dettaglio
   const { calcolo } = d;
   const s = settimana({ dataRif: addDays(oggi, 7 * scarto), oggi, occupazioni: calcolo.occupazioni, pianificati: calcolo.pianificati, esami: calcolo.esami, opzioni: calcolo.opzioni });
   const inizio = calcolo.opzioni.inizioMin ?? 480;
@@ -88,7 +90,12 @@ export function Settimana({ d, oggi }) {
             {tacche.map((h) => { const q = (h - inizio) / (fine - inizio); return <span key={h} className="absolute" style={{ left: `${q * 100}%`, transform: `translateX(-${Math.round(q * 100)}%)` }}>{orario(h)}</span>; })}
           </div>
         </div>
-        <ul className="m-0 grid list-none divide-y divide-linea p-0">
+        <div className="relative">
+        {/* guide verticali agli stessi orari della scala sopra: la colonna dei giorni è larga 52 px più 12 di spazio */}
+        <div className="pointer-events-none absolute inset-y-0 left-[64px] right-0" aria-hidden="true">
+          {tacche.map((h) => <span key={h} className="absolute inset-y-0 w-px bg-testo/[0.08]" style={{ left: `${((h - inizio) / (fine - inizio)) * 100}%` }} />)}
+        </div>
+        <ul className="relative m-0 grid list-none divide-y divide-linea p-0">
           {s.giorni.map((g) => {
             const parti = [];
             if (g.tirocinio) parti.push('Tirocinio');
@@ -96,23 +103,44 @@ export function Settimana({ d, oggi }) {
             if (g.passato) parti.push('passato');
             else if (g.studioMin) parti.push(`${formatoDurata(g.studioMin)} di studio${g.recuperoMin ? `, di cui ${formatoDurata(g.recuperoMin)} di recupero` : ''}`);
             else parti.push('niente studio');
+            const apertoQui = aperto === g.data;
+            const dettaglio = [
+              ...g.lezioniElenco.map((o) => ({ k: `l${o.daMin}`, daMin: o.daMin, aMin: o.aMin, testo: o.titolo, tono: 'bg-lezione' })),
+              ...g.daFare.map((a) => ({ k: a.id, daMin: a.daMin, aMin: a.aMin, testo: `${a.esame}${a.fatto ? ' · fatto' : ''}`, tono: a.tipo === 'recupero' ? 'bg-recupero' : a.fatto ? 'bg-grafica' : 'tratteggio' })),
+            ].sort((a, b) => a.daMin - b.daMin);
             return (
-              <li key={g.data} className={`grid grid-cols-[52px_minmax(0,1fr)] items-center gap-x-3 py-2.5`}>
-                <div className={`grid h-12 place-content-center justify-items-center rounded-2xl leading-none ${g.oggi ? 'bg-azione text-su-azione' : ''}`}>
-                  <span className={`text-[0.7rem] font-bold ${g.oggi ? '' : 'text-testo-3'}`}>{g.breve}</span>
-                  <span className="font-display text-[1.15rem] font-semibold numeri">{g.numero}</span>
-                </div>
-                <div className="grid min-w-0 gap-1.5">
-                  <MiniBarra g={g} passato={g.passato} inizio={inizio} fine={fine} etichetta={`${g.giorno} ${g.numero}: ${parti.join(', ')}`} />
-                  <p className="text-dettaglio text-testo-2 numeri">{g.oggi && <b className="text-testo">Oggi · </b>}{parti.join(' · ')}</p>
-                </div>
+              <li key={g.data}>
+                <button type="button" aria-expanded={apertoQui} onClick={() => setAperto(apertoQui ? null : g.data)}
+                  className="grid min-h-14 w-full grid-cols-[52px_minmax(0,1fr)_20px] items-center gap-x-3 rounded-2xl py-2.5 pr-1 text-left transition-colors hover:bg-superficie-2 active:bg-superficie-2">
+                  <span className={`grid h-12 place-content-center justify-items-center rounded-2xl leading-none ${g.oggi ? 'bg-azione text-su-azione' : ''}`}>
+                    <span className={`text-[0.7rem] font-bold ${g.oggi ? '' : 'text-testo-3'}`}>{g.breve}</span>
+                    <span className="font-display text-[1.15rem] font-semibold numeri">{g.numero}</span>
+                  </span>
+                  <span className="grid min-w-0 gap-1.5">
+                    <MiniBarra g={g} passato={g.passato} inizio={inizio} fine={fine} etichetta={`${g.giorno} ${g.numero}: ${parti.join(', ')}`} />
+                    <span className="text-dettaglio text-testo-2 numeri">{g.oggi && <b className="text-testo">Oggi · </b>}{parti.join(' · ')}</span>
+                  </span>
+                  <Chevron aperto={apertoQui} size={16} className="text-testo-3" />
+                </button>
+                {apertoQui && (
+                  <ul className="m-0 mb-2 ml-[64px] grid list-none gap-1.5 p-0 text-[0.88rem]">
+                    {dettaglio.length ? dettaglio.map((r) => (
+                      <li key={r.k} className="flex items-center gap-2 text-testo-2">
+                        <i className={`h-2.5 w-4 shrink-0 rounded-full ${r.tono}`} aria-hidden="true" />
+                        <span className="numeri text-testo-3">{orario(r.daMin)}–{orario(r.aMin)}</span>
+                        <span className="min-w-0 truncate">{r.testo}</span>
+                      </li>
+                    )) : <li className="text-testo-3">Niente in programma.</li>}
+                  </ul>
+                )}
               </li>
             );
           })}
         </ul>
-        <p className="flex flex-wrap gap-x-3 gap-y-1 text-[0.7rem] font-semibold text-testo-3" aria-hidden="true">
+        </div>
+        <p className="flex flex-wrap gap-x-3 gap-y-1 text-[0.78rem] font-semibold text-testo-2" aria-hidden="true">
           {[['bg-lezione', 'Lezioni e tirocini'], ['bg-impegno', 'Impegni'], ['tratteggio', 'Studio da fare'], ['bg-grafica', 'Studio fatto'], ['bg-recupero', 'Recupero']].map(([c, n]) => (
-            <span key={n} className="inline-flex items-center gap-1.5"><i className={`h-2.5 w-4 rounded-full ${c}`} />{n}</span>
+            <span key={n} className="inline-flex items-center gap-1.5"><i className={`h-3 w-5 rounded-full ${c} ${c === 'tratteggio' ? 'opacity-75' : ''}`} />{n}</span>
           ))}
         </p>
       </section>

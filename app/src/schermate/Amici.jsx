@@ -78,9 +78,10 @@ function Classifica({ amiciIds, onVedi, onSegnala, versione }) {
   return (
     <section aria-labelledby="titolo-classifica" className={SCHEDA}>
       <h2 id="titolo-classifica" className="text-sezione font-[650]">Classifica</h2>
-      <div className="grid gap-3 tablet:grid-cols-2 desktop:grid-cols-1">
+      {/* i due filtri stanno sulla stessa riga già da telefono: la classifica resta in vista */}
+      <div className="grid grid-cols-2 gap-2 tablet:gap-3">
         <Segmenti etichetta="Chi vedi" valore={chi} onCambia={setChi} opzioni={[{ valore: 'amici', testo: 'Amici' }, { valore: 'tutti', testo: 'Tutti' }]} />
-        <Segmenti etichetta="Punti" valore={quando} onCambia={setQuando} opzioni={[{ valore: 'settimana', testo: 'Questa settimana' }, { valore: 'sempre', testo: 'Sempre' }]} />
+        <Segmenti etichetta="Punti" valore={quando} onCambia={setQuando} opzioni={[{ valore: 'settimana', testo: 'Settimana' }, { valore: 'sempre', testo: 'Sempre' }]} />
       </div>
       {quando === 'settimana' && <p className="-mt-1 text-dettaglio text-testo-3">Punti di studio da lunedì: ogni settimana si riparte da zero.</p>}
       {c.errore && <p role="alert" className="text-[0.92rem] font-semibold text-recupero">{c.errore}</p>}
@@ -105,8 +106,8 @@ function Classifica({ amiciIds, onVedi, onSegnala, versione }) {
                 <span className="text-dettaglio text-testo-3 numeri">livello {r.livello}</span>
               </span>
               {!r.sono_io && (amico
-                ? <button type="button" onClick={() => onVedi(r.user_id)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-azione hover:bg-superficie" aria-label={`Vedi l’ospedale di ${r.nome_utente ?? 'questo amico'}`}><Icona nome="ospedale" size={20} /></button>
-                : !nascosto && <button type="button" onClick={() => onSegnala(r)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-testo-3 hover:bg-superficie" aria-label={`Segnala il nome di ${r.nome_utente}`}><Icona nome="segnala" size={18} /></button>)}
+                ? <button type="button" onClick={() => onVedi(r.user_id)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-superficie text-azione bordo-sottile transition-colors hover:bg-tenue active:bg-tenue" aria-label={`Vedi l’ospedale di ${r.nome_utente ?? 'questo amico'}`}><Icona nome="ospedale" size={20} /></button>
+                : !nascosto && <button type="button" onClick={() => onSegnala(r)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-superficie text-testo-3 bordo-sottile transition-colors hover:bg-tenue active:bg-tenue" aria-label={`Segnala il nome di ${r.nome_utente}`}><Icona nome="segnala" size={18} /></button>)}
             </Riga>
           );
         })}
@@ -313,7 +314,7 @@ function Testata({ p, settimana, onInvita, onModifica, numeri = [] }) {
       <h1 className="pt-1 text-titolo font-[650] leading-tight">Community</h1>
       <motion.div initial={ridotto ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: curvaUscita }}
         className="relative isolate grid gap-3.5 overflow-hidden rounded-scheda bg-scena-fondo p-4 text-luce shadow-scheda tablet:p-5">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(90%_120%_at_85%_-10%,var(--scena-alto)_0%,transparent_60%)]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(55%_90%_at_105%_-25%,var(--scena-alto)_0%,transparent_65%)] opacity-70" />
         {p && (
           <div className="flex items-center gap-3">
             <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#36D995] font-display text-[1.15rem] font-bold uppercase text-[#0B2223]">{p.nome_utente.slice(0, 1)}</span>
@@ -356,10 +357,15 @@ function QuandoStudi({ mostra, notifiche }) {
   return (
     <section aria-labelledby="titolo-quando-studi" className={SCHEDA}>
       <h2 id="titolo-quando-studi" className="text-sezione font-[650]">Quando studi</h2>
-      <Spunta etichetta="Mostra ai tuoi amici quando sei in Focus (solo che studi e da quanto, mai l’esame)" checked={mostra}
-        onChange={(v) => scriviDato(CHIAVI.impostazioni, { ...leggiDato(CHIAVI.impostazioni, {}), mostraStudio: v })} />
-      {notifiche}
-      <p className="text-dettaglio text-testo-3">Se studiate insieme in una stanza almeno 25 minuti, la sessione vale il 10% di punti in più.</p>
+      <div className="grid gap-1">
+        <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Visibilità agli amici</h3>
+        <Spunta etichetta="Mostra ai tuoi amici quando sei in Focus (solo che studi e da quanto, mai l’esame)" checked={mostra}
+          onChange={(v) => scriviDato(CHIAVI.impostazioni, { ...leggiDato(CHIAVI.impostazioni, {}), mostraStudio: v })} />
+      </div>
+      <div className="grid gap-1 border-t border-linea pt-3">
+        <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Avvisi sul dispositivo</h3>
+        {notifiche}
+      </div>
     </section>
   );
 }
@@ -422,7 +428,7 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
           <div className="grid gap-4 desktop:grid-cols-2 desktop:items-start" style={{ '--dx': `${dx}px` }}>
             <div className="grid content-start gap-4">
               <div role="tabpanel" id="pannello-com-insieme" aria-labelledby="tab-com-insieme" className={`${mostra('insieme')} content-start gap-4`}>
-                {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} titolo="Stanze di studio" />}
+                {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} titolo="Stanze di studio" nota="Studiando in stanza almeno 25 minuti insieme a un amico, la sessione vale il 10% di punti in più." />}
                 {insieme && <ChiStudia amici={insieme.amici} conBonus={false} />}
                 {!stanza && !insieme && <p className="rounded-scheda bg-superficie p-4 text-[0.95rem] text-testo-2 shadow-scheda">Le stanze di studio si aprono dopo aver scelto il nome utente.</p>}
                 <QuandoStudi mostra={mostraStudio} notifiche={<InterruttoreNotifiche />} />

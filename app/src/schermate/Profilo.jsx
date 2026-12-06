@@ -320,7 +320,7 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
       </Gruppo>
     ),
     'grp-corso': (
-      <Gruppo key="grp-corso" id="grp-corso" icona="oggi" titolo={GRUPPI[2][1]} sotto={`${etichetta} · ${GRUPPI[2][2]}`}>
+      <Gruppo key="grp-corso" id="grp-corso" icona="corso" titolo={GRUPPI[2][1]} sotto={`${etichetta} · ${GRUPPI[2][2]}`}>
         <Sezione id="sez-corso" titolo="Corso e anno" descrizione="Cambiando corso o anno cambiano gli esami; gli appelli già inseriti restano salvati per quel corso e anno.">
           <PassoCorso imp={imp} />
         </Sezione>
@@ -350,7 +350,8 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
         ))}
       </nav>
       <div className="grid gap-5 desktop:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] desktop:items-start desktop:gap-6">
-        <div className="grid content-start gap-5">
+        {/* su computer la colonna di profilo e progressi resta in vista mentre si scorrono le impostazioni a destra */}
+        <div className="grid content-start gap-5 desktop:sticky desktop:top-6 desktop:max-h-[calc(100dvh-3rem)] desktop:overflow-y-auto desktop:overscroll-contain desktop:pr-1">
           <Progressi oggi={oggi} />
           {percorso && <SezionePercorso p={percorso} oggi={oggi} onAttiva={(v) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), gamification: v })} />}
         </div>

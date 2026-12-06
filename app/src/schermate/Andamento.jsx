@@ -13,9 +13,9 @@ import { PulsanteRiepilogo } from '../componenti/PulsanteRiepilogo.jsx';
 const ore = (min) => (min === 0 ? '0 min' : formatoDurata(Math.round(min / 5) * 5));
 const breve = (iso) => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`;
 
-function Scheda({ titolo, id, children, nota }) {
+function Scheda({ titolo, id, children, nota, className = '' }) {
   return (
-    <section aria-labelledby={id} className="grid content-start gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+    <section aria-labelledby={id} className={`grid content-start gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5 ${className}`}>
       <h2 id={id} className="text-[1.1rem] font-[650] leading-snug">{titolo}</h2>
       {children}
       {nota && <p className="text-dettaglio text-testo-3">{nota}</p>}
@@ -40,9 +40,16 @@ function BarreSettimane({ dati }) {
       </Lettura>
       {/* su telefono il grafico arriva ai bordi della scheda: 8 colonne da almeno 44 px */}
       <div className="relative max-tablet:-mx-4">
-        <span className="absolute right-0 top-0 max-tablet:right-4 -translate-y-1/2 bg-superficie pl-1 text-[0.72rem] text-testo-3 numeri" aria-hidden="true">{tetto} h</span>
-        <div className="border-t border-dashed border-linea" aria-hidden="true" />
-        <div role="group" aria-label="Ore di studio per settimana" className="flex h-[140px] items-end border-b border-linea" onMouseLeave={() => setSel(dati.length - 1)}>
+        {/* linee di riferimento: massimo, metà scala e zero; la base resta visibile anche per le settimane a 0 h */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[140px]" aria-hidden="true">
+          {[[0, `${tetto} h`], [50, `${Number.isInteger(tetto / 2) ? tetto / 2 : (tetto / 2).toFixed(1).replace(".", ",")} h`]].map(([top, et]) => (
+            <div key={top} className="absolute inset-x-0 border-t border-dashed border-linea" style={{ top: `${top}%` }}>
+              <span className="absolute right-0 -translate-y-1/2 bg-superficie pl-1 text-[0.72rem] text-testo-3 numeri max-tablet:left-4 max-tablet:right-auto max-tablet:translate-y-0">{et}</span>
+            </div>
+          ))}
+          <span className="absolute bottom-0 right-0 translate-y-1/2 bg-superficie pl-1 text-[0.72rem] text-testo-3 numeri max-tablet:bottom-[3px] max-tablet:left-4 max-tablet:right-auto max-tablet:translate-y-0">0 h</span>
+        </div>
+        <div role="group" aria-label="Ore di studio per settimana" className="relative mr-9 max-tablet:mr-0 flex h-[140px] items-end border-b-2 border-testo-3/50" onMouseLeave={() => setSel(dati.length - 1)}>
           {dati.map((x, i) => (
             <button key={x.dal} type="button" onMouseEnter={() => setSel(i)} onFocus={() => setSel(i)} onClick={() => setSel(i)}
               aria-label={`${x.inCorso ? 'Questa settimana' : `Settimana dal ${dataLunga(x.dal)}`}: ${ore(x.minuti)}`}
@@ -50,11 +57,12 @@ function BarreSettimane({ dati }) {
               <motion.span className={`block w-full max-w-[44px] rounded-t-[4px] ${sel === i ? 'bg-grafica' : 'bg-grafica/70 group-hover:bg-grafica'}`}
                 style={{ height: `${x.minuti ? Math.max(3, (x.minuti / (tetto * 60)) * 100) : 0}%`, transformOrigin: 'bottom' }}
                 initial={ridotto ? false : { scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.6, ease: curvaUscita, delay: ridotto ? 0 : i * 0.04 }} />
+              {!x.minuti && <span className="absolute inset-x-[3px] bottom-0 mx-auto h-[3px] max-w-[44px] rounded-full bg-testo-3/60" aria-hidden="true" />}
               <span className="pointer-events-none absolute inset-x-0 bottom-0 top-0 rounded-[6px] group-focus-visible:outline-2 group-focus-visible:outline-grafica" />
             </button>
           ))}
         </div>
-        <div className="mt-1 flex" aria-hidden="true">
+        <div className="mr-9 max-tablet:mr-0 mt-1 flex" aria-hidden="true">
           {dati.map((x, i) => <span key={x.dal} className={`min-w-0 flex-1 text-center text-[0.72rem] numeri ${i === sel ? 'font-bold text-testo' : 'text-testo-3'}`}>{x.inCorso ? 'ora' : breve(x.dal)}</span>)}
         </div>
       </div>
@@ -73,7 +81,7 @@ function Calendario({ giorni, oggi }) {
   for (let lun = lunediDi(addDays(oggi, -27)); lun <= oggi; lun = addDays(lun, 7)) ultime.push(Array.from({ length: 7 }, (_, i) => addDays(lun, i)));
   const [sel, setSel] = useState(oggi);
   return (
-    <div className="mx-auto grid w-full max-w-[400px] gap-2">
+    <div className="mx-auto grid w-full max-w-[340px] gap-2">
       <Lettura><b className="text-testo">{sel === oggi ? 'Oggi' : `${giornoSettimana(sel)} ${dataLunga(sel)}`}</b>: {ore(mappa.get(sel) ?? 0)}</Lettura>
       <div className="grid grid-cols-7 text-center text-[0.72rem] text-testo-3" aria-hidden="true">{['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((g, i) => <span key={i}>{g}</span>)}</div>
       <div role="group" aria-label="Studio negli ultimi 28 giorni" className="grid">
@@ -82,11 +90,11 @@ function Calendario({ giorni, oggi }) {
             {r.map((d) => {
               const futuro = d > oggi;
               const min = mappa.get(d) ?? 0;
-              if (futuro) return <span key={d} aria-hidden="true" className="aspect-square p-[3px]"><span className="block h-full w-full rounded-[8px] bordo-sottile opacity-40" /></span>;
+              if (futuro) return <span key={d} aria-hidden="true" className="mx-auto aspect-square w-full max-w-[48px] p-[3px]"><span className="block h-full w-full rounded-[8px] bordo-sottile opacity-40" /></span>;
               return (
                 <button key={d} type="button" onMouseEnter={() => setSel(d)} onFocus={() => setSel(d)} onClick={() => setSel(d)}
                   aria-label={`${giornoSettimana(d)} ${dataLunga(d)}: ${ore(min)}`}
-                  className="group aspect-square min-h-11 p-[3px] outline-none">
+                  className="group mx-auto aspect-square min-h-11 w-full max-w-[48px] p-[3px] outline-none">
                   <span className={`block h-full w-full rounded-[8px] group-focus-visible:outline-2 group-focus-visible:outline-offset-1 group-focus-visible:outline-grafica ${sel === d ? 'shadow-[0_0_0_2px_var(--testo)]' : ''} ${d === oggi ? 'shadow-[inset_0_0_0_1.5px_var(--testo-3)]' : ''}`}
                     style={{ background: tinta(livello(min)) }} />
                 </button>
@@ -162,7 +170,7 @@ export function Andamento({ d, oggi }) {
           <Calendario giorni={giorni} oggi={oggi} />
         </Scheda>
         {esami.length > 0 && (
-          <Scheda titolo="Per esame, ultimi 28 giorni" id="titolo-esami">
+          <Scheda titolo="Per esame, ultimi 28 giorni" id="titolo-esami" className="desktop:col-span-2">
             <Righe voci={esami} etichetta="Ore per esame negli ultimi 28 giorni" />
           </Scheda>
         )}
