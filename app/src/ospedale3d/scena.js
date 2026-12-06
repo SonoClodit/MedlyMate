@@ -117,6 +117,26 @@ export function parti({ indiceStadio = 0, reparti = [], speciali = [], nome = 'I
   return out;
 }
 
+// Ingombri a terra (rettangoli in pianta) di tutto ciò che sta sul prato: edifici, padiglioni, alberi, fontana, aiuole.
+// Si scende dentro i gruppi grandi (il prato, il giardino) fino a oggetti piccoli e alti da terra.
+function ostacoliAlSuolo(radice, escluso) {
+  radice.updateMatrixWorld(true);
+  const out = [];
+  const box = new THREE.Box3();
+  const visita = (o) => {
+    if (o === escluso || !o.visible) return;
+    box.setFromObject(o);
+    if (box.isEmpty()) return;
+    const w = box.max.x - box.min.x, d = box.max.z - box.min.z;
+    const alto = box.max.y - box.min.y > 0.2 && box.min.y < 1;
+    if (alto && w * d < 30) { out.push({ x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z }); return; }
+    if (o.isMesh) return;
+    o.children.forEach(visita);
+  };
+  radice.children.forEach((c) => { if (c.isGroup) visita(c); });
+  return out;
+}
+
 export function creaScena(contenitore, { ridotto = false, vicino = false, luceDinamica = false } = {}) { // vicino: anteprime del nome, inquadratura stretta
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -624,8 +644,9 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
       arredo = arredi(modelli, {
         indiceStadio: stato.indiceStadio ?? 0, reparti: stato.reparti ?? [], ridotto,
         eliporto: e ? { x: e.x ?? 0, y: e.y * 0.9 + 0.12 + 0.11, z: e.z ?? 0 } : null,
-        // il vialetto gira fuori dagli edifici del corpo (ali, torre, aule), anche quando non c'è ancora l'anello dei reparti
-        raggioViale: raggioVialetto(nuove.filter((q) => q.tipo === 'edificio'), nuove.anelli?.[0] ?? 0),
+        // il percorso gira fuori da corpo e padiglioni; alberi, fontana e aiuole si schivano con i loro ingombri
+        raggioViale: raggioVialetto(nuove.filter((q) => q.tipo === 'edificio'), nuove.filter((q) => q.tipo === 'reparto' || q.tipo === 'speciale').map((q) => ({ x: q.x, z: q.z, w: q.w, d: q.h }))),
+        ostacoli: ostacoliAlSuolo(scena, arredo?.gruppo),
       });
       scena.add(arredo.gruppo);
     }

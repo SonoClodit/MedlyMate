@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { fuoriDaiRettangoli } from '@core/vialetto.js';
 import { clone as clonaConScheletro } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const BASE = '/modelli/v2/'; // compressi con gltf-transform (meshopt), texture dentro i file
@@ -85,27 +86,32 @@ export function alberiGiardino(modelli, raggio) {
 const OMBRA_GEO = new THREE.CircleGeometry(0.2, 20);
 const OMBRA_MAT = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
 // Ritorna { gruppo, aggiorna(dtSecondi) } per le persone che camminano.
-export function arredi(modelli, { indiceStadio, reparti, eliporto, raggioViale, ridotto }) {
+export function arredi(modelli, { indiceStadio, reparti, eliporto, raggioViale, ridotto, ostacoli = [] }) {
   const gruppo = new THREE.Group();
   const mixers = [];
+  const tutti = [...ostacoli]; // ingombri a terra da schivare, anche quelli dei veicoli qui sotto
+  const ingombro = (o) => { o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o); tutti.push({ x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z }); };
   const davanti = indiceStadio >= 3 ? 3.75 : 2.9; // piazzale tra l'ingresso e le aiuole (z 5): dopo il pronto soccorso si sposta avanti
   if (modelli.has('ambulanza') && (indiceStadio >= 3 || reparti.includes('pronto-soccorso'))) {
     const a = copia(modelli.get('ambulanza'), { lungo: 1.7 });
     a.position.set(2.5, 0, davanti);
     a.rotation.y = -Math.PI / 2 + 0.25;
     gruppo.add(a);
+    ingombro(a);
   }
   if (modelli.has('auto') && indiceStadio >= 1) {
     const c = copia(modelli.get('auto'), { lungo: 1.5 });
     c.position.set(-2.6, 0, davanti);
     c.rotation.y = Math.PI / 2 - 0.15;
     gruppo.add(c);
+    ingombro(c);
   }
   if (modelli.has('sedia')) {
     const s = copia(modelli.get('sedia'), { alto: 0.42 });
     s.position.set(1.05, 0, davanti - 0.15);
     s.rotation.y = -0.6;
     gruppo.add(s);
+    ingombro(s);
   }
   if (modelli.has('elicottero') && eliporto) {
     const e = copia(modelli.get('elicottero'), { lungo: 1.7 });
@@ -147,7 +153,9 @@ export function arredi(modelli, { indiceStadio, reparti, eliporto, raggioViale, 
   const dove = (x) => new THREE.Vector3(Math.sin(x.angolo) * (raggioViale + x.scarto), 0.02, Math.cos(x.angolo) * (raggioViale + x.scarto));
   const posa = () => persone.forEach((x) => {
     x.p.position.copy(dove(x));
-    x.ombra.position.set(x.p.position.x, 0.05, x.p.position.z);
+    const fuori = fuoriDaiRettangoli(x.p.position.x, x.p.position.z, tutti);
+    x.p.position.x = fuori.x; x.p.position.z = fuori.z;
+    x.ombra.position.set(fuori.x, 0.05, fuori.z);
     if (!x.guarda) x.p.rotation.y = x.angolo + (x.verso > 0 ? Math.PI / 2 : -Math.PI / 2);
   });
   posa();
@@ -180,7 +188,7 @@ export function arredi(modelli, { indiceStadio, reparti, eliporto, raggioViale, 
         b.p.rotation.y = Math.atan2(pa.x - pb.x, pa.z - pb.z);
         if (timer > SALUTO_S) {
           stato = 'scansa';
-          persone.forEach((x) => { x.guarda = false; x.mira = x.lato * 0.5; passa(x, 'walk'); });
+          persone.forEach((x) => { x.guarda = false; x.mira = x.lato * 0.35; passa(x, 'walk'); });
         }
       } else if (stato === 'scansa' && coppia && !coppia.avvicina && coppia.arco > 1.1) {
         stato = 'cammina';
