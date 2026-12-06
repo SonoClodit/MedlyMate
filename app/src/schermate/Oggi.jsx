@@ -5,7 +5,7 @@ import { Moneta } from '../componenti/Moneta.jsx';
 import { FoglioStudioAutonomo } from '../componenti/StudioAutonomo.jsx';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { molle } from '@sistema/movimento.js';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PUNTI } from '@core/traguardi.js';
 import { nuovoSistema, puntiPrevisti } from '../dati/economia.js';
 import { Icona } from '../componenti/Icona.jsx';
@@ -128,7 +128,7 @@ function Ora({ min, attenuata = false }) {
   return <span className={`w-12 shrink-0 pt-0.5 text-right text-dettaglio font-semibold numeri ${attenuata ? 'text-testo-3' : 'text-testo-2'}`}>{orario(min)}</span>;
 }
 
-function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApri = null }) {
+function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApri = null, onFatta = null }) {
   if (voce.adesso) {
     return (
       <li className="flex items-center gap-3 py-1" aria-label={`Adesso, ${orario(voce.daMin)}`}>
@@ -181,6 +181,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
     );
   }
   const a = voce.studio;
+  const ridotto = useReducedMotion();
   const nuovo = nuovoSistema();
   const punti = !nuovo && (
     <span className={`inline-flex shrink-0 items-center gap-1 font-display text-[0.9rem] font-bold numeri ${a.fatto ? 'text-moneta-testo' : 'text-testo-3'}`}
@@ -194,7 +195,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
       <li className="flex items-start gap-3 py-1">
         <Ora min={a.daMin} />
         <Nodo tipo="studio" fatto={a.fatto} />
-        <div className={`flex min-w-0 flex-1 items-center gap-1 rounded-riga ${a.fatto ? 'bg-tenue' : 'bg-superficie-2'}`}>
+        <div className={`flex min-w-0 flex-1 items-center gap-1 rounded-riga transition-colors ${a.fatto ? 'bg-tenue hover:bg-superficie-2' : 'bg-superficie-2'}`}>
           <button type="button" onClick={onApri} aria-expanded="false" aria-label={`${a.esame}, ${orario(a.daMin)}: mostra le azioni`}
             className="grid min-h-11 min-w-0 flex-1 gap-0 rounded-riga py-1.5 pl-3 pr-1 text-left">
             <span className={`truncate text-[0.95rem] font-bold leading-snug ${a.fatto ? 'text-testo-2' : ''}`}>{a.esame}</span>
@@ -202,7 +203,10 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
           </button>
           {punti}
           {a.fatto ? (
-            <span aria-hidden="true" className="mr-1.5 grid h-11 w-11 shrink-0 place-items-center"><span className="grid h-7 w-7 place-items-center rounded-full bg-grafica text-su-azione"><Icona nome="spunta" size={16} /></span></span>
+            <span aria-hidden="true" className="mr-1 flex shrink-0 items-center gap-0.5">
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-grafica text-su-azione"><Icona nome="spunta" size={16} /></span>
+              {onApri && <span className="grid h-9 w-7 place-items-center text-testo-3"><Icona nome="freccia" size={16} className="rotate-90" /></span>}
+            </span>
           ) : (
             <button type="button" onClick={() => onAvvia(a)} aria-label={`Avvia Focus su ${a.esame}`}
               className="mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-azione text-su-azione transition-transform active:scale-[0.96]">
@@ -240,11 +244,12 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
               <Icona nome="avvia" size={16} />Focus
             </button>
           )}
-          <button type="button" onClick={() => cambiaFatto(a.id, d, oggi)} aria-pressed={Boolean(a.fatto)}
-            aria-label={`${a.fatto ? 'Fatta' : 'Segna fatta'}: ${a.esame}`}
-            className={`inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[0.82rem] font-semibold transition-colors ${a.fatto ? 'bg-grafica pl-2.5 pr-4 text-[0.88rem] font-bold text-su-azione' : 'text-testo-3 hover:text-azione'}`}>
-            <Icona nome="spunta" size={16} />{a.fatto ? 'Fatta' : 'Segna fatta'}
-          </button>
+          <motion.button type="button" whileTap={ridotto ? undefined : { scale: 0.97 }} transition={molle.tocco}
+            onClick={() => { cambiaFatto(a.id, d, oggi); if (!a.fatto) onFatta?.(a); }} aria-pressed={Boolean(a.fatto)}
+            aria-label={`${a.fatto ? 'Fatta, annulla' : 'Segna fatta'}: ${a.esame}`}
+            className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[0.88rem] font-bold transition-colors ${a.fatto ? 'bg-grafica/15 text-grafica bordo-sottile hover:bg-grafica/25' : 'bg-superficie text-testo-2 bordo-sottile hover:text-azione active:bg-tenue'}`}>
+            <Icona nome="spunta" size={16} />{a.fatto ? 'Fatta · Annulla' : 'Segna fatta'}
+          </motion.button>
           <button type="button" onClick={() => onCambia(a)} className="ml-auto inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-superficie pl-3 pr-3.5 text-[0.85rem] font-bold text-testo-2 bordo-sottile hover:text-azione"
             aria-label={a.fatto ? `${a.esame}: ho studiato altro` : `Cambia materia al posto di ${a.esame}`}>
             <Icona nome="cambia" size={20} />{a.fatto ? 'Altro' : 'Cambia'}
@@ -252,6 +257,28 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
         </div>
       </div>
     </li>
+  );
+}
+
+// Dopo "Segna fatta": per 4 secondi un avviso in basso con Annulla, così un tocco sbagliato si toglie subito senza riaprire la riga.
+function ToastFatta({ voce, onChiudi, onAnnulla }) {
+  const ridotto = useReducedMotion();
+  useEffect(() => {
+    if (!voce) return undefined;
+    const t = setTimeout(onChiudi, 4000);
+    return () => clearTimeout(t);
+  }, [voce?.k]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <AnimatePresence>
+      {voce && (
+        <motion.div key={voce.k} role="status" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.16 } }} transition={molle.foglio}
+          className="fixed inset-x-3.5 bottom-[calc(max(12px,env(safe-area-inset-bottom))+84px)] z-[55] mx-auto flex max-w-[420px] items-center gap-2 rounded-full bg-superficie py-1.5 pl-4 pr-1.5 shadow-scheda bordo-sottile tablet:bottom-6">
+          <Icona nome="spunta" size={18} className="shrink-0 text-grafica" />
+          <p className="min-w-0 flex-1 truncate text-[0.92rem] font-bold">Sessione segnata come fatta</p>
+          <button type="button" onClick={onAnnulla} className="h-11 shrink-0 rounded-full bg-azione px-4 text-[0.9rem] font-bold text-su-azione">Annulla</button>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -269,6 +296,7 @@ function PulsanteFuoriFocus({ onClick }) {
 function Giornata({ d, oggi, oraMin, onAvvia, onCambia, onPasto, correnteId = null, onAutonomo = null }) {
   const { g } = d;
   const [aperta, setAperta] = useState(null); // sessione toccata dallo studente: si apre accanto alla prossima
+  const [appenaFatta, setAppenaFatta] = useState(null); // { id, esame }: per il toast con Annulla
   const fatti = g.daFare.filter((a) => a.fatto).length;
   // argomenti del programma (pagina Esami) divisi tra le sessioni di oggi
   const imp = leggi(CHIAVI.impostazioni, {});
@@ -299,13 +327,14 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia, onPasto, correnteId = nu
             const corrente = id != null && id === correnteId;
             const espansa = corrente || (id != null && id === aperta);
             return <Riga key={id ?? (v.pausa ? `p${v.daMin}` : v.adesso ? 'adesso' : `l${i}`)} voce={v} oggi={oggi} d={d} onAvvia={onAvvia} onCambia={onCambia} onPasto={onPasto}
-              espansa={espansa} onApri={id != null && !corrente ? () => setAperta(espansa ? null : id) : null} />;
+              espansa={espansa} onApri={id != null && !corrente ? () => setAperta(espansa ? null : id) : null} onFatta={(x) => setAppenaFatta({ id: x.id, esame: x.esame, k: Date.now() })} />;
           })}
         </ol>
       ) : (
         <p className="text-[0.9rem] text-testo-3">Oggi non ci sono lezioni né studio in programma.</p>
       )}
       {onAutonomo && <div className="border-t border-linea pt-3"><PulsanteFuoriFocus onClick={onAutonomo} /></div>}
+      <ToastFatta voce={appenaFatta} onChiudi={() => setAppenaFatta(null)} onAnnulla={() => { cambiaFatto(appenaFatta.id, d, oggi); setAppenaFatta(null); }} />
     </Scheda>
   );
 }
