@@ -151,49 +151,6 @@ function Crescita({ o }) {
   );
 }
 
-// I reparti già costruiti, con il loro segno: l'ospedale in elenco accanto a quello in 3D
-function Reparti({ o, onCostruisci, onReparto }) {
-  const fatti = o.negozio.filter((x) => x.tipo === 'reparto' && x.stato === 'fatto');
-  const speciali = SPECIALI.filter((x) => o.stato.speciali.includes(x.id));
-  return (
-    <section aria-labelledby="reparti-titolo" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="reparti-titolo" className="text-sezione font-[650]">I tuoi reparti</h2>
-        <span className="text-dettaglio font-semibold text-testo-3 numeri">{fatti.length + speciali.length}</span>
-      </div>
-      {fatti.length + speciali.length === 0 ? (
-        <div className="grid justify-items-start gap-3">
-          <p className="text-[0.92rem] text-testo-2">L’ospedale è ancora un ambulatorio vuoto: il primo reparto costa pochi MedlyPoints.</p>
-          <Pulsante variante="secondario" onClick={onCostruisci}>Vedi i reparti</Pulsante>
-        </div>
-      ) : (
-        <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0">
-          {fatti.map((x) => {
-            const liv = o.focus ? livelloReparto(o.dati, x.id, o.adesso) : 1;
-            const corpo = (
-              <>
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px]" style={{ background: x.colore }} aria-hidden="true">
-                  {PITTOGRAMMI[x.id] && <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={inchiostro(x.colore)} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={PITTOGRAMMI[x.id]} /></svg>}
-                </span>
-                <span className="grid min-w-0 text-left"><span className="text-[0.88rem] font-semibold leading-tight">{x.nome}</span>{o.focus && <span className="text-[0.75rem] font-semibold text-testo-3 numeri">Livello {liv}</span>}</span>
-              </>
-            );
-            return o.focus
-              ? <li key={x.id} className="list-none"><button type="button" onClick={() => onReparto(x)} aria-label={`${x.nome}, livello ${liv}: apri il reparto`} className="flex min-h-11 w-full items-center gap-2.5 rounded-riga bg-superficie-2 p-2 text-left">{corpo}</button></li>
-              : <li key={x.id} className="flex items-center gap-2.5 rounded-riga bg-superficie-2 p-2">{corpo}</li>;
-          })}
-          {speciali.map((x) => (
-            <li key={x.id} className="flex items-center gap-2.5 rounded-riga bg-tenue p-2">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-moneta" aria-hidden="true"><Icona nome="amici" size={20} className="text-[#3A2600]" /></span>
-              <span className="min-w-0 text-[0.88rem] font-semibold leading-tight">{x.nome}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 // Livello e settimana, compatti.
 function Percorso({ p, prossima = null }) {
   const quota = (p.livello.punti - (p.livello.livello - 1) * 200) / 200;
@@ -738,7 +695,6 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
       <div className="grid content-start gap-4 tablet:grid-cols-2 tablet:items-start tablet:landscape:grid-cols-1 desktop:grid-cols-1">
         {o.focus && <Cantieri o={o} />}
         <Crescita o={o} />
-        <Reparti o={o} onCostruisci={apri} onReparto={setReparto} />
         {percorso.attivo && <Percorso p={percorso} prossima={(() => { const a = prossimaAttivita(d.g, oraMin); return a && !a.fatto ? a : null; })()} />}
         <div className="grid overflow-hidden rounded-scheda bg-superficie shadow-scheda">
           <a href="#amici" className="flex items-center gap-3 p-4 text-testo no-underline tablet:p-5">
