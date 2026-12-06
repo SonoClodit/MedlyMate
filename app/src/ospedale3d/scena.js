@@ -152,7 +152,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault()); // niente menu con clic destro o pressione lunga
 
   const scena = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(32, 1, 1.5, 200); // near 1,5: con 0,1 il buffer a 16 bit (iPhone e iPad) lampeggiava da lontano
   camera.position.set(14, 12, 16);
 
   // luce della scialitica: un faro dall'alto, morbido, più una luce d'ambiente verde acqua
@@ -1196,7 +1196,7 @@ export function creaAnteprima(contenitore, { ridotto = false } = {}) {
   renderer.shadowMap.enabled = true;
   contenitore.appendChild(renderer.domElement);
   const scena = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+  const camera = new THREE.PerspectiveCamera(30, 1, 1.5, 50);
   camera.position.set(4.2, 3.4, 5.2);
   camera.lookAt(0, 0.8, 0);
   scena.add(new THREE.HemisphereLight('#E8FFF8', '#0B2524', 1.2));
