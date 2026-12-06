@@ -39,6 +39,7 @@ import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
 import { Indicatore } from './componenti/Indicatore.jsx';
 import { Icona, Monogramma } from './componenti/Icona.jsx';
 import { Oggi, prossimaAttivita } from './schermate/Oggi.jsx';
+import { AvvioFocus } from './componenti/AvvioFocus.jsx';
 import { Pulsante } from './componenti/base.jsx';
 import { Caricamento } from './componenti/Caricamento.jsx';
 import { Focus } from './schermate/focus/index.jsx';
@@ -524,7 +525,9 @@ function AppPrincipale({ onEsci }) {
   // "Avvia Focus" da Oggi: la sessione parte subito sul blocco scelto, con il suo tempo come obiettivo.
   const avviaDaOggi = ({ esameId, argomento, bloccoId, minuti }) => {
     avviaConControllo(() => {
-      if (!leggi(CHIAVI.focus, null)) f.avvia({ attivita: { esameId, argomento, bloccoId }, modo: 'programmato', obiettivoMin: minuti });
+      // formato predefinito scelto in Profilo (impostazioni.formatoFocus); senza scelta: il tempo del blocco come obiettivo, o studio libero
+      const cicli = { 'cicli-50-10': { studioMin: 50, pausaMin: 10 }, 'cicli-25-5': { studioMin: 25, pausaMin: 5 } }[d.imp.formatoFocus];
+      if (!leggi(CHIAVI.focus, null)) f.avvia({ attivita: { esameId, argomento, bloccoId }, ...(cicli ? { modo: 'cicli', ciclo: cicli } : minuti ? { modo: 'programmato', obiettivoMin: minuti } : { modo: 'libero' }) });
       location.hash = '#focus';
     });
   };
@@ -556,7 +559,7 @@ function AppPrincipale({ onEsci }) {
   const esciDaFocus = () => { location.hash = `#${ultima.current}`; };
 
   return (
-    <>
+    <AvvioFocus.Provider value={{ avvia: avviaDaOggi, inCorso: Boolean(f.sessione) }}>
     {provaAttiva() && <div role="status" className="pointer-events-none fixed left-1/2 top-0 z-[60] -translate-x-1/2 rounded-b-xl bg-recupero px-3 py-0.5 text-xs font-bold text-white">Modalità prova: nulla va all’account · ?prova=off per uscire</div>}
     <div className="min-h-dvh desktop:flex desktop:h-dvh desktop:overflow-hidden" aria-hidden={inFocus || undefined} inert={inFocus || undefined}>
       <a href="#contenuto" onClick={(e) => { e.preventDefault(); document.getElementById('contenuto')?.focus(); }}
@@ -631,7 +634,7 @@ function AppPrincipale({ onEsci }) {
     <AnimatePresence>
       {domanda && <DomandaPasto key={domanda.dati.fascia} domanda={domanda.dati} oggi={oggi} onFine={() => { const { avvio } = domanda; setDomanda(null); avvio(); }} />}
     </AnimatePresence>
-    </>
+    </AvvioFocus.Provider>
   );
 }
 

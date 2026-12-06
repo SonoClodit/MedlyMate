@@ -82,9 +82,10 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
   const minuti = new Date(ora).getHours() * 60 + new Date(ora).getMinutes();
   const consigliata = prossimaAttivita(d.g, minuti);
   const [scelta, setScelta] = useState(() => (consigliata ? { esameId: consigliata.esameId, nome: consigliata.esame, argomento: consigliata.etichetta, bloccoId: consigliata.id, minuti: consigliata.minuti, perche: perche(consigliata, d.esami) } : null));
-  const [modo, setModo] = useState(consigliata?.minuti ? 'programmato' : 'libero');
+  const formato = d.imp.formatoFocus; // scelto in Profilo › Il tuo studio
+  const [modo, setModo] = useState(formato?.startsWith('cicli') ? 'cicli' : formato === 'obiettivo' ? 'programmato' : consigliata?.minuti ? 'programmato' : 'libero');
   const [obiettivo, setObiettivo] = useState(consigliata?.minuti ?? 50);
-  const [ciclo, setCiclo] = useState({ studioMin: 50, pausaMin: 10 });
+  const [ciclo, setCiclo] = useState(formato === 'cicli-25-5' ? { studioMin: 25, pausaMin: 5 } : { studioMin: 50, pausaMin: 10 });
   const [foglio, setFoglio] = useState(false);
   const valori = [...new Set([...(scelta?.minuti ? [scelta.minuti] : []), ...OBIETTIVI])].sort((x, y) => x - y);
   const ore = new Date(ora).getHours();

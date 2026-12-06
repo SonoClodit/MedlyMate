@@ -302,7 +302,7 @@ function TraguardiAmici({ amici, invitati }) {
 
 // Testata: il titolo della pagina sta da solo, sopra; sotto una fascia scura con chi sei (avatar, nome utente, ospedale e
 // "Modifica", che riguarda solo l'identità), la posizione della settimana, i tre numeri della community e l'invito.
-function Testata({ p, settimana, onInvita, onModifica, numeri = [] }) {
+function Testata({ p, settimana, onInvita, onModifica, numeri = [], inStudio = 0 }) {
   const ridotto = useReducedMotion();
   const io = settimana?.findIndex((r) => r.sono_io) ?? -1;
   const frase = !p ? 'Scegli il tuo nome utente: poi inviti gli amici, vedete i vostri ospedali e chi studia di più.'
@@ -329,6 +329,12 @@ function Testata({ p, settimana, onInvita, onModifica, numeri = [] }) {
           </div>
         )}
         <p className={`max-w-[52ch] text-[0.92rem] ${p ? 'text-[#DCEBE6]' : 'text-[1rem]'}`} aria-live="polite">{frase}</p>
+        {p && inStudio > 0 && (
+          <a href="#focus" className="focus-premi inline-flex min-h-11 w-fit max-w-full items-center gap-2.5 rounded-full bg-[#36D995]/20 py-2 pl-4 pr-4 text-[0.9rem] font-bold text-[#D7FBEA] no-underline shadow-[inset_0_0_0_1px_rgba(54,217,149,0.55)] transition-colors hover:bg-[#36D995]/30">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#36D995] focus-respiro" aria-hidden="true" />
+            <span>{inStudio === 1 ? '1 amico sta studiando in Focus' : `${inStudio} amici stanno studiando in Focus`} · <span className="underline underline-offset-2">Studia anche tu</span></span>
+          </a>
+        )}
         {p && (
           <div className="grid gap-3 tablet:grid-cols-[minmax(0,1fr)_auto] tablet:items-center">
             {numeri.length > 0 && (
@@ -405,7 +411,7 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 pt-2">
-      <Testata p={p} settimana={sett.dati} onInvita={onInvita} onModifica={() => setModifica(true)} numeri={numeri} />
+      <Testata p={p} settimana={sett.dati} onInvita={onInvita} onModifica={() => setModifica(true)} numeri={numeri} inStudio={inStudio} />
 
       {!p ? (
         <section aria-labelledby="titolo-crea" className={SCHEDA}>

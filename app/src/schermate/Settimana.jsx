@@ -1,5 +1,6 @@
 // Settimana nel Planner: lunedì–domenica giorno per giorno (lezioni, impegni, studio collocato) e totali per esame.
 import { useState } from 'react';
+import { PulsanteFocus } from '../componenti/AvvioFocus.jsx';
 import { addDays } from '@core/dates.js';
 import { settimana } from '@core/settimana.js';
 import { formatoDurata, orario } from '@core/testi.js';
@@ -106,7 +107,7 @@ export function Settimana({ d, oggi }) {
             const apertoQui = aperto === g.data;
             const dettaglio = [
               ...g.lezioniElenco.map((o) => ({ k: `l${o.daMin}`, daMin: o.daMin, aMin: o.aMin, testo: o.titolo, tono: 'bg-lezione' })),
-              ...g.daFare.map((a) => ({ k: a.id, daMin: a.daMin, aMin: a.aMin, testo: `${a.esame}${a.fatto ? ' · fatto' : ''}`, tono: a.tipo === 'recupero' ? 'bg-recupero' : a.fatto ? 'bg-grafica' : 'tratteggio' })),
+              ...g.daFare.map((a) => ({ k: a.id, daMin: a.daMin, aMin: a.aMin, testo: `${a.esame}${a.fatto ? ' · fatto' : ''}`, tono: a.tipo === 'recupero' ? 'bg-recupero' : a.fatto ? 'bg-grafica' : 'tratteggio', avvia: !a.fatto && (g.oggi || a.tipo === 'recupero') ? a : null })),
             ].sort((a, b) => a.daMin - b.daMin);
             return (
               <li key={g.data}>
@@ -125,10 +126,11 @@ export function Settimana({ d, oggi }) {
                 {apertoQui && (
                   <ul className="m-0 mb-2 ml-[64px] grid list-none gap-1.5 p-0 text-[0.88rem]">
                     {dettaglio.length ? dettaglio.map((r) => (
-                      <li key={r.k} className="flex items-center gap-2 text-testo-2">
+                      <li key={r.k} className="flex min-h-11 items-center gap-2 text-testo-2">
                         <i className={`h-2.5 w-4 shrink-0 rounded-full ${r.tono}`} aria-hidden="true" />
                         <span className="numeri text-testo-3">{orario(r.daMin)}–{orario(r.aMin)}</span>
-                        <span className="min-w-0 truncate">{r.testo}</span>
+                        <span className="min-w-0 flex-1 truncate">{r.testo}</span>
+                        {r.avvia && <PulsanteFocus esameId={r.avvia.esameId} argomento={r.avvia.etichetta} bloccoId={r.avvia.id} minuti={r.avvia.minuti} nome={r.avvia.esame} variante="discreto" />}
                       </li>
                     )) : <li className="text-testo-3">Niente in programma.</li>}
                   </ul>

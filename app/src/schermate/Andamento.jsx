@@ -9,6 +9,18 @@ import { formatoDurata, nomeLeggibile, dataLunga, giornoSettimana } from '@core/
 import { curvaUscita } from '@sistema/movimento.js';
 import { CHIAVI, leggi } from '../dati/archivio.js';
 import { PulsanteRiepilogo } from '../componenti/PulsanteRiepilogo.jsx';
+import { PulsanteFocus } from '../componenti/AvvioFocus.jsx';
+
+// Quanti minuti di ogni settimana vengono da sessioni Focus: i `fatti` di Focus hanno `|focus|` nell'id (src/core/focus.js, fattiDaSessione).
+// Solo lettura dei dati già registrati, il motore non cambia: il resto è spunta manuale dei blocchi.
+function conQuotaFocus(sett, fatti) {
+  return sett.map((x) => {
+    const fine = addDays(x.dal, 6);
+    let focus = 0;
+    for (const [id, f] of Object.entries(fatti)) if (id.includes('|focus|') && !f?.manuale && f?.minuti > 0 && f.data >= x.dal && f.data <= fine) focus += f.minuti;
+    return { ...x, focus: Math.min(focus, x.minuti) };
+  });
+}
 
 const ore = (min) => (min === 0 ? '0 min' : formatoDurata(Math.round(min / 5) * 5));
 const breve = (iso) => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`;
@@ -37,7 +49,14 @@ function BarreSettimane({ dati }) {
       <Lettura>
         <b className="text-testo">{s.inCorso ? 'Questa settimana' : `Settimana dal ${dataLunga(s.dal)}`}</b>: {ore(s.minuti)}
         {s.giorni ? ` in ${s.giorni} ${s.giorni === 1 ? 'giorno' : 'giorni'}` : ''}
+        {s.minuti > 0 && s.focus > 0 ? ` · ${ore(s.focus)} in Focus` : ''}
       </Lettura>
+      {s.inCorso && s.minuti === 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-riga bg-tenue p-3 text-[0.92rem] text-testo-2">
+          <span className="min-w-0 flex-1">Questa settimana sei a 0 h: la barra si riempie con lo studio.</span>
+          <PulsanteFocus etichetta="Inizia una sessione Focus" />
+        </div>
+      )}
       {/* su telefono il grafico arriva ai bordi della scheda: 8 colonne da almeno 44 px */}
       <div className="relative max-tablet:-mx-4">
         {/* linee di riferimento: massimo, metà scala e zero; la base resta visibile anche per le settimane a 0 h */}
@@ -54,9 +73,13 @@ function BarreSettimane({ dati }) {
             <button key={x.dal} type="button" onMouseEnter={() => setSel(i)} onFocus={() => setSel(i)} onClick={() => setSel(i)}
               aria-label={`${x.inCorso ? 'Questa settimana' : `Settimana dal ${dataLunga(x.dal)}`}: ${ore(x.minuti)}`}
               className="group relative flex h-full min-w-0 flex-1 items-end justify-center px-[3px] outline-none">
-              <motion.span className={`block w-full max-w-[44px] rounded-t-[4px] ${sel === i ? 'bg-grafica' : 'bg-grafica/70 group-hover:bg-grafica'}`}
+              <motion.span className={`flex w-full max-w-[44px] flex-col-reverse overflow-hidden rounded-t-[4px] ${sel === i ? '' : 'opacity-75 group-hover:opacity-100'}`}
                 style={{ height: `${x.minuti ? Math.max(3, (x.minuti / (tetto * 60)) * 100) : 0}%`, transformOrigin: 'bottom' }}
-                initial={ridotto ? false : { scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.6, ease: curvaUscita, delay: ridotto ? 0 : i * 0.04 }} />
+                initial={ridotto ? false : { scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.6, ease: curvaUscita, delay: ridotto ? 0 : i * 0.04 }}>
+                {/* in basso lo studio in Focus (pieno), sopra i blocchi spuntati a mano (tratteggiato) */}
+                <i className="block bg-grafica" style={{ height: `${x.minuti ? (x.focus / x.minuti) * 100 : 0}%` }} />
+                <i className="tratteggio block flex-1 border-t border-grafica bg-tenue" />
+              </motion.span>
               {!x.minuti && <span className="absolute inset-x-[3px] bottom-0 mx-auto h-[3px] max-w-[44px] rounded-full bg-testo-3/60" aria-hidden="true" />}
               <span className="pointer-events-none absolute inset-x-0 bottom-0 top-0 rounded-[6px] group-focus-visible:outline-2 group-focus-visible:outline-grafica" />
             </button>
@@ -65,6 +88,12 @@ function BarreSettimane({ dati }) {
         <div className="mr-9 max-tablet:mr-0 mt-1 flex" aria-hidden="true">
           {dati.map((x, i) => <span key={x.dal} className={`min-w-0 flex-1 text-center text-[0.72rem] numeri ${i === sel ? 'font-bold text-testo' : 'text-testo-3'}`}>{x.inCorso ? 'ora' : breve(x.dal)}</span>)}
         </div>
+        {dati.some((x) => x.focus > 0) && (
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.78rem] font-semibold text-testo-2" aria-hidden="true">
+            <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded-sm bg-grafica" />Studio in Focus</span>
+            <span className="inline-flex items-center gap-1.5"><i className="tratteggio h-3 w-3 rounded-sm border border-grafica" />Blocchi spuntati</span>
+          </p>
+        )}
       </div>
     </div>
   );
@@ -134,7 +163,7 @@ function Righe({ voci, etichetta }) {
 export function Andamento({ d, oggi }) {
   const fatti = leggi(CHIAVI.fatti, {});
   const sessioni = leggi(CHIAVI.sessioni, []);
-  const sett = settimane(fatti, oggi, 8);
+  const sett = conQuotaFocus(settimane(fatti, oggi, 8), fatti);
   const giorni = ultimiGiorni(fatti, oggi, 28);
   const r = riassunto({ fatti, sessioni, oggi });
   const nomeDi = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id);
@@ -147,6 +176,7 @@ export function Andamento({ d, oggi }) {
       <div className="grid gap-3 rounded-scheda bg-superficie p-5 shadow-scheda">
         <h2 className="text-[1.1rem] font-[650]">Ancora niente da mostrare</h2>
         <p className="max-w-[60ch] text-[0.95rem] text-testo-2">L’andamento si riempie con lo studio che segni in Oggi e con le sessioni di Focus. Le ore inserite a mano in Esami contano per il piano, non qui.</p>
+        <div><PulsanteFocus etichetta="Inizia una sessione Focus" /></div>
       </div>
     );
   }

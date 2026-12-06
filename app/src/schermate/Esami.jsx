@@ -2,6 +2,7 @@
 // con il verdetto di fattibilità e la scelta di quale dare. Semestre e moduli vengono dal piano di studi ufficiale:
 // lo studente può solo unire i moduli che si fanno lo stesso giorno (o separarli di nuovo).
 import { createContext, useContext, useId, useState } from 'react';
+import { PulsanteFocus } from '../componenti/AvvioFocus.jsx';
 import piani from '@dati-piani';
 import { formatoDurata, dataLunga, nomeLeggibile } from '@core/testi.js';
 import { aggiungiAppello, scegliAppello, togliAppello } from '@core/appelli.js';
@@ -405,6 +406,7 @@ function Scheda({ e, chiave, oggi, sotto = false, titolo, pratici = 0, percorso 
           </p>
         </div>
       )}
+      {conData && <div><PulsanteFocus esameId={e.id} nome={titolo ?? e.nome} etichetta="Studia in Focus" variante="discreto" /></div>}
       {e.stato === 'senza-data' && (
         <p className="text-[0.92rem] text-testo-2">{e.appelli.length ? 'Scegli l’appello che vuoi dare: l’esame entra nel piano.' : 'Aggiungi la data di un appello per metterlo nel piano.'}</p>
       )}
@@ -529,9 +531,9 @@ function Panoramica({ esami, senza = 0 }) {
             {prossimi.map((e) => {
               const quota = e.fabbisognoMin ? Math.min(100, Math.round((e.fattiMin / e.fabbisognoMin) * 100)) : 0;
               return (
-                <li key={e.id}>
+                <li key={e.id} className="flex h-full flex-col gap-2 rounded-riga bg-fondo p-3 bordo-sottile">
                   <button type="button" onClick={() => vai(e.id)} aria-label={`${nomeLeggibile(e.nome)}, appello ${dataLunga(e.data)}, ${quando(e.giorniMancanti)}, ${quota}% studiato${e.stato === 'a-rischio' ? ', a rischio' : ''}. Vai alla scheda`}
-                    className="flex h-full min-h-11 w-full flex-col justify-between gap-1.5 rounded-riga bg-fondo p-3 text-left bordo-sottile transition-colors hover:bg-tenue">
+                    className="flex min-h-11 w-full flex-1 flex-col justify-between gap-1.5 rounded-riga text-left transition-colors hover:bg-tenue">
                     <span className="grid gap-1.5">
                       <span className="flex items-start justify-between gap-2"><b className="min-w-0 text-[0.95rem] leading-snug">{nomeLeggibile(e.nome)}</b>{e.stato === 'a-rischio' && <Badge tono="recupero">A rischio</Badge>}</span>
                       <span className="text-dettaglio font-semibold text-testo-3 numeri">{dataLunga(e.data)} · {quando(e.giorniMancanti)}</span>
@@ -541,6 +543,7 @@ function Panoramica({ esami, senza = 0 }) {
                       <span className="text-dettaglio font-semibold text-testo-2 numeri">{quota}% · {ore(e.fattiMin)} su {ore(e.fabbisognoMin)}</span>
                     </span>
                   </button>
+                  <PulsanteFocus esameId={e.id} nome={nomeLeggibile(e.nome)} etichetta="Studia in Focus" variante="discreto" className="w-full justify-center" />
                 </li>
               );
             })}

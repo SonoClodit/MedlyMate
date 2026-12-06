@@ -222,16 +222,16 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto }) {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-1">
-          <button type="button" onClick={() => cambiaFatto(a.id, d, oggi)} aria-pressed={Boolean(a.fatto)}
-            aria-label={`${a.fatto ? 'Fatta' : 'Segna fatta'}: ${a.esame}`}
-            className={`inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full pl-2.5 pr-4 text-[0.88rem] font-bold transition-colors ${a.fatto ? 'bg-grafica text-su-azione' : 'bg-superficie text-testo-2 bordo-sottile hover:text-azione'}`}>
-            <Icona nome="spunta" size={18} />{a.fatto ? 'Fatta' : 'Segna fatta'}
-          </button>
           {!a.fatto && (
-            <button type="button" onClick={() => onAvvia(a)} className="relative grid h-9 w-9 place-items-center rounded-lg bg-tenue text-azione before:absolute before:-inset-1 before:content-[''] hover:bg-azione hover:text-su-azione" aria-label={`Avvia Focus su ${a.esame}`}>
-              <Icona nome="avvia" size={16} />
+            <button type="button" onClick={() => onAvvia(a)} className="inline-flex h-11 items-center gap-2 rounded-full bg-azione pl-3 pr-4 text-[0.9rem] font-bold text-su-azione transition-transform active:scale-[0.98]" aria-label={`Avvia Focus su ${a.esame}`}>
+              <Icona nome="avvia" size={16} />Focus
             </button>
           )}
+          <button type="button" onClick={() => cambiaFatto(a.id, d, oggi)} aria-pressed={Boolean(a.fatto)}
+            aria-label={`${a.fatto ? 'Fatta' : 'Segna fatta'}: ${a.esame}`}
+            className={`inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[0.82rem] font-semibold transition-colors ${a.fatto ? 'bg-grafica pl-2.5 pr-4 text-[0.88rem] font-bold text-su-azione' : 'text-testo-3 hover:text-azione'}`}>
+            <Icona nome="spunta" size={16} />{a.fatto ? 'Fatta' : 'Segna fatta'}
+          </button>
           <button type="button" onClick={() => onCambia(a)} className="ml-auto inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-superficie pl-3 pr-3.5 text-[0.85rem] font-bold text-testo-2 bordo-sottile hover:text-azione"
             aria-label={a.fatto ? `${a.esame}: ho studiato altro` : `Cambia materia al posto di ${a.esame}`}>
             <Icona nome="cambia" size={20} />{a.fatto ? 'Altro' : 'Cambia'}
@@ -382,8 +382,8 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
         {conGioco && ospedale && <div className="grid tablet:order-first"><OspedaleCard ospedale={ospedale} /></div>}
         {(d.g.daFare.length > 0 || d.g.lezioni.length > 0) && <Giornata d={d} oggi={oggi} oraMin={oraMin} onAvvia={avvia} onCambia={cambio.apri} onPasto={setPasto} />}
         {d.conAppelli && (
-          <button type="button" onClick={() => setAutonomo(true)} className="flex min-h-14 items-center gap-3 rounded-scheda bg-superficie px-5 py-3 text-left font-semibold text-testo shadow-scheda">
-            <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-tenue text-azione"><Icona nome="piu" size={18} /></span>Ho studiato fuori da Focus
+          <button type="button" onClick={() => setAutonomo(true)} className="inline-flex min-h-11 items-center gap-2 justify-self-start rounded-full px-3 text-[0.9rem] font-semibold text-testo-3 hover:text-azione">
+            <Icona nome="piu" size={16} />Ho studiato fuori da Focus
           </button>
         )}
         {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} conNuova={false} />}

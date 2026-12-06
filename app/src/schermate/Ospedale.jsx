@@ -2,6 +2,8 @@
 // scialitica (più studi oggi, più luce), il turno di oggi con la prossima sessione e i MedlyPoints che vale,
 // la settimana e il negozio "Costruisci" con stadi, reparti e personalizzazione (src/core/ospedale.js).
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { PulsanteFocus } from '../componenti/AvvioFocus.jsx';
+import { prossimaAttivita } from './Oggi.jsx';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NOMI_FACCIATE, COLORI_FACCIATE } from '../componenti/ProfiloGioco.jsx';
 import { STADI, REPARTI, SPECIALI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponibili, verificaSpeciale, costruisciSpeciale, OSPEDALE_INIZIALE } from '@core/ospedale.js';
@@ -196,10 +198,11 @@ function Reparti({ o, onCostruisci, onReparto }) {
 }
 
 // Livello e settimana, compatti.
-function Percorso({ p }) {
+function Percorso({ p, prossima = null }) {
   const quota = (p.livello.punti - (p.livello.livello - 1) * 200) / 200;
   return (
-    <a href="#profilo-percorso" className="grid gap-3 rounded-scheda bg-superficie p-4 text-testo no-underline shadow-scheda tablet:p-5">
+    <div className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+    <a href="#profilo-percorso" className="grid gap-3 text-testo no-underline">
       <div className="flex items-center gap-3">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tenue font-display text-[1.15rem] font-bold text-azione numeri" aria-hidden="true">{p.livello.livello}</span>
         <span className="grid min-w-0 flex-1 gap-1">
@@ -210,6 +213,10 @@ function Percorso({ p }) {
       </div>
       <p className="text-dettaglio text-testo-3">{p.costanza.giorni} {p.costanza.giorni === 1 ? 'giorno' : 'giorni'} di studio questa settimana · {p.traguardi.filter((t) => t.ottenuto).length} di {p.traguardi.length} traguardi</p>
     </a>
+    {/* i punti arrivano dallo studio in Focus: un tocco e si parte dal prossimo passo del piano (o si apre Focus) */}
+    <PulsanteFocus esameId={prossima?.esameId} argomento={prossima?.etichetta} bloccoId={prossima?.id} minuti={prossima?.minuti} nome={prossima?.esame}
+      etichetta="Studia in Focus" variante="discreto" className="w-full justify-center" />
+    </div>
   );
 }
 
@@ -735,7 +742,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
         {o.focus && <Cantieri o={o} />}
         <Crescita o={o} pronti={pronti} onCostruisci={apri} />
         <Reparti o={o} onCostruisci={apri} onReparto={setReparto} />
-        {percorso.attivo && <Percorso p={percorso} />}
+        {percorso.attivo && <Percorso p={percorso} prossima={(() => { const a = prossimaAttivita(d.g, oraMin); return a && !a.fatto ? a : null; })()} />}
         <div className="grid overflow-hidden rounded-scheda bg-superficie shadow-scheda">
           <a href="#amici" className="flex items-center gap-3 p-4 text-testo no-underline tablet:p-5">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tenue text-azione" aria-hidden="true"><Icona nome="classifica" size={22} /></span>

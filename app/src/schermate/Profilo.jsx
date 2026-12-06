@@ -304,6 +304,10 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
     'grp-studio': (
       <Gruppo key="grp-studio" id="grp-studio" icona="planner" titolo={GRUPPI[0][1]} sotto={`${GRUPPI[0][2]} · al massimo ${formatoDurata(ORDINE_GIORNI.reduce((t, g) => t + (imp.oreStudio[g] === 24 ? 0 : imp.oreStudio[g] ?? 0), 0) * 60)} a settimana`}>
         <Sezione id="sez-giornata" titolo="Giornata e ore di studio"><PassoOre imp={imp} inProfilo /></Sezione>
+        <Sezione id="sez-formato-focus" titolo="Formato di Focus" descrizione="Come si apre Focus quando parti da una sessione. Pause e ripresa le decidi sempre tu.">
+          <Segmenti etichetta="Formato predefinito" valore={imp.formatoFocus ?? 'obiettivo'} onCambia={(v) => salva({ formatoFocus: v })}
+            opzioni={[{ valore: 'obiettivo', testo: 'Obiettivo' }, { valore: 'cicli-50-10', testo: 'Cicli 50+10' }, { valore: 'cicli-25-5', testo: 'Cicli 25+5' }]} />
+        </Sezione>
         <div className="grid gap-4">
           <Impegni imp={imp} />
           <Sessione imp={imp} />
