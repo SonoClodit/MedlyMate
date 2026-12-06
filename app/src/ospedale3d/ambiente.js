@@ -82,6 +82,8 @@ export function alberiGiardino(modelli, raggio) {
 }
 
 // Le cose che si muovono o stanno attorno: dipendono da stadio, reparti e posizione dell'eliporto.
+const OMBRA_GEO = new THREE.CircleGeometry(0.2, 20);
+const OMBRA_MAT = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
 // Ritorna { gruppo, aggiorna(dtSecondi) } per le persone che camminano.
 export function arredi(modelli, { indiceStadio, reparti, eliporto, raggioViale, ridotto }) {
   const gruppo = new THREE.Group();
@@ -120,6 +122,11 @@ export function arredi(modelli, { indiceStadio, reparti, eliporto, raggioViale, 
       const gltf = modelli.get(nome);
       if (!gltf) return;
       const p = copia(gltf, { alto: 0.55 }, true);
+      p.traverse((o) => { if (o.isMesh) o.castShadow = false; }); // l'ombra della shadow map si aggiorna a scatti: qui c'è il disco
+      const ombra = new THREE.Mesh(OMBRA_GEO, OMBRA_MAT);
+      ombra.rotation.x = -Math.PI / 2;
+      ombra.renderOrder = 1;
+      gruppo.add(ombra);
       const mixer = new THREE.AnimationMixer(p);
       const azione = (n) => { const c = THREE.AnimationClip.findByName(gltf.animations, n); return c ? mixer.clipAction(c) : null; };
       const azioni = { walk: azione('walk'), idle: azione('idle'), saluto: azione('emote-yes') };
@@ -127,7 +134,7 @@ export function arredi(modelli, { indiceStadio, reparti, eliporto, raggioViale, 
       prima?.play();
       mixers.push(mixer);
       gruppo.add(p);
-      persone.push({ p, angolo: partenza, verso, lato, scarto: 0, mira: 0, azioni, attuale: prima, braccio: p.getObjectByName('arm-right'), alzata: 0 });
+      persone.push({ p, ombra, angolo: partenza, verso, lato, scarto: 0, mira: 0, azioni, attuale: prima, braccio: p.getObjectByName('arm-right'), alzata: 0 });
     });
   }
   const passa = (x, nome) => {
@@ -140,6 +147,7 @@ export function arredi(modelli, { indiceStadio, reparti, eliporto, raggioViale, 
   const dove = (x) => new THREE.Vector3(Math.sin(x.angolo) * (raggioViale + x.scarto), 0.02, Math.cos(x.angolo) * (raggioViale + x.scarto));
   const posa = () => persone.forEach((x) => {
     x.p.position.copy(dove(x));
+    x.ombra.position.set(x.p.position.x, 0.05, x.p.position.z);
     if (!x.guarda) x.p.rotation.y = x.angolo + (x.verso > 0 ? Math.PI / 2 : -Math.PI / 2);
   });
   posa();

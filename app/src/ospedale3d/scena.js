@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { REPARTI, SPECIALI } from '@core/ospedale.js';
+import { raggioVialetto } from '@core/vialetto.js';
 import { cadutaReparto, polvereReparto, ALTEZZA as ALTEZZA_CADUTA, POLVERE_N } from '@core/cadutaReparto.js';
 import { META, AREA, CORPO, INGRESSO, dimensioni, centro, rettangolo, percorsi } from '@core/terreno.js';
 import { modelloSpeciale } from './speciali.js';
@@ -623,7 +624,8 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
       arredo = arredi(modelli, {
         indiceStadio: stato.indiceStadio ?? 0, reparti: stato.reparti ?? [], ridotto,
         eliporto: e ? { x: e.x ?? 0, y: e.y * 0.9 + 0.12 + 0.11, z: e.z ?? 0 } : null,
-        raggioViale: nuove.anelli?.[0] ?? 4.8,
+        // il vialetto gira fuori dagli edifici del corpo (ali, torre, aule), anche quando non c'è ancora l'anello dei reparti
+        raggioViale: raggioVialetto(nuove.filter((q) => q.tipo === 'edificio'), nuove.anelli?.[0] ?? 0),
       });
       scena.add(arredo.gruppo);
     }
@@ -1104,7 +1106,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     if (!ridotto) animaAcqua(t / 1000);
     const muove = dtCalmo != null ? controlli.update(dtCalmo) : controlli.update();
     // gli arrivi sono fluidi; le persone che camminano hanno un'ombra piccola: ogni 300 ms bastano
-    if (ombraSporca || (crescita && t - ultimaOmbra > 60) || (arredo?.vivo && t - ultimaOmbra > 300)) { renderer.shadowMap.needsUpdate = true; ultimaOmbra = t; ombraSporca = false; }
+    if (ombraSporca || (crescita && t - ultimaOmbra > 60)) { renderer.shadowMap.needsUpdate = true; ultimaOmbra = t; ombraSporca = false; }
     renderer.render(scena, camera);
     pesante = scenaPesante(renderer.info.render.calls);
     // il ciclo gira solo quando serve: rotazione automatica, smorzamento o crescita
