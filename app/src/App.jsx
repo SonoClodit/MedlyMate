@@ -510,7 +510,7 @@ function AppPrincipale({ onEsci }) {
             ) : ['oggi', 'ospedale'].includes(inFocus ? ultima.current : vista) ? (
               <div className="grid gap-4">
                 {proposta.proposta === 'promemoria' && <div className="pt-2"><PromemoriaInstalla oggi={oggi} onApri={() => setFoglioHome('proposta')} /></div>}
-                <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} percorso={percorso} onCheckin={() => setCheckin(true)} ospedale={gioco ? ospedale : null} insieme={gioco && giocatore.profilo ? insieme : null} stanza={stanza} />
+                <Oggi d={d} oggi={oggi} oraMin={oraMin} onAvvia={avviaDaOggi} inCorso={Boolean(f.sessione)} percorso={percorso} onCheckin={() => setCheckin(true)} insieme={gioco && giocatore.profilo ? insieme : null} stanza={stanza} />
               </div>
             ) : (inFocus ? ultima.current : vista) === 'esami' ? <Suspense fallback={<Attesa />}><Esami d={d} oggi={oggi} /></Suspense> : (inFocus ? ultima.current : vista) === 'profilo' ? <Suspense fallback={<Attesa />}><Profilo onEsci={onEsci} installata={proposta.installata} onIstruzioniHome={() => setFoglioHome('profilo')} percorso={percorso} oggi={oggi} giocatore={giocatore} /></Suspense> : <Planner d={d} oggi={oggi} />}
           </motion.main>

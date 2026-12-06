@@ -18,7 +18,6 @@ import { RigaCheckin } from '../componenti/Checkin.jsx';
 import { ModalitaEsame } from '../componenti/ModalitaEsame.jsx';
 import { argomentiDi, argomentiPerSessioni } from '@core/argomenti.js';
 import { CHIAVI, leggi } from '../dati/archivio.js';
-import { STADI } from '@core/ospedale.js';
 import { ChiStudia } from '../componenti/Insieme.jsx';
 import { ElencoStanze } from '../componenti/Stanze.jsx';
 
@@ -113,24 +112,6 @@ function Metriche({ d, percorso }) {
       </div>
       <p className="m-0 flex justify-between text-dettaglio font-semibold text-testo-3 numeri" aria-hidden="true"><span>Avanzamento di oggi</span><span>{Math.round(quota * 100)}%</span></p>
     </Scheda>
-  );
-}
-
-// L'ospedale in breve: una riga con il prossimo traguardo (stadio e cosa manca), non una scheda. Niente 3D qui.
-function OspedaleCard({ ospedale }) {
-  if (!ospedale) return null;
-  const { stato } = ospedale;
-  const p = stato.prossimo;
-  const prossimo = p ? STADI.find((x) => x.id === p.id) : null;
-  const manca = p ? [p.mancaLivello > 0 && `${p.mancaLivello} ${p.mancaLivello === 1 ? 'livello' : 'livelli'}`, p.mancanoReparti > 0 && `${p.mancanoReparti} ${p.mancanoReparti === 1 ? 'reparto' : 'reparti'}`].filter(Boolean).join(' e ') : '';
-  return (
-    <a href="#ospedale" className="flex min-h-14 items-center justify-between gap-4 rounded-scheda bg-superficie px-5 py-3 text-testo no-underline shadow-scheda">
-      <span className="grid min-w-0 gap-0.5">
-        <b className="truncate">{stato.nome}</b>
-        <span className="text-dettaglio text-testo-3">{prossimo ? `Prossimo traguardo: ${prossimo.nome.toLowerCase()}${manca ? ` · mancano ${manca}` : ''}` : 'Hai raggiunto lo stadio più alto'}</span>
-      </span>
-      <Icona nome="freccia" size={18} className="shrink-0 text-testo-3" />
-    </a>
   );
 }
 
@@ -408,7 +389,7 @@ function Vuoto({ lezioniScaricate }) {
   );
 }
 
-export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = null, onCheckin, ospedale = null, insieme = null, stanza = null }) {
+export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = null, onCheckin, insieme = null, stanza = null }) {
   const a = prossimaAttivita(d.g, oraMin);
   const nomeEsame = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id);
   const avvia = (x) => onAvvia({ esameId: x.esameId, argomento: x.etichetta, bloccoId: x.id, nome: nomeEsame(x.esameId), minuti: x.minuti });
@@ -416,22 +397,15 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
   const [autonomo, setAutonomo] = useState(false);
   const [pasto, setPasto] = useState(null); // fascia del pasto da correggere
   const conGioco = Boolean(percorso?.attivo);
-  // Telefono: una colonna in ordine di importanza. Tablet e computer: intestazione e riga check-in/ospedale a tutta larghezza, a sinistra cosa fare
-  // adesso (check-in, prossimo passo, statistiche), a destra ospedale e percorso di oggi (non sticky: stanze e amici possono
+  // Telefono: una colonna in ordine di importanza. Tablet e computer: intestazione e riga check-in a tutta larghezza, a sinistra cosa fare
+  // adesso (check-in, prossimo passo, statistiche), a destra il percorso di oggi (non sticky: stanze e amici possono
   // allungarla); gli esami occupano tutta la larghezza sotto.
-  const banner = conGioco && ospedale;
   const mostraGiornata = d.g.daFare.length > 0 || d.g.lezioni.length > 0;
-  const stira = '[&>*]:h-full'; // le due righe in alto (check-in e ospedale) hanno la stessa altezza
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 tablet:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] tablet:items-start tablet:gap-5">
       <div className="grid gap-3 tablet:col-span-2"><Testa g={d.g} oraMin={oraMin} /></div>
-      {/* tablet e computer: check-in e ospedale sulla stessa riga, alti uguali; sul telefono stanno nelle colonne, nell'ordine di sempre */}
-      {(d.conAppelli || banner) && (
-        <div className="hidden min-w-0 gap-4 tablet:col-span-2 tablet:grid tablet:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] tablet:items-stretch tablet:gap-5">
-          <div className={`grid min-w-0 ${stira}`}>{d.conAppelli && <RigaCheckin d={d} oggi={oggi} onApri={onCheckin} />}</div>
-          <div className={`grid min-w-0 ${stira}`}>{banner && <OspedaleCard ospedale={ospedale} />}</div>
-        </div>
-      )}
+      {/* tablet e computer: il check-in sta a tutta larghezza sopra le colonne; sul telefono nella prima colonna */}
+      {d.conAppelli && <div className="hidden min-w-0 tablet:col-span-2 tablet:block"><RigaCheckin d={d} oggi={oggi} onApri={onCheckin} /></div>}
       <div className="grid min-w-0 content-start gap-4">
         {d.conAppelli && <div className="tablet:hidden"><RigaCheckin d={d} oggi={oggi} onApri={onCheckin} /></div>}
         {!d.conAppelli ? <Vuoto lezioniScaricate={d.lezioniScaricate} /> : a ? <Prossima a={a} esami={d.esami} onAvvia={avvia} inCorso={inCorso} conPunti={conGioco} /> : <SenzaProssima d={d} />}
@@ -441,7 +415,6 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
         {d.conAppelli && <div className="hidden tablet:block"><Libretto esami={d.esami} percorso={percorso} /></div>}
       </div>
       <div className="grid min-w-0 content-start gap-4">
-        {banner && <div className="grid tablet:hidden"><OspedaleCard ospedale={ospedale} /></div>}
         {mostraGiornata && <Giornata d={d} oggi={oggi} oraMin={oraMin} onAvvia={avvia} onCambia={cambio.apri} onPasto={setPasto} correnteId={a?.id ?? null} onAutonomo={d.conAppelli ? () => setAutonomo(true) : null} />}
         {!mostraGiornata && d.conAppelli && <PulsanteFuoriFocus onClick={() => setAutonomo(true)} />}
         {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} conNuova={false} />}
