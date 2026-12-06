@@ -469,11 +469,11 @@ function SchedaEsame({ g, onConfigura }) {
         </p>
         <div className="grid gap-1.5">
           <BarraTreParti fatto={t.fatti} pianificato={t.piano} fabbisogno={t.fabb}
-            etichetta={`${ore(t.fatti)} fatte, ${ore(t.piano)} nel piano, ${ore(t.manc)} senza spazio, su ${ore(t.fabb)}`} />
+            etichetta={`${ore(t.fatti)} fatte, ${ore(t.piano)} nel piano, ${ore(t.manc)} non pianificate, su ${ore(t.fabb)}`} />
           <p className="flex flex-wrap gap-x-3 text-dettaglio font-semibold text-testo-3 numeri">
             <span><b className="text-testo-2">{ore(t.fatti)}</b> su {ore(t.fabb)}</span>
             <span>{pct}%</span>
-            {t.manc > 0 && <span className="text-recupero">{ore(t.manc)} senza spazio</span>}
+            {t.manc > 0 && <span className="text-recupero">{ore(t.manc)} non pianificate</span>}
           </p>
         </div>
         <div className="flex items-center gap-2" role="img" aria-label={`Livello di preparazione: ${LIVELLI[liv]}`}>
@@ -674,9 +674,7 @@ export function Esami({ d, oggi }) {
           <h1 className="text-titolo font-[650]">Esami · {imp.anno}° anno</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <PillolaNumero valore={inPrep.length} etichetta="in preparazione" />
-          <PillolaNumero valore={daPian.length} etichetta="da pianificare" />
-          <PillolaNumero valore={aRischio} etichetta="a rischio" tono={aRischio ? 'recupero' : undefined} />
+          {aRischio > 0 && <PillolaNumero valore={aRischio} etichetta="a rischio" tono="recupero" />}
           <Pulsante className="!h-11" onClick={() => setModale({ id: null })}><Icona nome="piu" size={18} />Aggiungi appello</Pulsante>
         </div>
       </header>
