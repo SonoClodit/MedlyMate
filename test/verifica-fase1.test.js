@@ -145,11 +145,11 @@ test('B2 registraRitardo: puntuale e 4 minuti non registrano; 5 sì', () => {
   assert.deepEqual(registraRitardo({}, ap, 'x', h('9:04')), {});
   assert.ok(registraRitardo({}, ap, 'x', h('9:05')).ritardo);
 });
-test('B5 traslazione che entra: stesse durate, stesso ordine, stesse pause (verifica sul numero di pause)', () => {
+test('B5 traslazione che entra: stesse durate, stesso ordine, nessuna pausa programmata', () => {
   const base = gg({ occupazioni: scenari.libera });
   const g = gg({ occupazioni: scenari.libera, ritardo: { da: base.daFare[0].daMin, a: base.daFare[0].daMin + 30 } });
   assert.deepEqual(g.daFare.map((s) => [s.id, s.minuti]), base.daFare.map((s) => [s.id, s.minuti]));
-  assert.equal(g.pause.length, base.pause.length);
+  assert.equal(g.pause, undefined);
 });
 test('B6 traslazione che non entra: fallback senza violare impegni, e con ritardo enorme la perdita è dichiarata', () => {
   const g = gg({ occupazioni: scenari.impegno, ritardo: { da: h('13'), a: h('13:30') } });

@@ -116,7 +116,7 @@ function Metriche({ d, percorso }) {
 }
 
 // Il turno come una tabella di reparto: orari a sinistra, una linea, e su di essa le sessioni (schede con quanto
-// valgono in MedlyPoints e le azioni), le pause consigliate, i pasti e le lezioni (righe leggere), e "Adesso".
+// valgono in MedlyPoints e le azioni), i pasti e le lezioni (righe leggere), e "Adesso". Le pause le decide lo studente.
 function Nodo({ tipo, fatto = false }) {
   const stile = tipo === 'studio'
     ? (fatto ? 'bg-grafica shadow-[0_0_0_4px_var(--tenue)]' : 'bg-superficie shadow-[inset_0_0_0_2px_var(--grafica)]')
@@ -128,6 +128,16 @@ function Ora({ min, attenuata = false }) {
   return <span className={`w-12 shrink-0 pt-0.5 text-right text-dettaglio font-semibold numeri ${attenuata ? 'text-testo-3' : 'text-testo-2'}`}>{orario(min)}</span>;
 }
 
+// Distintivo discreto: Ripasso (ripasso e ripasso finale) o Studio.
+function Distintivo({ a }) {
+  const ripasso = a.tipo === 'ripasso' || a.modalitaEsame;
+  return (
+    <span className={`inline-flex items-center rounded-full bordo-sottile px-1.5 text-[0.7rem] font-semibold ${ripasso ? 'text-azione' : 'text-testo-3'}`}>
+      {ripasso ? 'Ripasso' : 'Studio'}
+    </span>
+  );
+}
+
 function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApri = null }) {
   if (voce.adesso) {
     return (
@@ -136,16 +146,6 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
         <span aria-hidden="true" className="relative z-10 h-2 w-3 shrink-0 rounded-full bg-azione" />
         <span aria-hidden="true" className="h-0.5 flex-1 rounded-full bg-azione/60" />
         <span className="text-[0.72rem] font-bold text-azione">Adesso</span>
-      </li>
-    );
-  }
-  if (voce.pausa) {
-    const p = voce.pausa;
-    return (
-      <li className="flex items-start gap-3 py-1.5">
-        <Ora min={p.daMin} attenuata />
-        <span aria-hidden="true" className="relative z-10 mt-1.5 h-3 w-3 shrink-0 rounded-full border-2 border-dashed border-testo-3 bg-fondo" />
-        <span className="text-dettaglio text-testo-3">Pausa consigliata · {ore(p.aMin - p.daMin)}</span>
       </li>
     );
   }
@@ -200,7 +200,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
             className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-riga py-1.5 pl-3 pr-1 text-left">
             <span className="grid min-w-0 flex-1 gap-0">
               <span className={`truncate text-[0.95rem] font-bold leading-snug ${a.fatto ? 'text-testo-2' : ''}`}>{a.esame}</span>
-              <span className={`truncate text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{a.tipo === 'studio' && !a.modalitaEsame ? '' : ` · ${a.etichetta}`} · <span className="whitespace-nowrap">{ore(a.minuti)}</span>{a.fatto ? ' · fatta' : ''}</span>
+              <span className={`truncate text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{' · '}{a.tipo === 'recupero' ? a.etichetta : <Distintivo a={a} />} · <span className="whitespace-nowrap">{ore(a.minuti)}</span>{a.fatto ? ' · fatta' : ''}</span>
             </span>
             {a.fatto ? (
               <span aria-hidden="true" className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-grafica/15 bordo-sottile px-2.5 text-[0.8rem] font-bold text-grafica">
@@ -232,7 +232,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
             {voce.argomenti?.length > 0 && !a.fatto && (
               <span className="order-last mt-1 text-[0.85rem] text-testo-2"><span className="text-testo-3">Argomenti: </span>{voce.argomenti.map((x) => x.titolo).join(' · ')}</span>
             )}
-            <span className={`text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{a.tipo === 'studio' && !a.modalitaEsame ? '' : ` · ${a.etichetta}`} · <span className="whitespace-nowrap">{ore(a.minuti)}</span></span>
+            <span className={`text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{' · '}{a.tipo === 'recupero' ? a.etichetta : <Distintivo a={a} />} · <span className="whitespace-nowrap">{ore(a.minuti)}</span></span>
           </div>
           {/* col nuovo sistema i punti arrivano solo da Focus: la sessione del percorso non mostra nessun valore; prima di T resta quello di sempre */}
           {punti}
@@ -288,10 +288,9 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia, onPasto, correnteId = nu
   const voci = [
     ...g.lezioni.map((l) => ({ daMin: l.daMin, lezione: l })),
     ...g.daFare.map((a) => ({ daMin: a.daMin, studio: a, argomenti: perSessione.get(a.id) })),
-    ...(g.pause ?? []).map((p) => ({ daMin: p.daMin, pausa: p })),
   ].sort((p, q) => p.daMin - q.daMin);
   // "Adesso" tra le voci, solo dentro la giornata
-  if (voci.length && oraMin > voci[0].daMin - 60 && oraMin < Math.max(...voci.map((v) => v.studio?.aMin ?? v.lezione?.aMin ?? v.pausa?.aMin ?? 0))) {
+  if (voci.length && oraMin > voci[0].daMin - 60 && oraMin < Math.max(...voci.map((v) => v.studio?.aMin ?? v.lezione?.aMin ?? 0))) {
     const i = voci.findIndex((v) => v.daMin > oraMin);
     voci.splice(i < 0 ? voci.length : i, 0, { daMin: oraMin, adesso: true });
   }
@@ -307,7 +306,7 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia, onPasto, correnteId = nu
             const id = v.studio?.id;
             const corrente = id != null && id === correnteId;
             const espansa = corrente || (id != null && id === aperta);
-            return <Riga key={id ?? (v.pausa ? `p${v.daMin}` : v.adesso ? 'adesso' : `l${i}`)} voce={v} oggi={oggi} d={d} onAvvia={onAvvia} onCambia={onCambia} onPasto={onPasto}
+            return <Riga key={id ?? (v.adesso ? 'adesso' : `l${i}`)} voce={v} oggi={oggi} d={d} onAvvia={onAvvia} onCambia={onCambia} onPasto={onPasto}
               espansa={espansa} onApri={id != null && !corrente ? () => setAperta(espansa ? null : id) : null} />;
           })}
         </ol>

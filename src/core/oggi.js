@@ -7,123 +7,129 @@ import { singolare, formatoDurata, nomeLeggibile, dataLunga, giornoSettimana } f
 
 export { INIZIO_MIN, FINE_MIN };
 
-// Sessioni di studio e pause consigliate: dopo SESSIONE_MAX minuti di studio di fila l'app propone una pausa
-// (corta, poi lunga ogni due sessioni). Se la giornata non ha spazio per tutto, le pause si accorciano fino a
-// sparire: i minuti di studio non si perdono mai per far posto a una pausa.
-export const SESSIONE_MAX = 90;
-export const PAUSE_CONSIGLIATE = [[15, 30], [10, 15], [5, 5], [0, 0]]; // [corta, lunga], dalla più comoda alla più stretta
+// Blocchi di studio continui: nessuna pausa programmata. Le pause le decide lo studente in Focus, che conta
+// solo il tempo netto. Lo studio lungo sta in un blocco solo (fino a 4 ore); il ripasso sta tra 45 e 90 minuti
+// (30–45 la sera, dalle 18) e alterna gli esami nella stessa mezza giornata.
+export const BLOCCO_MAX = 240;
+export const RIPASSO_MAX = 90;
+export const RIPASSO_SERA_MAX = 45;
+const SERA_MIN = 18 * 60;
 
 // Pause, pasti e uscite segnati dallo studente: non sono impegni da cui "inizia la sera".
 const EVENTI_STUDENTE = new Set(['pausa', 'pasto', 'uscita']);
 
-// Mette le attività (già in ordine di priorità) nelle finestre di studio, in sessioni di al massimo
-// SESSIONE_MAX minuti separate da pause consigliate. Un'attività può essere divisa in più pezzi.
-// Primo giro: pezzi di almeno MINIMO_MIN; secondo giro: anche ritagli, così se lo spazio totale basta
-// nessun minuto resta fuori.
+// Mette le attività (già in ordine di priorità) nelle finestre di studio. Prima ogni pezzo intero nella prima
+// finestra dove entra; poi il resto si riempie nei buchi, senza mai lasciare un pezzo sotto MINIMO_MIN.
+// Pezzi dello stesso esame attaccati in una finestra diventano un solo blocco, entro il tetto del blocco.
 // Preferenza "sera": prima dopo l'ultimo impegno (lezioni, tirocini, impegni; non pasti e pause), poi i buchi
 // precedenti dal più tardi, riempiti dalla fine. Preferenza "mattina": dal primo buco in avanti.
-// Cambia solo l'ordine, mai le quantità.
+// Cambia solo l'ordine, mai le quantità: quello che non entra è dichiarato in nonCollocati.
 export function collocaStudio({ occupazioni, attivita, opzioni = {}, minimoMin = MINIMO_MIN }) {
-  let ultimo = null;
-  for (const [corta, lunga] of PAUSE_CONSIGLIATE) {
-    ultimo = colloca({ occupazioni, attivita, opzioni, minimoMin, corta, lunga });
-    if (!ultimo.nonCollocati.length) return ultimo;
-  }
-  return ultimo;
+  return colloca({ occupazioni, attivita, opzioni, minimoMin });
 }
 
-// Sessioni intere: ogni attività di m minuti si divide in k = ⌈m / massimo⌉ sessioni (nessun taglio in più del
-// necessario): le prime piene, le ultime due quasi uguali (mai una coda corta); ogni sessione si colloca intera nella prima
-// finestra in cui entra. Una sessione che non entra intera in nessuna finestra si spezza come prima, così lo spazio
-// totale si usa tutto e nessun minuto resta fuori. Mai pezzi fusi oltre il massimo.
+// Ogni attività di m minuti si divide in k = ⌈m / massimo⌉ pezzi (nessun taglio in più del necessario): le prime
+// piene, le ultime due quasi uguali (mai una coda corta).
 export function paiDi(m, massimo) {
   const k = Math.max(1, Math.ceil(m / massimo));
-  const interi = Math.max(0, k - 2); // le prime sessioni restano lunghe quanto il massimo
-  const r = m - interi * massimo;     // il resto si divide in due (o resta uno solo) quasi uguali, mai una coda corta
+  const interi = Math.max(0, k - 2);
+  const r = m - interi * massimo;
   const meta = k === 1 ? r : Math.round(r / 2 / 5) * 5;
   const parti = [...Array(interi).fill(massimo), ...(k === 1 ? [r] : [meta, r - meta])];
   return parti.filter((x) => x > 0);
 }
 
-function colloca({ occupazioni, attivita, opzioni, minimoMin, corta, lunga }) {
+// Ordine dei pezzi da collocare: come le attività; il ripasso a turno tra esami diversi (A, B, A, B…).
+function codaPezzi(attivita) {
+  const coda = [];
+  const ripassi = attivita.filter((a) => a.tipo === 'ripasso').map((a) => ({ att: a, parti: paiDi(a.minuti, RIPASSO_MAX) }));
+  const turni = Math.max(0, ...ripassi.map((r) => r.parti.length));
+  let ripassiMessi = false;
+  for (const a of attivita) {
+    if (a.tipo === 'ripasso') {
+      if (ripassiMessi) continue;
+      ripassiMessi = true;
+      for (let i = 0; i < turni; i++) for (const r of ripassi) if (r.parti[i]) coda.push({ att: r.att, m: r.parti[i] });
+    } else {
+      for (const m of paiDi(a.minuti, BLOCCO_MAX)) coda.push({ att: a, m });
+    }
+  }
+  return coda;
+}
+
+function colloca({ occupazioni, attivita, opzioni, minimoMin }) {
   const g = giornataDi(opzioni);
-  const massimo = g.sessioneMax ?? SESSIONE_MAX;
   const validi = occupazioni.filter((o) => o.stato !== 'annullata');
   const impegni = validi.filter((o) => !EVENTI_STUDENTE.has(o.tipo));
   const ultimaFine = impegni.length ? Math.max(...impegni.map((o) => o.aMin)) : -Infinity;
   const tutti = finestreStudio(occupazioni, { ...g, minimoMin });
   const sera = tutti.filter(([a]) => a >= ultimaFine);
   const prima = tutti.filter(([a]) => a < ultimaFine).reverse();
-  const finestra = (a, b, dallaFine) => ({ inizio: a, fine: b, dallaFine, diFila: 0, sessioni: 0 });
+  const finestra = (a, b, dallaFine) => ({ inizio: a, fine: b, da0: a, dallaFine });
   const ordine = g.preferenza === 'mattina'
     ? tutti.map(([a, b]) => finestra(a, b, false))
     : [...sera.map(([a, b]) => finestra(a, b, false)), ...prima.map(([a, b]) => finestra(a, b, true))];
 
   const pezzi = [];
-  const pause = [];
   const nonCollocati = [];
-  const pausaDi = (b) => ((b.sessioni + 1) % 2 === 0 ? lunga : corta);
-  // unisce al pezzo vicino della stessa attività solo se il risultato resta entro il massimo
-  const metti = (b, att, m, unisci = false) => {
-    if (b.dallaFine) {
-      const vicino = unisci && pezzi.find((x) => x.id === att.id && x.daMin === b.fine && x.aMin - x.daMin + m <= massimo);
-      if (vicino) vicino.daMin -= m; else pezzi.push({ ...att, daMin: b.fine - m, aMin: b.fine });
-      b.fine -= m;
-    } else {
-      const vicino = unisci && pezzi.find((x) => x.id === att.id && x.aMin === b.inizio && x.aMin - x.daMin + m <= massimo);
-      if (vicino) vicino.aMin += m; else pezzi.push({ ...att, daMin: b.inizio, aMin: b.inizio + m });
-      b.inizio += m;
-    }
-    b.diFila += m;
+  // tetto di un blocco in questa finestra: studio fino a 4 ore; ripasso 45–90 minuti, 45 la sera
+  const tetto = (att, b) => {
+    const base = att.tipo !== 'ripasso' ? BLOCCO_MAX : (b.da0 >= SERA_MIN ? RIPASSO_SERA_MAX : RIPASSO_MAX);
+    return Math.min(base, g.sessioneMax ?? base);
   };
-  const pausa = (b, p) => {
-    b.sessioni += 1;
-    if (p > 0) {
-      if (b.dallaFine) { pause.push({ daMin: b.fine - p, aMin: b.fine }); b.fine -= p; }
-      else { pause.push({ daMin: b.inizio, aMin: b.inizio + p }); b.inizio += p; }
-    }
-    b.diFila = 0;
+  // pezzo della stessa attività che tocca il cursore della finestra (null se nessuno)
+  const attaccato = (b, att) => {
+    const cur = b.dallaFine ? b.fine : b.inizio;
+    return pezzi.find((p) => p.id === att.id && (b.dallaFine ? p.daMin === cur : p.aMin === cur)) ?? null;
   };
-  const interaIn = (att, s) => {
-    for (const b of ordine) {
-      const serve = b.diFila > 0 && b.diFila + s > massimo;
-      const p = serve ? pausaDi(b) : 0;
-      if (b.fine - b.inizio < s + p) continue;
-      if (serve) pausa(b, p);
-      metti(b, att, s);
-      return true;
-    }
-    return false;
+  const lunghezzaAttaccata = (b, att) => { const x = attaccato(b, att); return x ? x.aMin - x.daMin : 0; };
+  // quanto può ancora crescere il blocco che parte dal cursore: si allunga il blocco attaccato finché sta nel tetto,
+  // altrimenti parte un blocco nuovo (sempre entro il tetto)
+  const capienza = (b, att) => {
+    const L = lunghezzaAttaccata(b, att);
+    return L > 0 && L < tetto(att, b) ? tetto(att, b) - L : tetto(att, b);
   };
-  // come prima: riempimento a minuti (solo per ciò che non entra intero)
-  const aPezzi = (att, residuo) => {
-    for (const soglia of [minimoMin, 1]) {
-      for (const b of ordine) {
-        while (residuo > 0) {
-          if (b.diFila >= massimo) {
-            const p = (b.sessioni + 1) % 2 === 0 ? lunga : corta;
-            if (b.fine - b.inizio <= p) { b.inizio = b.fine; break; }
-            pausa(b, p);
-          }
-          const spazio = b.fine - b.inizio;
-          if (spazio <= 0 || spazio < Math.min(soglia, residuo)) break;
-          const m = Math.min(spazio, residuo, massimo - b.diFila);
-          metti(b, att, m, true);
-          residuo -= m;
-        }
-        if (residuo <= 0) break;
+  const puo = (b, att, m) => b.fine - b.inizio >= m && m <= capienza(b, att);
+  const metti = (b, att, m) => {
+    const cur = b.dallaFine ? b.fine : b.inizio;
+    const x = attaccato(b, att);
+    if (x && x.aMin - x.daMin + m <= tetto(att, b)) { if (b.dallaFine) x.daMin -= m; else x.aMin += m; }
+    else pezzi.push(b.dallaFine ? { ...att, daMin: cur - m, aMin: cur } : { ...att, daMin: cur, aMin: cur + m });
+    if (b.dallaFine) b.fine -= m; else b.inizio += m;
+  };
+  // riempimento nei buchi, a pezzi; mai un resto sotto MINIMO_MIN: il pezzo si accorcia, o si allunga di poco
+  const riempi = (b, att, residuo) => {
+    let r = residuo;
+    while (r > 0) {
+      const spazio = b.fine - b.inizio;
+      const cap = capienza(b, att);
+      let m = Math.min(spazio, r, cap);
+      if (r - m > 0 && r - m < minimoMin) {
+        if (r - minimoMin >= minimoMin && r - minimoMin <= Math.min(spazio, cap)) m = r - minimoMin;
+        else if (r <= spazio && r <= cap + minimoMin - 1) m = r;
+        else break;
       }
+      // un pezzo sotto minimo non apre un blocco nuovo: può solo allungare quello dello stesso esame che lo precede
+      if (m < minimoMin && !(attaccato(b, att) && lunghezzaAttaccata(b, att) + m <= tetto(att, b))) break;
+      if (m <= 0) break;
+      metti(b, att, m);
+      r -= m;
     }
-    return residuo;
+    return r;
   };
+
+  const residui = new Map(attivita.map((a) => [a.id, 0]));
+  for (const { att, m } of codaPezzi(attivita)) {
+    const b = ordine.find((w) => puo(w, att, m));
+    if (b) metti(b, att, m); else residui.set(att.id, residui.get(att.id) + m);
+  }
   for (const att of attivita) {
-    let resto = 0;
-    for (const s of paiDi(att.minuti, massimo)) if (!interaIn(att, s)) resto += aPezzi(att, s);
-    if (resto > 0) nonCollocati.push({ id: att.id, minuti: resto });
+    let r = residui.get(att.id);
+    for (const b of ordine) { r = riempi(b, att, r); if (r <= 0) break; }
+    if (r > 0) nonCollocati.push({ id: att.id, minuti: r });
   }
   pezzi.sort((x, y) => x.daMin - y.daMin);
-  const tra = pause.filter((p) => pezzi.some((x) => x.aMin === p.daMin) && pezzi.some((x) => x.daMin === p.aMin)).sort((x, y) => x.daMin - y.daMin);
-  return { pezzi, pause: tra, nonCollocati };
+  return { pezzi, nonCollocati };
 }
 
 const PRIORITA = { recupero: 0, scelto: 0.5, ripasso: 1, prova: 2, studio: 3 };
@@ -169,7 +175,7 @@ const nomeLeggibileParole = (s) => s.toLowerCase().replace(/(^|\s)(\S)/g, (_, sp
 
 
 // Chi inizia in ritardo (`perGiorno[oggi].ritardo = { da, a }`: la prima sessione prevista alle `da` è partita alle `a`):
-// le sessioni non ancora iniziate slittano dello stesso ritardo, con le stesse durate, lo stesso ordine e le stesse pause.
+// le sessioni non ancora iniziate slittano dello stesso ritardo, con le stesse durate e lo stesso ordine.
 // Lo slittamento vale solo se tutto resta nelle finestre libere, senza toccare il già fatto, e le quantità tornano esatte;
 // altrimenti si rifà il piano con l'algoritmo di sempre da quell'ora in poi.
 const ritardoValido = (r) => (r && Number.isFinite(r.da) && Number.isFinite(r.a) && r.a > r.da ? r : null);
@@ -198,10 +204,7 @@ function traslaPiano({ occupazioni, attivita, fisse, usati, opzioni, ritardo }) 
     const daFare = pezzi.filter((p) => p.id === a.id).reduce((t, p) => t + (p.aMin - p.daMin), 0);
     if (fatte + daFare !== a.minuti) return null;
   }
-  // le pause restano solo tra due sessioni: una pausa prima dell'ora reale o staccata dalle sessioni non ha più senso
-  const pause = originale.pause.map((q) => (q.daMin >= ritardo.da ? { daMin: q.daMin + delta, aMin: q.aMin + delta } : q))
-    .filter((q) => pezzi.some((p) => p.aMin === q.daMin) && pezzi.some((p) => p.daMin >= q.aMin));
-  return { pezzi, pause, nonCollocati: [] };
+  return { pezzi, nonCollocati: [] };
 }
 
 export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], opzioni = {}, fatti = {} }) {
@@ -234,7 +237,7 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
   const ritardo = ritardoValido(opzioni.perGiorno?.[oggi]?.ritardo);
   const opzOggi = opzioniDel(oggi, opzioni);
   const traslato = ritardo ? traslaPiano({ occupazioni: valide, attivita, fisse, usati, opzioni: opzOggi, ritardo }) : null;
-  const { pezzi, pause, nonCollocati } = traslato ?? collocaStudio({
+  const { pezzi, nonCollocati } = traslato ?? collocaStudio({
     occupazioni: [...valide, ...fisse.map((x) => ({ daMin: x.daMin, aMin: x.aMin, tipo: 'impegno', margine: 0, viaggio: false }))],
     attivita: restanti, opzioni: ritardo ? { ...opzOggi, inizioMin: Math.max(opzOggi.inizioMin ?? 0, ritardo.a) } : opzOggi,
   });
@@ -283,7 +286,7 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
     avvisi.push({
       tipo: 'senza-spazio',
       titolo: `${formatoDurata(senzaSpazio)} ${singolare(senzaSpazio) ? 'non entra' : 'non entrano'} nella giornata`,
-      testo: 'Tra lezioni e pause oggi non c’è spazio per tutto lo studio previsto. Restano da recuperare nei prossimi giorni.',
+      testo: 'Tra lezioni e impegni oggi non c’è spazio per tutto lo studio previsto. Restano da recuperare nei prossimi giorni.',
     });
   }
 
@@ -299,6 +302,6 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
     }),
     impegni: valide.map((o) => ({ daMin: o.daMin, aMin: o.aMin, tipo: o.tipo })),
     lezioni: delGiorno.map((o) => ({ daMin: o.daMin, aMin: o.aMin, tipo: o.tipo, stato: o.stato ?? 'normale', previsto: Boolean(o.previsto), titolo: nomeLeggibile(o.titolo), luogo: luogo(o) })),
-    daFare, pause, titoloDaFare, avvisi,
+    daFare, titoloDaFare, avvisi,
   };
 }

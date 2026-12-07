@@ -4,7 +4,7 @@
 // sessioni già fatte, tempo insufficiente, tetto di durata.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { giornata, idSessione, SESSIONE_MAX } from '../src/core/oggi.js';
+import { giornata, idSessione, BLOCCO_MAX } from '../src/core/oggi.js';
 import { registraRitardo } from '../src/core/giorno.js';
 import { formatoDurata } from '../src/core/testi.js';
 
@@ -54,19 +54,20 @@ const bl45 = [
 
 test('(2) ritardo 30 min, con durate 60/45/75 (non da 90): stesse durate, stesso ordine, slittamento esatto', () => {
   const base = calcola({ blocchi: bl45 });
-  assert.deepEqual(orari(base).map((x) => [x[1], x[2]]), [[h('13'), h('14')], [h('14:15'), h('15')], [h('15:30'), h('16:45')]]);
+  // nessuna pausa programmata: i blocchi sono uno dopo l'altro
+  assert.deepEqual(orari(base).map((x) => [x[1], x[2]]), [[h('13'), h('14')], [h('14'), h('14:45')], [h('14:45'), h('16')]]);
   const g = calcola({ blocchi: bl45, ritardo: { da: h('13'), a: h('13:30') } });
-  assert.deepEqual(orari(g).map((x) => x.slice(1)), [[h('13:30'), h('14:30')], [h('14:45'), h('15:30')], [h('16:00'), h('17:15')]]);
+  assert.deepEqual(orari(g).map((x) => x.slice(1)), [[h('13:30'), h('14:30')], [h('14:30'), h('15:15')], [h('15:15'), h('16:30')]]);
   assert.deepEqual(g.daFare.map((s) => s.minuti), [60, 45, 75]);
   assert.equal(tot(g), 180);
   assert.deepEqual(g.daFare.map((s) => s.id), base.daFare.map((s) => s.id));
 });
 
-test('(2) ritardo 30 min con sessioni da 90: pause conservate e slittate di 30 min', () => {
+test('(2) ritardo 30 min con blocchi lunghi: slittati di 30 min, nessuna pausa programmata', () => {
   const base = calcola();
   const g = calcola({ ritardo: { da: h('13'), a: h('13:30') } });
   assert.deepEqual(g.daFare.map((s) => [s.daMin, s.aMin]), base.daFare.map((s) => [s.daMin + 30, s.aMin + 30]));
-  assert.deepEqual(g.pause.map((p) => [p.daMin, p.aMin]), base.pause.map((p) => [p.daMin + 30, p.aMin + 30]));
+  assert.equal(g.pause, undefined);
   assert.equal(tot(g), tot(base));
   assert.equal(senzaSpazio(g), undefined);
 });
@@ -75,7 +76,8 @@ test('(2) ritardo 30 min con sessioni da 90: pause conservate e slittate di 30 m
 
 test('(3) avvio 08:00 → 17:30: ciò che non entra è dichiarato, nessuna sessione falsa, nessun minuto in più', () => {
   const g = calcola({ ritardo: { da: h('8'), a: h('17:30') } });
-  assert.deepEqual(orari(g).map((x) => x.slice(1)), [[h('17:30'), h('19')], [h('19'), h('20:30')], [h('20:30'), h('22')]]);
+  // una materia per blocco: A (180) e B (90 di 120) non si uniscono, il resto è dichiarato
+  assert.deepEqual(orari(g).map((x) => x.slice(1)), [[h('17:30'), h('20:30')], [h('20:30'), h('22')]]);
   assert.equal(tot(g), 270);
   const fuori = senzaSpazio(g);
   assert.ok(fuori, 'l’avviso di tempo insufficiente deve esserci');
@@ -132,7 +134,8 @@ test('(6) sessione già fatta 13:30-15:00 con ritardo: resta lì, il resto slitt
   const g = calcola({ ritardo: { da: h('13'), a: h('13:30') }, fatti });
   const fatta = g.daFare.filter((s) => s.fatto);
   assert.deepEqual(fatta.map((s) => [s.id, s.daMin, s.aMin]), [[idSessione(blocco, 0), h('13:30'), h('15')]]);
-  assert.deepEqual(nonFatte(g).map((s) => [s.daMin, s.aMin]), [[h('15:15'), h('16:45')], [h('17:15'), h('18:15')], [h('18:30'), h('19:30')]]);
+  // la sessione fatta non si muove; il resto scorre in blocchi continui dalla sua fine
+  assert.deepEqual(nonFatte(g).map((s) => [s.daMin, s.aMin]), [[h('15'), h('16:30')], [h('16:30'), h('18:30')]]);
   assert.equal(tot(g), 300);
   assert.equal(new Set(g.daFare.map((s) => s.id)).size, g.daFare.length, 'id unici');
   assert.ok(senzaSovrapposizioni(g));
@@ -161,10 +164,10 @@ test('(7) tempo insufficiente: collocato + non collocato = minuti da fare, e il 
 
 // --- (8) tetto di durata ---
 
-test('(8) nessuna sessione supera SESSIONE_MAX, nemmeno dopo lo slittamento o la riorganizzazione', () => {
+test('(8) nessun blocco supera BLOCCO_MAX, nemmeno dopo lo slittamento o la riorganizzazione', () => {
   for (const ritardo of [{ da: h('13'), a: h('13:30') }, { da: h('8'), a: h('17:30') }, { da: h('13'), a: h('16') }]) {
     const g = calcola({ ritardo });
-    assert.ok(nonFatte(g).every((s) => s.minuti <= SESSIONE_MAX), JSON.stringify(ritardo));
+    assert.ok(nonFatte(g).every((s) => s.minuti <= BLOCCO_MAX), JSON.stringify(ritardo));
   }
 });
 
@@ -176,9 +179,9 @@ test('(8) con slittamento possibile la durata di ogni sessione resta quella orig
 
 // --- (9) piano come suggerimento: lo studente non è obbligato a fermarsi ---
 
-test('(9) le pause sono suggerimenti: nessuna sessione cade dentro una pausa consigliata', () => {
+test('(9) nessuna pausa programmata: le pause le decide lo studente in Focus', () => {
   const g = calcola({ ritardo: { da: h('13'), a: h('13:30') } });
-  for (const p of g.pause) assert.ok(nonFatte(g).every((s) => !sovrappone(s, [p.daMin, p.aMin])));
+  assert.equal(g.pause, undefined);
 });
 
 test('(9) la giornata con ritardo è stabile: stessi dati, stesso piano', () => {

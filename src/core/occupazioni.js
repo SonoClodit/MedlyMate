@@ -60,7 +60,7 @@ export function validaSessione({ dal, al }) {
 const TITOLI_EVENTI = { pausa: 'Pausa', pasto: 'Pasto', uscita: 'Uscita' };
 
 // Energia del check-in → lunghezza massima delle sessioni (stessa tabella di src/core/giorno.js)
-const SESSIONE_ENERGIA = { 1: 45, 2: 45, 3: 60, 4: 90, 5: 90 };
+const SESSIONE_ENERGIA = { 1: 45, 2: 45, 3: 60, 4: 120, 5: 240 }; // blocco massimo per energia: con poca energia blocchi più corti
 
 export function opzioniDel(data, opzioni = {}) {
   const giorno = opzioni.perGiorno?.[data];

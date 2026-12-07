@@ -50,7 +50,7 @@ test('energiaDaOre: le ore fuori dalla fascia spostano la batteria sul livello g
 });
 
 test('sessioneDaEnergia: sessioni più corte con poca energia', () => {
-  assert.deepEqual([1, 2, 3, 4, 5].map(sessioneDaEnergia), [45, 45, 60, 90, 90]);
+  assert.deepEqual([1, 2, 3, 4, 5].map(sessioneDaEnergia), [45, 45, 60, 120, 240]);
 });
 
 test('minutiLiberi: le ore del check-in sostituiscono quelle abituali di oggi, solo oggi', () => {
@@ -66,8 +66,8 @@ test('minutiLiberi: le ore del check-in sostituiscono quelle abituali di oggi, s
 test('collocaStudio: con poca energia sessioni da 45 minuti', () => {
   const perGiorno = modificaGiorno({}, oggi, (g) => impostaCheckin(g, { energia: 1, ore: 2 }).giorno);
   const r = collocaStudio({ occupazioni: [], attivita: [{ id: 's', minuti: 120 }], opzioni: opzioniDel(oggi, { perGiorno }) });
-  assert.deepEqual(r.pezzi.map((p) => p.aMin - p.daMin), [45, 40, 35]); // le ultime due sessioni quasi uguali (prima 45 + 45 + 30)
-  assert.equal(r.pause.length, 2);
+  assert.deepEqual(r.pezzi.map((p) => p.aMin - p.daMin), [45, 45, 30]); // con poca energia blocchi da 45 al massimo, nessuna pausa programmata
+  assert.equal(r.pause, undefined);
 });
 
 test('piano: meno ore oggi, il resto passa ai giorni dopo; il fabbisogno non cambia', () => {

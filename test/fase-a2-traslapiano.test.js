@@ -22,15 +22,12 @@ test('piano cambiato dopo il ritardo: un pezzo ancora da fare non torna prima de
 
 // Guardia (b): una sessione già fatta fuori orario (spuntata alle 15:00) lascia senza il suo "prima". La pausa che
 // seguiva il suo slot originale (09:30) slitterebbe alle 10:00, ma davanti non resta nessuna sessione: è una pausa orfana.
-test('pausa che seguiva una sessione già fatta: non resta orfana dopo il ritardo', () => {
+test('sessione già fatta e ritardo: nessuna pausa, resta una sessione da fare', () => {
   const g = giornata({
     oggi: OGGI, occupazioni: [], pianificati: [studio(180)], esami,
     fatti: { [`B|${OGGI}|studio#0`]: { daMin: h('15:00'), aMin: h('16:30'), minuti: 90 } },
     opzioni: { perGiorno: { [OGGI]: { ritardo: { da: h('8:00'), a: h('8:30') } } } },
   });
   assert.ok(g.daFare.some((s) => !s.fatto), 'resta una sessione da fare');
-  for (const p of g.pause) {
-    assert.ok(g.daFare.some((s) => s.aMin === p.daMin), `pausa ${p.daMin} senza sessione prima`);
-    assert.ok(g.daFare.some((s) => s.daMin >= p.aMin), `pausa ${p.daMin} senza sessione dopo`);
-  }
+  assert.equal(g.pause, undefined, 'nessuna pausa programmata');
 });

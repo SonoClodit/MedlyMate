@@ -84,17 +84,17 @@ const pianificati = [{ esameId: 'A', data: OGGI, minuti: 180, tipo: 'studio' }];
 const calcola = ({ fatti = {}, ritardo, opzioni = {} } = {}) => giornata({ oggi: OGGI, occupazioni: [], pianificati, esami, fatti, opzioni: { ...opzioni, perGiorno: ritardo ? { [OGGI]: { ritardo } } : {} } });
 
 test('sessione spuntata fuori orario e primo Focus in ritardo: nessuna sessione non fatta resta prima dell’ora reale', () => {
-  const base = calcola();
-  const prima = base.daFare[0];
-  const fatti = { [prima.id]: { daMin: prima.daMin + 10, aMin: prima.aMin + 10, minuti: 90 } };
-  const mostrato = calcola({ fatti }).daFare.filter((s) => !s.fatto);
-  const da = mostrato[0].daMin;
+  // due materie: A (90) e B (90). Il primo Focus parte alle 14:30 invece delle 13:00; la sessione A spuntata copre 14:30–16:00
+  const due = [{ esameId: 'A', data: OGGI, minuti: 90, tipo: 'studio' }, { esameId: 'B', data: OGGI, minuti: 90, tipo: 'studio' }];
+  const conDue = ({ fatti = {}, ritardo } = {}) => giornata({ oggi: OGGI, occupazioni: [], pianificati: due, esami, fatti, opzioni: { perGiorno: ritardo ? { [OGGI]: { ritardo } } : {} } });
+  const prima = conDue().daFare[0];
+  const fatti = { [prima.id]: { daMin: h(14, 30), aMin: h(16), minuti: 90 } };
   const reale = h(14, 30);
-  const g = calcola({ fatti, ritardo: { da, a: reale } });
+  const g = conDue({ fatti, ritardo: { da: prima.daMin, a: reale } });
   const aperte = g.daFare.filter((s) => !s.fatto);
   assert.ok(aperte.every((s) => s.daMin >= reale), `sessioni non fatte: ${JSON.stringify(aperte.map((s) => [s.daMin, s.aMin]))}`);
   const totale = g.daFare.reduce((t, s) => t + s.minuti, 0) + (g.avvisi.find((a) => a.tipo === 'senza-spazio') ? 1 : 0);
-  assert.ok(totale >= 90, 'i minuti non spariscono');
+  assert.ok(totale >= 180, 'i minuti non spariscono');
 });
 
 test('le pause slittate restano tra due sessioni: nessuna pausa orfana prima dell’ora reale', () => {

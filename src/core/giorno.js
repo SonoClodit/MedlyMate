@@ -56,8 +56,8 @@ export function impostaGiaStudiato(fatti, esameId, ore, oggi) {
 // proposto; cambiando le ore fuori dalla fascia, la batteria passa al livello che le contiene.
 const FASCE_ENERGIA = { 1: [0, 1.5], 2: [2, 3], 3: [3.5, 5], 4: [5.5, 7], 5: [7.5, 16] };
 const ORE_ENERGIA = { 1: 1, 2: 2.5, 3: 4, 4: 6, 5: 8 };
-const SESSIONE_ENERGIA = { 1: 45, 2: 45, 3: 60, 4: 90, 5: 90 };
-export const sessioneDaEnergia = (energia) => SESSIONE_ENERGIA[energia] ?? 90;
+const SESSIONE_ENERGIA = { 1: 45, 2: 45, 3: 60, 4: 120, 5: 240 }; // blocco massimo per energia: con poca energia blocchi più corti
+export const sessioneDaEnergia = (energia) => SESSIONE_ENERGIA[energia] ?? 240;
 export const intervalloEnergia = (energia) => FASCE_ENERGIA[energia];
 export const oreDaEnergia = (energia) => ORE_ENERGIA[energia];
 export const energiaDaOre = (ore) => Number(Object.keys(FASCE_ENERGIA).find((n) => ore <= FASCE_ENERGIA[n][1]) ?? 5);

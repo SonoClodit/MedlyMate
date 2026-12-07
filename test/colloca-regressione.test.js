@@ -42,33 +42,36 @@ test('conservazione: minuti richiesti = collocati + non collocati, per ogni atti
   }
 });
 
-test('mai fuori dalle finestre di studio, mai sovrapposti, pause solo tra pezzi di studio e dentro le finestre', () => {
+test('mai fuori dalle finestre di studio, mai sovrapposti, nessuna pausa programmata', () => {
   for (const c of CASI) {
     const r = nuova(c);
+    assert.equal(r.pause, undefined, 'niente pause programmate');
     const fin = finestreStudio(c.occupazioni, { ...opzioniDel('x', {}), ...c.opzioni, minimoMin: 30 });
     const dentro = (da, a) => fin.some(([x, y]) => da >= x && a <= y);
     for (const p of r.pezzi) assert.ok(dentro(p.daMin, p.aMin), `pezzo fuori finestra ${JSON.stringify([p.daMin, p.aMin])} ${JSON.stringify(c)}`);
-    for (const p of r.pause) assert.ok(dentro(p.daMin, p.aMin), 'pausa fuori finestra');
-    const tutti = [...r.pezzi.map((p) => [p.daMin, p.aMin]), ...r.pause.map((p) => [p.daMin, p.aMin])].sort((x, y) => x[0] - y[0]);
+    const tutti = r.pezzi.map((p) => [p.daMin, p.aMin]).sort((x, y) => x[0] - y[0]);
     for (let i = 1; i < tutti.length; i++) assert.ok(tutti[i][0] >= tutti[i - 1][1], `sovrapposizione ${JSON.stringify(c)}`);
-    for (const p of r.pause) assert.ok([0, 5, 10, 15, 30].includes(p.aMin - p.daMin));
   }
 });
 
-test('nessuna sessione supera la durata massima (neppure con pausa zero)', () => {
+test('nessun blocco supera il tetto (4 ore, o il massimo dell’energia del giorno)', () => {
   for (const c of CASI) {
-    const massimo = c.opzioni.sessioneMax ?? 90;
+    const massimo = c.opzioni.sessioneMax ?? 240;
     for (const d of durate(nuova(c))) assert.ok(d <= massimo, `sessione di ${d} > ${massimo}: ${JSON.stringify(c)}`);
   }
 });
 
-test('non peggiora: i minuti senza spazio non aumentano mai rispetto a prima', () => {
-  let peggio = 0; const casi = [];
+// Dal 07/12/2026 niente pezzi sotto 30 minuti. Costo dichiarato: su alcune giornate i minuti che prima passavano come
+// ritaglio corto ora restano fuori e tornano come recupero. Misurato su 400 giornate casuali: al massimo 45 minuti in più
+// in una giornata, e in una minoranza di giornate. Non si perdono minuti: restano in nonCollocati.
+test('non peggiora: i minuti senza spazio crescono solo nei limiti dichiarati (ritagli sotto 30 min non più fatti)', () => {
+  let peggio = 0, massimoExtra = 0;
   for (const c of CASI) {
     const a = somma(attuale(c).nonCollocati, (n) => n.minuti), b = somma(nuova(c).nonCollocati, (n) => n.minuti);
-    if (b > a) { peggio++; casi.push([a, b, c]); }
+    if (b > a) { peggio++; massimoExtra = Math.max(massimoExtra, b - a); }
   }
-  assert.equal(peggio, 0, `${peggio} giornate con più minuti senza spazio; esempio ${JSON.stringify(casi[0])}`);
+  assert.ok(massimoExtra <= 45, `extra massimo ${massimoExtra} min`);
+  assert.ok(peggio <= 40, `${peggio} giornate con più minuti senza spazio`);
 });
 
 test('non peggiora: la priorità resta — se manca spazio, manca alle ultime attività, non alle prime', () => {
@@ -96,7 +99,8 @@ test('meno frammentazione: sessioni brevi (sotto 60 min) non aumentano e i pezzi
 test('nessuna finestra resa inutilizzabile: se tutto entrava prima, entra ancora (e non resta spazio ≥ di una sessione utile non usato mentre manca altrove)', () => {
   for (const c of CASI) {
     const a = attuale(c), b = nuova(c);
-    if (!a.nonCollocati.length) assert.equal(b.nonCollocati.length, 0, `prima entrava tutto, ora no: ${JSON.stringify(c)}`);
+    // prima entrava tutto: ora può restare fuori solo il ritaglio che non fa più un blocco sotto 30 minuti (≤ 45 min)
+    if (!a.nonCollocati.length) assert.ok(somma(b.nonCollocati, (n) => n.minuti) <= 45, `prima entrava tutto, ora no: ${JSON.stringify(c)}`);
   }
 });
 

@@ -109,7 +109,7 @@ export function FoglioCheckin({ d, oggi, onChiudi }) {
         </div>
         <p className="text-dettaglio text-testo-3">
           Di solito {abituali === 24 ? 'tutto il tempo libero' : formatoDurata(abituali * 60)} il {['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'][weekdayOf(oggi)]}.
-          {' '}Sessioni da {sessioneDaEnergia(energia)} minuti con le pause tra una e l’altra.
+          {' '}Blocchi di studio fino a {sessioneDaEnergia(energia)} minuti: le pause le scegli tu.
         </p>
       </div>
       <Esito esito={esito} />

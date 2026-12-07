@@ -18,14 +18,15 @@ const senzaSovrapposizioni = (g) => g.daFare.every((s, i, v) => i === 0 || s.daM
 
 test('senza ritardo la giornata è quella di sempre', () => {
   const g = calcola();
-  assert.deepEqual(orari(g).map((x) => x[1]), [h('13'), h('14:45'), h('16:45'), h('18')]);
+  assert.deepEqual(orari(g).map((x) => x[1]), [h('13'), h('16')]); // un blocco per materia, senza pause in mezzo
+  assert.equal(g.pause, undefined);
 });
 
-test('avvio 30 minuti dopo: le sessioni slittano di 30 minuti, stesse durate, stesso ordine, stesse pause', () => {
+test('avvio 30 minuti dopo: i blocchi slittano di 30 minuti, stesse durate, stesso ordine', () => {
   const base = calcola();
   const g = calcola({ ritardo: { da: h('13'), a: h('13:30') } });
   assert.deepEqual(g.daFare.map((s) => [s.id, s.daMin, s.aMin]), base.daFare.map((s) => [s.id, s.daMin + 30, s.aMin + 30]));
-  assert.deepEqual(g.pause.map((p) => [p.daMin, p.aMin]), base.pause.map((p) => [p.daMin + 30, p.aMin + 30]));
+  assert.equal(g.pause, undefined);
   assert.equal(tot(g), tot(base));
 });
 
@@ -35,7 +36,7 @@ test('la sessione già fatta resta dove è stata fatta, il resto slitta e le qua
   const g = calcola({ ritardo: { da: h('13'), a: h('13:30') }, fatti });
   const fatta = g.daFare.filter((s) => s.fatto);
   assert.deepEqual(fatta.map((s) => [s.id, s.daMin, s.aMin]), [[idSessione(blocco, 0), h('13:30'), h('15')]]);
-  assert.deepEqual(g.daFare.filter((s) => !s.fatto).map((s) => s.daMin), [h('15:15'), h('17:15'), h('18:30')]);
+  assert.deepEqual(g.daFare.filter((s) => !s.fatto).map((s) => s.daMin), [h('15'), h('16:30')]); // il resto di A parte alle 15, poi B
   assert.equal(tot(g), 300);
   assert.equal(new Set(g.daFare.map((s) => s.id)).size, g.daFare.length);
   assert.ok(senzaSovrapposizioni(g));

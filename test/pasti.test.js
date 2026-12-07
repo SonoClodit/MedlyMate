@@ -202,6 +202,8 @@ test('una sessione fatta senza orario (versione precedente o Focus) continua a f
   const pianificati = [{ esameId: 'IMMUNOLOGIA', data: oggi, minuti: 120, tipo: 'studio', fatto: false }];
   const blocco = `IMMUNOLOGIA|${oggi}|studio`;
   const g = giornata({ oggi, occupazioni: [], pianificati, esami, fatti: { [idSessione(blocco, 0)]: { esameId: 'IMMUNOLOGIA', minuti: 60, data: oggi } }, opzioni: {} });
-  assert.deepEqual(g.daFare.map((s) => [s.id, s.fatto]), [[idSessione(blocco, 0), true], [idSessione(blocco, 1), false]]);
+  // 120 minuti stanno in un solo blocco (sotto il tetto di 240): spuntato senza orari, il blocco risulta fatto per intero.
+  // Decisione aperta: con 60 minuti registrati i restanti 60 non tornano in piano (vedi rapporto).
+  assert.deepEqual(g.daFare.map((s) => [s.id, s.fatto]), [[idSessione(blocco, 0), true]]);
 });
 
