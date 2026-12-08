@@ -5,11 +5,11 @@ import { Moneta } from '../componenti/Moneta.jsx';
 import { FoglioStudioAutonomo } from '../componenti/StudioAutonomo.jsx';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { molle } from '@sistema/movimento.js';
-import { useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { PUNTI } from '@core/traguardi.js';
 import { nuovoSistema, puntiPrevisti } from '../dati/economia.js';
 import { Icona } from '../componenti/Icona.jsx';
-import { cambiaFatto } from '../dati/useGiornata.js';
+import { annullaChiusura, cambiaFatto } from '../dati/useGiornata.js';
 import { useCambiaMateria } from './Ritocchi.jsx';
 import { FoglioPasto } from '../componenti/Pasto.jsx';
 import { fasciaDi } from '@core/abitudini.js';
@@ -128,6 +128,9 @@ function Ora({ min, attenuata = false }) {
   return <span className={`w-12 shrink-0 pt-0.5 text-right text-dettaglio font-semibold numeri ${attenuata ? 'text-testo-3' : 'text-testo-2'}`}>{orario(min)}</span>;
 }
 
+// Chi chiude un blocco parziale riceve il messaggio e lo stato di prima, per l'annullamento (toast in Oggi)
+const ChiusuraCtx = createContext(null);
+
 // Distintivo discreto: Ripasso (ripasso e ripasso finale) o Studio.
 function Distintivo({ a }) {
   const ripasso = a.tipo === 'ripasso' || a.modalitaEsame;
@@ -139,6 +142,7 @@ function Distintivo({ a }) {
 }
 
 function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApri = null }) {
+  const chiudi = useContext(ChiusuraCtx);
   if (voce.adesso) {
     return (
       <li className="flex items-center gap-3 py-1" aria-label={`Adesso, ${orario(voce.daMin)}`}>
@@ -249,7 +253,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
             </button>
           )}
           <motion.button type="button" whileTap={ridotto ? undefined : { scale: 0.97 }} transition={molle.tocco}
-            onClick={() => cambiaFatto(a.id, d, oggi)} aria-pressed={Boolean(a.fatto)}
+            onClick={() => { const r = cambiaFatto(a.id, d, oggi); if (r?.parziale) chiudi?.({ ...r, testo: `Sessione chiusa: accreditati ${r.accreditati} min reali, ${r.recuperi} min spostati nei recuperi` }); }} aria-pressed={Boolean(a.fatto)}
             aria-label={`${a.fatto ? 'Fatta, annulla' : 'Segna fatta'}: ${a.esame}`}
             className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[0.88rem] font-bold transition-colors ${a.fatto ? 'bg-grafica/15 text-grafica bordo-sottile hover:bg-grafica/25' : 'bg-superficie text-testo-2 bordo-sottile hover:text-azione active:bg-tenue'}`}>
             <Icona nome="spunta" size={16} />{a.fatto ? 'Fatta · Annulla' : 'Segna fatta'}
@@ -399,6 +403,12 @@ function Vuoto({ lezioniScaricate }) {
 
 export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = null, onCheckin, insieme = null, stanza = null }) {
   const a = prossimaAttivita(d.g, oraMin);
+  const [chiusura, setChiusura] = useState(null); // blocco chiuso in parte: messaggio con Annulla
+  useEffect(() => {
+    if (!chiusura) return undefined;
+    const t = setTimeout(() => setChiusura(null), 6000);
+    return () => clearTimeout(t);
+  }, [chiusura]);
   const nomeEsame = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id);
   const avvia = (x) => onAvvia({ esameId: x.esameId, argomento: x.etichetta, bloccoId: x.id, nome: nomeEsame(x.esameId), minuti: x.minuti });
   const cambio = useCambiaMateria();
@@ -410,6 +420,7 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
   // allungarla); gli esami occupano tutta la larghezza sotto.
   const mostraGiornata = d.g.daFare.length > 0 || d.g.lezioni.length > 0;
   return (
+    <ChiusuraCtx.Provider value={setChiusura}>
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 tablet:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] tablet:items-start tablet:gap-5">
       <div className="grid gap-3 tablet:col-span-2"><Testa g={d.g} oraMin={oraMin} /></div>
       {/* tablet e computer: il check-in sta a tutta larghezza sopra le colonne; sul telefono nella prima colonna */}
@@ -432,6 +443,18 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
       {cambio.foglio(d, oggi)}
       <AnimatePresence>{pasto && <FoglioPasto key={pasto} fascia={pasto} imp={d.imp} oggi={oggi} onChiudi={() => setPasto(null)} />}</AnimatePresence>
       <AnimatePresence>{autonomo && <FoglioStudioAutonomo d={d} oggi={oggi} onChiudi={() => setAutonomo(false)} />}</AnimatePresence>
+      {chiusura && <ToastChiusura testo={chiusura.testo} onAnnulla={() => { annullaChiusura(chiusura.prima); setChiusura(null); }} />}
+    </div>
+    </ChiusuraCtx.Provider>
+  );
+}
+
+// Messaggio trasparente quando un blocco si chiude con meno minuti di quelli previsti; «Annulla» torna com'era.
+function ToastChiusura({ testo, onAnnulla }) {
+  return (
+    <div role="status" className="fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-md items-center gap-3 rounded-riga bordo-sottile bg-superficie px-4 py-3 tablet:bottom-6">
+      <p className="min-w-0 flex-1 text-[0.92rem] text-testo">{testo}</p>
+      <button type="button" onClick={onAnnulla} className="inline-flex h-11 shrink-0 items-center rounded-full px-3 font-bold text-azione hover:bg-tenue">Annulla</button>
     </div>
   );
 }

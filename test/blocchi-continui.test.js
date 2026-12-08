@@ -123,8 +123,9 @@ test('Focus: 4 ore lorde con 45 minuti di pausa valgono 3 ore e 15 minuti netti 
   s = riprendi(s, T0 + 145 * MIN); // 45 minuti di pausa, decisi dallo studente
   s = termina(s, T0 + 240 * MIN);  // 240 lordi: 100 + 95 = 195 netti
   const f = fattiDaSessione({ sessione: s, oggi: '2026-12-07', completati: [bloccoId] });
-  assert.deepEqual(f, { [bloccoId]: { esameId: 'ANATOMIA', minuti: 195, data: '2026-12-07' } });
+  // i 195 netti restano legati al blocco; il blocco si chiude per oggi con una voce a 0 minuti
   assert.equal(minutiFatti(f, bloccoId), 195);
+  assert.deepEqual(f[bloccoId], { esameId: 'ANATOMIA', minuti: 0, data: '2026-12-07', chiuso: true });
 });
 
 test('giornata: nessuna voce di pausa nel piano di oggi', () => {

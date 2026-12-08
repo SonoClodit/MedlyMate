@@ -2,6 +2,7 @@
 // perGiorno = { 'AAAA-MM-GG': { inizioMin, eventi: [{ id, tipo, daMin, aMin }], scelti: [{ esameId, minuti }] } }
 import { addDays } from './dates.js';
 import { validaEvento } from './occupazioni.js';
+import { minutiFatti } from './oggi.js';
 
 // Cambia il giorno `oggi` con fn(giorno) e tiene solo le modifiche delle ultime due settimane.
 export function modificaGiorno(perGiorno = {}, oggi, fn) {
@@ -32,6 +33,34 @@ export const togliScelta = (giorno, esameId) => ({ ...giorno, scelti: (giorno.sc
 export function contaPer(fatti, idBlocco, esameId, minuti, oggi) {
   if (!(minuti > 0)) return fatti;
   return { ...fatti, [idBlocco]: { esameId, minuti, data: fatti[idBlocco]?.data ?? oggi } };
+}
+
+// «Segna fatta» su una sessione di oggi (funzione pura, usata da Oggi).
+//  - la stessa sessione già spuntata o un blocco già chiuso: annulla (un blocco spuntato per intero torna com'era);
+//  - nessun minuto di Focus sul blocco: la sessione conta per intera, come prima;
+//  - minuti di Focus già registrati: il blocco si chiude per oggi accreditando solo quelli reali, il resto va nei
+//    recuperi (il blocco chiuso ha voce con minuti 0 e `chiuso`, i minuti reali restano quelli di Focus).
+// Restituisce i fatti nuovi e i numeri per il messaggio: accreditati, recuperi, parziale.
+export function segnaSessione({ fatti, sessione, daFare, oggi }) {
+  const b = sessione.blocco;
+  const senza = (chiave) => { const { [chiave]: _tolta, ...resto } = fatti; return resto; };
+  if (fatti[sessione.id]) return { fatti: senza(sessione.id), parziale: false, accreditati: 0, recuperi: 0 };
+  if (fatti[b]?.chiuso) return { fatti: senza(b), parziale: false, accreditati: 0, recuperi: 0 };
+  if (fatti[b]) { // blocco spuntato per intero: si toglie la spunta e le altre sue sessioni restano fatte
+    const intero = fatti[b];
+    const resto = senza(b);
+    for (const x of daFare.filter((y) => y.blocco === b && y.id !== sessione.id)) resto[x.id] = { esameId: intero.esameId, minuti: x.minuti, data: intero.data };
+    return { fatti: resto, parziale: false, accreditati: 0, recuperi: 0 };
+  }
+  const reali = minutiFatti(fatti, b);
+  if (reali > 0) {
+    const totale = daFare.filter((x) => x.blocco === b).reduce((t, x) => t + x.minuti, 0);
+    return { fatti: { ...fatti, [b]: { esameId: sessione.esameId, minuti: 0, data: oggi, chiuso: true } }, parziale: true, accreditati: reali, recuperi: Math.max(0, totale - reali) };
+  }
+  return {
+    fatti: { ...fatti, [sessione.id]: { esameId: sessione.esameId, minuti: sessione.minuti, data: oggi, daMin: sessione.daMin, aMin: sessione.aMin } },
+    parziale: false, accreditati: sessione.minuti, recuperi: 0,
+  };
 }
 
 // "Hai già studiato per questo esame?": ore inserite a mano dallo studente. Una sola voce per esame, datata

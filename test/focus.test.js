@@ -148,16 +148,19 @@ test('un orologio che torna indietro non dà tempi negativi', () => {
 import { fattiDaSessione } from '../src/core/focus.js';
 import { fattiPrimaDi } from '../src/core/stato.js';
 
-test('fattiDaSessione: blocco confermato completato = registrato sul blocco con i minuti reali', () => {
+test('fattiDaSessione: blocco confermato completato = minuti reali legati al blocco, che si chiude per oggi', () => {
   const s = termina(nuova(), T0 + 50 * MIN);
   const f = fattiDaSessione({ sessione: s, oggi: '2026-11-24', completati: [att.bloccoId] });
-  assert.deepEqual(f, { [att.bloccoId]: { esameId: 'IMMUNOLOGIA', minuti: 50, data: '2026-11-24' } });
+  assert.deepEqual(f, {
+    'IMMUNOLOGIA|focus|s1|0': { esameId: 'IMMUNOLOGIA', minuti: 50, data: '2026-11-24', bloccoId: att.bloccoId },
+    [att.bloccoId]: { esameId: 'IMMUNOLOGIA', minuti: 0, data: '2026-11-24', chiuso: true },
+  });
 });
 
 test('fattiDaSessione: blocco non confermato = i minuti contano, il blocco resta aperto', () => {
   const s = termina(nuova(), T0 + 50 * MIN);
   const f = fattiDaSessione({ sessione: s, oggi: '2026-11-24' });
-  assert.deepEqual(f, { 'IMMUNOLOGIA|focus|s1|0': { esameId: 'IMMUNOLOGIA', minuti: 50, data: '2026-11-24' } });
+  assert.deepEqual(f, { 'IMMUNOLOGIA|focus|s1|0': { esameId: 'IMMUNOLOGIA', minuti: 50, data: '2026-11-24', bloccoId: att.bloccoId } });
   assert.equal(f[att.bloccoId], undefined);
 });
 
@@ -175,7 +178,7 @@ test('fattiDaSessione: più attività, segmenti sotto il minuto e sessioni liber
   s = termina(s, T0 + 50 * MIN + 30_000);
   const f = fattiDaSessione({ sessione: s, oggi: '2026-11-24' });
   assert.deepEqual(f, {
-    'IMMUNOLOGIA|focus|s1|0': { esameId: 'IMMUNOLOGIA', minuti: 20, data: '2026-11-24' },
+    'IMMUNOLOGIA|focus|s1|0': { esameId: 'IMMUNOLOGIA', minuti: 20, data: '2026-11-24', bloccoId: att.bloccoId },
     'MICROBIOLOGIA|focus|s1|1': { esameId: 'MICROBIOLOGIA', minuti: 30, data: '2026-11-24' },
   });
 });

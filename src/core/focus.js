@@ -108,9 +108,12 @@ export function fattiDaSessione({ sessione, oggi, completati = [], esistenti = {
   const out = {};
   riepilogo(sessione).perAttivita.forEach((a, i) => {
     if (!a.esameId || a.minuti <= 0) return;
-    const sulBlocco = a.bloccoId && completati.includes(a.bloccoId) && !esistenti[a.bloccoId] && !out[a.bloccoId];
-    const id = sulBlocco ? a.bloccoId : `${a.esameId}|focus|${sessione.id}|${i}`;
-    out[id] = { esameId: a.esameId, minuti: a.minuti, data: oggi };
+    // i minuti restano legati al blocco (bloccoId) così il piano sa quanto manca davvero
+    out[`${a.esameId}|focus|${sessione.id}|${i}`] = { esameId: a.esameId, minuti: a.minuti, data: oggi, ...(a.bloccoId ? { bloccoId: a.bloccoId } : {}) };
+    // blocco confermato completato: si chiude per oggi con i minuti reali; il resto torna nei recuperi
+    if (a.bloccoId && completati.includes(a.bloccoId) && !esistenti[a.bloccoId] && !out[a.bloccoId]) {
+      out[a.bloccoId] = { esameId: a.esameId, minuti: 0, data: oggi, chiuso: true };
+    }
   });
   return out;
 }

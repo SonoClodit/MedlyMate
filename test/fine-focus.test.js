@@ -39,14 +39,15 @@ test('terminare l’ultima sessione confermando il blocco: gli altri fatti resta
   assert.equal(mappa(recupero(dopoFatti)).A, undefined);
 });
 
-test('terminare senza confermare il blocco: i minuti contano ma i recuperi non cambiano', () => {
+test('terminare senza confermare il blocco: i minuti contano e il recupero scende di quanto studiato (niente doppio conteggio)', () => {
   const prima = recupero(fattiPrima);
   const nuovi = fattiDaSessione({ sessione: sessioneFinita(idA, 60), oggi: ieri, esistenti: fattiPrima });
   const dopoFatti = { ...fattiPrima, ...nuovi };
   assert.equal(Object.keys(nuovi).length, 1);
-  assert.ok(!(idA in nuovi), 'non scrive sul blocco');
+  assert.ok(!(idA in nuovi), 'non chiude il blocco');
   for (const [k, v] of Object.entries(fattiPrima)) assert.deepEqual(dopoFatti[k], v);
-  assert.deepEqual(recupero(dopoFatti), prima);
+  // il blocco da 180 ha già 90 spuntati: i 60 di Focus sono legati ad A, quindi restano 30 da recuperare
+  assert.equal(mappa(recupero(dopoFatti)).A, mappa(prima).A - 60);
 });
 
 test('terminare l’ultima sessione di un blocco già spuntato a mano non lo sovrascrive', () => {

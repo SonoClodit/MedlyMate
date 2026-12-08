@@ -137,10 +137,14 @@ const NOME_TIPO = { studio: 'Studio', ripasso: 'Ripasso', prova: 'Simulazione d�
 export const idBlocco = (b) => `${b.esameId}|${b.data}|${b.tipo}${b.daData ? `|${b.daData}` : ''}`;
 // Le sessioni di un blocco si spuntano una per una: id "blocco#n" (n = ordine nella giornata), con i loro minuti.
 export const idSessione = (bloccoId, n) => `${bloccoId}#${n}`;
-// Minuti registrati su un blocco: spunta del blocco intero (o Focus) più quelle delle sue sessioni.
+// Minuti registrati su un blocco: voce del blocco, sue sessioni spuntate e minuti di Focus legati al blocco.
 export function minutiFatti(fatti, bloccoId) {
   let tot = fatti[bloccoId]?.minuti ?? 0;
-  for (const [id, f] of Object.entries(fatti)) if (id.startsWith(`${bloccoId}#`) && /^\d+$/.test(id.slice(bloccoId.length + 1))) tot += f?.minuti ?? 0;
+  for (const [id, f] of Object.entries(fatti)) {
+    if (id === bloccoId) continue;
+    if (id.startsWith(`${bloccoId}#`) && /^\d+$/.test(id.slice(bloccoId.length + 1))) tot += f?.minuti ?? 0;
+    else if (f?.bloccoId === bloccoId) tot += f.minuti ?? 0;
+  }
   return tot;
 }
 
@@ -253,7 +257,7 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
     numero.set(p.id, n + 1);
     const id = idSessione(p.id, n);
     return {
-      id, blocco: p.id, esameId: p.esameId, tipo: p.tipo, etichetta: inModalita ? 'Ripasso finale' : p.etichetta, modalitaEsame: inModalita, fatto: Boolean(p.fatto || fatti[id]),
+      id, blocco: p.id, esameId: p.esameId, tipo: p.tipo, etichetta: inModalita ? 'Ripasso finale' : p.etichetta, modalitaEsame: inModalita, fatto: Boolean(p.fatto || fatti[id] || fatti[p.id]?.chiuso), // un blocco chiuso per oggi chiude tutte le sue sessioni
       esame: nomeEsame(p.esameId), dataEsame: e?.data ?? null,
       daMin: p.daMin, aMin: p.aMin, minuti: p.aMin - p.daMin,
       dettaglio: [e?.data ? `Esame il ${dataLunga(e.data)}` : '', formatoDurata(p.aMin - p.daMin)].filter(Boolean).join(' · '),

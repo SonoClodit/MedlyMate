@@ -90,9 +90,10 @@ export function fattiPrimaDi(fatti, oggi) {
 // pianoPrecedente: { data, blocchi } salvato l'ultimo giorno in cui l'app è stata aperta
 export function recuperiDa({ pianoPrecedente, fatti, oggi }) {
   if (!pianoPrecedente || pianoPrecedente.data >= oggi) return [];
-  // di un blocco fatto in parte (alcune sessioni) si recupera solo quello che manca
+  // di un blocco fatto in parte (alcune sessioni) si recupera solo quello che manca; un blocco spuntato per intero
+  // non si recupera, un blocco chiuso per oggi con minuti reali sì (vedi segnaSessione in giorno.js)
   return pianoPrecedente.blocchi
-    .filter((b) => !fatti[idBlocco(b)])
+    .filter((b) => !fatti[idBlocco(b)] || fatti[idBlocco(b)].chiuso)
     .map((b) => ({ esameId: b.esameId, minuti: b.minuti - minutiFatti(fatti, idBlocco(b)), daData: b.daData ?? b.data }))
     .filter((r) => r.minuti > 0);
 }

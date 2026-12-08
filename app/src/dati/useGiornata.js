@@ -6,6 +6,7 @@ import { giornata } from '@core/oggi.js';
 import { riepilogoEsami } from '@core/esami.js';
 import { opzioniDel } from '@core/occupazioni.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
+import { segnaSessione } from '@core/giorno.js';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from './archivio.js';
 
 export function useGiornata(oggi) {
@@ -43,15 +44,18 @@ export function useGiornata(oggi) {
 
 // Spunta o toglie la spunta a una sessione di oggi, con i suoi minuti. Se il blocco era segnato tutto intero
 // (versione precedente o Focus), togliendo una sessione restano segnate le altre.
+// «Segna fatta» su una sessione di oggi: la regola sta in segnaSessione (src/core/giorno.js). Restituisce il
+// risultato (con i minuti accreditati e i recuperi) e lo stato di prima, per poter annullare la chiusura.
 export function cambiaFatto(id, d, oggi) {
-  const fatti = { ...leggi(CHIAVI.fatti, {}) };
+  const fatti = leggi(CHIAVI.fatti, {});
   const s = d.g.daFare.find((x) => x.id === id);
-  if (!s) return;
-  if (fatti[id]) delete fatti[id];
-  else if (fatti[s.blocco]) {
-    const intero = fatti[s.blocco];
-    delete fatti[s.blocco];
-    for (const x of d.g.daFare.filter((y) => y.blocco === s.blocco && y.id !== id)) fatti[x.id] = { esameId: intero.esameId, minuti: x.minuti, data: intero.data };
-  } else fatti[id] = { esameId: s.esameId, minuti: s.minuti, data: oggi, daMin: s.daMin, aMin: s.aMin };
-  scrivi(CHIAVI.fatti, fatti);
+  if (!s) return null;
+  const r = segnaSessione({ fatti, sessione: s, daFare: d.g.daFare, oggi });
+  scrivi(CHIAVI.fatti, r.fatti);
+  return { ...r, prima: fatti };
+}
+
+// Annulla la chiusura di un blocco parziale: torna lo stato che c'era prima di «Segna fatta».
+export function annullaChiusura(prima) {
+  scrivi(CHIAVI.fatti, prima);
 }
