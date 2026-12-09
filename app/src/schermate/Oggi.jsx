@@ -180,7 +180,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
             className="flex min-h-11 min-w-0 flex-1 items-start justify-between gap-2 rounded-riga py-2 pr-2 text-left hover:bg-superficie-2">
             <span className="grid min-w-0">
               <span className="text-[0.92rem] text-testo-2">{l.titolo}</span>
-              <span className="text-dettaglio text-testo-3 numeri">{l.previsto ? `${orario(l.daMin)}–${orario(l.aMin)} · Dalle tue abitudini` : `fino alle ${orario(l.aMin)}`}</span>
+              <span className="text-dettaglio text-testo-3 numeri">fino alle {orario(l.aMin)}{l.previsto ? ' · Abitudine' : ''}</span>
             </span>
             <span className="inline-flex min-h-9 shrink-0 items-center rounded-full bordo-sottile bg-superficie px-3 text-[0.8rem] font-bold text-azione">Cambia</span>
           </button>
@@ -193,7 +193,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
         <Nodo tipo={evento ? 'evento' : 'lezione'} />
         <span className="grid min-w-0">
           <span className={`text-[0.92rem] ${evento ? 'text-testo-2' : 'font-semibold text-testo'} ${l.stato === 'annullata' ? 'line-through' : ''}`}>{l.titolo}</span>
-          <span className="text-dettaglio text-testo-3 numeri">{l.previsto ? `${orario(l.daMin)}–${orario(l.aMin)} · Dalle tue abitudini` : `fino alle ${orario(l.aMin)}`}{l.stato === 'annullata' ? ' · annullata' : l.luogo ? ` · ${l.luogo}` : ''}</span>
+          <span className="text-dettaglio text-testo-3 numeri">fino alle {orario(l.aMin)}{l.previsto ? ' · Abitudine' : ''}{l.stato === 'annullata' ? ' · annullata' : l.luogo ? ` · ${l.luogo}` : ''}</span>
         </span>
       </li>
     );
@@ -315,11 +315,11 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia, onPasto, correnteId = nu
   return (
     <Scheda aria-labelledby="giornata-titolo" className="grid gap-4">
       <div className="flex items-center justify-between gap-4">
-        <h2 id="giornata-titolo" className="min-w-0 text-sezione font-[650]">Il percorso di oggi</h2>
-        <div className="flex shrink-0 items-center gap-2.5">
+        <div className="grid min-w-0 gap-0.5">
+          <h2 id="giornata-titolo" className="whitespace-nowrap text-sezione font-[650]">Il percorso di oggi</h2>
           {g.daFare.length > 0 && <span className="whitespace-nowrap text-dettaglio font-semibold text-testo-3 numeri">{fatti} di {g.daFare.length} sessioni</span>}
-          {completa && <Sigillo size={48} className="shrink-0" />}
         </div>
+        {completa && <Sigillo size={48} className="shrink-0" />}
       </div>
       {voci.length > 0 ? (
         <ol className="relative m-0 grid list-none p-0 before:absolute before:bottom-3 before:left-[4.15rem] before:top-3 before:w-0.5 before:bg-testo-3/35">
