@@ -138,6 +138,11 @@ export const idBlocco = (b) => `${b.esameId}|${b.data}|${b.tipo}${b.daData ? `|$
 // Le sessioni di un blocco si spuntano una per una: id "blocco#n" (n = ordine nella giornata), con i loro minuti.
 export const idSessione = (bloccoId, n) => `${bloccoId}#${n}`;
 // Minuti registrati su un blocco: voce del blocco, sue sessioni spuntate e minuti di Focus legati al blocco.
+// Minuti previsti della giornata, contando per i blocchi chiusi solo quelli accreditati.
+export function pianificatoMin(daFare) {
+  return daFare.reduce((t, a) => t + (a.registratiMin ?? a.minuti), 0);
+}
+
 export function minutiFatti(fatti, bloccoId) {
   let tot = fatti[bloccoId]?.minuti ?? 0;
   for (const [id, f] of Object.entries(fatti)) {
@@ -271,6 +276,15 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
       esame: nomeEsame(x.attivita.esameId), dataEsame: e?.data ?? null, daMin: x.daMin, aMin: x.aMin, minuti: x.aMin - x.daMin,
       dettaglio: [e?.data ? `Esame il ${dataLunga(e.data)}` : '', formatoDurata(x.aMin - x.daMin)].filter(Boolean).join(' · '),
     });
+  }
+  // Blocco chiuso per oggi con minuti reali (chiusura parziale): i minuti reali si ripartono nelle sue sessioni
+  // in ordine di orario, così ogni riga mostra quanto è stato accreditato. Gli altri blocchi non cambiano.
+  const reali = new Map(daFare.filter((x) => fatti[x.blocco]?.chiuso).map((x) => [x.blocco, minutiFatti(fatti, x.blocco)]));
+  for (const x of [...daFare].sort((p, q) => p.daMin - q.daMin)) {
+    if (!reali.has(x.blocco)) continue;
+    const quota = Math.min(x.minuti, reali.get(x.blocco));
+    reali.set(x.blocco, reali.get(x.blocco) - quota);
+    x.registratiMin = quota;
   }
   daFare.sort((p, q) => p.daMin - q.daMin);
   const daFareAperti = daFare.filter((a) => !a.fatto);

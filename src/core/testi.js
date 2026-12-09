@@ -11,6 +11,12 @@ export function formatoDurata(min) {
   return resto ? `${ore} h ${String(resto).padStart(2, '0')}` : `${ore} h`;
 }
 
+// Sessione chiusa in parte: quanto è stato accreditato di quanto era previsto («1 h di 3 h»); le altre, la sola durata.
+export function durataSessione({ minuti, registratiMin, fatto }) {
+  if (fatto && registratiMin !== undefined && registratiMin < minuti) return `${formatoDurata(registratiMin)} di ${formatoDurata(minuti)}`;
+  return formatoDurata(minuti);
+}
+
 const due = (n) => String(n).padStart(2, '0');
 export const orario = (min) => `${due(Math.floor(min / 60))}:${due(min % 60)}`;
 

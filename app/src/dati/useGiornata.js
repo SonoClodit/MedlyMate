@@ -2,7 +2,7 @@
 import { useEffect, useMemo } from 'react';
 import piani from '@dati-piani';
 import { calcolaGiornata } from '@core/calcolo.js';
-import { giornata } from '@core/oggi.js';
+import { giornata, pianificatoMin } from '@core/oggi.js';
 import { riepilogoEsami } from '@core/esami.js';
 import { opzioniDel } from '@core/occupazioni.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
@@ -28,7 +28,7 @@ export function useGiornata(oggi) {
     const opzioniOggi = opzioniDel(oggi, calcolo.opzioni);
     // Studio registrato oggi: blocchi spuntati e minuti di Focus con la data di oggi (tutto reale).
     const registratoOggi = Object.values(fatti).filter((f) => f.data === oggi).reduce((t, f) => t + f.minuti, 0);
-    const pianificatoOggi = g.daFare.reduce((t, a) => t + a.minuti, 0);
+    const pianificatoOggi = pianificatoMin(g.daFare);
     return {
       imp, chiave, oggi, fatti, calcolo, g, esami, opzioniOggi, registratoOggi, pianificatoOggi,
       lezioniScaricate: Boolean(orari?.chiave === chiave && lezioni.length),

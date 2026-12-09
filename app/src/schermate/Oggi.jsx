@@ -1,5 +1,5 @@
 // Oggi: cosa studiare adesso, a che punto è la giornata, a che punto è ogni esame (contratto in .impeccable/surfaces).
-import { formatoDurata, orario, dataLunga, nomeLeggibile, dividiTitolo } from '@core/testi.js';
+import { formatoDurata, orario, dataLunga, nomeLeggibile, dividiTitolo, durataSessione } from '@core/testi.js';
 import { Scheda, Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
 import { Moneta } from '../componenti/Moneta.jsx';
 import { FoglioStudioAutonomo } from '../componenti/StudioAutonomo.jsx';
@@ -204,7 +204,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
             className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-riga py-1.5 pl-3 pr-1 text-left">
             <span className="grid min-w-0 flex-1 gap-0">
               <span className={`truncate text-[0.95rem] font-bold leading-snug ${a.fatto ? 'text-testo-2' : ''}`}>{a.esame}</span>
-              <span className={`truncate text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{' · '}{a.tipo === 'recupero' ? a.etichetta : <Distintivo a={a} />} · <span className="whitespace-nowrap">{ore(a.minuti)}</span>{a.fatto ? ' · fatta' : ''}</span>
+              <span className={`text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{' · '}{a.tipo === 'recupero' ? a.etichetta : <Distintivo a={a} />} · <span className="whitespace-nowrap">{durataSessione(a)}</span>{a.fatto ? ' · fatta' : ''}</span>
             </span>
             {a.fatto ? (
               <span aria-hidden="true" className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-grafica/15 bordo-sottile px-2.5 text-[0.8rem] font-bold text-grafica">
@@ -236,7 +236,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
             {voce.argomenti?.length > 0 && !a.fatto && (
               <span className="order-last mt-1 text-[0.85rem] text-testo-2"><span className="text-testo-3">Argomenti: </span>{voce.argomenti.map((x) => x.titolo).join(' · ')}</span>
             )}
-            <span className={`text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{' · '}{a.tipo === 'recupero' ? a.etichetta : <Distintivo a={a} />} · <span className="whitespace-nowrap">{ore(a.minuti)}</span></span>
+            <span className={`text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{' · '}{a.tipo === 'recupero' ? a.etichetta : <Distintivo a={a} />} · <span className="whitespace-nowrap">{durataSessione(a)}</span></span>
           </div>
           {/* col nuovo sistema i punti arrivano solo da Focus: la sessione del percorso non mostra nessun valore; prima di T resta quello di sempre */}
           {punti}
@@ -450,9 +450,10 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
 }
 
 // Messaggio trasparente quando un blocco si chiude con meno minuti di quelli previsti; «Annulla» torna com'era.
+// Sta sotto l'intestazione: non copre il dock in basso né la pillola di Focus.
 function ToastChiusura({ testo, onAnnulla }) {
   return (
-    <div role="status" className="fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-md items-center gap-3 rounded-riga bordo-sottile bg-superficie px-4 py-3 tablet:bottom-6">
+    <div role="status" className="fixed inset-x-4 top-[calc(env(safe-area-inset-top)+68px)] z-40 mx-auto flex max-w-md items-center gap-3 rounded-riga bordo-sottile bg-superficie px-4 py-3">
       <p className="min-w-0 flex-1 text-[0.92rem] text-testo">{testo}</p>
       <button type="button" onClick={onAnnulla} className="inline-flex h-11 shrink-0 items-center rounded-full px-3 font-bold text-azione hover:bg-tenue">Annulla</button>
     </div>
