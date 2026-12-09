@@ -164,7 +164,7 @@ export function DockMobile({ vista, gioco = true }) {
   const voci = gioco ? VOCI : VOCI.filter((v) => !SOLO_GIOCO.includes(v.id));
   const pillola = usaPillola(`${vista}|${voci.length}`);
   return (
-    <nav ref={pillola.barra} aria-label="Principale" className="vetro bordo-sottile fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-[68px] max-w-[460px] items-center rounded-[28px] px-1.5 shadow-scheda tablet:hidden"
+    <nav ref={pillola.barra} aria-label="Principale" className="vetro-dock bordo-sottile fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-[68px] max-w-[460px] items-center rounded-[28px] px-1.5 shadow-scheda tablet:hidden"
       style={{ gridTemplateColumns: `repeat(${voci.length}, minmax(0, 1fr))` }}>
       <Pillola riquadro={pillola.riquadro} presente={pillola.presente} className="bg-superficie-2" raggio={20} inset={6} />
       {voci.map((v) => (

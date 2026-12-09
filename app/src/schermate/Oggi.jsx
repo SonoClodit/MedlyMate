@@ -135,9 +135,23 @@ const ChiusuraCtx = createContext(null);
 function Distintivo({ a }) {
   const ripasso = a.tipo === 'ripasso' || a.modalitaEsame;
   return (
-    <span className={`inline-flex items-center rounded-full bordo-sottile px-1.5 text-[0.7rem] font-semibold ${ripasso ? 'text-azione' : 'text-testo-3'}`}>
+    <span className={`inline-flex w-fit items-center rounded-full bordo-sottile bg-superficie px-2 py-0.5 text-[0.7rem] font-semibold ${ripasso ? 'text-azione' : 'text-testo-2'}`}>
       {ripasso ? 'Ripasso' : 'Studio'}
     </span>
+  );
+}
+
+// Metadati di una sessione su due righe: orario · durata · stato sulla prima, il badge da solo sotto (niente puntini orfani).
+// Il recupero mostra la sua etichetta sulla prima riga e nessun badge.
+function MetaSessione({ a }) {
+  const recupero = a.tipo === 'recupero';
+  return (
+    <>
+      <span className={`text-dettaglio numeri ${recupero ? 'font-semibold text-recupero' : 'text-testo-3'}`}>
+        {orario(a.daMin)}–{orario(a.aMin)}{' · '}{recupero ? `${a.etichetta} · ` : ''}<span className="whitespace-nowrap">{durataSessione(a)}</span>{a.fatto ? ' · fatta' : ''}
+      </span>
+      {!recupero && <Distintivo a={a} />}
+    </>
   );
 }
 
@@ -145,7 +159,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
   const chiudi = useContext(ChiusuraCtx);
   if (voce.adesso) {
     return (
-      <li className="flex items-center gap-3 py-1" aria-label={`Adesso, ${orario(voce.daMin)}`}>
+      <li className="my-3 flex items-center gap-3" aria-label={`Adesso, ${orario(voce.daMin)}`}>
         <span className="w-12 shrink-0 text-right text-[0.72rem] font-bold text-azione numeri">{orario(voce.daMin)}</span>
         <span aria-hidden="true" className="relative z-10 h-2 w-3 shrink-0 rounded-full bg-azione" />
         <span aria-hidden="true" className="h-0.5 flex-1 rounded-full bg-azione/60" />
@@ -166,9 +180,9 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
             className="flex min-h-11 min-w-0 flex-1 items-start justify-between gap-2 rounded-riga py-2 pr-2 text-left hover:bg-superficie-2">
             <span className="grid min-w-0">
               <span className="text-[0.92rem] text-testo-2">{l.titolo}</span>
-              <span className="text-dettaglio text-testo-3 numeri">fino alle {orario(l.aMin)}{l.previsto ? ' · previsto dalle tue abitudini' : ''}</span>
+              <span className="text-dettaglio text-testo-3 numeri">fino alle {orario(l.aMin)}{l.previsto ? ' · Abitudine' : ''}</span>
             </span>
-            <span className="shrink-0 pt-0.5 text-dettaglio font-semibold text-azione">Cambia</span>
+            <span className="inline-flex min-h-9 shrink-0 items-center rounded-full bordo-sottile bg-superficie px-3 text-[0.8rem] font-bold text-azione">Cambia</span>
           </button>
         </li>
       );
@@ -179,7 +193,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
         <Nodo tipo={evento ? 'evento' : 'lezione'} />
         <span className="grid min-w-0">
           <span className={`text-[0.92rem] ${evento ? 'text-testo-2' : 'font-semibold text-testo'} ${l.stato === 'annullata' ? 'line-through' : ''}`}>{l.titolo}</span>
-          <span className="text-dettaglio text-testo-3 numeri">fino alle {orario(l.aMin)}{l.previsto ? ' · previsto dalle tue abitudini' : ''}{l.stato === 'annullata' ? ' · annullata' : l.luogo ? ` · ${l.luogo}` : ''}</span>
+          <span className="text-dettaglio text-testo-3 numeri">fino alle {orario(l.aMin)}{l.previsto ? ' · Abitudine' : ''}{l.stato === 'annullata' ? ' · annullata' : l.luogo ? ` · ${l.luogo}` : ''}</span>
         </span>
       </li>
     );
@@ -204,10 +218,10 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
             className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-riga py-1.5 pl-3 pr-1 text-left">
             <span className="grid min-w-0 flex-1 gap-0">
               <span className={`truncate text-[0.95rem] font-bold leading-snug ${a.fatto ? 'text-testo-2' : ''}`}>{a.esame}</span>
-              <span className={`text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{' · '}{a.tipo === 'recupero' ? a.etichetta : <Distintivo a={a} />} · <span className="whitespace-nowrap">{durataSessione(a)}</span>{a.fatto ? ' · fatta' : ''}</span>
+              <MetaSessione a={a} />
             </span>
             {a.fatto ? (
-              <span aria-hidden="true" className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-grafica/15 bordo-sottile px-2.5 text-[0.8rem] font-bold text-grafica">
+              <span aria-hidden="true" className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-grafica/60 bg-superficie/85 px-2.5 text-[0.8rem] font-bold text-grafica shadow-sm">
                 <Icona nome="spunta" size={14} />Fatta<Icona nome="freccia" size={14} className="rotate-90" />
               </span>
             ) : onApri && (
@@ -236,7 +250,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
             {voce.argomenti?.length > 0 && !a.fatto && (
               <span className="order-last mt-1 text-[0.85rem] text-testo-2"><span className="text-testo-3">Argomenti: </span>{voce.argomenti.map((x) => x.titolo).join(' · ')}</span>
             )}
-            <span className={`text-dettaglio numeri ${a.tipo === 'recupero' ? 'font-semibold text-recupero' : 'text-testo-3'}`}>{orario(a.daMin)}–{orario(a.aMin)}{' · '}{a.tipo === 'recupero' ? a.etichetta : <Distintivo a={a} />} · <span className="whitespace-nowrap">{durataSessione(a)}</span></span>
+            <MetaSessione a={a} />
           </div>
           {/* col nuovo sistema i punti arrivano solo da Focus: la sessione del percorso non mostra nessun valore; prima di T resta quello di sempre */}
           {punti}
@@ -301,8 +315,11 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia, onPasto, correnteId = nu
   return (
     <Scheda aria-labelledby="giornata-titolo" className="grid gap-4">
       <div className="flex items-center justify-between gap-4">
-        <h2 id="giornata-titolo" className="text-sezione font-[650]">Il percorso di oggi</h2>
-        {completa ? <Sigillo size={48} className="shrink-0" /> : g.daFare.length > 0 && <span className="text-dettaglio font-semibold text-testo-3 numeri">{fatti} di {g.daFare.length} sessioni</span>}
+        <div className="grid min-w-0 gap-0.5">
+          <h2 id="giornata-titolo" className="whitespace-nowrap text-sezione font-[650]">Il percorso di oggi</h2>
+          {g.daFare.length > 0 && <span className="whitespace-nowrap text-dettaglio font-semibold text-testo-3 numeri">{fatti} di {g.daFare.length} sessioni</span>}
+        </div>
+        {completa && <Sigillo size={48} className="shrink-0" />}
       </div>
       {voci.length > 0 ? (
         <ol className="relative m-0 grid list-none p-0 before:absolute before:bottom-3 before:left-[4.15rem] before:top-3 before:w-0.5 before:bg-testo-3/35">
@@ -453,7 +470,7 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
 // Sta sotto l'intestazione: non copre il dock in basso né la pillola di Focus.
 function ToastChiusura({ testo, onAnnulla }) {
   return (
-    <div role="status" className="fixed inset-x-4 top-[calc(env(safe-area-inset-top)+68px)] z-40 mx-auto flex max-w-md items-center gap-3 rounded-riga bordo-sottile bg-superficie px-4 py-3">
+    <div role="status" className="fixed inset-x-4 top-[calc(env(safe-area-inset-top)+68px)] z-40 mx-auto flex max-w-md items-center gap-3 rounded-riga border border-[color:var(--bordo-campo)] bg-superficie px-4 py-3 shadow-lg shadow-[0_14px_34px_-14px_rgba(13,36,36,0.35)]">
       <p className="min-w-0 flex-1 text-[0.92rem] text-testo">{testo}</p>
       <button type="button" onClick={onAnnulla} className="inline-flex h-11 shrink-0 items-center rounded-full px-3 font-bold text-azione hover:bg-tenue">Annulla</button>
     </div>

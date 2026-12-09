@@ -37,6 +37,7 @@
   --ombra: 0 1px 2px rgba(13, 36, 36, 0.06), 0 12px 30px -16px rgba(13, 52, 50, 0.28);
   --ombra-azione: rgba(11, 122, 82, 0.55); /* sotto il tasto Focus: nel chiaro un verde, nel buio un'ombra scura */
   --vetro: rgba(255, 255, 255, 0.88);
+  --vetro-dock: rgba(255, 255, 255, 0.94);
   --moneta: #F5B800;          /* MedlyPoints */
   --moneta-scura: #6B4400;
   --moneta-testo: #8A5C00;    /* importi in oro su fondo chiaro */
@@ -124,6 +125,7 @@
   --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.75);
   --ombra-azione: rgba(0, 0, 0, 0.6);
   --vetro: rgba(19, 37, 32, 0.80);
+  --vetro-dock: rgba(19, 37, 32, 0.92);
   --moneta-testo: #FFD25A;
   color-scheme: dark;
 }
@@ -153,6 +155,7 @@
     --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.75);
   --ombra-azione: rgba(0, 0, 0, 0.6);
     --vetro: rgba(19, 37, 32, 0.80);
+  --vetro-dock: rgba(19, 37, 32, 0.92);
     --moneta-testo: #FFD25A;
     color-scheme: dark;
   }
@@ -187,6 +190,7 @@
   --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.75);
   --ombra-azione: rgba(0, 0, 0, 0.6);
   --vetro: rgba(19, 37, 32, 0.80);
+  --vetro-dock: rgba(19, 37, 32, 0.92);
   --moneta-testo: #FFD25A;
   color-scheme: dark;
 }
