@@ -5,8 +5,9 @@
 // sessione: { id, modo, obiettivoMin, stato: 'attiva'|'pausa'|'finita', inizio, fine, ultimoSegno, cambi, segmenti }
 // segmento: { tipo: 'studio'|'pausa'|'interruzione', da, a (null = aperto), esameId?, argomento?, bloccoId? }
 
-// Oltre questa assenza (app chiusa, schermo bloccato) si chiede allo studente se stava studiando.
-export const SOGLIA_ASSENZA_MS = 15 * 60_000;
+// Oltre questa assenza (app chiusa o in background, schermo bloccato) si chiede allo studente se stava studiando:
+// il tempo fuori non diventa studio da solo.
+export const SOGLIA_ASSENZA_MS = 2 * 60_000;
 export const MODI = ['libero', 'programmato', 'cicli'];
 
 const attivitaDi = (seg) => ({ esameId: seg.esameId, argomento: seg.argomento, bloccoId: seg.bloccoId });
