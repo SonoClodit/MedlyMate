@@ -63,12 +63,15 @@ self.addEventListener('push', (e) => {
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const url = new URL(e.notification.data?.url ?? '/', self.location.origin).href;
+  // notifica di Focus: Pausa o Riprendi (o il corpo della notifica, che apre Focus)
+  const focus = e.notification.data?.tipo === 'focus';
+  const op = focus ? (e.action || 'apri') : null;
+  const url = focus ? `/?azione=focus${op === 'apri' ? '' : `&op=${op}`}` : new URL(e.notification.data?.url ?? '/', self.location.origin).href;
   e.waitUntil((async () => {
     const aperte = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const una = aperte.find((c) => new URL(c.url).origin === self.location.origin);
-    // app già aperta: la porta lei alla stanza, senza ricaricare (App.jsx ascolta i messaggi)
-    if (una) { await una.focus(); una.postMessage({ tipo: 'apri', url }); return una; }
+    // app già aperta: la porta lei alla stanza o applica la pausa, senza ricaricare (App.jsx ascolta i messaggi)
+    if (una) { await una.focus(); una.postMessage(focus ? { tipo: 'focus', op } : { tipo: 'apri', url }); return una; }
     return self.clients.openWindow(url);
   })());
 });

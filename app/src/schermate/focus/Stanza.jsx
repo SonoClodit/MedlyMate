@@ -242,6 +242,8 @@ export function Stanza({ stanza, d, storico, nomeDi, io, attivita, onAttivita, o
             <p className="text-focus-testo-2 numeri" role="status">
               {inStudio ? `${s.fase === 'pausa' ? 'In pausa' : 'Si studia'} da ${cronometro(studioStanzaMs(s, adesso))}` : 'Sala d’attesa'} · {membri.length} di {MAX_MEMBRI}
             </p>
+            {/* uscita ben visibile, con il bottone: non è più un testo in fondo alla pagina */}
+            <div className="pt-2"><FPulsante variante="secondario" className="h-11" onClick={() => setUscita(true)}><Icona nome="esci" size={16} />Esci dalla stanza</FPulsante></div>
           </motion.div>
 
           <motion.section {...entra(2)} aria-labelledby="cosa-studi" className="focus-scheda grid gap-3 rounded-[28px] p-5">
@@ -287,9 +289,6 @@ export function Stanza({ stanza, d, storico, nomeDi, io, attivita, onAttivita, o
           )}
           <Notifiche />
 
-          <div className="flex justify-center pt-1">
-            <FPulsante variante="testo" onClick={() => setUscita(true)}><Icona nome="esci" size={16} />Esci dalla stanza</FPulsante>
-          </div>
         </div>
       </div>
 

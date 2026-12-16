@@ -99,13 +99,13 @@ export function Quadrante({ sessione }) {
           <button type="button" onClick={() => setRimanente((v) => !v)} aria-pressed={rimanente}
             aria-label={mostraManca ? `Tempo rimanente ${valore}. Tocca per vedere il tempo trascorso` : `Tempo trascorso ${valore}. Tocca per vedere il tempo rimanente`}
             className="focus-premi grid min-h-11 min-w-11 justify-items-center gap-1 rounded-[28px] px-3 py-1">
-            <span role="timer" aria-live="off" className={`font-display font-light leading-none tracking-[-0.035em] numeri transition-opacity duration-500 [font-variation-settings:'opsz'_96] ${inPausa ? 'opacity-55' : ''}`}
+            <span role="timer" aria-live="off" className={`font-display font-light leading-none tracking-[-0.035em] numeri [transform:translateZ(0)] [backface-visibility:hidden] [font-variation-settings:'opsz'_96] ${inPausa ? 'opacity-55' : ''}`}
               style={{ fontSize: 'clamp(3.6rem, 17vw, 6.2rem)' }}>{valore}</span>
             <span className="inline-flex items-center gap-1 text-[0.72rem] font-semibold text-focus-testo-2"><Icona nome="scambia" size={12} />{mostraManca ? 'rimanente' : 'trascorso'}</span>
           </button>
         ) : (
           <span role="timer" aria-live="off" aria-label={`Studio ${valore}`}
-            className={`font-display font-light leading-none tracking-[-0.035em] numeri transition-opacity duration-500 [font-variation-settings:'opsz'_96] ${inPausa ? 'opacity-55' : ''}`}
+            className={`font-display font-light leading-none tracking-[-0.035em] numeri [transform:translateZ(0)] [backface-visibility:hidden] [font-variation-settings:'opsz'_96] ${inPausa ? 'opacity-55' : ''}`}
             style={{ fontSize: 'clamp(3.6rem, 17vw, 6.2rem)' }}>{valore}</span>
         )}
         <span className={`max-w-[22ch] text-[0.82rem] font-semibold numeri ${inPausa || l.raggiunto ? 'text-focus-accento' : 'text-focus-testo-2'}`}>{sotto}</span>

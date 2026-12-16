@@ -63,7 +63,7 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
   };
 
   return (
-    <div className="mx-auto grid min-h-dvh w-full max-w-[760px] content-start gap-7 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(14px,env(safe-area-inset-top))] gutter">
+    <div className="mx-auto grid min-h-dvh w-full max-w-[760px] content-start gap-7 pb-60 pt-[max(14px,env(safe-area-inset-top))] gutter">
       <header className="flex items-center justify-between"><MarchioFocus piccolo /><span className="text-[0.82rem] text-focus-testo-2 numeri">dalle {oraDi(s.inizio)} alle {oraDi(s.fine)}</span></header>
 
       <motion.div className="grid justify-items-center gap-3 pt-2 text-center" {...entra(0)}>
@@ -143,15 +143,18 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
         </motion.section>
       )}
 
-      <motion.div className="mx-auto grid w-full max-w-sm gap-2" {...entra(3)}>
-        {r.studioMin > 0 ? (<>
-          <FPulsante className="h-14 w-full text-[1rem]" onClick={completa}>Completa sessione</FPulsante>
-          <FPulsante variante="testo" className="w-full" onClick={() => setAnnulla(true)}>Non registrare questa sessione</FPulsante>
-        </>) : (<>
-          <p className="text-center text-[0.92rem] text-focus-testo-2">Meno di un minuto di studio: la sessione non viene registrata.</p>
-          <FPulsante className="h-14 w-full text-[1rem]" onClick={() => { f.scarta(); onFatto(null); }}>Chiudi</FPulsante>
-        </>)}
-      </motion.div>
+      {/* Azioni sempre visibili in basso: lo studente non deve scorrere fino in fondo per completare */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--focus-linea)] bg-[var(--focus-fondo)]/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md">
+        <motion.div className="mx-auto grid w-full max-w-sm gap-2" {...entra(3)}>
+          {r.studioMin > 0 ? (<>
+            <FPulsante className="h-14 w-full text-[1rem]" onClick={completa}>Completa sessione</FPulsante>
+            <FPulsante variante="testo" className="w-full" onClick={() => setAnnulla(true)}>Non registrare questa sessione</FPulsante>
+          </>) : (<>
+            <p className="text-center text-[0.92rem] text-focus-testo-2">Meno di un minuto di studio: la sessione non viene registrata.</p>
+            <FPulsante className="h-14 w-full text-[1rem]" onClick={() => { f.scarta(); onFatto(null); }}>Chiudi</FPulsante>
+          </>)}
+        </motion.div>
+      </div>
 
       <AnimatePresence>
         {annulla && (
