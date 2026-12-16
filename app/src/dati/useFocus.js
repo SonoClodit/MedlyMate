@@ -6,6 +6,7 @@ import { archiviaSessione, unisciSessioni } from '@core/storico.js';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from './archivio.js';
 import { oggiLocale } from './tempo.js';
 import { chiudiTurno } from './stanze.js';
+import { avvisaPausa } from './notificaPausa.js';
 
 const SEGNO_MS = 30_000;
 
@@ -19,6 +20,19 @@ export function useFocus() {
   const salva = (s) => scrivi(CHIAVI.focus, s);
 
   // Alla riapertura e quando l'app torna visibile: un'assenza lunga non diventa studio da sola.
+  // modo cicli: a fine tratto una notifica (una volta sola per tratto); l'avviso in app resta finché non confermato
+  useEffect(() => {
+    if (!aperta) return undefined;
+    const controlla = () => {
+      const s = leggi(CHIAVI.focus, null);
+      const dovuta = s && focus.pausaDovuta(s, Date.now());
+      if (dovuta) avvisaPausa({ sessione: s, numero: dovuta.numero, minuti: Math.round(focus.statoCiclo(s, Date.now()).durataMs / 60_000) });
+    };
+    controlla();
+    const t = setInterval(controlla, 30_000);
+    return () => clearInterval(t);
+  }, [aperta?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     const controlla = () => {
       const s = leggi(CHIAVI.focus, null);
@@ -57,6 +71,8 @@ export function useFocus() {
     riprendi: () => azione(focus.riprendi),
     cambia: (attivita) => azione((s, ora) => focus.cambiaAttivita(s, ora, attivita)),
     termina: () => azione(focus.termina),
+    // ciclo finito: lo studente ha visto l'avviso (la pausa resta una sua decisione)
+    confermaAvviso: () => azione((s, ora) => focus.confermaAvviso(s, ora)),
     rispondiAssenza: (studiavo) => { azione((s, ora) => focus.rispondiAssenza(s, ora, studiavo)); setAssenza(null); },
     // "Completa sessione": minuti reali nel registro dei blocchi fatti (il blocco conta come fatto solo se
     // lo studente lo dice completato) e la sessione nello storico sincronizzato; poi si torna alla casa di Focus.

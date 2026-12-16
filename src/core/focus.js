@@ -148,3 +148,17 @@ export function pausaInCorsoMs(s, ora) {
   const ultimo = s.segmenti.at(-1);
   return s.stato === 'pausa' && ultimo?.tipo === 'pausa' && ultimo.a === null ? Math.max(0, ora - ultimo.da) : 0;
 }
+
+// Modo cicli: a fine di un tratto di studio la pausa è dovuta. La sessione non passa mai da sola alla pausa:
+// l'avviso resta in attesa finché lo studente non conferma di averlo visto; la pausa la decide lui.
+export function pausaDovuta(s, ora) {
+  const c = statoCiclo(s, ora);
+  if (!c || c.fase !== 'studio' || !c.raggiunto || s.stato !== 'attiva') return null;
+  if ((s.avvisatoCiclo ?? 0) >= c.numero) return null;
+  return { numero: c.numero };
+}
+
+export function confermaAvviso(s, ora) {
+  const dovuta = pausaDovuta(s, ora);
+  return dovuta ? { ...s, avvisatoCiclo: dovuta.numero } : s;
+}

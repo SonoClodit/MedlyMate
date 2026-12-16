@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { avvia, pausa, riprendi, cambiaAttivita, termina, tempi, segno, ripristina, rispondiAssenza, riepilogo, SOGLIA_ASSENZA_MS } from '../src/core/focus.js';
+import { avvia, pausa, riprendi, cambiaAttivita, termina, tempi, segno, ripristina, rispondiAssenza, riepilogo, SOGLIA_ASSENZA_MS, pausaDovuta, confermaAvviso } from '../src/core/focus.js';
 
 const MIN = 60_000;
 const T0 = Date.parse('2026-11-24T10:00:00Z');
@@ -256,4 +256,26 @@ test('cicli: un\'interruzione dopo un\'assenza conta come pausa del ciclo', () =
 test('statoCiclo: null fuori dalla modalità cicli o a sessione finita', () => {
   assert.equal(statoCiclo(nuova(), T0 + MIN), null);
   assert.equal(statoCiclo(termina(ciclica(), T0 + MIN), T0 + 2 * MIN), null);
+});
+
+test('cicli: a fine tratto di studio la pausa è dovuta, ma la sessione non cambia stato da sola', () => {
+  const c = avvia({ id: 'c1', ora: T0, attivita: att, modo: 'cicli', ciclo: { studioMin: 25, pausaMin: 5 } });
+  assert.equal(pausaDovuta(c, T0 + 24 * MIN), null);
+  assert.deepEqual(pausaDovuta(c, T0 + 25 * MIN), { numero: 1 });
+  assert.equal(c.stato, 'attiva');
+});
+
+test('cicli: confermare l\'avviso chiude la richiesta per quel tratto, senza toccare il tempo', () => {
+  const c = avvia({ id: 'c1', ora: T0, attivita: att, modo: 'cicli', ciclo: { studioMin: 25, pausaMin: 5 } });
+  const ok = confermaAvviso(c, T0 + 26 * MIN);
+  assert.equal(pausaDovuta(ok, T0 + 27 * MIN), null);
+  assert.equal(tempi(ok, T0 + 26 * MIN).studioMs, 26 * MIN);
+});
+
+test('cicli: dopo pausa e ripresa il tratto successivo chiede di nuovo', () => {
+  let c = avvia({ id: 'c1', ora: T0, attivita: att, modo: 'cicli', ciclo: { studioMin: 25, pausaMin: 5 } });
+  c = confermaAvviso(c, T0 + 25 * MIN);
+  c = riprendi(pausa(c, T0 + 26 * MIN), T0 + 31 * MIN);
+  assert.equal(pausaDovuta(c, T0 + 30 * MIN), null);
+  assert.deepEqual(pausaDovuta(c, T0 + 56 * MIN), { numero: 2 });
 });
