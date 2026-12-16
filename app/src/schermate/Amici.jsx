@@ -346,8 +346,8 @@ function Testata({ p, settimana, onInvita, onModifica, numeri = [], inStudio = 0
                         {live ? (
                           <button type="button" onClick={() => document.getElementById('chi-studia')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                             aria-label={`${v} amici in Focus ora: vedi chi sta studiando`}
-                            className="-my-2 inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[#36D995] px-3.5 text-[#0B2223]">
-                            <span className="h-2 w-2 rounded-full bg-[#0B2223] focus-respiro" aria-hidden="true" />{v}
+                            className="-mx-1 -my-2 inline-flex h-11 min-w-11 items-center gap-2 rounded-full px-1 text-[#36D995] focus-premi">
+                            <span className="h-2 w-2 rounded-full bg-[#36D995] focus-respiro" aria-hidden="true" />{v}
                           </button>
                         ) : v}
                       </dd>

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { avvia, pausa, riprendi, cambiaAttivita, termina, tempi, segno, ripristina, rispondiAssenza, riepilogo, SOGLIA_ASSENZA_MS, notificaFocus } from '../src/core/focus.js';
+import { avvia, pausa, riprendi, cambiaAttivita, termina, tempi, segno, ripristina, rispondiAssenza, riepilogo, SOGLIA_ASSENZA_MS } from '../src/core/focus.js';
 
 const MIN = 60_000;
 const T0 = Date.parse('2026-11-24T10:00:00Z');
@@ -256,21 +256,4 @@ test('cicli: un\'interruzione dopo un\'assenza conta come pausa del ciclo', () =
 test('statoCiclo: null fuori dalla modalità cicli o a sessione finita', () => {
   assert.equal(statoCiclo(nuova(), T0 + MIN), null);
   assert.equal(statoCiclo(termina(ciclica(), T0 + MIN), T0 + 2 * MIN), null);
-});
-
-test('notificaFocus: in studio mostra il tempo fatto e offre Pausa', () => {
-  const s = nuova();
-  const n = notificaFocus(s, T0 + 25 * MIN, 'Immunologia');
-  assert.equal(n.azione, 'pausa');
-  assert.match(n.titolo, /25/);
-  assert.match(n.corpo, /Immunologia/);
-  assert.match(n.corpo, /in corso/);
-});
-
-test('notificaFocus: in pausa il tempo di studio resta fermo e offre Riprendi', () => {
-  const s = pausa(nuova(), T0 + 20 * MIN);
-  const n = notificaFocus(s, T0 + 50 * MIN, 'Immunologia');
-  assert.equal(n.azione, 'riprendi');
-  assert.match(n.titolo, /20/);
-  assert.match(n.corpo, /in pausa/);
 });

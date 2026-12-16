@@ -6,40 +6,15 @@ import { archiviaSessione, unisciSessioni } from '@core/storico.js';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from './archivio.js';
 import { oggiLocale } from './tempo.js';
 import { chiudiTurno } from './stanze.js';
-import { mostraNotificaFocus, chiudiNotificaFocus } from './notificaFocus.js';
 
 const SEGNO_MS = 30_000;
 
-// Pausa o ripresa dalla notifica di Focus o da ?azione=focus&op=…: il tempo resta quello dei timestamp.
-// In una stanza la sessione è condivisa: lì non si tocca dalla notifica.
-export function operaFocus(op) {
-  const s = leggi(CHIAVI.focus, null);
-  if (!s || s.stato === 'finita' || s.stanza) return;
-  const ora = Date.now();
-  if (op === 'pausa' && s.stato === 'attiva') scrivi(CHIAVI.focus, focus.pausa(s, ora));
-  if (op === 'riprendi' && s.stato === 'pausa') scrivi(CHIAVI.focus, focus.riprendi(s, ora));
-}
-
-const ultimoEsame = (s) => [...s.segmenti].reverse().find((x) => x.tipo === 'studio')?.esameId;
-
-export function useFocus(nomeDi = (id) => id) {
+export function useFocus() {
   useVersioneDati();
   const sessione = leggi(CHIAVI.focus, null);
   const aperta = sessione && sessione.stato !== 'finita' ? sessione : null;
   const [assenza, setAssenza] = useState(null);
 
-  // notifica sul telefono mentre la sessione è aperta: si aggiorna ogni minuto e cambia solo con stato o sessione
-  const chiave = aperta ? `${aperta.id}|${aperta.stato}` : null;
-  useEffect(() => {
-    if (!chiave) { chiudiNotificaFocus(); return undefined; }
-    const mostra = () => {
-      const s = leggi(CHIAVI.focus, null);
-      if (s && s.stato !== 'finita') mostraNotificaFocus(s, Date.now(), nomeDi(ultimoEsame(s)));
-    };
-    mostra();
-    const t = setInterval(mostra, 60_000);
-    return () => clearInterval(t);
-  }, [chiave]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const salva = (s) => scrivi(CHIAVI.focus, s);
 

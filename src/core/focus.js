@@ -1,4 +1,3 @@
-import { formatoDurata } from './testi.js';
 // Sessione Focus (PRD §7): tempo ricostruito dai timestamp, pause sempre manuali, cambi di attività
 // registrati come segmenti, nessuna inattività contata come studio senza chiederlo. Funzioni pure:
 // ogni operazione restituisce una nuova sessione (o la stessa, se l'operazione non ha senso nello stato attuale).
@@ -148,16 +147,4 @@ export function annulla(s, ora) {
 export function pausaInCorsoMs(s, ora) {
   const ultimo = s.segmenti.at(-1);
   return s.stato === 'pausa' && ultimo?.tipo === 'pausa' && ultimo.a === null ? Math.max(0, ora - ultimo.da) : 0;
-}
-
-// Testo della notifica di Focus sul telefono: il tempo di studio in minuti interi, lo stato e l'azione che
-// la notifica offre (Pausa mentre si studia, Riprendi in pausa). Si aggiorna ogni minuto.
-export function notificaFocus(s, ora, nomeEsame) {
-  const inPausa = s.stato === 'pausa';
-  const minuti = Math.floor(tempi(s, ora).studioMs / 60_000);
-  return {
-    titolo: `Focus · ${formatoDurata(minuti)} di studio`,
-    corpo: `${nomeEsame} · ${inPausa ? 'in pausa' : 'in corso'}`,
-    azione: inPausa ? 'riprendi' : 'pausa',
-  };
 }

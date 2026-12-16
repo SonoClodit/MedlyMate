@@ -7,7 +7,7 @@ import { nomeLeggibile } from '@core/testi.js';
 import { tempi } from '@core/focus.js';
 import { schermata, curvaUscita, curvaIos, curvaPagina, pagina, motoAvviso } from '@sistema/movimento.js';
 import { useGiornata } from './dati/useGiornata.js';
-import { useFocus, operaFocus } from './dati/useFocus.js';
+import { useFocus } from './dati/useFocus.js';
 import { provaAttiva } from './dati/prova.js';
 import { oggiLocale, oraLocale, useOrologio } from './dati/tempo.js';
 import { usePercorso } from './dati/percorso.js';
@@ -236,7 +236,7 @@ function AppPrincipale({ onEsci }) {
   const d = useGiornata(oggi);
   const ridotto = useReducedMotion();
   const nomeDi = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id ?? 'Studio');
-  const f = useFocus(nomeDi);
+  const f = useFocus();
   const percorsoBase = usePercorso(d, oggi);
   const cacheG = cacheGiocatore();
   // Punti da Focus: con T nullo (oggi) eco.percorso è il percorso di sempre, identico
@@ -325,7 +325,6 @@ function AppPrincipale({ onEsci }) {
   useEffect(() => {
     if (conStanze && STANZA_DA_LINK && !stanzaLinkFatta) { stanzaLinkFatta = true; apriStanza({ id: STANZA_DA_LINK }); }
     const messaggio = (e) => {
-      if (e.data?.tipo === 'focus') { operaFocus(e.data.op); return; }
       if (e.data?.tipo !== 'apri') return;
       const u = new URL(e.data.url, location.origin);
       const id = u.searchParams.get('stanza');
@@ -471,7 +470,6 @@ function AppPrincipale({ onEsci }) {
   useEffect(() => {
     if (!AZIONE || azioneFatta || !d.imp.configurato) return;
     azioneFatta = true;
-    if (AZIONE === 'focus' && OP_FOCUS) { operaFocus(OP_FOCUS); location.hash = '#focus'; return; }
     if (AZIONE === 'checkin' || AZIONE === 'esiti' || AZIONE === 'novita') { apriAzione(AZIONE); return; }
     const a = AZIONE === 'avvia' && !f.sessione ? prossimaAttivita(d.g, oraMin) : null;
     if (a && !a.fatto) avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti });
@@ -575,14 +573,11 @@ function AppPrincipale({ onEsci }) {
 
 // Scorciatoia (Siri, Comandi rapidi, tenendo premuta l'icona su Android): ?azione=avvia avvia la prossima sessione
 // in Focus, ?azione=focus apre Focus. Si legge una volta e si toglie dall'indirizzo.
-let OP_FOCUS = null; // ?azione=focus&op=pausa|riprendi, dalla notifica di Focus (letto all'avvio)
 const AZIONE = (() => {
   const q = new URLSearchParams(location.search);
   const a = q.get('azione');
   if (!a) return null;
-  OP_FOCUS = q.get('op');
   q.delete('azione');
-  q.delete('op');
   history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}${location.hash}`);
   return ['avvia', 'focus', 'checkin', 'esiti', 'novita'].includes(a) ? a : null;
 })();
