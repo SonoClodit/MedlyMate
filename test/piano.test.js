@@ -102,7 +102,7 @@ test('scelti: oggi va all’esame scelto, l’altro recupera nei giorni dopo, to
   const senza = costruisciPiano({ esami, oggi: '2026-12-01', liberi, fattiMin: {} });
   const con = costruisciPiano({ esami, oggi: '2026-12-01', liberi, fattiMin: {}, scelti: [{ esameId: 'B', minuti: 240 }] });
   const oggi = (p, id) => p.blocchi.filter((b) => b.data === '2026-12-01' && b.esameId === id).reduce((t, b) => t + b.minuti, 0);
-  assert.ok(oggi(senza, 'A') > 0);
+  assert.equal(oggi(senza, 'A'), 0); // scadenza vicina ma poco da fare: entra quando serve, non oggi
   assert.equal(oggi(con, 'B'), 240);
   assert.equal(oggi(con, 'A'), 0);
   assert.deepEqual(con.blocchi.filter((b) => b.tipo === 'scelto').map((b) => [b.esameId, b.data, b.minuti]), [['B', '2026-12-01', 240]]);

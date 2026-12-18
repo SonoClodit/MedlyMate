@@ -89,14 +89,14 @@ test('ripasso la sera (dalle 18): blocchi di 30–45 minuti', () => {
   for (const p of lungo.pezzi) assert.ok(durata(p) <= 45);
 });
 
-test('due ripassi di esami diversi si alternano nella stessa mezza giornata', () => {
+test('due ripassi di esami diversi restano ognuno di seguito: nessuna materia spezzata dall’altra', () => {
   const r = collocaStudio({
     occupazioni: [],
     attivita: [{ id: 'A', minuti: 180, tipo: 'ripasso' }, { id: 'B', minuti: 180, tipo: 'ripasso' }],
     opzioni: giorno({ fineMin: h(14) }),
   });
   const ordine = r.pezzi.map((p) => p.id);
-  assert.deepEqual(ordine.slice(0, 4), ['A', 'B', 'A', 'B']);
+  assert.deepEqual(ordine.slice(0, 4), ['A', 'A', 'B', 'B']);
 });
 
 test('quantità esatte e nessuna sovrapposizione, in giornate casuali', () => {

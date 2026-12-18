@@ -467,6 +467,18 @@ function SchedaEsame({ g, onConfigura }) {
           <span className="font-display text-[1.9rem] font-bold leading-none numeri">{p.giorniMancanti === 0 ? 'Oggi' : p.giorniMancanti}</span>
           <span className="text-[0.9rem] font-semibold text-testo-2">{p.giorniMancanti === 0 ? 'è l’appello' : p.giorniMancanti === 1 ? 'giorno · ' : 'giorni · '}{p.giorniMancanti === 0 ? '' : dataLunga(p.data)}</span>
         </p>
+        {g.parti.length > 1 && (
+          <ul aria-label={`Date dei moduli di ${nome}`} className="m-0 grid list-none gap-1 p-0">
+            {g.parti.map((e) => (
+              <li key={e.id} className="flex flex-wrap items-baseline justify-between gap-x-3 text-dettaglio">
+                <span className="min-w-0 font-semibold text-testo-2">{titoloParte(g, e)}</span>
+                <span className="numeri text-testo-3">
+                  {!e.data ? 'senza data' : e.stato === 'passato' ? dataLunga(e.data) : `${dataLunga(e.data)} · ${e.giorniMancanti === 0 ? 'oggi' : `${e.giorniMancanti} giorni`}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="grid gap-1.5">
           <BarraTreParti fatto={t.fatti} pianificato={t.piano} fabbisogno={t.fabb}
             etichetta={`${ore(t.fatti)} fatte, ${ore(t.piano)} nel piano, ${ore(t.manc)} non pianificate, su ${ore(t.fabb)}`} />

@@ -39,17 +39,16 @@ export function paiDi(m, massimo) {
   return parti.filter((x) => x > 0);
 }
 
-// Ordine dei pezzi da collocare: come le attività; il ripasso a turno tra esami diversi (A, B, A, B…).
+// Ordine dei pezzi da collocare: come le attività; i ripassi di esami diversi uno dopo l’altro, mai alternati.
 function codaPezzi(attivita) {
   const coda = [];
   const ripassi = attivita.filter((a) => a.tipo === 'ripasso').map((a) => ({ att: a, parti: paiDi(a.minuti, RIPASSO_MAX) }));
-  const turni = Math.max(0, ...ripassi.map((r) => r.parti.length));
   let ripassiMessi = false;
   for (const a of attivita) {
     if (a.tipo === 'ripasso') {
       if (ripassiMessi) continue;
       ripassiMessi = true;
-      for (let i = 0; i < turni; i++) for (const r of ripassi) if (r.parti[i]) coda.push({ att: r.att, m: r.parti[i] });
+      for (const r of ripassi) for (const m of r.parti) coda.push({ att: r.att, m }); // ogni esame di seguito: non si spezza
     } else {
       for (const m of paiDi(a.minuti, BLOCCO_MAX)) coda.push({ att: a, m });
     }
