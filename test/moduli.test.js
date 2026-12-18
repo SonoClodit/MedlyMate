@@ -129,7 +129,7 @@ test('costruisciStato con moduli: quantità giuste per ogni gruppo nel piano', (
   const fatti = { x: { esameId: ANA, minuti: 1300, data: '2026-11-20' } };
   const s = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, moduli: { [ANA]: g }, liberi, fatti, pianoPrecedente: null });
   assert.equal(s.fattiMin[uno], 1100);
-  const pianificati = s.piano.blocchi.filter((b) => b.esameId === uno).reduce((t, b) => t + b.minuti, 0);
+  const pianificati = s.piano.blocchi.filter((b) => b.esameId === uno && b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((t, b) => t + b.minuti, 0);
   assert.equal(pianificati + 1100, fabbMpe('medicina', 2, ANA, 11));
   assert.ok(!s.piano.blocchi.some((b) => b.esameId === idModulo(ANA, 'Anatomia di superficie')), 'senza data non entra');
 });

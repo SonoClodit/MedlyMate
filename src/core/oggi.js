@@ -132,7 +132,7 @@ function colloca({ occupazioni, attivita, opzioni, minimoMin }) {
 }
 
 const PRIORITA = { recupero: 0, scelto: 0.5, ripasso: 1, prova: 2, studio: 3 };
-const NOME_TIPO = { studio: 'Studio', ripasso: 'Ripasso', prova: 'Simulazione d’esame', scelto: 'Scelto da te' };
+const NOME_TIPO = { studio: 'Studio', ripasso: 'Ripasso dell’esame', prova: 'Simulazione d’esame', scelto: 'Scelto da te' };
 export const idBlocco = (b) => `${b.esameId}|${b.data}|${b.tipo}${b.daData ? `|${b.daData}` : ''}`;
 // Le sessioni di un blocco si spuntano una per una: id "blocco#n" (n = ordine nella giornata), con i loro minuti.
 export const idSessione = (bloccoId, n) => `${bloccoId}#${n}`;
@@ -162,13 +162,15 @@ function etichettaRecupero(dataOrigine, oggi) {
 const verboResta = (min) => (singolare(min) ? 'Resta' : 'Restano');
 const conta = (n, uno, molti) => `${n} ${n === 1 ? uno : molti}`;
 
-function frase({ lezioni, tirocini, studioMin, recuperi, oggi }) {
+function frase({ lezioni, tirocini, studioMin, ripassoMin = 0, recuperi, oggi }) {
   const impegni = [];
   for (const t of tirocini) impegni.push(`Tirocinio in ${t.titolo}`);
   if (lezioni.length) impegni.push(conta(lezioni.length, 'lezione', 'lezioni'));
   const prima = impegni.length ? impegni.join(', ') : 'Nessuna lezione';
   const studio = studioMin > 0 ? `${formatoDurata(studioMin)} di studio` : 'nessuno studio in programma';
   let s = `${prima} e ${studio}.`;
+  // il ripasso sono ore dedicate al ripasso: non entrano nel conteggio dello studio
+  if (ripassoMin > 0) s += ` Altri ${formatoDurata(ripassoMin)} sono di ripasso dell’esame.`;
   const recMin = recuperi.reduce((t, r) => t + r.minuti, 0);
   if (recMin > 0) {
     const tuttiIeri = recuperi.every((r) => r.daData === addDays(oggi, -1));
@@ -314,7 +316,8 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
     frase: frase({
       lezioni: valide.filter((o) => o.tipo === 'lezione'),
       tirocini: valide.filter((o) => o.tipo === 'tirocinio'),
-      studioMin: diOggi.reduce((s, b) => s + b.minuti, 0),
+      studioMin: diOggi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((s, b) => s + b.minuti, 0),
+      ripassoMin: diOggi.filter((b) => b.tipo === 'ripasso').reduce((s, b) => s + b.minuti, 0),
       recuperi: recuperi.filter((b) => !b.fatto), oggi,
     }),
     impegni: valide.map((o) => ({ daMin: o.daMin, aMin: o.aMin, tipo: o.tipo })),

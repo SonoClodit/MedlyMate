@@ -75,7 +75,7 @@ test('costruisciStato: quantità giuste, recupero contato una volta sola', () =>
   assert.deepEqual(s.fattiMin, { IMMUNOLOGIA: 180 });
   const rec = s.piano.blocchi.filter((b) => b.tipo === 'recupero');
   assert.deepEqual(rec.map((b) => [b.data, b.minuti, b.daData]), [[oggi, 45, '2026-11-23']]);
-  const pianificati = s.piano.blocchi.reduce((t, b) => t + b.minuti, 0);
+  const pianificati = s.piano.blocchi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((t, b) => t + b.minuti, 0);
   assert.equal(pianificati + 180, fabb);
 });
 

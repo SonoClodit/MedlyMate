@@ -7,7 +7,7 @@ const OGGI = '2026-12-01';
 const liberi = () => 480;
 const studio = (p) => p.blocchi.filter((b) => b.tipo === 'studio');
 const minutiIl = (p, id, d) => p.blocchi.filter((b) => b.esameId === id && b.data === d).reduce((s, b) => s + b.minuti, 0);
-const somma = (p, id) => p.blocchi.filter((b) => b.esameId === id).reduce((s, b) => s + b.minuti, 0);
+const somma = (p, id) => p.blocchi.filter((b) => b.esameId === id && b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((s, b) => s + b.minuti, 0);
 const mancanti = (p, id) => p.rischi.find((r) => r.esameId === id)?.mancantiMin ?? 0;
 
 test('materia grande: studio da oggi, più della piccola che ha la scadenza prima', () => {

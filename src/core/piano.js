@@ -4,23 +4,25 @@ import { FORMA } from './carico.js';
 const ordina = (a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 // Studio ogni giorno: al massimo MATERIE_GIORNO materie diverse, ognuna in una sola sessione. La materia più grande
-// (più minuti residui) parte per prima, purché le altre restino fattibili: una materia piccola con scadenza vicina
-// non compare prima del suo momento, poi le sue sessioni diventano più intense per riempire la giornata.
+// (più minuti residui) parte per prima, purché le altre restino fattibili. Una materia entra nel piano quando, per
+// arrivare al suo appello, servono almeno RITMO_MIN minuti al giorno.
 export const MATERIE_GIORNO = 3;
-const STUDIO_MAX_GIORNO = 240;
-// minuti al giorno sotto cui una materia non entra ancora nel piano (vedi `entra`)
 export const RITMO_MIN = 120;
+const STUDIO_MAX_GIORNO = 240;
+// Lo studio finisce questi giorni prima dell'appello (se possibile); il ripasso occupa al massimo le ultime RIPASSO_FINO.
+export const RIPASSO_PRIMA = 7;
+export const RIPASSO_FINO = 14;
 
-// Fattibile: per ogni scadenza D, i minuti residui delle materie con scadenza ≤ D stanno nella capacità libera da oggi a D-1.
-// `libera(d)` dà la capacità del giorno d (già tolta di quello che si sta provando); `residui` e `scadenze` sono per id.
-function fattibile({ residui, scadenze, oggi, libera }) {
-  const date = [...new Set([...scadenze.values()])].sort();
-  for (const D of date) {
+// Fattibile: per ogni fine F, i minuti residui delle materie con fine ≤ F stanno nella capacità libera da oggi a F-1.
+// `fine` è per id (giorno dopo l'ultimo in cui si può studiare); `libera(d)` dà la capacità del giorno d.
+function fattibile({ residui, fine, oggi, libera }) {
+  const date = [...new Set([...fine.values()])].sort();
+  for (const F of date) {
     let richiesto = 0;
-    for (const [id, r] of residui) if (scadenze.get(id) <= D) richiesto += r;
+    for (const [id, r] of residui) if (fine.get(id) <= F) richiesto += r;
     if (richiesto <= 0) continue;
     let cap = 0;
-    for (const d of eachDay(oggi, addDays(D, -1))) cap += libera(d);
+    for (const d of eachDay(oggi, addDays(F, -1))) cap += libera(d);
     if (richiesto > cap) return false;
   }
   return true;
@@ -30,6 +32,7 @@ function fattibile({ residui, scadenze, oggi, libera }) {
 // e fanno parte del fabbisogno residuo dell'esame (mai in aggiunta), limitati alla capacità di oggi.
 // scelti: [{ esameId, minuti }] "oggi preferisco studiare…": oggi, subito dopo i recuperi, con le stesse regole
 // (parte del residuo, mai oltre la capacità di oggi). L'esame lasciato riprende le sue ore nei giorni dopo.
+// Il ripasso (tipo 'ripasso') parte quando lo studio dell'esame è completo e non conta nel fabbisogno.
 export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, recuperi = [], scelti = [] }) {
   const scaduti = esami.filter((e) => e.data <= oggi).map((e) => e.id);
   const attivi = esami.filter((e) => e.data > oggi).sort(ordina);
@@ -38,7 +41,7 @@ export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, recuperi =
   const blocchi = [];
   const rischi = [];
   const residui = new Map(attivi.map((e) => [e.id, Math.max(0, e.fabbisognoMin - (fattiMin[e.id] ?? 0))]));
-  const scadenze = new Map(attivi.map((e) => [e.id, e.data]));
+  const fineAppello = new Map(attivi.map((e) => [e.id, e.data]));
 
   for (const r of [...recuperi].sort((a, b) => a.daData.localeCompare(b.daData))) {
     if (!residui.has(r.esameId)) continue;
@@ -59,32 +62,24 @@ export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, recuperi =
     if (ex) ex.minuti += m; else blocchi.push({ esameId: x.esameId, data: oggi, minuti: m, tipo: 'scelto', fatto: false });
   }
 
+  // Solo lo studio consuma il residuo; ripasso e prova sono blocchi a parte.
   const aggiungi = (id, data, tipo, m) => {
     cap.set(data, capDi(data) - m);
-    residui.set(id, residui.get(id) - m);
+    if (tipo === 'studio') residui.set(id, residui.get(id) - m);
     const ex = blocchi.find((b) => b.esameId === id && b.data === data && b.tipo === tipo);
     if (ex) ex.minuti += m; else blocchi.push({ esameId: id, data, minuti: m, tipo, fatto: false });
   };
 
-  // ripassi e prova: giorni fissi prima della data
-  for (const e of attivi) {
-    const forma = FORMA[e.tipo];
-    const finestra = new Set(eachDay(oggi, addDays(e.data, -1)));
-    const fisso = (d, tipo) => {
-      if (!finestra.has(d)) return;
-      const m = Math.min(forma.bloccoMin, residui.get(e.id), capDi(d));
-      if (m > 0) aggiungi(e.id, d, tipo, m);
-    };
-    for (const n of forma.ripassiGiorni ?? []) fisso(addDays(e.data, -n), 'ripasso');
-    if (forma.provaGiorniPrima) fisso(addDays(e.data, -forma.provaGiorniPrima), 'prova');
-  }
+  // Lo studio deve finire RIPASSO_PRIMA giorni prima dell'appello; se non c'è modo, fino all'appello stesso.
+  const fineStudio = new Map(attivi.map((e) => [e.id, addDays(e.data, -RIPASSO_PRIMA)]));
+  const fineScelta = [fineStudio, fineAppello].find((f) => fattibile({ residui, fine: f, oggi, libera: capDi })) ?? null;
 
   // Massimo m minuti di studio di id nel giorno `giorno` che lasciano il resto fattibile (ricerca binaria: è monotona).
   const maxFattibile = (id, giorno, massimo) => {
     const ok = (m) => {
       const r = new Map(residui);
       r.set(id, residui.get(id) - m);
-      return fattibile({ residui: r, scadenze, oggi, libera: (d) => capDi(d) - (d === giorno ? m : 0) });
+      return fattibile({ residui: r, fine: fineScelta, oggi, libera: (d) => capDi(d) - (d === giorno ? m : 0) });
     };
     let lo = 0;
     let hi = massimo;
@@ -95,18 +90,17 @@ export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, recuperi =
     return lo;
   };
 
-  // Una materia entra nel piano quando, per arrivare al suo appello, servono almeno RITMO_MIN minuti al giorno
-  // (residuo / giorni che mancano): prima resta ferma, così la giornata non si riempie di materie piccole in anticipo.
-  const entra = (e, d) => residui.get(e.id) >= RITMO_MIN * daysBetween(d, e.data);
-  // Ogni giorno, le materie già entrate per minuti residui, dal più grande: a ciascuna il massimo che resta fattibile,
-  // fino a `limite` materie. Il secondo giro (dalla scadenza più lontana verso oggi) mette in fondo ai giorni quello che
-  // resta, così le sessioni più intense cadono vicino all'appello.
+  // Una materia entra quando, per arrivare alla fine dello studio, servono almeno RITMO_MIN minuti al giorno.
+  const entra = (e, d) => residui.get(e.id) >= RITMO_MIN * daysBetween(d, fineScelta.get(e.id));
+  const aperta = (e, d) => d < fineScelta.get(e.id) && residui.get(e.id) > 0;
+  // Ogni giorno, le materie aperte per minuti residui, dal più grande, fino a `limite`. Il secondo giro (dalla fine più
+  // lontana verso oggi) mette in fondo quello che resta, così le sessioni più intense cadono vicino alla fine dello studio.
   const giri = ({ limite, giorni, filtra }) => {
     for (const d of giorni) {
-      const aperte = attivi.filter((e) => e.data > d && residui.get(e.id) > 0 && (!filtra || entra(e, d)))
+      const materie = attivi.filter((e) => aperta(e, d) && (!filtra || entra(e, d)))
         .sort((a, b) => residui.get(b.id) - residui.get(a.id) || ordina(a, b));
       let usate = 0;
-      for (const e of aperte) {
+      for (const e of materie) {
         if (usate >= limite) break;
         const massimo = Math.min(residui.get(e.id), capDi(d), STUDIO_MAX_GIORNO);
         if (massimo <= 0) break;
@@ -118,19 +112,18 @@ export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, recuperi =
     }
   };
 
-  const fattibileOra = fattibile({ residui, scadenze, oggi, libera: capDi });
-  if (fattibileOra && attivi.length) {
-    const ultima = attivi[attivi.length - 1].data;
-    const giorniAvanti = eachDay(oggi, addDays(ultima, -1));
+  if (fineScelta && attivi.length) {
+    const ultima = Math.max(...[...fineScelta.values()].map((f) => daysBetween(oggi, f)));
+    const giorniAvanti = eachDay(oggi, addDays(oggi, ultima - 1));
     giri({ limite: MATERIE_GIORNO, giorni: giorniAvanti, filtra: true });
     giri({ limite: Infinity, giorni: [...giorniAvanti].reverse(), filtra: false });
-  } else if (!fattibileOra) {
+  } else if (attivi.length) {
     // impossibile in ogni caso: riparto uniforme per esame, come prima, così i minuti mancanti sono dichiarati con i loro giorni
     for (const e of attivi) {
       const giorni = eachDay(oggi, addDays(e.data, -1));
       const forma = FORMA[e.tipo];
       const assegnati = new Map(giorni.map((d) => [d, 0]));
-      for (const b of blocchi) if (b.esameId === e.id) assegnati.set(b.data, (assegnati.get(b.data) ?? 0) + b.minuti);
+      for (const b of blocchi) if (b.esameId === e.id && b.tipo === 'studio') assegnati.set(b.data, (assegnati.get(b.data) ?? 0) + b.minuti);
       while (residui.get(e.id) > 0) {
         let scelto = null;
         for (const d of giorni) {
@@ -142,6 +135,24 @@ export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, recuperi =
         aggiungi(e.id, scelto, 'studio', m);
         assegnati.set(scelto, assegnati.get(scelto) + m);
       }
+    }
+  }
+
+  // Ripasso: appena lo studio dell'esame è completo, ogni giorno fino all'appello, negli ultimi RIPASSO_FINO giorni.
+  // Non conta nel fabbisogno: sono ore dedicate al ripasso.
+  for (const e of attivi) {
+    const forma = FORMA[e.tipo];
+    if (forma.provaGiorniPrima) {
+      const d = addDays(e.data, -forma.provaGiorniPrima);
+      const m = Math.min(forma.bloccoMin, capDi(d));
+      if (d >= oggi && m > 0) aggiungi(e.id, d, 'prova', m);
+    }
+    if (residui.get(e.id) > 0) continue;
+    const ultimoStudio = blocchi.filter((b) => b.esameId === e.id && b.tipo === 'studio').reduce((t, b) => (b.data > t ? b.data : t), addDays(oggi, -1));
+    const inizio = [oggi, addDays(ultimoStudio, 1), addDays(e.data, -RIPASSO_FINO)].reduce((a, b) => (b > a ? b : a));
+    for (const d of eachDay(inizio, addDays(e.data, -1))) {
+      const m = Math.min(forma.bloccoMin, capDi(d));
+      if (m > 0) aggiungi(e.id, d, 'ripasso', m);
     }
   }
 

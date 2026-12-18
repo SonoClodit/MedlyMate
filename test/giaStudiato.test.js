@@ -35,7 +35,7 @@ test('le ore già studiate riducono quello che resta da pianificare, il fabbisog
   const senza = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi });
   const { fatti } = impostaGiaStudiato({}, 'IMMUNOLOGIA', 20, oggi);
   const con = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi, fatti });
-  const pianificati = (s) => s.piano.blocchi.reduce((t, b) => t + b.minuti, 0);
+  const pianificati = (s) => s.piano.blocchi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((t, b) => t + b.minuti, 0);
   assert.equal(con.fattiMin.IMMUNOLOGIA, 1200);
   assert.equal(pianificati(senza) - pianificati(con), 1200);
   assert.equal(pianificati(con) + 1200, fabbMpe('medicina', 2, 'IMMUNOLOGIA', 5));
