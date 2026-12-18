@@ -135,7 +135,7 @@ const ChiusuraCtx = createContext(null);
 function Distintivo({ a }) {
   const ripasso = a.tipo === 'ripasso' || a.modalitaEsame;
   return (
-    <span className={`inline-flex w-fit items-center rounded-full bordo-sottile bg-superficie px-2 py-0.5 text-[0.7rem] font-semibold ${ripasso ? 'text-azione' : 'text-testo-2'}`}>
+    <span className={`inline-flex w-fit items-center rounded-full bordo-sottile bg-superficie px-2 py-0.5 text-[0.7rem] font-semibold ${ripasso ? 'text-azione [border-style:dashed] border-azione' : 'text-testo-2'}`}>
       {ripasso ? 'Ripasso' : 'Studio'}
     </span>
   );

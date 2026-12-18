@@ -300,6 +300,15 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
       testo: `Al ${dataLunga(e.data)} mancano ${formatoDurata(r.mancantiMin)} anche usando tutto il tempo libero. Aumenta le ore di studio in Profilo o valuta un appello successivo.`,
     });
   }
+  // Studio completo di un esame: il piano passa al ripasso e lo studente ne viene avvisato (una volta per esame)
+  const conRipasso = [...new Set(pianificati.filter((b) => b.data === oggi && b.tipo === 'ripasso').map((b) => b.esameId))];
+  for (const id of conRipasso) {
+    avvisi.push({
+      tipo: 'ripasso',
+      titolo: `Adesso è il momento del ripasso di ${nomeEsame(id)}`,
+      testo: 'Hai completato le ore di studio previste. Le ore di ripasso sono solo per ripassare, non contano nelle ore di studio.',
+    });
+  }
   const senzaSpazio = nonCollocati.reduce((s, n) => s + n.minuti, 0);
   if (senzaSpazio > 0) {
     avvisi.push({
