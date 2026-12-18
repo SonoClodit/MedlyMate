@@ -29,5 +29,7 @@ export function calcolaGiornata({ oggi, imp, lezioni = [], piani, appelli = {}, 
   const pianificati = stato.piano.blocchi.map((b) => (fatti[idBlocco(b)] || minutiFatti(fatti, idBlocco(b)) >= b.minuti ? { ...b, fatto: true } : b));
   // il piano di oggi resta salvato (con quello di ieri): domani i blocchi non spuntati diventano recuperi
   const pianoDaSalvare = daSalvare({ oggi, chiave, blocchi: stato.piano.blocchi.filter((b) => b.data === oggi), precedente });
-  return { ...stato, lezioni, occupazioni, liberi, pianificati, opzioni, simula, pianoDaSalvare, profilo };
+  // esami che avevano gia il ripasso nel piano di ieri: il messaggio di inizio ripasso non si ripete
+  const ripassiPrecedenti = [...new Set((precedente?.blocchi ?? []).filter((b) => b.tipo === 'ripasso').map((b) => b.esameId))];
+  return { ...stato, lezioni, occupazioni, liberi, pianificati, opzioni, simula, pianoDaSalvare, profilo, ripassiPrecedenti };
 }
