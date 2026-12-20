@@ -37,6 +37,10 @@ create trigger amicizie_avvisa
 create or replace function privato.dati_avvisa() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
+  -- Senza questo controllo ogni scrittura identica rilancia la sincronia: ciclo di scritture.
+  if tg_op = 'UPDATE' and old.dati is not distinct from new.dati then
+    return null;
+  end if;
   perform privato.utente_avvisa(new.user_id, 'dati');
   return null;
 end $$;
