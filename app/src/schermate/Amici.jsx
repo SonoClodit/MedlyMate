@@ -13,6 +13,8 @@ import { statoAmico } from '@core/insieme.js';
 import { scrivi as scriviDato, leggi as leggiDato, CHIAVI } from '../dati/archivio.js';
 import { ChiStudia, InterruttoreNotifiche } from '../componenti/Insieme.jsx';
 import { ElencoStanze } from '../componenti/Stanze.jsx';
+import { ascolta } from '../dati/tempoReale.js';
+import { utente } from '../dati/supabase.js';
 import { chiediAmicizia, classifica, classificaSettimana, leMieAmicizie, mieiInvitati, profiloDi, rispondiAmicizia, segnala, togliAmicizia } from '../dati/gioco.js';
 import { traguardiSociali } from '@core/inviti.js';
 import { Pulsante } from '../componenti/base.jsx';
@@ -414,6 +416,12 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
   const amiciIds = new Set((a.dati ?? []).filter((r) => r.stato === 'accettata').map((r) => r.user_id));
   const richieste = (a.dati ?? []).filter((r) => r.stato === 'attesa' && r.verso === 'ricevuta').length;
   const ricarica = () => setVersione((v) => v + 1);
+  // richieste, accettazioni e rimozioni arrivano subito, senza cambiare pagina (supabase/live.sql)
+  useEffect(() => {
+    const id = utente()?.id;
+    if (!id) return undefined;
+    return ascolta(`utente:${id}`, (e) => { if (e.evento === 'amicizie' || e.evento === 'unito') setVersione((v) => v + 1); });
+  }, []);
   const p = giocatore.profilo;
   const conto = { punti: percorso.punti.totale, livello: percorso.livello.livello };
   const inStudio = (insieme?.amici ?? []).filter((x) => statoAmico(x)).length;

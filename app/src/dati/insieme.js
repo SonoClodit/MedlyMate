@@ -6,6 +6,7 @@ import { presenzaDaSessione } from '@core/insieme.js';
 import { dati, utente } from './supabase.js';
 import { CHIAVI, leggi, scrivi } from './archivio.js';
 import { avvisaAmici } from './notifiche.js';
+import { ascolta, inTempoReale } from './tempoReale.js';
 
 const OGNI_MS = 30_000;
 const rpc = (nome, corpo = {}) => dati(`/rest/v1/rpc/${nome}`, { metodo: 'POST', corpo });
@@ -56,9 +57,11 @@ export function useStudioInsieme({ sessione, attivo, mostra }) {
       }).catch(() => {});
     };
     leggiTutto();
-    const t = setInterval(leggiTutto, OGNI_MS);
+    // con il tempo reale attivo l'avviso 'presenza' basta; il controllo ogni 60 s è solo di riserva
+    const t = setInterval(leggiTutto, inTempoReale() ? 60_000 : OGNI_MS);
     document.addEventListener('visibilitychange', leggiTutto);
-    return () => { vivo = false; clearInterval(t); document.removeEventListener('visibilitychange', leggiTutto); };
+    const togli = utente()?.id ? ascolta(`utente:${utente().id}`, (e) => { if (e.evento === 'presenza' || e.evento === 'unito') leggiTutto(); }) : () => {};
+    return () => { vivo = false; clearInterval(t); togli(); document.removeEventListener('visibilitychange', leggiTutto); };
   }, [attivo]);
 
   return { amici, bonus, sessioni };

@@ -5,7 +5,7 @@
 // l'app è aperta e visibile, quando torna in primo piano o in rete, e subito quando va in secondo piano.
 import * as account from './supabase.js';
 import { provaAttiva } from './prova.js';
-import { chiudiTempoReale } from './tempoReale.js';
+import { chiudiTempoReale, ascolta } from './tempoReale.js';
 import { disattiva as disattivaNotifiche } from './notifiche.js';
 import { CHIAVI_SINCRONIZZATE, scegliStato, unisciStati } from '@core/sincronia.js';
 import { CHIAVI, SINCRONIZZATE, grezzo, leggiGrezzo, ricarica, quandoCambiaSincronizzato } from './archivio.js';
@@ -89,7 +89,11 @@ export function ascoltaDispositivo() {
   window.addEventListener('pageshow', ora);
   window.addEventListener('focus', ora);
   window.addEventListener('online', ora);
+  // un cambio fatto su un altro dispositivo dello stesso account (supabase/live.sql): si sincronizza subito
+  const id = account.utente()?.id;
+  const togli = id ? ascolta(`utente:${id}`, (e) => { if (e.evento === 'dati' || e.evento === 'unito') programmaSincronia(300); }) : () => {};
   return () => {
+    togli();
     clearInterval(giro);
     document.removeEventListener('visibilitychange', visibile);
     window.removeEventListener('pagehide', ora);
