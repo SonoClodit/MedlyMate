@@ -14,7 +14,11 @@ export { account };
 
 const CHIAVE_BASE = 'medlymate.base'; // { utente, dati }: ultima versione concordata con l'account, solo su questo dispositivo
 const OGNI_MS = 20_000;
-const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Confronto senza badare all'ordine delle chiavi: il database (jsonb) le riordina, e un confronto sbagliato
+// farebbe riscrivere l'account a ogni giro, con un avviso che fa ripartire la sincronizzazione.
+const canonico = (v) => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x)
+  ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
+const uguali = (a, b) => canonico(a) === canonico(b);
 
 const raccogli = () => Object.fromEntries(
   CHIAVI_SINCRONIZZATE.map((k) => [k, leggiGrezzo(SINCRONIZZATE[k], undefined)]).filter(([, v]) => v !== undefined),
@@ -91,7 +95,7 @@ export function ascoltaDispositivo() {
   window.addEventListener('online', ora);
   // un cambio fatto su un altro dispositivo dello stesso account (supabase/live.sql): si sincronizza subito
   const id = account.utente()?.id;
-  const togli = id ? ascolta(`utente:${id}`, (e) => { if (e.evento === 'dati' || e.evento === 'unito') programmaSincronia(300); }) : () => {};
+  const togli = id ? ascolta(`utente:${id}`, (e) => { if (e.evento === 'dati') programmaSincronia(2000); }) : () => {};
   return () => {
     togli();
     clearInterval(giro);
