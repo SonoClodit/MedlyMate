@@ -28,7 +28,7 @@ export function Foglio({ titolo, onChiudi, children }) {
     };
     document.addEventListener('keydown', esc);
     document.addEventListener('keydown', tab);
-    return () => { document.removeEventListener('keydown', esc); document.removeEventListener('keydown', tab); prima?.focus?.(); };
+    return () => { document.removeEventListener('keydown', esc); document.removeEventListener('keydown', tab); prima?.focus?.({ preventScroll: true }); };
   }, []);
   return (
     <motion.div className="fixed inset-0 z-40 grid items-end overflow-hidden overscroll-contain bg-black/40 tablet:items-center tablet:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.2 } }} transition={{ duration: 0.25 }} onClick={onChiudi}>

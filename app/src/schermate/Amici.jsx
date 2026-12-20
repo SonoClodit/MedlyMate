@@ -2,10 +2,9 @@
 // richieste per nome utente, amici, ospedale di un amico in 3D, segnalazione di un nome.
 // Dati da src/dati/gioco.js; gli altri vedono solo dati di gioco, mai lo studio (supabase/gioco.sql).
 import { terrenoAttivo } from '../dati/terreno.js';
-import { Indicatore } from '../componenti/Indicatore.jsx';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { curvaUscita } from '@sistema/movimento.js';
+import { curvaUscita, molle } from '@sistema/movimento.js';
 import { esitoAmicizia, statoDaProfilo } from '@core/gioco.js';
 import { STADI } from '@core/ospedale.js';
 import { moderaNome } from '@core/moderazione.js';
@@ -316,7 +315,7 @@ function Testata({ p, settimana, caricando = false, onInvita, onModifica, numeri
     <header className="grid gap-3">
       <h1 className="pt-1 text-titolo font-[650] leading-tight">Community</h1>
       <motion.div initial={ridotto ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: curvaUscita }}
-        className="relative isolate grid gap-3.5 overflow-hidden rounded-scheda bg-scena-fondo p-4 text-luce shadow-scheda tablet:p-5">
+        className="relative isolate grid gap-2.5 overflow-hidden rounded-scheda bg-scena-fondo p-4 text-luce shadow-scheda tablet:p-5">
         {p && (
           <div className="flex items-center gap-3">
             <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#36D995] font-display text-[1.15rem] font-bold uppercase text-[#0B2223]">{p.nome_utente.slice(0, 1)}</span>
@@ -330,7 +329,7 @@ function Testata({ p, settimana, caricando = false, onInvita, onModifica, numeri
             </button>
           </div>
         )}
-        <p className={`min-h-[3rem] max-w-[52ch] text-[0.92rem] ${p ? 'text-[#DCEBE6]' : 'text-[1rem]'}`} aria-live="polite">{frase ?? '\u00A0'}</p>
+        <p className={`min-h-[1.4rem] max-w-[52ch] text-[0.92rem] ${p ? 'text-[#DCEBE6]' : 'text-[1rem]'}`} aria-live="polite">{frase ?? '\u00A0'}</p>
         {p && inStudio > 0 && (
           <a href="#focus" className="focus-premi inline-flex min-h-11 w-fit max-w-full items-center gap-2.5 rounded-full bg-[#36D995]/20 py-2 pl-4 pr-4 text-[0.9rem] font-bold text-[#D7FBEA] no-underline shadow-[inset_0_0_0_1px_rgba(54,217,149,0.55)] transition-colors hover:bg-[#36D995]/30">
             <span className="h-2 w-2 shrink-0 rounded-full bg-[#36D995] focus-respiro" aria-hidden="true" />
@@ -403,6 +402,16 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
   const [modifica, setModifica] = useState(false);
   const daHash = () => { const v = location.hash.slice(1).split('-')[1]; return SCHEDE.some(([k]) => k === v) ? v : null; };
   const [scheda, setScheda] = useState(() => daHash() ?? 'insieme');
+  // Pillola delle schede: una sola, misurata sul bottone attivo (niente layoutId: su questa pagina scendeva dall'alto).
+  const ridottoSchede = useReducedMotion();
+  const schedaRef = useRef({});
+  const [sotto, setSotto] = useState(null);
+  useLayoutEffect(() => {
+    const misura = () => { const el = schedaRef.current[scheda]; if (el) setSotto({ x: el.offsetLeft, w: el.offsetWidth }); };
+    misura();
+    window.addEventListener('resize', misura);
+    return () => window.removeEventListener('resize', misura);
+  }, [scheda]);
   const prima = useRef(SCHEDE.findIndex(([k]) => k === scheda));
   const dx = 14 * (Math.sign(SCHEDE.findIndex(([k]) => k === scheda) - prima.current) || 0); // da che parte arriva il contenuto
   useEffect(() => { prima.current = SCHEDE.findIndex(([k]) => k === scheda); }, [scheda]);
@@ -444,11 +453,11 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
         </section>
       ) : (
         <>
-          <div role="tablist" aria-label="Sezioni di Community" className="grid grid-cols-3 gap-1 rounded-full bg-superficie-2 p-1 tablet:hidden">
+          <div role="tablist" aria-label="Sezioni di Community" className="relative grid grid-cols-3 gap-1 rounded-full bg-superficie-2 p-1 tablet:hidden">
+            {sotto && <motion.span aria-hidden="true" initial={false} animate={{ x: sotto.x, width: sotto.w }} transition={ridottoSchede ? { duration: 0 } : molle.indicatore} className="absolute bottom-1 left-0 top-1 rounded-full bg-azione" />}
             {SCHEDE.map(([k, n]) => (
-              <button key={k} type="button" role="tab" id={`tab-com-${k}`} aria-selected={scheda === k} aria-controls={`pannello-com-${k}`} onClick={() => scegli(k)}
+              <button key={k} ref={(el) => { schedaRef.current[k] = el; }} type="button" role="tab" id={`tab-com-${k}`} aria-selected={scheda === k} aria-controls={`pannello-com-${k}`} onClick={() => scegli(k)}
                 className={`relative inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[0.9rem] font-bold transition-colors duration-200 ${scheda === k ? 'text-su-azione' : 'text-testo-2'}`}>
-                <Indicatore attivo={scheda === k} gruppo="tab-community" className="bg-azione" />
                 <span className="relative">{n}</span>
                 {k === 'amici' && richieste > 0 && <span className="relative grid h-5 min-w-5 place-items-center rounded-full bg-[#C7343A] px-1 text-[0.7rem] font-bold text-white numeri" aria-label={`${richieste} richieste`}>{richieste}</span>}
               </button>
