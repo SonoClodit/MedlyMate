@@ -23,7 +23,7 @@ export function useGiornata(oggi) {
       moduli: leggi(CHIAVI.moduli, {})[chiave] ?? {},
       fatti, pianoSalvato: leggi(CHIAVI.pianoGiorno, null), chiave,
     });
-    const g = giornata({ oggi, occupazioni: calcolo.occupazioni, pianificati: calcolo.pianificati, esami: calcolo.esami, rischi: calcolo.piano.rischi, opzioni: calcolo.opzioni, fatti, ripassiPrecedenti: calcolo.ripassiPrecedenti });
+    const g = giornata({ oggi, occupazioni: calcolo.occupazioni, pianificati: calcolo.pianificati, esami: calcolo.esami, rischi: calcolo.piano.rischi, opzioni: calcolo.opzioni, fatti, ripassiPrecedenti: calcolo.ripassiPrecedenti, saltatiMin: calcolo.saltatiMin });
     const esami = riepilogoEsami({ esami: calcolo.esami, oggi, liberi: calcolo.liberi, fattiMin: calcolo.fattiMin, piano: calcolo.piano });
     const opzioniOggi = opzioniDel(oggi, calcolo.opzioni);
     // Studio registrato oggi: blocchi spuntati e minuti di Focus con la data di oggi (tutto reale).

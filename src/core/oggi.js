@@ -4,6 +4,7 @@ import { modalitaEsame } from './modalitaesame.js';
 import { addDays, daysBetween } from './dates.js';
 import { INIZIO_MIN, FINE_MIN, MINIMO_MIN, finestreStudio, giornataDi, opzioniDel } from './occupazioni.js';
 import { singolare, formatoDurata, nomeLeggibile, dataLunga, giornoSettimana } from './testi.js';
+import { SALTATI_ALLARME_MIN } from './piano.js';
 
 export { INIZIO_MIN, FINE_MIN };
 
@@ -152,17 +153,11 @@ export function minutiFatti(fatti, bloccoId) {
   return tot;
 }
 
-function etichettaRecupero(dataOrigine, oggi) {
-  const giorni = daysBetween(dataOrigine, oggi);
-  if (giorni === 1) return 'Recupero da ieri';
-  if (giorni < 7) return `Recupero di ${giornoSettimana(dataOrigine).toLowerCase()}`;
-  return `Recupero dal ${dataLunga(dataOrigine)}`;
-}
 
 const verboResta = (min) => (singolare(min) ? 'Resta' : 'Restano');
 const conta = (n, uno, molti) => `${n} ${n === 1 ? uno : molti}`;
 
-function frase({ lezioni, tirocini, studioMin, ripassoMin = 0, recuperi, oggi }) {
+function frase({ lezioni, tirocini, studioMin, ripassoMin = 0, saltatiMin = 0 }) {
   const impegni = [];
   for (const t of tirocini) impegni.push(`Tirocinio in ${t.titolo}`);
   if (lezioni.length) impegni.push(conta(lezioni.length, 'lezione', 'lezioni'));
@@ -171,13 +166,19 @@ function frase({ lezioni, tirocini, studioMin, ripassoMin = 0, recuperi, oggi })
   let s = `${prima} e ${studio}.`;
   // il ripasso sono ore dedicate al ripasso: non entrano nel conteggio dello studio
   if (ripassoMin > 0) s += ` Altri ${formatoDurata(ripassoMin)} sono di ripasso dell’esame.`;
-  const recMin = recuperi.reduce((t, r) => t + r.minuti, 0);
-  if (recMin > 0) {
-    const tuttiIeri = recuperi.every((r) => r.daData === addDays(oggi, -1));
-    const v = verboResta(recMin);
-    s += tuttiIeri ? ` Da ieri ${v.toLowerCase()} ${formatoDurata(recMin)} da recuperare.` : ` ${v} ${formatoDurata(recMin)} da recuperare.`;
-  }
+  // le ore saltate non si recuperano: restano nel conto e il piano le ridistribuisce
+  if (saltatiMin > 0) s += ` Ieri non hai studiato ${formatoDurata(saltatiMin)}: il piano le ridistribuisce nei giorni che restano.`;
   return s;
+}
+
+// Avviso quando le ore saltate dal giorno prima superano la soglia: prestare attenzione allo studio.
+export function avvisoSaltati(saltatiMin) {
+  if (saltatiMin < SALTATI_ALLARME_MIN) return null;
+  return {
+    tipo: 'saltati',
+    titolo: `Hai saltato ${formatoDurata(saltatiMin)} di studio`,
+    testo: 'Il piano le ridistribuisce nei giorni che restano, ma ogni giorno saltato aumenta il carico dei giorni dopo. Prova a tenere le sessioni di oggi.',
+  };
 }
 
 const luogo = (o) => [o.docente ? nomeLeggibileParole(o.docente) : '', (o.aula ?? '').replace(/\s*\[([^\]]*)\]/, ', $1')].filter(Boolean).join(' · ');
@@ -217,20 +218,16 @@ function traslaPiano({ occupazioni, attivita, fisse, usati, opzioni, ritardo }) 
   return { pezzi, nonCollocati: [] };
 }
 
-export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], opzioni = {}, fatti = {}, ripassiPrecedenti = [] }) {
+export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], opzioni = {}, fatti = {}, ripassiPrecedenti = [], saltatiMin = 0 }) {
   const esame = new Map(esami.map((e) => [e.id, e]));
   const nomeEsame = (id) => nomeLeggibile(esame.get(id)?.nome ?? id);
   const delGiorno = occupazioni.filter((o) => o.data === oggi).sort((a, b) => a.daMin - b.daMin);
   const valide = delGiorno.filter((o) => o.stato !== 'annullata');
 
-  // il piano di oggi: i recuperi sono blocchi di oggi con `daData`, il giorno in cui erano previsti
-  const recuperi = pianificati.filter((b) => b.data === oggi && b.tipo === 'recupero').sort((a, b) => a.daData.localeCompare(b.daData));
-  const diOggi = pianificati.filter((b) => b.data === oggi && b.tipo !== 'recupero').sort((a, b) => PRIORITA[a.tipo] - PRIORITA[b.tipo]);
+  // il piano di oggi: nessun recupero, le ore saltate sono già ridistribuite nei blocchi di oggi
+  const diOggi = pianificati.filter((b) => b.data === oggi).sort((a, b) => PRIORITA[a.tipo] - PRIORITA[b.tipo]);
 
-  const attivita = [
-    ...recuperi.map((b) => ({ id: idBlocco(b), esameId: b.esameId, tipo: 'recupero', minuti: b.minuti, fatto: b.fatto, etichetta: etichettaRecupero(b.daData, oggi) })),
-    ...diOggi.map((b) => ({ id: idBlocco(b), esameId: b.esameId, tipo: b.tipo, minuti: b.minuti, fatto: b.fatto, etichetta: NOME_TIPO[b.tipo] })),
-  ];
+  const attivita = diOggi.map((b) => ({ id: idBlocco(b), esameId: b.esameId, tipo: b.tipo, minuti: b.minuti, fatto: b.fatto, etichetta: NOME_TIPO[b.tipo] }));
   // Sessioni già fatte con il loro orario (segnato quando si spunta): restano dove sono. Si ricalcola solo il resto,
   // attorno a loro; le sessioni nuove non riusano i loro numeri.
   const fisse = [];
@@ -292,6 +289,8 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
   const titoloDaFare = daFareAperti.length && daFareAperti.every((a) => a.daMin >= 17 * 60) ? 'Da fare stasera' : 'Da fare oggi';
 
   const avvisi = [];
+  const saltati = avvisoSaltati(saltatiMin);
+  if (saltati) avvisi.push(saltati);
   for (const r of rischi) {
     const e = esame.get(r.esameId);
     avvisi.push({
@@ -315,7 +314,7 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
     avvisi.push({
       tipo: 'senza-spazio',
       titolo: `${formatoDurata(senzaSpazio)} ${singolare(senzaSpazio) ? 'non entra' : 'non entrano'} nella giornata`,
-      testo: 'Tra lezioni e impegni oggi non c’è spazio per tutto lo studio previsto. Restano da recuperare nei prossimi giorni.',
+      testo: 'Tra lezioni e impegni oggi non c’è spazio per tutto lo studio previsto. Le ore restano nel conto: il piano le ridistribuisce nei giorni che restano.',
     });
   }
 
@@ -328,7 +327,7 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
       tirocini: valide.filter((o) => o.tipo === 'tirocinio'),
       studioMin: diOggi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((s, b) => s + b.minuti, 0),
       ripassoMin: diOggi.filter((b) => b.tipo === 'ripasso').reduce((s, b) => s + b.minuti, 0),
-      recuperi: recuperi.filter((b) => !b.fatto), oggi,
+      saltatiMin,
     }),
     impegni: valide.map((o) => ({ daMin: o.daMin, aMin: o.aMin, tipo: o.tipo })),
     lezioni: delGiorno.map((o) => ({ daMin: o.daMin, aMin: o.aMin, tipo: o.tipo, stato: o.stato ?? 'normale', previsto: Boolean(o.previsto), titolo: nomeLeggibile(o.titolo), luogo: luogo(o) })),

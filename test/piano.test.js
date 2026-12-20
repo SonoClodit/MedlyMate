@@ -51,46 +51,7 @@ test('daRecuperare: blocchi passati non fatti', () => {
   assert.deepEqual(daRecuperare({ pianificati, oggi: '2026-12-03' }).map((b) => b.data), ['2026-12-01']);
 });
 
-// Recuperi: blocchi saltati nei giorni scorsi. Vanno oggi, prima del resto, e fanno parte del fabbisogno residuo:
-// non si aggiungono sopra (altrimenti quei minuti verrebbero contati due volte).
-test('recupero: messo oggi, senza contare due volte i minuti', () => {
-  const esami = [{ id: 'B', tipo: 'pratico', data: '2026-12-21', fabbisognoMin: 3600 }];
-  const senza = costruisciPiano({ esami, oggi: '2026-12-01', liberi, fattiMin: {} });
-  const con = costruisciPiano({ esami, oggi: '2026-12-01', liberi, fattiMin: {}, recuperi: [{ esameId: 'B', minuti: 45, daData: '2026-11-30' }] });
-  const rec = con.blocchi.filter((b) => b.tipo === 'recupero');
-  assert.deepEqual(rec, [{ esameId: 'B', data: '2026-12-01', minuti: 45, tipo: 'recupero', daData: '2026-11-30', fatto: false }]);
-  assert.equal(somma(con.blocchi, 'B'), 3600);
-  assert.equal(somma(senza.blocchi, 'B'), 3600);
-  const oggi = con.blocchi.filter((b) => b.data === '2026-12-01').reduce((s, b) => s + b.minuti, 0);
-  assert.ok(oggi <= 240);
-});
-test('recupero: mai oltre la capacità di oggi; il resto va nei giorni dopo', () => {
-  const esami = [{ id: 'B', tipo: 'pratico', data: '2026-12-21', fabbisognoMin: 3600 }];
-  const p = costruisciPiano({ esami, oggi: '2026-12-01', liberi, fattiMin: {}, recuperi: [{ esameId: 'B', minuti: 300, daData: '2026-11-30' }] });
-  assert.equal(p.blocchi.find((b) => b.tipo === 'recupero').minuti, 240);
-  assert.equal(p.blocchi.filter((b) => b.data === '2026-12-01').reduce((s, b) => s + b.minuti, 0), 240);
-  assert.equal(somma(p.blocchi, 'B'), 3600);
-  assert.deepEqual(p.rischi, []);
-});
-test('recupero: mai oltre quello che resta da studiare, ignorato per esami già passati', () => {
-  const esami = [
-    { id: 'A', tipo: 'misto', data: '2026-12-10', fabbisognoMin: 600 },
-    { id: 'X', tipo: 'misto', data: '2026-12-01', fabbisognoMin: 600 },
-  ];
-  const p = costruisciPiano({ esami, oggi: '2026-12-01', liberi, fattiMin: { A: 570 }, recuperi: [{ esameId: 'A', minuti: 60, daData: '2026-11-30' }, { esameId: 'X', minuti: 60, daData: '2026-11-30' }] });
-  assert.deepEqual(p.blocchi.filter((b) => b.tipo === 'recupero').map((b) => [b.esameId, b.minuti]), [['A', 30]]);
-  assert.equal(somma(p.blocchi, 'A'), 30);
-  assert.equal(somma(p.blocchi, 'X'), 0);
-});
-test('recupero: due giorni saltati dello stesso esame restano due blocchi', () => {
-  const esami = [{ id: 'A', tipo: 'misto', data: '2026-12-20', fabbisognoMin: 3000 }];
-  const p = costruisciPiano({ esami, oggi: '2026-12-01', liberi, fattiMin: {}, recuperi: [{ esameId: 'A', minuti: 60, daData: '2026-11-27' }, { esameId: 'A', minuti: 45, daData: '2026-11-30' }] });
-  assert.deepEqual(p.blocchi.filter((b) => b.tipo === 'recupero').map((b) => [b.daData, b.minuti]), [['2026-11-27', 60], ['2026-11-30', 45]]);
-  assert.equal(somma(p.blocchi, 'A'), 3000);
-});
-
-// Scelte del giorno ("oggi preferisco studiare…"): blocchi per l'esame scelto, oggi, dopo i recuperi.
-// Come i recuperi fanno parte del residuo: il totale di ogni esame non cambia mai.
+// Scelte del giorno ("oggi preferisco studiare…"): blocchi per l'esame scelto, oggi. Il totale di ogni esame non cambia mai.
 test('scelti: oggi va all’esame scelto, l’altro recupera nei giorni dopo, totali invariati', () => {
   const esami = [
     { id: 'A', tipo: 'misto', data: '2026-12-20', fabbisognoMin: 1800 },
@@ -107,14 +68,14 @@ test('scelti: oggi va all’esame scelto, l’altro recupera nei giorni dopo, to
   assert.equal(somma(con.blocchi, 'B'), 1800);
   assert.deepEqual(con.rischi, []);
 });
-test('scelti: dopo i recuperi, mai oltre la capacità di oggi né oltre il residuo', () => {
+test('scelti: oggi, mai oltre la capacità di oggi né oltre il residuo', () => {
   const esami = [
     { id: 'A', tipo: 'misto', data: '2026-12-20', fabbisognoMin: 1800 },
     { id: 'B', tipo: 'misto', data: '2027-01-20', fabbisognoMin: 100 },
   ];
-  const p = costruisciPiano({ esami, oggi: '2026-12-01', liberi, fattiMin: {}, recuperi: [{ esameId: 'A', minuti: 200, daData: '2026-11-30' }], scelti: [{ esameId: 'B', minuti: 120 }] });
+  const p = costruisciPiano({ esami, oggi: '2026-12-01', liberi, fattiMin: {}, scelti: [{ esameId: 'B', minuti: 120 }] });
   const tipi = p.blocchi.filter((b) => b.data === '2026-12-01').map((b) => [b.esameId, b.tipo, b.minuti]);
-  assert.deepEqual(tipi, [['A', 'recupero', 200], ['B', 'scelto', 40]]);
+  assert.ok(tipi.some((x) => x[0] === 'B' && x[1] === 'scelto' && x[2] === 100)); // il residuo di B è 100: tutto oggi
   assert.equal(somma(p.blocchi, 'B'), 100);
   // esame non nel piano: ignorato
   const q = costruisciPiano({ esami, oggi: '2026-12-01', liberi, fattiMin: {}, scelti: [{ esameId: 'Z', minuti: 60 }] });

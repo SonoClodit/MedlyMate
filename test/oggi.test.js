@@ -142,27 +142,26 @@ const lezioni = [
   { data: '2026-11-24', daMin: h(17), aMin: h(19), tipo: 'lezione', titolo: 'FISIOLOGIA', docente: 'Fabris', aula: 'Aula 1A [Edificio H3]', stato: 'normale' },
   { data: '2026-11-25', daMin: h(9), aMin: h(13), tipo: 'lezione', titolo: 'FISIOLOGIA', stato: 'normale' },
 ];
-// Il piano di oggi (costruisciPiano): il recupero è un blocco di oggi con la data del giorno saltato.
+// Il piano di oggi (costruisciPiano): le ore saltate ieri sono già ridistribuite nei blocchi di oggi (nessun recupero).
 const pianificati = [
   { esameId: 'ana', data: '2026-11-24', minuti: 90, tipo: 'studio', fatto: false },
-  { esameId: 'imm', data: '2026-11-24', minuti: 45, tipo: 'recupero', daData: '2026-11-23', fatto: false },
+  { esameId: 'imm', data: '2026-11-24', minuti: 45, tipo: 'studio', fatto: false },
   { esameId: 'imm', data: '2026-11-25', minuti: 60, tipo: 'studio', fatto: false },
 ];
 
-test('giornata: lezioni del giorno, recupero prima dello studio, frase e avvisi', () => {
-  const g = giornata({ oggi: '2026-11-24', occupazioni: lezioni, pianificati, esami, rischi: [{ esameId: 'fis', mancantiMin: 130 }] });
+test('giornata: lezioni del giorno, studio, frase e avvisi; le ore saltate non sono un recupero', () => {
+  const g = giornata({ oggi: '2026-11-24', occupazioni: lezioni, pianificati, esami, rischi: [{ esameId: 'fis', mancantiMin: 130 }], saltatiMin: 45 });
   assert.equal(g.giorno, 'Martedì');
   assert.equal(g.titolo, '24 novembre');
   assert.equal(g.lezioni.length, 3);
   assert.equal(g.lezioni[0].titolo, 'Neuroanatomia');
   assert.deepEqual(g.daFare.map((a) => [a.tipo, a.esame, a.daMin, a.aMin]), [
-    ['recupero', 'Immunologia', h(19, 30), h(20, 15)],
-    ['studio', 'C.I. Anatomia umana', h(20, 15), h(21, 45)],
+    ['studio', 'C.I. Anatomia umana', h(19, 30), h(21)],
+    ['studio', 'Immunologia', h(21), h(21, 45)],
   ]);
   assert.equal(g.pause, undefined, 'nessuna pausa programmata nella giornata');
-  assert.equal(g.daFare[0].etichetta, 'Recupero da ieri');
   assert.equal(g.titoloDaFare, 'Da fare stasera');
-  assert.equal(g.frase, '3 lezioni e 1 h 30 di studio. Da ieri restano 45 min da recuperare.');
+  assert.equal(g.frase, '3 lezioni e 2 h 15 di studio. Ieri non hai studiato 45 min: il piano le ridistribuisce nei giorni che restano.');
   assert.deepEqual(g.avvisi, [{
     tipo: 'ritardo',
     titolo: 'C.I. Fisiologia è in ritardo',
@@ -173,25 +172,22 @@ test('giornata: lezioni del giorno, recupero prima dello studio, frase e avvisi'
 test('giornata: blocchi di oggi già fatti restano in lista come fatti', () => {
   const p = pianificati.map((b) => (b.tipo === 'studio' ? { ...b, fatto: true } : b));
   const g = giornata({ oggi: '2026-11-24', occupazioni: lezioni, pianificati: p, esami, rischi: [] });
-  assert.equal(g.daFare.find((a) => a.tipo === 'studio').fatto, true);
-  assert.equal(g.daFare.find((a) => a.tipo === 'recupero').fatto, false);
+  assert.ok(g.daFare.every((a) => a.fatto));
   assert.deepEqual(g.avvisi, []);
 });
 
 test('giornata: se arriva più studio di quanto entri, lo dichiara (rete di sicurezza)', () => {
   const p = [
-    { esameId: 'imm', data: '2026-11-24', minuti: 60, tipo: 'recupero', daData: '2026-11-20', fatto: false },
+    { esameId: 'imm', data: '2026-11-24', minuti: 60, tipo: 'studio', fatto: false },
     { esameId: 'ana', data: '2026-11-24', minuti: 240, tipo: 'studio', fatto: false },
   ];
   const g = giornata({ oggi: '2026-11-24', occupazioni: lezioni, pianificati: p, esami, rischi: [] });
-  assert.equal(g.daFare.find((a) => a.tipo === 'recupero').etichetta, 'Recupero di venerdì');
-  assert.deepEqual(g.daFare.map((a) => a.daMin), [h(19, 30), h(20, 30)]);
   const collocati = g.daFare.reduce((s, a) => s + a.minuti, 0);
   // libero: solo 19:30–22:00 (prima delle 9 non si studia) → 150 su 300 richiesti
   assert.equal(collocati, 150);
   assert.deepEqual(g.avvisi.map((a) => a.tipo), ['senza-spazio']);
   assert.equal(g.avvisi[0].titolo, '2 h 30 non entrano nella giornata');
-  assert.equal(g.frase, '3 lezioni e 4 h di studio. Resta 1 h da recuperare.');
+  assert.equal(g.frase, '3 lezioni e 5 h di studio.');
 });
 
 test('giornata: giorno libero e tirocinio', () => {
@@ -202,26 +198,18 @@ test('giornata: giorno libero e tirocinio', () => {
   assert.equal(t.frase, 'Tirocinio in Cardiologia e 1 h di studio.');
 });
 
-test('giornata: un recupero fatto resta in lista come fatto e non conta più', () => {
-  const p = pianificati.map((b) => (b.tipo === 'recupero' ? { ...b, fatto: true } : b));
-  const g = giornata({ oggi: '2026-11-24', occupazioni: lezioni, pianificati: p, esami, rischi: [] });
-  const r = g.daFare.find((a) => a.tipo === 'recupero');
-  assert.equal(r.fatto, true);
-  assert.equal(r.daMin, h(19, 30));
-  assert.equal(g.frase, '3 lezioni e 1 h 30 di studio.');
-});
-
 test('giornata: ignora blocchi di altri giorni, idBlocco distingue i recuperi', () => {
   const p = [
     ...pianificati,
     { esameId: 'imm', data: '2026-11-23', minuti: 45, tipo: 'studio', fatto: false },
-    { esameId: 'imm', data: '2026-11-24', minuti: 30, tipo: 'recupero', daData: '2026-11-20', fatto: false },
+    { esameId: 'fis', data: '2026-11-24', minuti: 30, tipo: 'studio', fatto: false },
   ];
   const g = giornata({ oggi: '2026-11-24', occupazioni: lezioni, pianificati: p, esami, rischi: [] });
-  const rec = g.daFare.filter((a) => a.tipo === 'recupero');
-  assert.deepEqual(rec.map((a) => a.etichetta), ['Recupero di venerdì', 'Recupero da ieri']);
-  assert.equal(new Set(rec.map((a) => a.id)).size, 2);
-  assert.equal(g.frase, '3 lezioni e 1 h 30 di studio. Resta 1 h 15 da recuperare.');
+  assert.equal(new Set(g.daFare.map((a) => a.id)).size, g.daFare.length);
+  // 150 min liberi dopo le 19:30: 135 entrano, i 30 min in più sono dichiarati
+  assert.equal(g.daFare.reduce((s, a) => s + a.minuti, 0), 135);
+  assert.ok(g.avvisi.some((a) => a.tipo === 'senza-spazio' && a.titolo === '30 min non entrano nella giornata'));
+  assert.equal(g.frase, '3 lezioni e 2 h 45 di studio.');
 });
 
 test('giornata: l’ora d’inizio di oggi sposta lo studio', () => {
@@ -231,14 +219,14 @@ test('giornata: l’ora d’inizio di oggi sposta lo studio', () => {
   assert.deepEqual(g.daFare.map((a) => [a.daMin, a.aMin]), [[h(15), h(17)]]);
 });
 
-test('giornata: il blocco scelto da te va dopo i recuperi e prima dello studio previsto', () => {
+test('giornata: il blocco scelto da te va prima dello studio previsto', () => {
   const p = [
     { esameId: 'ana', data: '2026-11-24', minuti: 30, tipo: 'studio', fatto: false },
     { esameId: 'imm', data: '2026-11-24', minuti: 60, tipo: 'scelto', fatto: false },
-    { esameId: 'fis', data: '2026-11-24', minuti: 30, tipo: 'recupero', daData: '2026-11-23', fatto: false },
+    { esameId: 'fis', data: '2026-11-24', minuti: 30, tipo: 'studio', fatto: false },
   ];
   const g = giornata({ oggi: '2026-11-24', occupazioni: lezioni, pianificati: p, esami });
-  assert.deepEqual(g.daFare.map((a) => [a.tipo, a.etichetta]), [['recupero', 'Recupero da ieri'], ['scelto', 'Scelto da te'], ['studio', 'Studio']]);
+  assert.deepEqual(g.daFare.map((a) => [a.tipo, a.etichetta]), [['scelto', 'Scelto da te'], ['studio', 'Studio'], ['studio', 'Studio']]);
 });
 
 // Sessioni e pause consigliate: niente blocchi lunghi, lo studio si distribuisce nella giornata.

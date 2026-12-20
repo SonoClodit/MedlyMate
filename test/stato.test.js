@@ -63,7 +63,7 @@ test('costruisciStato: solo gli esami con data futura entrano nel piano', () => 
   assert.equal(s.esami.length, 3);
 });
 
-test('costruisciStato: quantità giuste, recupero contato una volta sola', () => {
+test('costruisciStato: le ore saltate restano nel conto, non diventano un blocco e non si contano due volte', () => {
   const appelli = { IMMUNOLOGIA: { appelli: ['2027-01-15'], scelto: '2027-01-15' } };
   const fabb = fabbMpe('medicina', 2, 'IMMUNOLOGIA', 5);
   const ieri = [{ esameId: 'IMMUNOLOGIA', data: '2026-11-23', minuti: 60, tipo: 'studio' }, { esameId: 'IMMUNOLOGIA', data: '2026-11-23', minuti: 45, tipo: 'ripasso' }];
@@ -73,8 +73,8 @@ test('costruisciStato: quantità giuste, recupero contato una volta sola', () =>
   };
   const s = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi, fatti, pianoPrecedente: { data: '2026-11-23', blocchi: ieri } });
   assert.deepEqual(s.fattiMin, { IMMUNOLOGIA: 180 });
-  const rec = s.piano.blocchi.filter((b) => b.tipo === 'recupero');
-  assert.deepEqual(rec.map((b) => [b.data, b.minuti, b.daData]), [[oggi, 45, '2026-11-23']]);
+  assert.equal(s.piano.blocchi.some((b) => b.tipo === 'recupero'), false);
+  assert.equal(s.saltatiMin, 0); // il blocco di ieri è stato saltato in parte: il residuo lo contiene già
   const pianificati = s.piano.blocchi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((t, b) => t + b.minuti, 0);
   assert.equal(pianificati + 180, fabb);
 });

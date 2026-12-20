@@ -1,9 +1,10 @@
 // Tutto ciò che serve al piano di oggi, dai dati dello studente.
 // Quantità: fabbisogno = fatto prima di oggi + pianificato da oggi (+ mancante se non c'è tempo).
-// I recuperi sono blocchi saltati: fanno già parte del residuo, il piano li mette oggi per primi (mai in aggiunta).
+// Le ore saltate restano nel residuo (fabbisogno − fatto): il piano le ridistribuisce, non sono un debito da saldare.
 import { fabbisognoMin } from './carico.js';
 import { stimaMpe } from './mpe/index.js';
-import { costruisciPiano } from './piano.js';
+import { costruisciPiano, SALTATI_ALLARME_MIN } from './piano.js';
+export { SALTATI_ALLARME_MIN };
 import { idBlocco, minutiFatti } from './oggi.js';
 import { SEP_MODULO, gruppiModuli, idGruppo, nomeGruppo, cfuGruppo, cfuPraticiGruppo, moduliDaId } from './moduli.js';
 
@@ -111,10 +112,16 @@ export function costruisciStato({ oggi, piani, corso, anno, appelli, moduli = {}
   const superatiStudiati = tolti.map((e) => ({ ...e, fattiMin: fattiTolti[e.id] ?? 0 })).filter((e) => e.fattiMin > 0 || conStudioOggi.has(e.id));
   const conData = esami.filter((e) => e.data);
   const fattiMin = ripartisciFatti(fattiPrimaDi(fatti, oggi), esami);
-  const recuperi = recuperiDa({ pianoPrecedente, fatti, oggi }).filter((r) => !via.has(r.esameId) && esami.some((e) => e.id === r.esameId));
-  const piano = costruisciPiano({ esami: conData, oggi, liberi, fattiMin, recuperi, scelti });
-  return { esami, conData, fattiMin, recuperi, piano, superatiStudiati };
+  // solo lo studio saltato conta: ripasso e prova non sono ore di studio da recuperare
+  const daStudio = pianoPrecedente && { ...pianoPrecedente, blocchi: pianoPrecedente.blocchi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova') };
+  const recuperi = recuperiDa({ pianoPrecedente: daStudio, fatti, oggi }).filter((r) => !via.has(r.esameId) && esami.some((e) => e.id === r.esameId));
+  const piano = costruisciPiano({ esami: conData, oggi, liberi, fattiMin, scelti });
+  const saltatiMin = recuperi.reduce((t, r) => t + r.minuti, 0);
+  return { esami, conData, fattiMin, recuperi, saltatiMin, piano, superatiStudiati };
 }
+
+// Ore saltate (dal giorno prima) oltre la soglia: lo studente va avvisato di prestare attenzione allo studio.
+export const saltatiEccessivi = (recuperi) => recuperi.reduce((t, r) => t + r.minuti, 0) >= SALTATI_ALLARME_MIN;
 
 // Salvataggio del piano del giorno. Si tiene anche quello del giorno prima: alla seconda apertura
 // di oggi il salvato è già di oggi, ma i recuperi vanno calcolati ancora su ieri.

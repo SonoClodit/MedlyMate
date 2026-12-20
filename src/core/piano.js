@@ -28,12 +28,14 @@ function fattibile({ residui, fine, oggi, libera }) {
   return true;
 }
 
-// recuperi: [{ esameId, minuti, daData }] blocchi saltati nei giorni scorsi. Vanno oggi, prima di tutto il resto,
-// e fanno parte del fabbisogno residuo dell'esame (mai in aggiunta), limitati alla capacità di oggi.
-// scelti: [{ esameId, minuti }] "oggi preferisco studiare…": oggi, subito dopo i recuperi, con le stesse regole
+// Le ore saltate non sono un debito: restano nel residuo (fabbisogno − fatto) e il piano le ridistribuisce nei giorni
+// che restano. Nessun blocco 'recupero': non interrompono le altre materie.
+// scelti: [{ esameId, minuti }] "oggi preferisco studiare…": oggi, con le stesse regole
 // (parte del residuo, mai oltre la capacità di oggi). L'esame lasciato riprende le sue ore nei giorni dopo.
 // Il ripasso (tipo 'ripasso') parte quando lo studio dell'esame è completo e non conta nel fabbisogno.
-export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, recuperi = [], scelti = [] }) {
+// Ore saltate oltre questa soglia: lo studente viene avvisato (oggi.js avvisoSaltati).
+export const SALTATI_ALLARME_MIN = 240;
+export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, scelti = [] }) {
   const scaduti = esami.filter((e) => e.data <= oggi).map((e) => e.id);
   const attivi = esami.filter((e) => e.data > oggi).sort(ordina);
   const cap = new Map();
@@ -42,15 +44,6 @@ export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, recuperi =
   const rischi = [];
   const residui = new Map(attivi.map((e) => [e.id, Math.max(0, e.fabbisognoMin - (fattiMin[e.id] ?? 0))]));
   const fineAppello = new Map(attivi.map((e) => [e.id, e.data]));
-
-  for (const r of [...recuperi].sort((a, b) => a.daData.localeCompare(b.daData))) {
-    if (!residui.has(r.esameId)) continue;
-    const m = Math.min(r.minuti, residui.get(r.esameId), capDi(oggi));
-    if (m <= 0) continue;
-    cap.set(oggi, capDi(oggi) - m);
-    residui.set(r.esameId, residui.get(r.esameId) - m);
-    blocchi.push({ esameId: r.esameId, data: oggi, minuti: m, tipo: 'recupero', daData: r.daData, fatto: false });
-  }
 
   for (const x of scelti) {
     if (!residui.has(x.esameId)) continue;
