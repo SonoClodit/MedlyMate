@@ -259,8 +259,8 @@ function AnnoLibretto({ imp, anno, oggi }) {
   const pct = del.length ? Math.round((n / del.length) * 100) : 0;
   const corrente = anno === imp.anno;
   return (
-    <details open={corrente || undefined} className="group grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3">
+    <details open={corrente || undefined} className="group overflow-hidden rounded-scheda bg-superficie shadow-scheda">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 p-4 tablet:p-5">
         <span className="grid min-w-0 flex-1 gap-1">
           <span className="text-[1.02rem] font-[650] leading-snug">{anno}° anno{corrente && <span className="font-semibold text-testo-3"> · ora</span>}</span>
           <span className="text-dettaglio font-semibold text-testo-3 numeri">{n} su {del.length} superati</span>
@@ -270,9 +270,11 @@ function AnnoLibretto({ imp, anno, oggi }) {
         </span>
         <Icona nome="freccia" size={16} className="shrink-0 rotate-90 text-testo-3 transition-transform group-open:-rotate-90" />
       </summary>
-      {del.length
-        ? <ul className="m-0 grid list-none gap-1.5 p-0">{del.map((e) => <RigaLibretto key={e.nome} e={e} oggi={oggi} />)}</ul>
-        : <p className="m-0 text-dettaglio text-testo-3">Nessun esame in questo anno.</p>}
+      <div className="grid gap-1.5 px-4 pb-4 tablet:px-5 tablet:pb-5">
+        {del.length
+          ? <ul className="m-0 grid list-none gap-1.5 p-0">{del.map((e) => <RigaLibretto key={e.nome} e={e} oggi={oggi} />)}</ul>
+          : <p className="m-0 text-dettaglio text-testo-3">Nessun esame in questo anno.</p>}
+      </div>
     </details>
   );
 }
@@ -577,6 +579,28 @@ function ModaleAppello({ gruppi, inizialeId, chiave, oggi, onChiudi }) {
   );
 }
 
+// Scheda del libretto in pagina: corona e media, il pulsante apre tutti gli anni a parte.
+function LibrettoCard({ imp, onApri }) {
+  const c = corona(imp, pianiDi(imp), imp.corso);
+  const m = media(imp, pianiDi(imp), imp.corso);
+  if (!c.totale) return null;
+  return (
+    <section aria-labelledby="titolo-libretto" className="flex items-center gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+      <Corona totale={c.totale} superati={c.superati.length} size={96}>
+        <span className="font-display text-[1.4rem] font-semibold leading-none numeri">{c.superati.length}</span>
+        <span className="text-[0.7rem] font-semibold text-testo-3 numeri">su {c.totale}</span>
+      </Corona>
+      <div className="grid min-w-0 flex-1 gap-1">
+        <h2 id="titolo-libretto" className="text-[1.05rem] font-[650] leading-snug">Libretto</h2>
+        <p className="m-0 text-dettaglio text-testo-3 numeri">
+          {m ? <>Media <b className="text-testo">{virgola(m.ponderata)}</b> · base {virgola(m.base110)}/110, la vedi solo tu</> : 'Tutti gli anni: segna gli esami superati'}
+        </p>
+        <div><Pulsante variante="secondario" className="!h-11 !px-4 !text-[0.85rem]" onClick={onApri}>Apri il libretto<Icona nome="freccia" size={14} /></Pulsante></div>
+      </div>
+    </section>
+  );
+}
+
 export function Esami({ d, oggi }) {
   const { imp, esami } = d;
   const [annoP, setAnnoP] = useState(imp.anno); // anno del piano esami mostrato sotto il libretto
@@ -603,6 +627,7 @@ export function Esami({ d, oggi }) {
 
   const [configura, setConfigura] = useState(null); // nome dell'esame (insegnamento) aperto nel pannello
   const [modale, setModale] = useState(null); // { id } aperta, id dell'esame preselezionato
+  const [libretto, setLibretto] = useState(false); // il libretto (tutti gli anni) si apre a parte
   const [filtro, setFiltro] = useState('tutti');
   const [espansa, setEspansa] = useState(false);
   const [toast, setToast] = useState(null);
@@ -648,17 +673,7 @@ export function Esami({ d, oggi }) {
       </header>
 
       {/* Libretto: tutti gli anni, ogni esame superato o no. Si segna da qui, per qualunque anno. */}
-      <section aria-labelledby="titolo-libretto" className="grid gap-4">
-        <div className="grid gap-1">
-          <h2 id="titolo-libretto" className={SEZIONE}>Libretto</h2>
-          <p className="m-0 max-w-[60ch] text-[0.92rem] text-testo-2">Tutti gli anni del corso. Segna gli esami che hai superato: escono dal piano e la corona prende una foglia.</p>
-        </div>
-        <CoronaEsami imp={imp} />
-        <div className="grid gap-3">
-          {ANNI.map((a) => <AnnoLibretto key={a} imp={imp} anno={a} oggi={oggi} />)}
-        </div>
-        <SceltaAttivita imp={imp} />
-      </section>
+      <LibrettoCard imp={imp} onApri={() => setLibretto(true)} />
 
       {/* Piano esami: scegli l'anno, metti le date degli appelli e vedi le ore. */}
       <section aria-labelledby="titolo-piano" className="grid gap-5 tablet:gap-6">
@@ -783,6 +798,19 @@ export function Esami({ d, oggi }) {
       </p>
 
       <AnimatePresence>{aperto && <ConfiguraEsame key={`${chiaveP}|${aperto.esame.nome}`} g={aperto} chiave={chiaveP} oggi={oggi} focus={corrente} onChiudi={chiudiPannello} />}</AnimatePresence>
+      <AnimatePresence>
+        {libretto && (
+          <Drawer titolo="Libretto" sottotitolo="Tutti gli anni del corso" onChiudi={() => setLibretto(false)}>
+            <div className="grid gap-5">
+              <CoronaEsami imp={imp} />
+              <div className="grid gap-3">
+                {ANNI.map((a) => <AnnoLibretto key={a} imp={imp} anno={a} oggi={oggi} />)}
+              </div>
+              <SceltaAttivita imp={imp} />
+            </div>
+          </Drawer>
+        )}
+      </AnimatePresence>
       <AnimatePresence>{modale && <ModaleAppello key="modale-appello" gruppi={gruppi} inizialeId={modale.id} chiave={chiaveP} oggi={oggi} onChiudi={(m) => { setModale(null); if (m) setToast(m); }} />}</AnimatePresence>
       <Toast testo={toast} />
     </div>

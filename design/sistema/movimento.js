@@ -24,7 +24,7 @@ export const molle = {
   // Indicatore che scivola sotto il dito (barra, schede, segmenti): rapido, senza rimbalzo percettibile.
   indicatore: { type: 'spring', stiffness: 560, damping: 42, mass: 0.85 },
   // Sezioni che si aprono e si chiudono, con la freccia che gira insieme: morbide, appena elastiche.
-  sezione: { type: 'spring', stiffness: 380, damping: 32, mass: 0.9 },
+  sezione: { type: 'spring', stiffness: 380, damping: 37, mass: 0.9 }, // smorzamento critico: nessun rimbalzo, nessuno schiacciamento
 };
 
 // Avvisi (toast, banner): arrivano e se ne vanno dallo stesso lato; l'uscita è più rapida dell'entrata.
