@@ -310,7 +310,7 @@ function Testata({ p, settimana, caricando = false, onInvita, onModifica, numeri
     : caricando || (settimana && io < 0) ? null
     : !settimana ? 'Guarda come va la settimana con i tuoi amici.'
     : settimana.length <= 1 ? 'Ancora nessun amico: invitane uno e confrontate la settimana.'
-    : `Settimana: ${io + 1}° su ${settimana.length} tra gli amici · ${settimana[io]?.punti ?? 0} punti`;
+    : `Settimana: ${io + 1}° su ${settimana.length} tra te e i tuoi amici · ${settimana[io]?.punti ?? 0} punti`;
   return (
     <header className="grid gap-3">
       <h1 className="pt-1 text-titolo font-[650] leading-tight">Community</h1>
