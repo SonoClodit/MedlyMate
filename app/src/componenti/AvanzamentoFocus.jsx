@@ -5,7 +5,7 @@ import { permesso } from '../dati/notifiche.js';
 import { Spunta } from './moduli.jsx';
 
 export function InterruttoreAvanzamento() {
-  const [acceso, setAcceso] = useState(() => leggi(CHIAVI.avanzamento, false) === true);
+  const [acceso, setAcceso] = useState(() => leggi(CHIAVI.avanzamento, true) === true);
   const [nota, setNota] = useState(null);
   const cambia = async (v) => {
     if (v && permesso() !== 'granted') {
