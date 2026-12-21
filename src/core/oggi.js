@@ -241,12 +241,16 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
     }
   }
   const restanti = attivita.map((a) => ({ ...a, minuti: Math.max(0, a.minuti - fisse.filter((x) => x.bloccoId === a.id).reduce((t, x) => t + (x.aMin - x.daMin), 0)) }));
-  const ritardo = ritardoValido(opzioni.perGiorno?.[oggi]?.ritardo);
+  // ripartenza (ogni avvio di Focus): il piano riparte dall'ora reale, pranzo e cena restano fuori. Ha la precedenza sul
+  // ritardo del primo avvio, che resta per i dati già salvati.
+  const ripartenza = Number.isFinite(opzioni.perGiorno?.[oggi]?.ripartenza) ? opzioni.perGiorno[oggi].ripartenza : null;
+  const ritardo = ripartenza == null ? ritardoValido(opzioni.perGiorno?.[oggi]?.ritardo) : null;
   const opzOggi = opzioniDel(oggi, opzioni);
   const traslato = ritardo ? traslaPiano({ occupazioni: valide, attivita, fisse, usati, opzioni: opzOggi, ritardo }) : null;
+  const partenza = ripartenza ?? ritardo?.a ?? null;
   const { pezzi, nonCollocati } = traslato ?? collocaStudio({
     occupazioni: [...valide, ...fisse.map((x) => ({ daMin: x.daMin, aMin: x.aMin, tipo: 'impegno', margine: 0, viaggio: false }))],
-    attivita: restanti, opzioni: ritardo ? { ...opzOggi, inizioMin: Math.max(opzOggi.inizioMin ?? 0, ritardo.a) } : opzOggi,
+    attivita: restanti, opzioni: partenza != null ? { ...opzOggi, inizioMin: Math.max(opzOggi.inizioMin ?? 0, partenza) } : opzOggi,
   });
 
   const numero = new Map();

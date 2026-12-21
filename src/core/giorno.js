@@ -139,3 +139,10 @@ export function togliStudioAutonomo(fatti, id) {
   const { [id]: _via, ...resto } = fatti;
   return resto;
 }
+
+// Ad ogni avvio del Focus (non solo il primo del giorno): il piano di oggi riparte dall'ora reale d'avvio. Sostituisce
+// il ritardo: le sessioni ancora da fare non partono prima, il pranzo e la cena previsti restano fuori (giornata()).
+export function registraRipartenza(giorno, inizioMin) {
+  if (!Number.isFinite(inizioMin)) return giorno;
+  return { ...giorno, ripartenza: inizioMin };
+}

@@ -34,7 +34,7 @@ import { esitoAmicizia } from '@core/gioco.js';
 import { serveProfiloGioco } from '@core/gioco.js';
 import { FoglioCheckin } from './componenti/Checkin.jsx';
 import { FoglioRiepilogo, riepilogoDaAprire } from './componenti/RiepilogoSettimana.jsx';
-import { serveCheckin, modificaGiorno, registraPrimoAvvio } from '@core/giorno.js';
+import { serveCheckin, modificaGiorno, registraPrimoAvvio, registraRipartenza } from '@core/giorno.js';
 import { domandaPasto } from '@core/abitudini.js';
 import { DomandaPasto } from './componenti/DomandaPasto.jsx';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
@@ -437,12 +437,15 @@ function AppPrincipale({ onEsci }) {
     const s = leggi(CHIAVI.focus, null);
     if (!idSessione || !s || s.id !== idSessione || oggiLocale(new Date(s.inizio)) !== oggi) return;
     const imp = leggi(CHIAVI.impostazioni, {});
-    if (imp.perGiorno?.[oggi]?.primoFocus != null) return;
-    const giaAvviato = leggi(CHIAVI.sessioni, []).some((x) => x.data === oggi && x.id !== s.id)
-      || Object.entries(leggi(CHIAVI.fatti, {})).some(([k, v]) => v?.data === oggi && k.includes('|focus|') && !k.includes(`|focus|${s.id}|`));
     const inizioMin = oraLocale(new Date(s.inizio));
-    const nuovo = modificaGiorno(imp.perGiorno ?? {}, oggi, (g) => registraPrimoAvvio(g, d.g.daFare, inizioMin, { giaAvviato }));
-    if (nuovo[oggi] !== imp.perGiorno?.[oggi] && nuovo[oggi]?.primoFocus != null) scrivi(CHIAVI.impostazioni, { ...imp, perGiorno: nuovo });
+    // ogni avvio riparte il piano di oggi dall'ora reale (registraRipartenza); il ritardo solo al primo del giorno
+    let nuovo = modificaGiorno(imp.perGiorno ?? {}, oggi, (g) => registraRipartenza(g, inizioMin));
+    if (imp.perGiorno?.[oggi]?.primoFocus == null) {
+      const giaAvviato = leggi(CHIAVI.sessioni, []).some((x) => x.data === oggi && x.id !== s.id)
+        || Object.entries(leggi(CHIAVI.fatti, {})).some(([k, v]) => v?.data === oggi && k.includes('|focus|') && !k.includes(`|focus|${s.id}|`));
+      nuovo = modificaGiorno(nuovo, oggi, (g) => registraPrimoAvvio(g, d.g.daFare, inizioMin, { giaAvviato }));
+    }
+    if (nuovo[oggi] !== imp.perGiorno?.[oggi]) scrivi(CHIAVI.impostazioni, { ...imp, perGiorno: nuovo });
   }, [idSessione]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Prima di avviare Focus si controlla se serve la domanda "Hai pranzato / cenato?" (mai con una sessione aperta, mai nelle
