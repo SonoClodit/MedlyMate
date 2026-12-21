@@ -32,7 +32,7 @@ function Avanzamento({ sessione }) {
   const l = letturaQuadrante(sessione, ora);
   const t = tempi(sessione, ora);
   const voci = [['Studio', cronometro(t.studioMs)], ['Pausa', cronometro(t.pausaMs + t.interruzioniMs)]];
-  if (l.obiettivoMs) voci.push(['Obiettivo', `${Math.min(100, Math.round(l.quota * 100))}%`]);
+  if (l.obiettivoMs) voci.push(['Obiettivo', `${Math.min(100, Math.round(l.quota * 100))}% di ${formatoDurata(Math.round(l.obiettivoMs / 60_000))}`]);
   else if (l.ciclo) voci.push(['Ciclo', `${l.ciclo.numero}°`]);
   return (
     <dl className="m-0 flex justify-center gap-7 text-center">
@@ -65,12 +65,13 @@ function Segmenti({ sessione, nomeDi }) {
   );
 }
 
-function RestoDelGiorno({ d, nomeDi }) {
+// Oggi: le sessioni già chiuse più il tempo di studio della sessione in corso (si aggiorna con l'orologio).
+function RestoDelGiorno({ d, nomeDi, vivoMin = 0 }) {
   const aperti = d.g.daFare.filter((a) => !a.fatto).slice(0, 4);
   return (
     <section aria-labelledby="resto" className="focus-scheda grid min-h-[220px] min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-[24px] p-4 opacity-90">
       <h2 id="resto" className="font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2">Oggi</h2>
-      <p className="font-display text-[1.5rem] font-light leading-none numeri">{formatoDurata(d.registratoOggi)}<span className="ml-2 font-sans text-[0.8rem] font-semibold text-focus-testo-2">registrate su {formatoDurata(d.pianificatoOggi)}</span></p>
+      <p className="font-display text-[1.5rem] font-light leading-none numeri">{formatoDurata(d.registratoOggi + vivoMin)}<span className="ml-2 font-sans text-[0.8rem] font-semibold text-focus-testo-2">registrate su {formatoDurata(d.pianificatoOggi)}</span></p>
       {aperti.length > 0 && (
         <ul className="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)] list-none gap-2 p-0 text-[0.88rem]">
           {aperti.map((a) => (
@@ -152,6 +153,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
   const minutiCiclo = dovuta ? Math.round(statoCiclo(s, ora).durataMs / 60_000) : 0;
   const corrente = [...s.segmenti].reverse().find((x) => x.tipo === 'studio');
   const inPausa = s.stato === 'pausa';
+  const vivoMin = Math.floor(tempi(s, ora).studioMs / 60_000);
   const [foglio, setFoglio] = useState(false);
   const [conferma, setConferma] = useState(false);
   const [dettagli, setDettagli] = useState(false);
@@ -249,14 +251,14 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
           </div>
         </div>
 
-        {!minima && <div className="hidden min-w-0 desktop:block"><RestoDelGiorno d={d} nomeDi={nomeDi} /></div>}
+        {!minima && <div className="hidden min-w-0 desktop:block"><RestoDelGiorno d={d} nomeDi={nomeDi} vivoMin={vivoMin} /></div>}
       </div>
 
       <AnimatePresence>
         {dettagli && (
           <FoglioScuro titolo="Dettagli della sessione" onChiudi={() => setDettagli(false)}>
             <Segmenti sessione={s} nomeDi={nomeDi} />
-            <RestoDelGiorno d={d} nomeDi={nomeDi} />
+            <RestoDelGiorno d={d} nomeDi={nomeDi} vivoMin={vivoMin} />
           </FoglioScuro>
         )}
         {foglio && (
