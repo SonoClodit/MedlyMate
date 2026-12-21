@@ -667,13 +667,15 @@ export function Esami({ d, oggi }) {
   return (
     <Proposte.Provider value={proposte}>
     <div className="grid gap-8 pt-2 tablet:gap-10">
-      <header className="grid gap-0.5">
-        <p className="text-dettaglio font-semibold text-testo-3">{NOMI_CORSO[imp.corso] ?? 'Il tuo corso'}</p>
-        <h1 className="text-titolo font-[650]">Esami</h1>
-      </header>
-
-      {/* Libretto: tutti gli anni, ogni esame superato o no. Si segna da qui, per qualunque anno. */}
-      <LibrettoCard imp={imp} onApri={() => setLibretto(true)} />
+      {/* Titolo e libretto formano un solo blocco: il libretto è il contenuto della pagina, non un extra. */}
+      <div className="grid gap-3">
+        <header className="grid gap-0.5">
+          <p className="text-dettaglio font-semibold text-testo-3">{NOMI_CORSO[imp.corso] ?? 'Il tuo corso'}</p>
+          <h1 className="text-titolo font-[650]">Esami</h1>
+        </header>
+        {/* Libretto: tutti gli anni, ogni esame superato o no. Si segna da qui, per qualunque anno. */}
+        <LibrettoCard imp={imp} onApri={() => setLibretto(true)} />
+      </div>
 
       {/* Piano esami: scegli l'anno, metti le date degli appelli e vedi le ore. */}
       <section aria-labelledby="titolo-piano" className="grid gap-5 tablet:gap-6">
@@ -693,14 +695,15 @@ export function Esami({ d, oggi }) {
             <button key={a} type="button" aria-pressed={annoP === a}
               aria-label={a === imp.anno ? `${a}° anno, anno che stai studiando` : `${a}° anno`}
               onClick={() => { setAnnoP(a); setConfigura(null); setEspansa(false); setFiltro('tutti'); }}
-              className={`relative h-11 min-w-11 flex-1 whitespace-nowrap rounded-full px-3 text-[0.85rem] font-bold transition-colors ${annoP === a ? 'text-su-azione' : 'text-testo-2'}`}>
+              className={`relative h-11 min-w-11 flex-1 whitespace-nowrap rounded-full px-2 text-[0.85rem] font-bold transition-colors ${annoP === a ? 'text-su-azione' : 'text-testo-2'}`}>
               {annoP === a && <Indicatore attivo gruppo="anno-esami" className="bg-azione" />}
-              <span className="relative numeri">{a}°</span>
-              {a === imp.anno && <i aria-hidden="true" className="absolute right-2.5 top-2 h-1.5 w-1.5 rounded-full bg-current" />}
+              <span className="relative flex flex-col items-center leading-tight">
+                <span className="numeri">{a}°</span>
+                {a === imp.anno && <span aria-hidden="true" className="text-[0.66rem] font-semibold opacity-80">ora</span>}
+              </span>
             </button>
           ))}
         </div>
-        <p className="m-0 text-dettaglio text-testo-3"><i aria-hidden="true" className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-current align-middle" />Il punto indica l’anno che stai studiando.</p>
         {!corrente && (
           <p className="m-0 text-dettaglio text-testo-3">
             Stai guardando il {annoP}° anno: qui puoi mettere le date e vedere le ore. Il piano di studio di oggi resta quello del {imp.anno}° anno.
