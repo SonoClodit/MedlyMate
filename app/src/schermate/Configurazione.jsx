@@ -65,7 +65,7 @@ export function PassoCorso({ imp, conCoorte = false }) {
           <span id="etichetta-coorte" className="text-[0.9rem] font-semibold text-testo-2">Coorte</span>
           <button type="button" role="radio" aria-checked disabled={false} onClick={() => salva({ coorte: '2025' })}
             className="flex min-h-12 items-center rounded-riga bg-tenue px-4 py-3 text-left font-bold shadow-[inset_0_0_0_2px_var(--grafica)]">
-            Piano attuale
+            2025/26
           </button>
           <p className="m-0 text-dettaglio text-testo-3">Arriveranno anche altre coorti.</p>
         </div>
