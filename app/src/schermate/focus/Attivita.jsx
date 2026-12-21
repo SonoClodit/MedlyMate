@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { nomeLeggibile, formatoDurata } from '@core/testi.js';
 import { nomeConfrontabile } from '@core/semestri.js';
 import { esamiPerFocus } from '@core/focusesami.js';
-import piani from '@dati-piani';
+import { pianiDi } from '../../dati/piani.js';
 import { Icona } from '../../componenti/Icona.jsx';
 import { FoglioScuro } from './parti.jsx';
 
@@ -15,7 +15,7 @@ export function attivitaDisponibili(d, storico = []) {
   }));
   // solo gli esami dell'anno impostato e non ancora superati (impostazioni.superati per corso|anno)
   const imp = d.imp ?? {};
-  const esami = esamiPerFocus({ esami: d.calcolo.esami, piani, corso: imp.corso, anno: imp.anno, oggi: d.oggi ?? new Date().toISOString().slice(0, 10),
+  const esami = esamiPerFocus({ esami: d.calcolo.esami, piani: pianiDi(imp), corso: imp.corso, anno: imp.anno, oggi: d.oggi ?? new Date().toISOString().slice(0, 10),
     superati: imp.superati?.[`${imp.corso}|${imp.anno}`] ?? [] });
   const dellAnno = new Set(esami.map((e) => e.id));
   const viste = new Set();

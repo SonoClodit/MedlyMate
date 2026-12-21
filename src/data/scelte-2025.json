@@ -1,0 +1,23 @@
+{
+  "fonte": "lauree.units.it, piani di studi coorte 2025, sezione Altre attività (Medicina e Chirurgia: 1133ME e 593ME ritenute del 2° anno dallo studente; Odontoiatria: pagina 0320107304700001)",
+  "corsi": {
+    "medicina": {
+      "1": { "gruppo": "1° anno - Attività a scelta (1 CFU)", "voci": [
+        { "nome": "Tecniche di colorazione istologica e allestimento vetrini", "codice": "726ME", "cfu": 1 }
+      ] },
+      "2": { "gruppo": "2° anno - Attività a scelta (2 CFU)", "voci": [
+        { "nome": "Basi di istologia e richiami patologici su vetrino virtuale", "codice": "1133ME", "cfu": 1 },
+        { "nome": "Medicina umanitaria e delle migrazioni", "codice": "593ME", "cfu": 1 }
+      ] }
+    },
+    "odontoiatria": {
+      "1": { "gruppo": "1° anno - Attività a scelta (2 CFU)", "voci": [
+        { "nome": "Farmaci biologici", "codice": "1275ME", "cfu": 1 },
+        { "nome": "Gestione e sterilizzazione dello strumentario", "codice": "795ME", "cfu": 1 }
+      ] },
+      "6": { "gruppo": "6° anno - Attività a scelta (2 CFU)", "voci": [
+        { "nome": "Comunicazione clinica internazionale in lingua inglese", "codice": "1344ME", "cfu": 1 }
+      ] }
+    }
+  }
+}

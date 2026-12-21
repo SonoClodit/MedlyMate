@@ -3,7 +3,7 @@
 // lo studente può solo unire i moduli che si fanno lo stesso giorno (o separarli di nuovo).
 import { createContext, useContext, useEffect, useState } from 'react';
 import { PulsanteFocus } from '../componenti/AvvioFocus.jsx';
-import piani from '@dati-piani';
+import { pianiDi } from '../dati/piani.js';
 import { formatoDurata, dataLunga, nomeLeggibile } from '@core/testi.js';
 import { aggiungiAppello, scegliAppello, togliAppello } from '@core/appelli.js';
 import { gruppiModuli, idGruppo, cfuGruppo, cfuPraticiGruppo, unisciModuli, separaGruppo, appelliDopoUnione } from '@core/moduli.js';
@@ -20,7 +20,7 @@ import { proposteAmici } from '@core/appelliamici.js';
 const Proposte = createContext(new Map()); // date degli appelli proposte dagli amici, per esame
 import { Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
 import { Esito, Scelta } from '../componenti/moduli.jsx';
-import { AttivitaScelta } from '../componenti/AttivitaScelta.jsx';
+import { SceltaAttivita } from '../componenti/SceltaAttivita.jsx';
 import { Foglio } from '../componenti/Foglio.jsx';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { molle } from '@sistema/movimento.js';
@@ -249,12 +249,12 @@ function RigaAnnoPrima({ e, oggi }) {
 }
 
 function FoglioAnniPrima({ imp, oggi, onChiudi }) {
-  const anni = [...new Set(piani.filter((e) => e.corso === imp.corso && e.anno < imp.anno).map((e) => e.anno))].sort();
+  const anni = [...new Set(pianiDi(imp).filter((e) => e.corso === imp.corso && e.anno < imp.anno).map((e) => e.anno))].sort();
   return (
     <Foglio titolo="Esami degli anni prima" onChiudi={onChiudi}>
       <p className="text-[0.92rem] text-testo-2">Segna quelli che hai già superato: ognuno accende una foglia della corona. Il voto è facoltativo e lo vedi solo tu.</p>
       {anni.map((a) => {
-        const del = piani.filter((e) => e.corso === imp.corso && e.anno === a);
+        const del = pianiDi(imp).filter((e) => e.corso === imp.corso && e.anno === a);
         const n = del.filter((e) => superatiDi(imp, `${imp.corso}|${a}`).includes(e.nome)).length;
         return (
           <section key={a} aria-labelledby={`anno-prima-${a}`} className="grid gap-2">
@@ -285,10 +285,10 @@ function AppelliConAmici({ imp, condividi }) {
 // Visualizzazione rapida: la corona che si riempie con gli esami superati di tutto il corso, e la media (privata)
 function CoronaEsami({ imp, oggi, onAnniPrima = null }) {
   const [anniPrima, setAnniPrima] = useState(false);
-  const c = corona(imp, piani, imp.corso);
+  const c = corona(imp, pianiDi(imp), imp.corso);
   const prima = imp.anno > 1;
   const primaSegnati = c.superati.some((x) => x.anno < imp.anno);
-  const m = media(imp, piani, imp.corso);
+  const m = media(imp, pianiDi(imp), imp.corso);
   const n = c.superati.length;
   if (!c.totale) return null;
   return (
@@ -608,8 +608,8 @@ function ModaleAppello({ gruppi, inizialeId, chiave, oggi, onChiudi }) {
 }
 
 function LibrettoCard({ imp, onApri }) {
-  const c = corona(imp, piani, imp.corso);
-  const m = media(imp, piani, imp.corso);
+  const c = corona(imp, pianiDi(imp), imp.corso);
+  const m = media(imp, pianiDi(imp), imp.corso);
   if (!c.totale) return null;
   return (
     <section aria-labelledby="titolo-libretto" className="flex items-center gap-4 rounded-scheda bg-superficie p-4 shadow-scheda">
@@ -629,7 +629,7 @@ function LibrettoCard({ imp, onApri }) {
 export function Esami({ d, oggi }) {
   const ridotto = useReducedMotion();
   const { imp, chiave, esami } = d;
-  const delCorso = piani.filter((e) => e.corso === imp.corso && e.anno === imp.anno);
+  const delCorso = pianiDi(imp).filter((e) => e.corso === imp.corso && e.anno === imp.anno);
   const moduliSalvati = leggi(CHIAVI.moduli, {})[chiave] ?? {};
   const periodi = periodiDaCorsi(leggi(CHIAVI.corsi, null)?.corsi ?? [], imp.anno);
   const appelliSalvati = leggi(CHIAVI.appelli, {})[chiave] ?? {};
@@ -779,7 +779,7 @@ export function Esami({ d, oggi }) {
         </div>
       </div>
 
-      <AttivitaScelta imp={imp} />
+      <SceltaAttivita imp={imp} />
 
       <p className="w-full text-dettaglio text-testo-3">
         Gli esami sono quelli del piano di studi 2025/26 di UniTS. Semestri e moduli sono quelli del piano ufficiale. Le ore consigliate sono una stima per una preparazione solida, non una garanzia: partono da un sondaggio anonimo tra studenti (per gli esami misurati le loro ore, per gli altri un valore per tipo di studio) e non scendono mai sotto lo studio individuale indicato nella scheda ufficiale dell’insegnamento. Tirocini e laboratori contano 3 ore per CFU. Si aggiorneranno con più risposte.

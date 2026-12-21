@@ -1,6 +1,6 @@
 // Tutti i dati di Oggi e del libretto, dal motore in src/core/calcolo.js.
 import { useEffect, useMemo } from 'react';
-import piani from '@dati-piani';
+import { pianiDi } from './piani.js';
 import { calcolaGiornata } from '@core/calcolo.js';
 import { giornata, pianificatoMin } from '@core/oggi.js';
 import { riepilogoEsami } from '@core/esami.js';
@@ -18,7 +18,7 @@ export function useGiornata(oggi) {
     const lezioni = orari?.chiave === chiave ? orari.lezioni ?? [] : [];
     const fatti = leggi(CHIAVI.fatti, {});
     const calcolo = calcolaGiornata({
-      oggi, imp, lezioni, piani,
+      oggi, imp, lezioni, piani: pianiDi(imp),
       appelli: leggi(CHIAVI.appelli, {})[chiave] ?? {},
       moduli: leggi(CHIAVI.moduli, {})[chiave] ?? {},
       fatti, pianoSalvato: leggi(CHIAVI.pianoGiorno, null), chiave,
