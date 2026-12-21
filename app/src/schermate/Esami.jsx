@@ -21,7 +21,6 @@ const Proposte = createContext(new Map()); // date degli appelli proposte dagli 
 import { Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
 import { Esito, Scelta } from '../componenti/moduli.jsx';
 import { SceltaAttivita } from '../componenti/SceltaAttivita.jsx';
-import { Foglio } from '../componenti/Foglio.jsx';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { molle } from '@sistema/movimento.js';
 import { Drawer, Modale } from '../componenti/Drawer.jsx';
@@ -248,22 +247,30 @@ function RigaAnnoPrima({ e, oggi }) {
   );
 }
 
-function FoglioAnniPrima({ imp, oggi, onChiudi }) {
-  const anni = [...new Set(pianiDi(imp).filter((e) => e.corso === imp.corso && e.anno < imp.anno).map((e) => e.anno))].sort();
+// Esami di un anno passato: non ancora segnati, si spuntano come superati (stesse righe, stessa corona).
+// Divisi come il piano: 1° semestre, 2° semestre, annuali e attività a scelta.
+const SEMESTRI_ANNO = [[1, '1° semestre'], [2, '2° semestre'], ['annuale', 'Annuali']];
+function EsamiAnnoPassato({ imp, anno, oggi }) {
+  const del = pianiDi(imp).filter((e) => e.corso === imp.corso && e.anno === anno);
+  const salvati = superatiDi(imp, `${imp.corso}|${anno}`);
+  const n = del.filter((e) => salvati.includes(e.nome)).length;
+  const blocchi = [...SEMESTRI_ANNO.map(([v, t]) => [t, del.filter((e) => !e.scelta && e.semestre === v)]), ['Attività a scelta', del.filter((e) => e.scelta)]];
   return (
-    <Foglio titolo="Esami degli anni prima" onChiudi={onChiudi}>
-      <p className="text-[0.92rem] text-testo-2">Segna quelli che hai già superato: ognuno accende una foglia della corona. Il voto è facoltativo e lo vedi solo tu.</p>
-      {anni.map((a) => {
-        const del = pianiDi(imp).filter((e) => e.corso === imp.corso && e.anno === a);
-        const n = del.filter((e) => superatiDi(imp, `${imp.corso}|${a}`).includes(e.nome)).length;
-        return (
-          <section key={a} aria-labelledby={`anno-prima-${a}`} className="grid gap-2">
-            <h3 id={`anno-prima-${a}`} className="flex items-baseline justify-between gap-2 font-sans text-[1rem] font-bold">{a}° anno<span className="text-dettaglio font-semibold text-testo-3 numeri">{n} su {del.length}</span></h3>
-            <ul className="m-0 grid list-none gap-1.5 p-0">{del.map((e) => <RigaAnnoPrima key={e.nome} e={e} oggi={oggi} />)}</ul>
-          </section>
-        );
-      })}
-    </Foglio>
+    <section aria-labelledby="titolo-anno-passato" className="grid gap-5 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+      <div className="grid gap-1">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 id="titolo-anno-passato" className="text-[1.1rem] font-[650] leading-snug">Esami del {anno}° anno</h2>
+          <span className="text-dettaglio font-semibold text-testo-3 numeri">{n} su {del.length} superati</span>
+        </div>
+        <p className="m-0 text-[0.92rem] text-testo-2">Segna quelli che hai già superato: ognuno accende una foglia della corona. Il voto è facoltativo e lo vedi solo tu.</p>
+      </div>
+      {blocchi.filter(([, lista]) => lista.length).map(([titolo, lista]) => (
+        <div key={titolo} className="grid gap-2">
+          <h3 className="m-0 text-[0.95rem] font-bold text-testo-2">{titolo}</h3>
+          <ul className="m-0 grid list-none gap-1.5 p-0">{lista.map((e) => <RigaAnnoPrima key={e.nome} e={e} oggi={oggi} />)}</ul>
+        </div>
+      ))}
+    </section>
   );
 }
 
@@ -283,11 +290,8 @@ function AppelliConAmici({ imp, condividi }) {
 }
 
 // Visualizzazione rapida: la corona che si riempie con gli esami superati di tutto il corso, e la media (privata)
-function CoronaEsami({ imp, oggi, onAnniPrima = null }) {
-  const [anniPrima, setAnniPrima] = useState(false);
+function CoronaEsami({ imp }) {
   const c = corona(imp, pianiDi(imp), imp.corso);
-  const prima = imp.anno > 1;
-  const primaSegnati = c.superati.some((x) => x.anno < imp.anno);
   const m = media(imp, pianiDi(imp), imp.corso);
   const n = c.superati.length;
   if (!c.totale) return null;
@@ -313,12 +317,6 @@ function CoronaEsami({ imp, oggi, onAnniPrima = null }) {
         )}
       </div>
       </div>
-      {prima && (
-          <div className="border-t border-linea pt-3"><Pulsante variante="secondario" className="!h-12 w-full !px-4 !text-[0.9rem] tablet:w-auto" onClick={() => (onAnniPrima ? onAnniPrima() : setAnniPrima(true))}>
-            {primaSegnati ? <>Esami degli anni prima<Icona nome="freccia" size={16} /></> : <><Icona nome="piu" size={16} />Aggiungi gli esami degli anni prima</>}
-          </Pulsante></div>
-        )}
-      <AnimatePresence>{!onAnniPrima && anniPrima && <FoglioAnniPrima imp={imp} oggi={oggi} onChiudi={() => setAnniPrima(false)} />}</AnimatePresence>
     </section>
   );
 }
@@ -640,7 +638,8 @@ export function Esami({ d, oggi }) {
   const [configura, setConfigura] = useState(null); // nome dell'esame (insegnamento) aperto nel pannello
   const [modale, setModale] = useState(null); // { id } aperta, id dell'esame preselezionato
   const [libretto, setLibretto] = useState(false);
-  const [anniPrima, setAnniPrima] = useState(false);
+  const [annoVista, setAnnoVista] = useState(imp.anno);
+  const [coorte] = useState('2025'); // coorte disponibili: 2025 (piano caricato); 2026 in arrivo
   const [filtro, setFiltro] = useState('tutti');
   const [espansa, setEspansa] = useState(false);
   const [toast, setToast] = useState(null);
@@ -684,15 +683,42 @@ export function Esami({ d, oggi }) {
       <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="grid gap-0.5">
           <p className="text-dettaglio font-semibold text-testo-3">{NOMI_CORSO[imp.corso] ?? 'Il tuo corso'}</p>
-          <h1 className="text-titolo font-[650]">Esami · {imp.anno}° anno</h1>
+          <h1 className="text-titolo font-[650]">Esami · {annoVista}° anno</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {aRischio > 0 && <PillolaNumero valore={aRischio} etichetta="a rischio" tono="recupero" />}
-          <Pulsante className="!h-11" onClick={() => setModale({ id: null })}><Icona nome="piu" size={18} />Aggiungi appello</Pulsante>
+          {annoVista === imp.anno && aRischio > 0 && <PillolaNumero valore={aRischio} etichetta="a rischio" tono="recupero" />}
+          {annoVista === imp.anno && <Pulsante className="!h-11" onClick={() => setModale({ id: null })}><Icona nome="piu" size={18} />Aggiungi appello</Pulsante>}
         </div>
       </header>
 
-      <div className="grid items-start gap-5 tablet:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] tablet:gap-6">
+      <div className="grid gap-3 tablet:grid-cols-2">
+        <div role="group" aria-label="Coorte del piano" className="grid gap-1.5">
+          <span className="text-dettaglio font-semibold text-testo-3">Coorte</span>
+          <div className="flex flex-wrap gap-1 rounded-full bg-superficie-2 p-1">
+            {[['2025', 'Piano 2025/26', true], ['2026', 'Prossimamente', false]].map(([v, t, ok]) => (
+              <button key={v} type="button" aria-pressed={coorte === v} disabled={!ok}
+                className={`relative h-11 flex-1 rounded-full px-3 text-[0.85rem] font-bold transition-colors disabled:opacity-50 ${coorte === v ? 'text-su-azione' : 'text-testo-2'}`}>
+                {coorte === v && <Indicatore attivo gruppo="coorte-esami" className="bg-azione" />}
+                <span className="relative numeri">{v} · {t}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div role="group" aria-label="Anno del corso" className="grid gap-1.5">
+          <span className="text-dettaglio font-semibold text-testo-3">Anno</span>
+          <div className="flex flex-wrap gap-1 rounded-full bg-superficie-2 p-1">
+            {Array.from({ length: imp.anno }, (_, i) => i + 1).map((a) => (
+              <button key={a} type="button" aria-pressed={annoVista === a} onClick={() => setAnnoVista(a)}
+                className={`relative h-11 min-w-11 flex-1 rounded-full px-3 text-[0.85rem] font-bold transition-colors ${annoVista === a ? 'text-su-azione' : 'text-testo-2'}`}>
+                {annoVista === a && <Indicatore attivo gruppo="anno-esami" className="bg-azione" />}
+                <span className="relative numeri">{a}°{a === imp.anno ? ' · ora' : ''}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {annoVista !== imp.anno ? <EsamiAnnoPassato imp={imp} anno={annoVista} oggi={oggi} /> : <div className="grid items-start gap-5 tablet:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] tablet:gap-6">
         <div className="grid gap-5 tablet:gap-6">
           {daSegnare.length > 0 && (
             <section aria-labelledby="titolo-segnare" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
@@ -777,9 +803,9 @@ export function Esami({ d, oggi }) {
 
           <LibrettoCard imp={imp} onApri={() => setLibretto(true)} />
         </div>
-      </div>
+      </div>}
 
-      <SceltaAttivita imp={imp} />
+      {annoVista === imp.anno && <SceltaAttivita imp={imp} />}
 
       <p className="w-full text-dettaglio text-testo-3">
         Gli esami sono quelli del piano di studi 2025/26 di UniTS. Semestri e moduli sono quelli del piano ufficiale. Le ore consigliate sono una stima per una preparazione solida, non una garanzia: partono da un sondaggio anonimo tra studenti (per gli esami misurati le loro ore, per gli altri un valore per tipo di studio) e non scendono mai sotto lo studio individuale indicato nella scheda ufficiale dell’insegnamento. Tirocini e laboratori contano 3 ore per CFU. Si aggiorneranno con più risposte.
@@ -791,13 +817,12 @@ export function Esami({ d, oggi }) {
         {libretto && (
           <Drawer titolo="Libretto" sottotitolo="Corona d’alloro e media" onChiudi={() => setLibretto(false)}>
             <div className="grid gap-5">
-              <CoronaEsami imp={imp} oggi={oggi} onAnniPrima={() => { setLibretto(false); setAnniPrima(true); }} />
+              <CoronaEsami imp={imp} />
               <Superati chiave={chiave} imp={imp} />
             </div>
           </Drawer>
         )}
       </AnimatePresence>
-      <AnimatePresence>{anniPrima && <FoglioAnniPrima imp={imp} oggi={oggi} onChiudi={() => setAnniPrima(false)} />}</AnimatePresence>
       <Toast testo={toast} />
     </div>
     </Proposte.Provider>

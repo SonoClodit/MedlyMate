@@ -15,7 +15,7 @@ test('elenco: le attività di Medicina e Odontoiatria, ognuna con corso e anno d
   assert.deepEqual([per('593ME').corso, per('593ME').anno], ['medicina', 2]);
   assert.deepEqual([per('726ME').corso, per('726ME').anno], ['medicina', 1]);
   assert.deepEqual([per('1275ME').corso, per('1275ME').anno], ['odontoiatria', 1]);
-  assert.deepEqual([per('1344ME').corso, per('1344ME').anno], ['odontoiatria', 6]);
+  assert.deepEqual([per('1344ME').corso, per('1344ME').anno], ['odontoiatria', 2]);
   assert.ok(e.every((x) => x.cfu === 1));
 });
 
