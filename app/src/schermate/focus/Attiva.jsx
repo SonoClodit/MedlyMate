@@ -29,25 +29,25 @@ function useSchermoAcceso(attivo) {
 
 // Barra live: quanto del traguardo è già studiato (obiettivo, ciclo o minuti pianificati della materia).
 // Si riempie con il tempo di studio: la lettura viene dai timestamp, come il quadrante.
-function barraStudio(sessione, l) {
+// Oggi conta le ore già confermate (registratoOggi) più lo studio della sessione in corso: se la sessione
+// non viene confermata a fine, la parte in corso sparisce e la barra torna a quanto era prima.
+function barraStudio(sessione, l, registratoOggiMs, pianificatoOggiMs) {
   if (l.ciclo) return { quota: l.quota, etichetta: `Ciclo ${l.ciclo.numero}° · ${Math.round(l.quota * 100)}%` };
-  if (l.obiettivoMs) return { quota: l.quota, etichetta: `Obiettivo · ${Math.round(l.quota * 100)}%` };
-  const corrente = [...sessione.segmenti].reverse().find((x) => x.tipo === 'studio' && x.esameId && x.minuti);
-  if (!corrente) return null;
-  const fatto = sessione.segmenti.reduce((n, x) => (x.tipo === 'studio' && x.esameId === corrente.esameId && x.argomento === corrente.argomento
-    ? n + Math.max(0, (x.a ?? Date.now()) - x.da) : n), 0);
-  const quota = Math.min(1, fatto / (corrente.minuti * 60_000));
-  return { quota, etichetta: `${corrente.argomento ?? 'Materia'} · ${Math.round(quota * 100)}% dei ${corrente.minuti} min` };
+  const tot = registratoOggiMs + l.t.studioMs;
+  const traguardoMs = sessione.obiettivoMin ? sessione.obiettivoMin * 60_000 : pianificatoOggiMs;
+  if (!traguardoMs) return null;
+  const quota = Math.min(1, tot / traguardoMs);
+  return { quota, etichetta: `Oggi ${formatoDurata(Math.floor(tot / 60_000))} su ${formatoDurata(Math.round(traguardoMs / 60_000))} · ${Math.round(quota * 100)}%` };
 }
 
-function Avanzamento({ sessione }) {
+function Avanzamento({ sessione, d }) {
   const ora = useOrologio(1000);
   const l = letturaQuadrante(sessione, ora);
   const t = tempi(sessione, ora);
-  const barra = barraStudio(sessione, l);
+  const barra = barraStudio(sessione, l, d.registratoOggi * 60_000, d.pianificatoOggi * 60_000);
   const pct = barra ? Math.round(barra.quota * 100) : 0;
   const voci = [['Studio', cronometro(t.studioMs)], ['Pausa', cronometro(t.pausaMs + t.interruzioniMs)]];
-  if (l.obiettivoMs) voci.push(['Obiettivo', `${Math.min(100, Math.round(l.quota * 100))}% di ${formatoDurata(Math.round(l.obiettivoMs / 60_000))}`]);
+  if (sessione.obiettivoMin && !l.ciclo) voci.push(['Obiettivo', formatoDurata(sessione.obiettivoMin)]);
   else if (l.ciclo) voci.push(['Ciclo', `${l.ciclo.numero}°`]);
   return (
     <div className="grid w-full max-w-[420px] justify-items-center gap-3">
@@ -234,7 +234,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
             </div>
           </div>
 
-          <Avanzamento sessione={s} />
+          <Avanzamento sessione={s} d={d} />
 
           <div className="grid w-full justify-items-center gap-3">
             {dovuta && <AvvisoPausa minuti={minutiCiclo} onOk={f.confermaAvviso} />}
