@@ -34,7 +34,8 @@ import { esitoAmicizia } from '@core/gioco.js';
 import { serveProfiloGioco } from '@core/gioco.js';
 import { FoglioCheckin } from './componenti/Checkin.jsx';
 import { FoglioRiepilogo, riepilogoDaAprire } from './componenti/RiepilogoSettimana.jsx';
-import { serveCheckin, modificaGiorno, registraPrimoAvvio, registraRipartenza } from '@core/giorno.js';
+import { serveCheckin, modificaGiorno, registraPrimoAvvio, registraRipartenza, suggerisciFineGiornata } from '@core/giorno.js';
+import { FINE_MIN } from '@core/occupazioni.js';
 import { domandaPasto } from '@core/abitudini.js';
 import { DomandaPasto } from './componenti/DomandaPasto.jsx';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
@@ -388,6 +389,18 @@ function AppPrincipale({ onEsci }) {
     }, 600);
     return () => clearTimeout(t);
   }, [daChiedere, vista, foglioHome, oggi, chiediNotifiche, notifiche.stato]);
+  // Estendere la giornata: dopo il check-in di oggi, se avvii di Focus oltre la fine sono ricorrenti (giorno.js). Una volta
+  // al giorno su questo dispositivo; "No" la rimanda a domani, "Sì" cambia la fine della giornata.
+  const impFine = d.imp;
+  const fineAttuale = impFine.giornata?.fineMin ?? FINE_MIN;
+  const [fineRifiutata, setFineRifiutata] = useState(() => { try { return localStorage.getItem('medlymate.fineRifiutata'); } catch { return null; } });
+  const propostaFine = !checkin && !foglioHome && impFine.perGiorno?.[oggi]?.checkin && fineRifiutata !== oggi && vista !== 'focus'
+    ? suggerisciFineGiornata({ avviiTardivi: impFine.avviiTardivi }, { oggi, fineAttuale }) : null;
+  const cambiaFine = (fine) => {
+    const imp = leggi(CHIAVI.impostazioni, {});
+    scrivi(CHIAVI.impostazioni, { ...imp, giornata: { ...(imp.giornata ?? {}), fineMin: fine } });
+  };
+  const rifiutaFine = () => { try { localStorage.setItem('medlymate.fineRifiutata', oggi); } catch { /* resta per questa visita */ } setFineRifiutata(oggi); };
   // Riepilogo della settimana: una volta, domenica dalle 17 o lunedì e martedì, dopo il check-in e mai in Focus
   const [riepilogo, setRiepilogo] = useState(null); // lunedì della settimana mostrata
   const riepilogoAuto = riepilogoDaAprire({ oggi, oraMin, configurato: Boolean(d.imp.configurato) });
@@ -445,7 +458,10 @@ function AppPrincipale({ onEsci }) {
         || Object.entries(leggi(CHIAVI.fatti, {})).some(([k, v]) => v?.data === oggi && k.includes('|focus|') && !k.includes(`|focus|${s.id}|`));
       nuovo = modificaGiorno(nuovo, oggi, (g) => registraPrimoAvvio(g, d.g.daFare, inizioMin, { giaAvviato }));
     }
-    if (nuovo[oggi] !== imp.perGiorno?.[oggi]) scrivi(CHIAVI.impostazioni, { ...imp, perGiorno: nuovo });
+    // avvio oltre la fine abituale della giornata: si conta per la proposta di estendere la giornata (giorno.js)
+    const fineAbituale = imp.giornata?.fineMin ?? FINE_MIN;
+    const tardivo = inizioMin > fineAbituale ? { avviiTardivi: { ...(imp.avviiTardivi ?? {}), [oggi]: inizioMin } } : {};
+    if (nuovo[oggi] !== imp.perGiorno?.[oggi] || tardivo.avviiTardivi) scrivi(CHIAVI.impostazioni, { ...imp, perGiorno: nuovo, ...tardivo });
   }, [idSessione]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Prima di avviare Focus si controlla se serve la domanda "Hai pranzato / cenato?" (mai con una sessione aperta, mai nelle
@@ -523,6 +539,17 @@ function AppPrincipale({ onEsci }) {
       <FestaPercorso p={percorso} nomeDi={nomeDi} />
       <AnimatePresence>{riepilogo && !checkin && <FoglioRiepilogo key={riepilogo} dal={riepilogo} d={d} oggi={oggi} gioco={gioco} onChiudi={() => setRiepilogo(null)} />}</AnimatePresence>
       <AnimatePresence>{checkin && !foglioHome && <FoglioCheckin d={d} oggi={oggi} onChiudi={() => setCheckin(false)} />}</AnimatePresence>
+      <AnimatePresence>
+        {propostaFine && (
+          <Foglio titolo="Allungare la giornata?" onChiudi={rifiutaFine}>
+            <p className="text-[0.95rem] text-testo-2">Hai iniziato a studiare spesso dopo la fine della tua giornata. Vuoi che il piano arrivi fino alle {Math.floor(propostaFine.fine / 60)}:{String(propostaFine.fine % 60).padStart(2, '0')}?</p>
+            <div className="mt-4 flex gap-2">
+              <Pulsante onClick={() => { cambiaFine(propostaFine.fine); rifiutaFine(); }}>Sì, allunga</Pulsante>
+              <Pulsante variante="secondario" onClick={rifiutaFine}>No</Pulsante>
+            </div>
+          </Foglio>
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {foglioGioco && !checkin && (
           <Foglio titolo="Il tuo ospedale" onChiudi={() => { setFoglioGioco(false); }}>
