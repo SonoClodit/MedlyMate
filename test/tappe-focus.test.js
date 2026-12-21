@@ -62,3 +62,15 @@ test('libero: cambiando materia la tappa segue la nuova materia', () => {
   s = cambiaAttivita(s, t0 + 10 * MIN, { esameId: 'fis', argomento: 'F', minuti: 40 });
   assert.equal(prossimaTappa(s, t0 + 10 * MIN).quando, t0 + 50 * MIN);
 });
+
+test('app chiusa: se lo studente corregge il tempo, la tappa si ricalcola alla ripresa', async () => {
+  const { segno, rispondiAssenza, riprendi } = await import('../src/core/focus.js');
+  // 60 min di anatomia, l'ultimo segno è a t0+30; lo studente riapre a t0+80 e dice che non studiava
+  let s = avvia({ id: 'a', ora: t0, attivita: { esameId: 'ana', argomento: 'Anatomia', minuti: 60 }, modo: 'libero' });
+  s = segno(s, t0 + 30 * MIN);
+  s = rispondiAssenza(s, t0 + 80 * MIN, false);
+  assert.equal(prossimaTappa(s, t0 + 80 * MIN), null); // in pausa: nessuna notifica prenotata
+  s = riprendi(s, t0 + 80 * MIN);
+  // fatti 30 min: ne mancano 30, la tappa scatta a t0+110
+  assert.equal(prossimaTappa(s, t0 + 80 * MIN).quando, t0 + 110 * MIN);
+});
