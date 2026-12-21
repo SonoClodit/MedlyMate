@@ -83,9 +83,6 @@ export function useFocus() {
     riprendi: () => azione(focus.riprendi),
     cambia: (attivita) => azione((s, ora) => focus.cambiaAttivita(s, ora, attivita)),
     termina: () => azione(focus.termina),
-    // studio fuori dal tablet, scelto dallo studente: il tempo conta dall'orologio, senza domande al ritorno
-    studioFuori: () => azione(focus.studioFuori),
-    tornaDaFuori: () => azione(focus.tornaDaFuori),
     // ciclo finito: lo studente ha visto l'avviso (la pausa resta una sua decisione)
     confermaAvviso: () => azione((s, ora) => focus.confermaAvviso(s, ora)),
     rispondiAssenza: (studiavo) => { azione((s, ora) => focus.rispondiAssenza(s, ora, studiavo)); setAssenza(null); },

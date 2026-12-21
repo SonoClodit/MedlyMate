@@ -193,19 +193,6 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
             <h1 className="text-[1.35rem] font-[650] leading-tight tablet:text-[1.6rem]">{nomeDi(corrente?.esameId)}</h1>
             <p className="text-[0.88rem] text-focus-testo-2">{corrente?.argomento || 'Studio'} · {inStanza ? 'insieme' : obiettivo} · dalle {oraDi(s.inizio)}</p>
             {inStanza && <div className="pt-1.5"><InStanza membri={membri} guida={guida} /></div>}
-            {!inStanza && !guida && (s.fuori ? (
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-1.5" role="status">
-                <span className="text-[0.9rem] text-focus-testo">Studi in background da {oraDi(s.ultimoSegno)}</span>
-                <button type="button" onClick={f.tornaDaFuori} className="focus-premi relative z-10 h-11 rounded-full bg-focus-accento px-4 text-[0.88rem] font-bold text-[#0B1511]">Torno a Focus</button>
-                <button type="button" onClick={() => f.rispondiAssenza(false)} className="focus-premi relative z-10 h-11 rounded-full px-4 text-[0.88rem] font-semibold text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)]">Non ero io, metti in pausa</button>
-              </div>
-            ) : !inPausa && (
-              <div className="pt-1.5">
-                <button type="button" onClick={f.studioFuori} className="focus-premi relative z-10 inline-flex h-11 items-center gap-2 rounded-full bg-focus-elevata px-4 text-[0.9rem] font-bold text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-accento),0_8px_20px_-10px_rgba(0,0,0,0.8)] hover:bg-[#24402F]">
-                  <Icona nome="avvia" size={16} className="text-focus-accento" />Studio in background<span className="hidden text-[0.78rem] font-semibold text-focus-testo-2 tablet:inline">· il tempo continua a contare</span>
-                </button>
-              </div>
-            ))}
           </div>
 
           <div className="relative grid min-h-0 w-full place-items-center">
