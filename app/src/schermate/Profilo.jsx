@@ -327,7 +327,7 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
     'grp-corso': (
       <Gruppo key="grp-corso" id="grp-corso" icona="corso" titolo={GRUPPI[2][1]} sotto={`${etichetta} · ${GRUPPI[2][2]}`}>
         <Sezione id="sez-corso" titolo="Corso e anno" descrizione="Cambiando corso o anno cambiano gli esami; gli appelli già inseriti restano salvati per quel corso e anno.">
-          <PassoCorso imp={imp} />
+          <PassoCorso imp={imp} setup />
         </Sezione>
         <Lezioni imp={imp} />
       </Gruppo>

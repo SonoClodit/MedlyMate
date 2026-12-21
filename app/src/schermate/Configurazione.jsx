@@ -37,13 +37,11 @@ const salva = (cambi) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazi
 
 const DETTAGLI_CORSI = { medicina: '6 anni · 360 CFU', odontoiatria: '6 anni · 360 CFU' };
 
-// Corso, coorte e (fuori dal setup) anno. Nel setup l'anno non si chiede: si cambia da Profilo › Corso e lezioni.
-export function PassoCorso({ imp, setup = false }) {
+// Corso e coorte, uguali nel setup e in Profilo › Corso e lezioni. L'anno non compare: si fissa alla scelta del corso.
+export function PassoCorso({ imp }) {
   const coorte = imp.coorte ?? '2025';
   // scegliendo il corso si fissa anche l'anno (il default) con la data di oggi: così a ottobre l'anno avanza da solo.
-  // Nel setup l'anno non si chiede: chi non è al 2° lo cambia da Profilo › Corso e lezioni.
   const corso = (v) => { salva({ corso: v, seguiti: null, nonSeguiti: [], ...(imp.annoDal == null ? impostaAnno(imp.anno, oggiLocale(new Date())) : {}) }); aggiornaOrari(); };
-  const anno = (v) => { salva({ ...impostaAnno(v, oggiLocale(new Date())), seguiti: null, nonSeguiti: [] }); aggiornaOrari(); };
   return (
     <div className="grid gap-6">
       <div role="radiogroup" aria-labelledby="etichetta-corso" className="grid gap-2">
@@ -78,17 +76,6 @@ export function PassoCorso({ imp, setup = false }) {
           <span className="text-dettaglio">In arrivo</span>
         </div>
       </div>
-      {!setup && <div role="radiogroup" aria-labelledby="etichetta-anno" className="grid gap-2">
-        <span id="etichetta-anno" className="text-[0.9rem] font-semibold text-testo-2">Anno</span>
-        <div className="grid grid-cols-6 gap-1.5">
-          {[1, 2, 3, 4, 5, 6].map((a) => (
-            <button key={a} type="button" role="radio" aria-checked={Number(imp.anno) === a} aria-label={`${a}° anno`} onClick={() => anno(a)}
-              className={`h-12 rounded-riga font-display text-[1.1rem] font-bold numeri transition-colors ${Number(imp.anno) === a ? 'bg-azione text-su-azione' : 'bg-superficie-2 text-testo-2'}`}>
-              {a}°
-            </button>
-          ))}
-        </div>
-      </div>}
       <p className="text-dettaglio text-testo-3">Gli esami arrivano dal piano di studi 2025/26 di UniTS.</p>
     </div>
   );
