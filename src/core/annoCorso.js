@@ -1,5 +1,5 @@
-// Anno di corso: cambia a ottobre, con l'inizio dell'anno accademico. `annoDal` è l'anno accademico (es. 2025 = 2025/26)
-// a cui vale `anno`. Senza `annoDal` (impostazioni vecchie) non c’è salto: si parte da oggi.
+// Anno di corso ricavato dalla coorte: la coorte 2025 (anno accademico 2025/26) è al 1° nel 2025/26, al 2° nel 2026/27.
+// Cambia a ottobre, con l'inizio dell'anno accademico. Fermo al sesto anno.
 export const ANNI_CORSO = 6;
 
 export const annoAccademico = (iso) => {
@@ -7,13 +7,15 @@ export const annoAccademico = (iso) => {
   return mese >= 10 ? anno : anno - 1;
 };
 
-// Ritorna il cambio da salvare, o null se l’anno è lo stesso.
-export function avanzaAnno({ anno, annoDal }, oggi) {
-  const ora = annoAccademico(oggi);
-  if (annoDal == null) return { annoDal: ora };
-  if (ora <= annoDal) return null;
-  return { anno: Math.min(ANNI_CORSO, Number(anno) + (ora - annoDal)), annoDal: ora };
+// Anno di corso di una coorte (la prima annata, es. '2025') alla data di oggi. Null se la coorte non è ancora iniziata.
+export function annoDaCoorte(coorte, oggi) {
+  const anno = annoAccademico(oggi) - Number(coorte) + 1;
+  if (anno < 1) return null;
+  return Math.min(ANNI_CORSO, anno);
 }
 
-// Anno scelto dallo studente (setup o Profilo): vale per l’anno accademico in corso.
-export const impostaAnno = (anno, oggi) => ({ anno, annoDal: annoAccademico(oggi) });
+// Coorte delle impostazioni vecchie (anno e data di riferimento salvati; senza data vale oggi).
+export function coorteDaAnno({ anno, annoDal }, oggi) {
+  const dal = annoDal ?? annoAccademico(oggi);
+  return String(dal - Number(anno) + 1);
+}

@@ -1,4 +1,4 @@
-// Configurazione iniziale in tre passi: corso e anno, lezioni e insegnamenti seguiti, quando e quanto studiare.
+// Configurazione iniziale: corso e coorte, lezioni e insegnamenti seguiti, quando e quanto studiare.
 import { useEffect } from 'react';
 import { PASSI, passoConfigurazione } from '@core/sincronia.js';
 import { elencoInsegnamenti } from '@core/orari.js';
@@ -14,7 +14,7 @@ import { cacheGiocatore, rimandaProfilo } from '../dati/gioco.js';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from '../dati/archivio.js';
 import { aggiornaOrari, orariValidi, useStatoOrari } from '../dati/orari.js';
 import { oggiLocale } from '../dati/tempo.js';
-import { impostaAnno } from '@core/annoCorso.js';
+import { annoDaCoorte } from '@core/annoCorso.js';
 
 export const CORSI = { medicina: 'Medicina e Chirurgia', odontoiatria: 'Odontoiatria e Protesi Dentaria' };
 const ORDINE_GIORNI = [1, 2, 3, 4, 5, 6, 0];
@@ -37,11 +37,14 @@ const salva = (cambi) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazi
 
 const DETTAGLI_CORSI = { medicina: '6 anni · 360 CFU', odontoiatria: '6 anni · 360 CFU' };
 
-// Corso e coorte, uguali nel setup e in Profilo › Corso e lezioni. L'anno non compare: si fissa alla scelta del corso.
+// Corso e coorte, uguali nel setup e in Profilo › Corso e lezioni. L'anno non si sceglie: deriva dalla coorte e cambia a ottobre.
 export function PassoCorso({ imp }) {
   const coorte = imp.coorte ?? '2025';
-  // scegliendo il corso si fissa anche l'anno (il default) con la data di oggi: così a ottobre l'anno avanza da solo.
-  const corso = (v) => { salva({ corso: v, seguiti: null, nonSeguiti: [], ...(imp.annoDal == null ? impostaAnno(imp.anno, oggiLocale(new Date())) : {}) }); aggiornaOrari(); };
+  const corso = (v) => {
+    const anno = annoDaCoorte(coorte, oggiLocale(new Date())) ?? 1;
+    salva({ corso: v, coorte, anno, seguiti: null, nonSeguiti: [] });
+    aggiornaOrari();
+  };
   return (
     <div className="grid gap-6">
       <div role="radiogroup" aria-labelledby="etichetta-corso" className="grid gap-2">
@@ -65,7 +68,7 @@ export function PassoCorso({ imp }) {
       <div className="grid gap-2">
         <div role="radiogroup" aria-labelledby="etichetta-coorte" className="grid gap-2">
           <span id="etichetta-coorte" className="text-[0.9rem] font-semibold text-testo-2">Coorte</span>
-          <button type="button" role="radio" aria-checked={coorte === '2025'} onClick={() => salva({ coorte: '2025' })}
+          <button type="button" role="radio" aria-checked={coorte === '2025'} onClick={() => salva({ coorte: '2025', anno: annoDaCoorte('2025', oggiLocale(new Date())) ?? 1 })}
             className={`flex min-h-12 items-center rounded-riga px-4 py-3 text-left font-bold transition-shadow ${coorte === '2025' ? 'bg-tenue shadow-[inset_0_0_0_2px_var(--grafica)]' : 'bg-superficie-2'}`}>
             2025/26
           </button>
@@ -247,7 +250,7 @@ export function Configurazione({ onFinita }) {
           </header>
           {passo === 'ore' ? <PassoOre imp={imp} /> : (
             <section className="rounded-scheda bg-superficie p-5 shadow-scheda">
-              {passo === 'corso' ? <PassoCorso imp={imp} setup /> : passo === 'lezioni' ? <PassoLezioni imp={imp} />
+              {passo === 'corso' ? <PassoCorso imp={imp} /> : passo === 'lezioni' ? <PassoLezioni imp={imp} />
                 : <ProfiloGioco profilo={cacheGiocatore().profilo} onFatto={() => vai(1)} idForm="form-profilo-gioco" senzaPulsanti />}
             </section>
           )}

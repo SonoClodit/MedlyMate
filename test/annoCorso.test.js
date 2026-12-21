@@ -1,7 +1,8 @@
-// Anno di corso: cambia a ottobre (inizio dell'anno accademico). Ottobre 2025 è 1° anno, ottobre 2026 è 2° anno.
+// Anno di corso dalla coorte: la coorte 2025 (anno accademico 2025/26) è al 1° anno nel 2025/26, al 2° nel 2026/27, e così via.
+// Cambia a ottobre, con l'inizio dell'anno accademico. Fermo al sesto anno.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { annoAccademico, avanzaAnno, impostaAnno } from '../src/core/annoCorso.js';
+import { ANNI_CORSO, annoAccademico, annoDaCoorte, coorteDaAnno } from '../src/core/annoCorso.js';
 
 test('anno accademico: da ottobre comincia l’anno nuovo', () => {
   assert.equal(annoAccademico('2026-09-30'), 2025);
@@ -10,25 +11,32 @@ test('anno accademico: da ottobre comincia l’anno nuovo', () => {
   assert.equal(annoAccademico('2025-10-01'), 2025);
 });
 
-test('avanzaAnno: nessun cambio dentro lo stesso anno accademico', () => {
-  assert.equal(avanzaAnno({ anno: 1, annoDal: 2025 }, '2026-09-30'), null);
-  assert.equal(avanzaAnno({ anno: 1, annoDal: 2025 }, '2025-12-21'), null);
+test('annoDaCoorte: la coorte 2025 è al 1° nel 2025/26, al 2° nel 2026/27, al 3° nel 2027/28', () => {
+  assert.equal(annoDaCoorte('2025', '2025-12-21'), 1);
+  assert.equal(annoDaCoorte('2025', '2026-12-21'), 2);
+  assert.equal(annoDaCoorte('2025', '2027-12-21'), 3);
 });
 
-test('avanzaAnno: da ottobre 2026 il primo anno diventa secondo', () => {
-  assert.deepEqual(avanzaAnno({ anno: 1, annoDal: 2025 }, '2026-10-01'), { anno: 2, annoDal: 2026 });
+test('annoDaCoorte: l’anno cambia a ottobre, non prima', () => {
+  assert.equal(annoDaCoorte('2025', '2026-09-30'), 1);
+  assert.equal(annoDaCoorte('2025', '2026-10-01'), 2);
 });
 
-test('avanzaAnno: più anni accademici passati insieme, fermo al sesto', () => {
-  assert.deepEqual(avanzaAnno({ anno: 1, annoDal: 2025 }, '2028-11-01'), { anno: 4, annoDal: 2028 });
-  assert.deepEqual(avanzaAnno({ anno: 5, annoDal: 2025 }, '2027-11-01'), { anno: 6, annoDal: 2027 });
+test('annoDaCoorte: fermo al sesto anno', () => {
+  assert.equal(annoDaCoorte('2025', '2030-11-01'), ANNI_CORSO);
+  assert.equal(annoDaCoorte('2025', '2031-11-01'), ANNI_CORSO);
 });
 
-test('avanzaAnno: impostazioni senza data di riferimento non cambiano anno (si parte da oggi)', () => {
-  assert.deepEqual(avanzaAnno({ anno: 2 }, '2026-12-21'), { annoDal: 2026 });
+test('annoDaCoorte: una coorte che non è ancora iniziata non ha anno', () => {
+  assert.equal(annoDaCoorte('2026', '2026-09-30'), null);
+  assert.equal(annoDaCoorte('2026', '2026-12-21'), 1);
 });
 
-test('impostaAnno: l’anno scelto vale per l’anno accademico in corso', () => {
-  assert.deepEqual(impostaAnno(3, '2026-12-21'), { anno: 3, annoDal: 2026 });
-  assert.deepEqual(impostaAnno(1, '2026-09-01'), { anno: 1, annoDal: 2025 });
+test('coorteDaAnno: le impostazioni vecchie danno la coorte da anno e data salvati', () => {
+  assert.equal(coorteDaAnno({ anno: 2, annoDal: 2026 }), '2025');
+  assert.equal(coorteDaAnno({ anno: 1, annoDal: 2025 }), '2025');
+});
+
+test('coorteDaAnno: senza data salvata vale l’anno accademico di oggi', () => {
+  assert.equal(coorteDaAnno({ anno: 2 }, '2026-12-21'), '2025');
 });
