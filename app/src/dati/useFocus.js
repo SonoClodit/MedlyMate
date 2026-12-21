@@ -6,7 +6,7 @@ import { archiviaSessione, unisciSessioni } from '@core/storico.js';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from './archivio.js';
 import { oggiLocale } from './tempo.js';
 import { chiudiTurno } from './stanze.js';
-import { avvisaPausa } from './notificaPausa.js';
+import { avvisaTappa } from './notificaPausa.js';
 import { dati, utente } from './supabase.js';
 
 const SEGNO_MS = 30_000;
@@ -20,20 +20,17 @@ export function useFocus() {
 
   const salva = (s) => scrivi(CHIAVI.focus, s);
 
-  // Alla riapertura e quando l'app torna visibile: un'assenza lunga non diventa studio da sola.
-  // modo cicli: a fine tratto una notifica (una volta sola per tratto); l'avviso in app resta finché non confermato
+  // Tappa di Focus (obiettivo, fine tratto dei cicli, fine materia del programma): con l'app aperta la notifica
+  // arriva all'ora giusta (timer); con l'app chiusa la manda il server (focus_avvisa, più sotto).
   useEffect(() => {
-    if (!aperta) return undefined;
-    const controlla = () => {
-      const s = leggi(CHIAVI.focus, null);
-      const dovuta = s && focus.pausaDovuta(s, Date.now());
-      if (dovuta) avvisaPausa({ sessione: s, numero: dovuta.numero, minuti: Math.round(focus.statoCiclo(s, Date.now()).durataMs / 60_000) });
-    };
-    controlla();
-    const t = setInterval(controlla, 30_000);
-    return () => clearInterval(t);
-  }, [aperta?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!aperta || aperta.stanza) return undefined;
+    const t = focus.prossimaTappa(aperta, Date.now());
+    if (!t) return undefined;
+    const timer = setTimeout(() => avvisaTappa(t), Math.max(0, t.quando - Date.now()));
+    return () => clearTimeout(timer);
+  }, [aperta?.id, aperta?.stato, aperta?.obiettivoMin, aperta?.segmenti?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Alla riapertura e quando l'app torna visibile: un'assenza lunga non diventa studio da sola.
   useEffect(() => {
     const controlla = () => {
       const s = leggi(CHIAVI.focus, null);
@@ -56,12 +53,12 @@ export function useFocus() {
   // cambia lo stato (avvio, pausa, ripresa, fine), non a ogni tick. Senza un obiettivo, o in stanza, si annulla.
   useEffect(() => {
     if (!utente()) return;
-    const quando = aperta && !aperta.stanza ? focus.fineBlocco(aperta, Date.now()) : null;
-    const corpo = quando
-      ? { p_quando: new Date(quando).toISOString(), p_titolo: 'Blocco completato', p_testo: 'Tocca per fare una pausa o continuare.', p_url: '/#focus' }
+    const tappa = aperta && !aperta.stanza ? focus.prossimaTappa(aperta, Date.now()) : null;
+    const corpo = tappa
+      ? { p_quando: new Date(tappa.quando).toISOString(), p_titolo: tappa.titolo, p_testo: tappa.testo, p_url: '/#focus' }
       : { p_quando: null, p_titolo: '', p_testo: '', p_url: '/' };
     dati('/rest/v1/rpc/focus_avvisa', { metodo: 'POST', corpo }).catch(() => { /* senza rete: niente notifica */ });
-  }, [aperta?.id, aperta?.stato, aperta?.obiettivoMin]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [aperta?.id, aperta?.stato, aperta?.obiettivoMin, aperta?.segmenti?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const azione = useCallback((fn) => {
     const s = leggi(CHIAVI.focus, null);

@@ -10,7 +10,7 @@
 export const SOGLIA_ASSENZA_MS = 2 * 60_000;
 export const MODI = ['libero', 'programmato', 'cicli'];
 
-const attivitaDi = (seg) => ({ esameId: seg.esameId, argomento: seg.argomento, bloccoId: seg.bloccoId });
+const attivitaDi = (seg) => ({ esameId: seg.esameId, argomento: seg.argomento, bloccoId: seg.bloccoId, ...(seg.minuti ? { minuti: seg.minuti } : {}) });
 const chiudiUltimo = (segmenti, ora) => segmenti.map((x, i) => (i === segmenti.length - 1 && x.a === null ? { ...x, a: Math.max(ora, x.da) } : x));
 const ultimoStudio = (s) => [...s.segmenti].reverse().find((x) => x.tipo === 'studio');
 
@@ -67,6 +67,30 @@ export function fineBlocco(s, ora) {
   if (s.stato !== 'attiva' || !s.obiettivoMin || s.modo !== 'programmato') return null;
   const manca = s.obiettivoMin * 60_000 - tempi(s, ora).studioMs;
   return manca > 0 ? ora + manca : null;
+}
+
+// Prossima tappa di una sessione attiva: quando scatta e cosa dice. Obiettivo: fine del tempo previsto;
+// cicli: fine del tratto di studio; libero: fine dei minuti pianificati della materia (solo materie del programma).
+export function prossimaTappa(s, ora) {
+  if (!s || s.stato !== 'attiva') return null;
+  if (s.modo === 'programmato') {
+    const quando = fineBlocco(s, ora);
+    return quando ? { quando, titolo: 'Obiettivo raggiunto', testo: 'Hai completato il tempo previsto. Tocca per fare una pausa o continuare.' } : null;
+  }
+  if (s.modo === 'cicli') {
+    const c = statoCiclo(s, ora);
+    if (!c || c.fase !== 'studio' || c.raggiunto) return null;
+    return { quando: ora + (c.durataMs - c.trascorsoMs), titolo: 'È ora di fare pausa', testo: `Hai studiato ${s.ciclo.studioMin} min. Quando vuoi, metti in pausa.` };
+  }
+  if (s.modo === 'libero') {
+    const ultimo = s.segmenti.at(-1);
+    if (!ultimo || ultimo.tipo !== 'studio' || ultimo.a != null || !ultimo.minuti || !ultimo.esameId) return null;
+    const fatto = s.segmenti.reduce((n, x) => (x.tipo === 'studio' && x.esameId === ultimo.esameId && x.argomento === ultimo.argomento
+      ? n + Math.max(0, (x.a ?? ora) - x.da) : n), 0);
+    const manca = ultimo.minuti * 60_000 - fatto;
+    return manca > 0 ? { quando: ora + manca, titolo: 'Tempo di studio completato', testo: `${ultimo.argomento ?? 'Materia'}: ${ultimo.minuti} min. Tocca per fare una pausa o continuare.` } : null;
+  }
+  return null;
 }
 
 export function tempi(s, ora) {

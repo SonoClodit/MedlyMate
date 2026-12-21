@@ -93,7 +93,7 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
   const entra = (i) => (ridotto ? {} : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.32, ease: curvaUscita, delay: [0.04, 0.1, 0.16, 0.22][i] } });
 
   const avvia = () => onAvvia({
-    attivita: { esameId: scelta.esameId, argomento: scelta.argomento, bloccoId: scelta.bloccoId },
+    attivita: { esameId: scelta.esameId, argomento: scelta.argomento, bloccoId: scelta.bloccoId, minuti: scelta.minuti },
     modo, obiettivoMin: modo === 'programmato' ? obiettivo : null, ciclo: modo === 'cicli' ? ciclo : null,
   });
 
