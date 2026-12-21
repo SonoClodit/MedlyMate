@@ -66,7 +66,7 @@ function colloca({ occupazioni, attivita, opzioni, minimoMin }) {
   const sera = tutti.filter(([a]) => a >= ultimaFine);
   const prima = tutti.filter(([a]) => a < ultimaFine).reverse();
   const finestra = (a, b, dallaFine) => ({ inizio: a, fine: b, da0: a, dallaFine });
-  const ordine = g.preferenza === 'mattina'
+  const ordine = g.preferenza === 'mattina' || opzioni.daAdesso
     ? tutti.map(([a, b]) => finestra(a, b, false))
     : [...sera.map(([a, b]) => finestra(a, b, false)), ...prima.map(([a, b]) => finestra(a, b, true))];
 
@@ -119,8 +119,9 @@ function colloca({ occupazioni, attivita, opzioni, minimoMin }) {
   };
 
   const residui = new Map(attivita.map((a) => [a.id, 0]));
+  // daAdesso (avvio di Focus): si riempie dalla prima finestra in ordine di orario, senza saltare a quella più grande
   for (const { att, m } of codaPezzi(attivita)) {
-    const b = ordine.find((w) => puo(w, att, m));
+    const b = opzioni.daAdesso ? null : ordine.find((w) => puo(w, att, m));
     if (b) metti(b, att, m); else residui.set(att.id, residui.get(att.id) + m);
   }
   for (const att of attivita) {
@@ -250,7 +251,7 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
   const partenza = ripartenza ?? ritardo?.a ?? null;
   const { pezzi, nonCollocati } = traslato ?? collocaStudio({
     occupazioni: [...valide, ...fisse.map((x) => ({ daMin: x.daMin, aMin: x.aMin, tipo: 'impegno', margine: 0, viaggio: false }))],
-    attivita: restanti, opzioni: partenza != null ? { ...opzOggi, inizioMin: Math.max(opzOggi.inizioMin ?? 0, partenza) } : opzOggi,
+    attivita: restanti, opzioni: partenza != null ? { ...opzOggi, inizioMin: Math.max(opzOggi.inizioMin ?? 0, partenza), daAdesso: ripartenza != null } : opzOggi,
   });
 
   const numero = new Map();

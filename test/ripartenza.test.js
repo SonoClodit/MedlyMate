@@ -44,3 +44,9 @@ test('le sessioni giÃ  fatte restano dove sono e il resto non parte prima dellâ€
   assert.ok(g.daFare.filter((s) => !s.fatto).every((s) => s.daMin >= h('11:20')));
   assert.equal(minutiTotali(g), minutiTotali(base));
 });
+
+test('studia da adesso: dalle 10:20 riempie la mattina fino a pranzo, poi continua dopo pranzo', () => {
+  const g = calcola({ [oggi]: registraRipartenza({}, h('10:20')) });
+  const pezzi = g.daFare.map((s) => [s.daMin, s.aMin]).sort((a, b) => a[0] - b[0]);
+  assert.deepEqual(pezzi, [[h('10:20'), h('13')], [h('13:45'), h('15:05')]]);
+});
