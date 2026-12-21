@@ -302,7 +302,7 @@ function TraguardiAmici({ amici, invitati }) {
 
 // Testata: il titolo della pagina sta da solo, sopra; sotto una fascia scura con chi sei (avatar, nome utente, ospedale e
 // "Modifica", che riguarda solo l'identità), la posizione della settimana, i tre numeri della community e l'invito.
-function Testata({ p, settimana, caricando = false, onInvita, onModifica, numeri = [], inStudio = 0 }) {
+function Testata({ p, settimana, caricando = false, onInvita, onModifica, numeri = [], numeriInLettura = false, inStudio = 0 }) {
   const ridotto = useReducedMotion();
   const io = settimana?.findIndex((r) => r.sono_io) ?? -1;
   // Mentre carica la frase resta vuota (con lo spazio riservato): niente testo che cambia dopo.
@@ -341,7 +341,7 @@ function Testata({ p, settimana, caricando = false, onInvita, onModifica, numeri
             {numeri.length > 0 && (
               <dl className="m-0 grid grid-cols-3 divide-x divide-white/15 tablet:max-w-[420px]" aria-label="La tua community in breve">
                 {numeri.map(([v, k], i) => {
-                  const live = k === 'in Focus ora' && v > 0;
+                  const live = !numeriInLettura && k === 'in Focus ora' && v > 0;
                   return (
                     <div key={k} className={`grid gap-0.5 ${i === 0 ? 'pr-3' : i === numeri.length - 1 ? 'pl-3' : 'px-3'}`}>
                       <dt className="order-2 text-[0.75rem] font-semibold leading-tight text-[#DCEBE6]">{k}</dt>
@@ -352,7 +352,7 @@ function Testata({ p, settimana, caricando = false, onInvita, onModifica, numeri
                             className="-mx-1 -my-2 inline-flex h-11 min-w-11 items-center gap-2 rounded-full px-1 text-[#36D995] focus-premi">
                             <span className="h-2 w-2 rounded-full bg-[#36D995] focus-respiro" aria-hidden="true" />{v}
                           </button>
-                        ) : v}
+                        ) : numeriInLettura ? '–' : v}
                       </dd>
                     </div>
                   );
@@ -438,12 +438,14 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
   const inStudio = (insieme?.amici ?? []).filter((x) => statoAmico(x)).length;
   const stanzeAperte = stanza?.elenco?.length ?? 0;
   const tuttiNumeri = [[amiciIds.size, amiciIds.size === 1 ? 'amico' : 'amici'], [inStudio, 'in Focus ora'], [stanzeAperte, stanzeAperte === 1 ? 'stanza aperta' : 'stanze aperte']];
-  const numeri = tuttiNumeri.some(([v]) => v > 0) ? tuttiNumeri : [];
+  // la riga resta sempre: con i conteggi ancora in lettura mostra «–», così la testata non cambia forma quando arrivano i dati
+  const numeri = tuttiNumeri;
+  const numeriInLettura = a.dati === null;
   const mostra = (k) => (scheda === k ? 'grid pannello-entra' : 'hidden tablet:grid');
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 pt-2">
-      <Testata p={p} settimana={sett.dati} caricando={sett.inCorso} onInvita={onInvita} onModifica={() => setModifica(true)} numeri={numeri} inStudio={inStudio} />
+      <Testata p={p} settimana={sett.dati} caricando={sett.inCorso} onInvita={onInvita} onModifica={() => setModifica(true)} numeri={numeri} numeriInLettura={numeriInLettura} inStudio={inStudio} />
 
       {!p ? (
         <section aria-labelledby="titolo-crea" className={SCHEDA}>
