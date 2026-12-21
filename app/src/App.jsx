@@ -237,12 +237,13 @@ function AppPrincipale({ onEsci }) {
   const oggi = oggiLocale(new Date(ora));
   const oraMin = oraLocale(new Date(ora));
   const d = useGiornata(oggi);
-  // L'anno di corso deriva dalla coorte e cambia da solo a ottobre (src/core/annoCorso.js); solo per chi ha già configurato
+  // Il passo all'anno nuovo lo fa il caricamento degli orari (dal 1° settembre, con una lezione dell'anno nuovo: src/dati/orari.js).
+  // Qui si completano solo coorte e anno mancanti, di chi ha impostazioni vecchie.
   useEffect(() => {
     const salvate = leggi(CHIAVI.impostazioni, {});
     if (!salvate.configurato) return;
     const coorte = salvate.coorte ?? coorteDaAnno(salvate, oggi);
-    const anno = annoDaCoorte(coorte, oggi);
+    const anno = salvate.anno ?? annoDaCoorte(coorte, oggi);
     if (anno == null || (coorte === salvate.coorte && anno === salvate.anno)) return;
     scrivi(CHIAVI.impostazioni, { ...salvate, coorte, anno });
   }, [oggi]);

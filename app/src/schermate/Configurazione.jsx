@@ -41,7 +41,8 @@ const DETTAGLI_CORSI = { medicina: '6 anni · 360 CFU', odontoiatria: '6 anni ·
 export function PassoCorso({ imp }) {
   const coorte = imp.coorte ?? '2025';
   const corso = (v) => {
-    const anno = annoDaCoorte(coorte, oggiLocale(new Date())) ?? 1;
+    // nel setup l'anno si calcola dalla data; dopo, si tiene quello che il caricamento degli orari ha confermato
+    const anno = imp.configurato ? imp.anno : (annoDaCoorte(coorte, oggiLocale(new Date())) ?? 1);
     salva({ corso: v, coorte, anno, seguiti: null, nonSeguiti: [] });
     aggiornaOrari();
   };
@@ -68,7 +69,7 @@ export function PassoCorso({ imp }) {
       <div className="grid gap-2">
         <div role="radiogroup" aria-labelledby="etichetta-coorte" className="grid gap-2">
           <span id="etichetta-coorte" className="text-[0.9rem] font-semibold text-testo-2">Coorte</span>
-          <button type="button" role="radio" aria-checked={coorte === '2025'} onClick={() => salva({ coorte: '2025', anno: annoDaCoorte('2025', oggiLocale(new Date())) ?? 1 })}
+          <button type="button" role="radio" aria-checked={coorte === '2025'} onClick={() => salva({ coorte: '2025' })}
             className={`flex min-h-12 items-center rounded-riga px-4 py-3 text-left font-bold transition-shadow ${coorte === '2025' ? 'bg-tenue shadow-[inset_0_0_0_2px_var(--grafica)]' : 'bg-superficie-2'}`}>
             2025/26
           </button>

@@ -4,7 +4,8 @@ import { useSyncExternalStore } from 'react';
 import piani from '@dati-piani';
 import { leggiElencoCorsi, annoAccademico, sceltaOrari, linkOrari } from '@core/corsiUnits.js';
 import { importaOrari, nomiNoti, serveAggiornare, migraSeguiti } from '@core/importazione.js';
-import { elencoInsegnamenti } from '@core/orari.js';
+import { elencoInsegnamenti, parseOrari } from '@core/orari.js';
+import { annoDaCoorte, prossimoAnno } from '@core/annoCorso.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
 import { CHIAVI, leggi, scrivi } from './archivio.js';
 import { oggiLocale } from './tempo.js';
@@ -46,14 +47,38 @@ async function elencoCorsi(aa) {
   }
 }
 
+const esamiDi = (corso, anno) => [...nomiNoti(piani, corso, anno)];
+
+// Dal 1° settembre l'anno passa solo se su orari.units.it compare una lezione dell'anno nuovo (prossimoAnno).
+// Le lezioni dell'anno nuovo servono solo a questa conferma: quelle salvate restano quelle dell'anno attuale.
+async function annoSeConfermato(imp, aa, corsi) {
+  if (!imp.coorte || imp.anno == null) return imp;
+  const dovuto = annoDaCoorte(imp.coorte, oggiLocale());
+  if (dovuto == null || dovuto <= imp.anno) return imp; // la data non chiede ancora l'anno nuovo
+  const nuovo = imp.anno + 1;
+  let lezioni = [];
+  try {
+    const successivo = sceltaOrari(corsi, { corso: imp.corso, anno: nuovo });
+    const testo = await leggiApi(`/api/orari?link=${encodeURIComponent(linkOrari({ aa, ...successivo }))}`);
+    lezioni = parseOrari(testo, { nomiNoti: [...successivo.insegnamenti, ...nomiNoti(piani, imp.corso, nuovo)] });
+  } catch { return imp; } // orari dell'anno nuovo non ancora pubblicati: resto nell'anno attuale e riprovo
+  const passo = prossimoAnno({ anno: imp.anno, coorte: imp.coorte, oggi: oggiLocale(), lezioni, esamiAttuale: esamiDi(imp.corso, imp.anno), esamiSuccessivo: esamiDi(imp.corso, nuovo) });
+  if (passo === imp.anno) return imp;
+  const cambi = { anno: passo, seguiti: null, nonSeguiti: [] };
+  scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), ...cambi });
+  return { ...imp, ...cambi };
+}
+
 export async function aggiornaOrari({ silenzioso = false } = {}) {
   if (stato.inCorso) return;
-  const imp = impostazioni();
-  const chiave = chiaveCorso(imp);
+  let chiave = chiaveCorso();
   imposta({ inCorso: true, esito: silenzioso ? stato.esito : null });
   try {
     const aa = annoAccademico(oggiLocale());
-    const scelta = sceltaOrari(await elencoCorsi(aa), imp);
+    const corsi = await elencoCorsi(aa);
+    const imp = await annoSeConfermato(impostazioni(), aa, corsi);
+    chiave = chiaveCorso(imp);
+    const scelta = sceltaOrari(corsi, imp);
     const link = linkOrari({ aa, ...scelta });
     const testo = await leggiApi(`/api/orari?link=${encodeURIComponent(link)}`);
     if (chiave !== chiaveCorso()) return; // nel frattempo è cambiato corso o anno
