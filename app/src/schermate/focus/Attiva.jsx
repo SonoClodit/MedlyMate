@@ -228,6 +228,15 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
                   if (pronto) { setPronto(false); perTutti(f.termina, 'termina')(); } else setPronto(true);
                 }}><Icona nome="ferma" size={18} /></TastoTondo>
             </div>
+            {!inStanza && !guida && (s.fuori ? (
+              <div className="flex flex-wrap items-center justify-center gap-2" role="status">
+                <span className="text-[0.9rem] text-focus-testo-2">Studi fuori dal tablet da {oraDi(s.ultimoSegno)}</span>
+                <button type="button" onClick={f.tornaDaFuori} className="focus-premi h-11 rounded-full bg-focus-accento px-4 text-[0.88rem] font-bold text-[#0B1511]">Torno a Focus</button>
+                <button type="button" onClick={() => f.rispondiAssenza(false)} className="focus-premi h-11 rounded-full px-4 text-[0.88rem] font-semibold text-focus-testo-2 shadow-[inset_0_0_0_1px_var(--focus-linea)]">Non ero io, metti in pausa</button>
+              </div>
+            ) : !inPausa && (
+              <button type="button" onClick={f.studioFuori} className="focus-premi h-11 rounded-full px-4 text-[0.88rem] font-semibold text-focus-testo-2 shadow-[inset_0_0_0_1px_var(--focus-linea)]">Studio fuori dal tablet</button>
+            ))}
             {/* telefono e iPad: le schede laterali del computer stanno qui, a richiesta, così il timer resta solo in scena */}
             <button type="button" onClick={() => setDettagli(true)} aria-haspopup="dialog" className={`focus-premi inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.85rem] font-semibold text-focus-testo-2 hover:text-focus-testo desktop:hidden ${minima ? 'hidden' : ''}`}>
               <Icona nome="info" size={16} />Dettagli della sessione

@@ -28,7 +28,7 @@ export function avvia({ id, ora, attivita, modo = 'libero', obiettivoMin = null,
 
 export function pausa(s, ora) {
   if (s.stato !== 'attiva') return s;
-  return { ...s, stato: 'pausa', ultimoSegno: ora, segmenti: [...chiudiUltimo(s.segmenti, ora), { tipo: 'pausa', da: ora, a: null }] };
+  return { ...s, fuori: false, stato: 'pausa', ultimoSegno: ora, segmenti: [...chiudiUltimo(s.segmenti, ora), { tipo: 'pausa', da: ora, a: null }] };
 }
 
 export function riprendi(s, ora) {
@@ -38,16 +38,28 @@ export function riprendi(s, ora) {
 
 export function cambiaAttivita(s, ora, attivita) {
   if (s.stato === 'finita') return s;
-  return { ...s, stato: 'attiva', ultimoSegno: ora, cambi: s.cambi + 1, segmenti: [...chiudiUltimo(s.segmenti, ora), { tipo: 'studio', da: ora, a: null, ...attivita }] };
+  return { ...s, fuori: false, stato: 'attiva', ultimoSegno: ora, cambi: s.cambi + 1, segmenti: [...chiudiUltimo(s.segmenti, ora), { tipo: 'studio', da: ora, a: null, ...attivita }] };
 }
 
 export function termina(s, ora) {
   if (s.stato === 'finita') return s;
-  return { ...s, stato: 'finita', fine: ora, ultimoSegno: ora, segmenti: chiudiUltimo(s.segmenti, ora) };
+  return { ...s, fuori: false, stato: 'finita', fine: ora, ultimoSegno: ora, segmenti: chiudiUltimo(s.segmenti, ora) };
 }
 
 // Segno di vita mentre l'app è aperta e visibile: serve a capire quanto è durata un'assenza.
-export const segno = (s, ora) => (s.stato === 'finita' ? s : { ...s, ultimoSegno: Math.max(ora, s.ultimoSegno ?? ora) });
+// Studio fuori dal tablet: lo sceglie lo studente. Il tempo resta sul segmento di studio aperto (conta dall'orologio);
+// finché è attivo il segno di vita si ferma, così "dalle" è l'ora in cui è uscito.
+export function studioFuori(s, ora) {
+  if (s.stato !== 'attiva' || s.fuori) return s;
+  return { ...s, fuori: true, ultimoSegno: ora };
+}
+
+export function tornaDaFuori(s, ora) {
+  if (!s.fuori) return s;
+  return { ...s, fuori: false, ultimoSegno: ora };
+}
+
+export const segno = (s, ora) => (s.stato === 'finita' || s.fuori ? s : { ...s, ultimoSegno: Math.max(ora, s.ultimoSegno ?? ora) });
 
 export function tempi(s, ora) {
   const t = { studioMs: 0, pausaMs: 0, interruzioniMs: 0 };
@@ -63,6 +75,7 @@ export function tempi(s, ora) {
 // Alla riapertura: se la sessione era attiva e l'app è rimasta via a lungo, il tempo non si conta da solo.
 export function ripristina(s, ora) {
   const assenzaMs = ora - (s.ultimoSegno ?? ora);
+  if (s.stato === 'attiva' && s.fuori) return { sessione: s, chiedere: false, fuori: true, dalle: s.ultimoSegno, assenzaMs: Math.max(0, assenzaMs) };
   if (s.stato !== 'attiva' || assenzaMs < SOGLIA_ASSENZA_MS) return { sessione: s, chiedere: false, assenzaMs: Math.max(0, assenzaMs) };
   return { sessione: s, chiedere: true, dalle: s.ultimoSegno, assenzaMs };
 }
@@ -70,14 +83,14 @@ export function ripristina(s, ora) {
 // La risposta dello studente: "sì, stavo studiando" lascia il tempo come studio;
 // "no" lo registra come interruzione e mette la sessione in pausa: decide lui quando riprendere.
 export function rispondiAssenza(s, ora, studiavo) {
-  if (studiavo) return { ...s, ultimoSegno: ora };
+  if (studiavo) return { ...s, fuori: false, ultimoSegno: ora };
   const dalle = s.ultimoSegno;
   const segmenti = [
     ...chiudiUltimo(s.segmenti, dalle),
     { tipo: 'interruzione', da: dalle, a: ora },
     { tipo: 'pausa', da: ora, a: null },
   ];
-  return { ...s, stato: 'pausa', ultimoSegno: ora, segmenti };
+  return { ...s, fuori: false, stato: 'pausa', ultimoSegno: ora, segmenti };
 }
 
 // Riepilogo di fine sessione: minuti interi per difetto (mai più di quanto studiato davvero).
