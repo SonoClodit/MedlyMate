@@ -4,6 +4,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { PulsanteFocus } from '../componenti/AvvioFocus.jsx';
 import { pianiDi } from '../dati/piani.js';
+import { ANNI_CORSO } from '@core/annoCorso.js';
 import { formatoDurata, dataLunga, nomeLeggibile } from '@core/testi.js';
 import { aggiungiAppello, scegliAppello, togliAppello } from '@core/appelli.js';
 import { gruppiModuli, idGruppo, cfuGruppo, cfuPraticiGruppo, unisciModuli, separaGruppo, appelliDopoUnione } from '@core/moduli.js';
@@ -639,7 +640,6 @@ export function Esami({ d, oggi }) {
   const [modale, setModale] = useState(null); // { id } aperta, id dell'esame preselezionato
   const [libretto, setLibretto] = useState(false);
   const [annoVista, setAnnoVista] = useState(imp.anno);
-  const [coorte] = useState('2025'); // coorte disponibili: 2025 (piano caricato); 2026 in arrivo
   const [filtro, setFiltro] = useState('tutti');
   const [espansa, setEspansa] = useState(false);
   const [toast, setToast] = useState(null);
@@ -691,23 +691,11 @@ export function Esami({ d, oggi }) {
         </div>
       </header>
 
-      <div className="grid gap-3 tablet:grid-cols-2">
-        <div role="group" aria-label="Coorte del piano" className="grid gap-1.5">
-          <span className="text-dettaglio font-semibold text-testo-3">Coorte</span>
-          <div className="flex flex-wrap gap-1 rounded-full bg-superficie-2 p-1">
-            {[['2025', 'Piano 2025/26', true], ['2026', 'Prossimamente', false]].map(([v, t, ok]) => (
-              <button key={v} type="button" aria-pressed={coorte === v} disabled={!ok}
-                className={`relative h-11 flex-1 rounded-full px-3 text-[0.85rem] font-bold transition-colors disabled:opacity-50 ${coorte === v ? 'text-su-azione' : 'text-testo-2'}`}>
-                {coorte === v && <Indicatore attivo gruppo="coorte-esami" className="bg-azione" />}
-                <span className="relative numeri">{v} · {t}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="grid gap-1.5">
         <div role="group" aria-label="Anno del corso" className="grid gap-1.5">
           <span className="text-dettaglio font-semibold text-testo-3">Anno</span>
           <div className="flex flex-wrap gap-1 rounded-full bg-superficie-2 p-1">
-            {Array.from({ length: imp.anno }, (_, i) => i + 1).map((a) => (
+            {Array.from({ length: ANNI_CORSO }, (_, i) => i + 1).map((a) => (
               <button key={a} type="button" aria-pressed={annoVista === a} onClick={() => setAnnoVista(a)}
                 className={`relative h-11 min-w-11 flex-1 rounded-full px-3 text-[0.85rem] font-bold transition-colors ${annoVista === a ? 'text-su-azione' : 'text-testo-2'}`}>
                 {annoVista === a && <Indicatore attivo gruppo="anno-esami" className="bg-azione" />}

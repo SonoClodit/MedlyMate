@@ -7,6 +7,7 @@ import { nomeLeggibile } from '@core/testi.js';
 import { tempi } from '@core/focus.js';
 import { schermata, curvaUscita, curvaIos, curvaPagina, pagina, motoAvviso } from '@sistema/movimento.js';
 import { useGiornata } from './dati/useGiornata.js';
+import { avanzaAnno } from '@core/annoCorso.js';
 import { useFocus } from './dati/useFocus.js';
 import { provaAttiva } from './dati/prova.js';
 import { oggiLocale, oraLocale, useOrologio } from './dati/tempo.js';
@@ -236,6 +237,12 @@ function AppPrincipale({ onEsci }) {
   const oggi = oggiLocale(new Date(ora));
   const oraMin = oraLocale(new Date(ora));
   const d = useGiornata(oggi);
+  // L'anno di corso cambia da solo a ottobre (src/core/annoCorso.js); solo per chi ha già configurato
+  useEffect(() => {
+    const salvate = leggi(CHIAVI.impostazioni, {});
+    const cambio = salvate.configurato ? avanzaAnno(salvate, oggi) : null;
+    if (cambio) scrivi(CHIAVI.impostazioni, { ...salvate, ...cambio });
+  }, [oggi]);
   const ridotto = useReducedMotion();
   const nomeDi = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id ?? 'Studio');
   const f = useFocus();

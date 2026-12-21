@@ -19,7 +19,7 @@ test('elenco: le attività di Medicina e Odontoiatria, ognuna con corso e anno d
   assert.ok(e.every((x) => x.cfu === 1));
 });
 
-test('una scelta entra come esame del corso e dell’anno dello studente, nella sezione annuale', () => {
+test('una scelta entra come esame del corso, nell’anno del piano, nella sezione annuale', () => {
   const p = pianiConScelte({ piani, corso: 'medicina', scelte: [{ codice: '593ME', anno: 2 }] });
   assert.equal(p.length, piani.length + 1);
   const x = p.at(-1);
@@ -66,4 +66,11 @@ test('aggiungere un’attività scelta non cambia le ore degli altri esami', () 
   const prima = esamiDelPiano({ piani, corso: 'medicina', anno: 2, appelli: {} });
   const dopo = esamiDelPiano({ piani: pianiConScelte({ piani, corso: 'medicina', scelte: [{ codice: '1133ME', anno: 2 }] }), corso: 'medicina', anno: 2, appelli: {} });
   for (const e of prima) assert.equal(dopo.find((x) => x.id === e.id).fabbisognoMin, e.fabbisognoMin, e.id);
+});
+
+test('un’attività del 1° anno resta al 1° anche se lo studente l’ha segnata da secondo', () => {
+  const p = pianiConScelte({ piani, corso: 'medicina', scelte: [{ codice: '726ME', anno: 2 }] });
+  const x = p.at(-1);
+  assert.equal(x.nome, 'Tecniche di colorazione istologica e allestimento vetrini');
+  assert.equal(x.anno, 1);
 });
