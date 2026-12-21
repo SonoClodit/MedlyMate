@@ -225,12 +225,16 @@ export function segnaPastoSaltato(giorno, fascia) {
 
 // Cambio dell'orario abituale dal Profilo: vale subito. Le registrazioni precedenti a oggi di quella fascia si tolgono
 // (non descrivono più l'abitudine che lo studente ha appena dichiarato); quella di oggi, se c'è, resta.
+// Il cambio è un'azione esplicita: riporta anche il pasto di oggi se era stato tolto o rifiutato («Non oggi»).
 export function cambiaAbituale(imp = {}, fascia, orario, oggi) {
   const storico = storicoPasti(imp);
+  const perGiorno = imp.perGiorno ?? {};
+  const giorno = perGiorno[oggi] ?? {};
   return {
     pastiAbituali: { ...basePasti(imp), [fascia]: { daMin: orario.daMin, aMin: orario.aMin } },
     pastiStorico: { ...storico, [fascia]: storico[fascia].filter((r) => r.data === oggi) },
     pastiMobili: { ...(imp.pastiMobili ?? {}), [fascia]: { daMin: orario.daMin, aMin: orario.aMin, dal: oggi } },
+    perGiorno: { ...perGiorno, [oggi]: { ...giorno, pastiNo: (giorno.pastiNo ?? []).filter((x) => x !== fascia) } },
   };
 }
 
