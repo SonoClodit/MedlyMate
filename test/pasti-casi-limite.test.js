@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   modelloPasti, registraPasto, storicoPasti, domandaPasto, segnaPastoChiesto, pastiDelGiorno,
-  impostaPasto, togliPasto,
+  impostaPasto, togliPasto, cambioDrastico,
 } from '../src/core/abitudini.js';
 import { unisciStati } from '../src/core/sincronia.js';
 import { addDays } from '../src/core/dates.js';
@@ -99,7 +99,7 @@ test('(c) 7 registrazioni a 13:30 e un’eccezione alle 15:00: la mediana resta 
 // ---------------------------------------------------------------------------------------------------------------
 // (d) Variazione ricorrente: 3 registrazioni alle 13:00 più 4 giorni di fila alle 14:00
 // ---------------------------------------------------------------------------------------------------------------
-test('(d) 4 giorni di fila alle 14:00 dopo 3 registrazioni alle 13:00: il modello e la previsione di oggi passano a 14:00', () => {
+test('(d) 4 giorni di fila alle 14:00 dopo 3 registrazioni alle 13:00: la mediana passa a 14:00, ma la previsione resta alla base (scarto di 60 minuti = domanda)', () => {
   const vecchie = [[7, h(13)], [6, h(13)], [5, h(13)]];
   const nuove = [[4, h(14)], [3, h(14)], [2, h(14)], [1, h(14)]];
   const prima = regs(vecchie);
@@ -109,8 +109,8 @@ test('(d) 4 giorni di fila alle 14:00 dopo 3 registrazioni alle 13:00: il modell
   assert.equal(fmt(m.daMin), '14:00');
   assert.equal(m.affidabile, true);
   const previsto = pastiDelGiorno({ pastiAbituali: BASE, pastiStorico: dopo }, OGGI).find((p) => p.fascia === 'pranzo');
-  assert.equal(previsto.daMin, h(14));
-  assert.equal(previsto.origine, 'previsto');
+  assert.equal(previsto.daMin, h(13), 'niente salto: la previsione parte dalla base');
+  assert.equal(cambioDrastico({ pastiAbituali: BASE, pastiStorico: dopo }, OGGI).pranzo.daMin, h(14));
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -225,10 +225,10 @@ test('(j) la domanda sulla cena scade 3 ore dopo la fine prevista (20:45 → 23:
   assert.equal(domandaPasto(imp, OGGI, h(23, 46)), null);
 });
 
-test('(j) con un modello da 6 registrazioni (fine 14:15) la finestra è 14:15 → 17:15', () => {
-  // registrazioni dal giorno -6 al giorno -1 (oggi no: una registrazione di oggi spegne la domanda)
-  const imp = { pastiAbituali: BASE, pastiStorico: regs(consecutivi(6, h(13, 30)).map(([fa, m]) => [fa + 1, m])) };
-  assert.equal(fmt(modelloPasti(imp.pastiStorico, BASE, OGGI).pranzo.aMin), '14:15');
+test('(j) con il pranzo previsto 13:30–14:15 la finestra della domanda è 14:15 → 17:15', () => {
+  // registrazioni dal giorno -6 al giorno -1 (oggi no: una registrazione di oggi spegne la domanda); lo spostamento
+  // graduale ha portato la previsione a 13:30–14:15, la finestra segue la previsione
+  const imp = { pastiAbituali: BASE, pastiMobili: { pranzo: { daMin: h(13, 30), aMin: h(14, 15), dal: OGGI } }, pastiStorico: regs(consecutivi(6, h(13, 30)).map(([fa, m]) => [fa + 1, m])) };
   assert.equal(domandaPasto(imp, OGGI, h(14, 14)), null, 'prima della fine prevista non si chiede');
   assert.equal(domandaPasto(imp, OGGI, h(17, 15))?.fascia, 'pranzo');
   assert.equal(domandaPasto(imp, OGGI, h(17, 16)), null);

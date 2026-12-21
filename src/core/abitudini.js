@@ -94,7 +94,18 @@ export function apprendimento(storico = {}) {
 // Orari da mostrare nei selettori (predefiniti finché non li imposta):
 export const basePasti = (imp = {}) => ({ ...BASE_PASTI, ...(imp.pastiAbituali ?? {}) });
 // Il modello usa solo gli orari che lo studente ha impostato davvero (configurazione o Profilo): senza, nessuna previsione.
-const modelloDi = (imp, oggi) => modelloPasti(storicoPasti(imp), imp.pastiAbituali ?? null, oggi);
+// Il modello (mediana delle registrazioni) dà solo affidabilità e scarto; l'orario previsto è quello spostato
+// giorno per giorno (imp.pastiMobili, vedi passoPasti), se c'è.
+// Con un orario dichiarato la previsione parte da lì (o dall'ultimo passo) e non dalla mediana: così lo spostamento è graduale.
+// Senza orario dichiarato (solo apprendimento) resta la mediana.
+const modelloDi = (imp, oggi) => {
+  const modello = modelloPasti(storicoPasti(imp), imp.pastiAbituali ?? null, oggi);
+  for (const f of Object.keys(modello)) {
+    const sposta = imp.pastiMobili?.[f] ?? (imp.pastiAbituali?.[f] ? imp.pastiAbituali[f] : null);
+    if (sposta) modello[f] = { ...modello[f], daMin: sposta.daMin, aMin: sposta.aMin };
+  }
+  return modello;
+};
 
 // I pasti di un giorno: quelli segnati per quel giorno hanno la precedenza sulla previsione; "Non oggi" toglie la previsione.
 // `rif` = il giorno rispetto a cui si valutano le registrazioni (oggi): per i giorni futuri è lo stesso di oggi.
@@ -219,5 +230,62 @@ export function cambiaAbituale(imp = {}, fascia, orario, oggi) {
   return {
     pastiAbituali: { ...basePasti(imp), [fascia]: { daMin: orario.daMin, aMin: orario.aMin } },
     pastiStorico: { ...storico, [fascia]: storico[fascia].filter((r) => r.data === oggi) },
+    pastiMobili: { ...(imp.pastiMobili ?? {}), [fascia]: { daMin: orario.daMin, aMin: orario.aMin, dal: oggi } },
   };
+}
+
+// ---- Spostamento graduale (09/12/2026, richiesta dello studente) ----
+// L'orario dichiarato è il punto di partenza. Con registrazioni affidabili, l'orario previsto si sposta da solo di al
+// massimo PASSO_PASTI_MIN al giorno verso quello reale (imp.pastiMobili = { fascia: { daMin, aMin, dal } }, `dal` è il
+// giorno dell'ultimo passo: un giorno produce al massimo un passo). Uno scarto di CAMBIO_DRASTICO_MIN o più non si
+// sposta da solo: diventa una domanda allo studente (cambioDrastico).
+export const PASSO_PASTI_MIN = 15;
+export const CAMBIO_DRASTICO_MIN = 60;
+
+// Ritorna il nuovo imp.pastiMobili per `oggi`. Senza orario dichiarato il modello affidabile diventa subito l'orario.
+export function passoPasti(imp = {}, oggi) {
+  const mobili = { ...(imp.pastiMobili ?? {}) };
+  const modello = modelloPasti(storicoPasti(imp), imp.pastiAbituali ?? null, oggi);
+  for (const f of Object.keys(FASCE_PASTI)) {
+    const t = modello[f];
+    if (!t?.affidabile) continue;
+    const attuale = mobili[f] ?? imp.pastiAbituali?.[f];
+    if (!attuale) { mobili[f] = { daMin: t.daMin, aMin: t.aMin, dal: oggi }; continue; }
+    if (mobili[f]?.dal === oggi) continue;
+    const scarto = t.daMin - attuale.daMin;
+    if (Math.abs(scarto) < 5 || Math.abs(scarto) >= CAMBIO_DRASTICO_MIN) continue;
+    const nuovo = cinque(attuale.daMin + Math.sign(scarto) * Math.min(PASSO_PASTI_MIN, Math.abs(scarto)));
+    mobili[f] = { daMin: nuovo, aMin: nuovo + (attuale.aMin - attuale.daMin), dal: oggi };
+  }
+  return mobili;
+}
+
+// Cambi grandi: { fascia: { daMin, aMin, di } } con `di` = scarto in minuti rispetto all'orario previsto; null se nessuno.
+// Non si ripropone un orario già rifiutato (imp.pastiRifiutati) finché quello reale non si sposta di almeno un passo.
+export function cambioDrastico(imp = {}, oggi) {
+  const modello = modelloPasti(storicoPasti(imp), imp.pastiAbituali ?? null, oggi);
+  const out = {};
+  for (const f of Object.keys(FASCE_PASTI)) {
+    const t = modello[f];
+    const attuale = imp.pastiMobili?.[f] ?? imp.pastiAbituali?.[f];
+    if (!t?.affidabile || !attuale) continue;
+    const di = t.daMin - attuale.daMin;
+    if (Math.abs(di) < CAMBIO_DRASTICO_MIN) continue;
+    const rifiutato = imp.pastiRifiutati?.[f];
+    if (rifiutato != null && Math.abs(t.daMin - rifiutato) < PASSO_PASTI_MIN) continue;
+    out[f] = { daMin: t.daMin, aMin: t.aMin, di };
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+// Lo studente accetta il cambio (o ne sceglie un altro orario): vale come una modifica dal Profilo.
+export function accettaCambio(imp = {}, fascia, orario, oggi) {
+  const rifiutati = { ...(imp.pastiRifiutati ?? {}) };
+  delete rifiutati[fascia];
+  return { ...cambiaAbituale(imp, fascia, orario, oggi), pastiRifiutati: rifiutati };
+}
+
+// Lo studente rifiuta: l'orario previsto resta, e la domanda non torna finché quello reale non si sposta.
+export function rifiutaCambio(imp = {}, fascia, daMin) {
+  return { pastiRifiutati: { ...(imp.pastiRifiutati ?? {}), [fascia]: daMin } };
 }

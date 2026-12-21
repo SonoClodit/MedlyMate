@@ -36,7 +36,8 @@ import { FoglioCheckin } from './componenti/Checkin.jsx';
 import { FoglioRiepilogo, riepilogoDaAprire } from './componenti/RiepilogoSettimana.jsx';
 import { serveCheckin, modificaGiorno, registraPrimoAvvio, registraRipartenza, suggerisciFineGiornata } from '@core/giorno.js';
 import { FINE_MIN } from '@core/occupazioni.js';
-import { domandaPasto } from '@core/abitudini.js';
+import { domandaPasto, passoPasti, cambioDrastico, accettaCambio, rifiutaCambio } from '@core/abitudini.js';
+import { FoglioCambioPasti } from './componenti/CambioPasti.jsx';
 import { DomandaPasto } from './componenti/DomandaPasto.jsx';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
 import { Indicatore } from './componenti/Indicatore.jsx';
@@ -401,6 +402,19 @@ function AppPrincipale({ onEsci }) {
     scrivi(CHIAVI.impostazioni, { ...imp, giornata: { ...(imp.giornata ?? {}), fineMin: fine } });
   };
   const rifiutaFine = () => { try { localStorage.setItem('medlymate.fineRifiutata', oggi); } catch { /* resta per questa visita */ } setFineRifiutata(oggi); };
+  // Orario dei pasti: ogni giorno si sposta al massimo di un passo verso quello reale (abitudini.js: passoPasti). Senza domande.
+  useEffect(() => {
+    const imp = leggi(CHIAVI.impostazioni, {});
+    const mobili = passoPasti(imp, oggi);
+    if (JSON.stringify(mobili) !== JSON.stringify(imp.pastiMobili ?? {})) scrivi(CHIAVI.impostazioni, { ...imp, pastiMobili: mobili });
+  }, [oggi]);
+  // Cambio grande di un pasto (es. dalle 12 alle 13 ogni giorno): una domanda dopo il check-in. Chiudendo il foglio, oggi non torna.
+  const [pastoVisto, setPastoVisto] = useState(() => { try { return localStorage.getItem('medlymate.cambioPastoVisto'); } catch { return null; } });
+  const cambiPasto = !checkin && !foglioHome && impFine.perGiorno?.[oggi]?.checkin && pastoVisto !== oggi && vista !== 'focus'
+    ? cambioDrastico(impFine, oggi) : null;
+  const fasciaCambio = cambiPasto ? Object.keys(cambiPasto)[0] : null;
+  const chiudiCambioPasto = () => { try { localStorage.setItem('medlymate.cambioPastoVisto', oggi); } catch { /* resta per questa visita */ } setPastoVisto(oggi); };
+  const aggiornaImpostazioni = (cambia) => { const imp = leggi(CHIAVI.impostazioni, {}); scrivi(CHIAVI.impostazioni, { ...imp, ...cambia(imp) }); };
   // Riepilogo della settimana: una volta, domenica dalle 17 o lunedì e martedì, dopo il check-in e mai in Focus
   const [riepilogo, setRiepilogo] = useState(null); // lunedì della settimana mostrata
   const riepilogoAuto = riepilogoDaAprire({ oggi, oraMin, configurato: Boolean(d.imp.configurato) });
@@ -539,6 +553,14 @@ function AppPrincipale({ onEsci }) {
       <FestaPercorso p={percorso} nomeDi={nomeDi} />
       <AnimatePresence>{riepilogo && !checkin && <FoglioRiepilogo key={riepilogo} dal={riepilogo} d={d} oggi={oggi} gioco={gioco} onChiudi={() => setRiepilogo(null)} />}</AnimatePresence>
       <AnimatePresence>{checkin && !foglioHome && <FoglioCheckin d={d} oggi={oggi} onChiudi={() => setCheckin(false)} />}</AnimatePresence>
+      <AnimatePresence>
+        {fasciaCambio && (
+          <FoglioCambioPasti key={fasciaCambio} fascia={fasciaCambio} cambio={cambiPasto[fasciaCambio]} onChiudi={chiudiCambioPasto}
+            onSi={() => aggiornaImpostazioni((imp) => accettaCambio(imp, fasciaCambio, cambiPasto[fasciaCambio], oggi))}
+            onAltro={(daMin, durata) => aggiornaImpostazioni((imp) => accettaCambio(imp, fasciaCambio, { daMin, aMin: daMin + durata }, oggi))}
+            onNo={() => aggiornaImpostazioni((imp) => rifiutaCambio(imp, fasciaCambio, cambiPasto[fasciaCambio].daMin))} />
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {propostaFine && (
           <Foglio titolo="Allungare la giornata?" onChiudi={rifiutaFine}>

@@ -19,7 +19,8 @@ const conRegistrazioni = (voci, extra = {}) => {
 };
 
 test('i pasti dei giorni futuri usano lo stesso modello di oggi (le registrazioni non scadono giorno dopo giorno)', () => {
-  const imp = conRegistrazioni(Array.from({ length: 7 }, (_, i) => [i + 10, h(13, 30)]));
+  // dopo i passi giornalieri (abitudini.js: passoPasti) il pranzo previsto è arrivato a 13:30
+  const imp = conRegistrazioni(Array.from({ length: 7 }, (_, i) => [i + 10, h(13, 30)]), { pastiMobili: { pranzo: { daMin: h(13, 30), aMin: h(14, 15), dal: OGGI } } });
   const occ = occupazioniPasti(imp, OGGI, addDays(OGGI, 60)).filter((o) => o.titolo === 'Pranzo');
   assert.equal(occ.length, 61);
   assert.ok(occ.every((o) => o.daMin === h(13, 30)), 'anche fra 60 giorni il pranzo è alle 13:30, non torna alla base');
