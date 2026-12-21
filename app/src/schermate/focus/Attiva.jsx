@@ -27,22 +27,48 @@ function useSchermoAcceso(attivo) {
   }, [attivo]);
 }
 
+// Barra live: quanto del traguardo è già studiato (obiettivo, ciclo o minuti pianificati della materia).
+// Si riempie con il tempo di studio: la lettura viene dai timestamp, come il quadrante.
+function barraStudio(sessione, l) {
+  if (l.ciclo) return { quota: l.quota, etichetta: `Ciclo ${l.ciclo.numero}° · ${Math.round(l.quota * 100)}%` };
+  if (l.obiettivoMs) return { quota: l.quota, etichetta: `Obiettivo · ${Math.round(l.quota * 100)}%` };
+  const corrente = [...sessione.segmenti].reverse().find((x) => x.tipo === 'studio' && x.esameId && x.minuti);
+  if (!corrente) return null;
+  const fatto = sessione.segmenti.reduce((n, x) => (x.tipo === 'studio' && x.esameId === corrente.esameId && x.argomento === corrente.argomento
+    ? n + Math.max(0, (x.a ?? Date.now()) - x.da) : n), 0);
+  const quota = Math.min(1, fatto / (corrente.minuti * 60_000));
+  return { quota, etichetta: `${corrente.argomento ?? 'Materia'} · ${Math.round(quota * 100)}% dei ${corrente.minuti} min` };
+}
+
 function Avanzamento({ sessione }) {
   const ora = useOrologio(1000);
   const l = letturaQuadrante(sessione, ora);
   const t = tempi(sessione, ora);
+  const barra = barraStudio(sessione, l);
+  const pct = barra ? Math.round(barra.quota * 100) : 0;
   const voci = [['Studio', cronometro(t.studioMs)], ['Pausa', cronometro(t.pausaMs + t.interruzioniMs)]];
   if (l.obiettivoMs) voci.push(['Obiettivo', `${Math.min(100, Math.round(l.quota * 100))}% di ${formatoDurata(Math.round(l.obiettivoMs / 60_000))}`]);
   else if (l.ciclo) voci.push(['Ciclo', `${l.ciclo.numero}°`]);
   return (
-    <dl className="m-0 flex justify-center gap-7 text-center">
-      {voci.map(([k, v]) => (
-        <div key={k} className="grid gap-0.5">
-          <dt className="text-[0.72rem] font-semibold text-focus-testo-2">{k}</dt>
-          <dd className="m-0 font-display text-[1.05rem] font-semibold numeri">{v}</dd>
+    <div className="grid w-full max-w-[420px] justify-items-center gap-3">
+      <dl className="m-0 flex justify-center gap-7 text-center">
+        {voci.map(([k, v]) => (
+          <div key={k} className="grid gap-0.5">
+            <dt className="text-[0.72rem] font-semibold text-focus-testo-2">{k}</dt>
+            <dd className="m-0 font-display text-[1.05rem] font-semibold numeri">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {barra && (
+        <div className="grid w-full gap-1.5">
+          <div role="progressbar" aria-label={`Avanzamento: ${barra.etichetta}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
+            className="h-2 w-full overflow-hidden rounded-full" style={{ background: 'var(--focus-linea)' }}>
+            <div className="h-full rounded-full bg-focus-accento transition-[width] duration-1000 ease-linear motion-reduce:transition-none" style={{ width: `${pct}%` }} />
+          </div>
+          <p className="m-0 text-center text-dettaglio text-focus-testo-2 numeri" aria-hidden="true">{barra.etichetta}</p>
         </div>
-      ))}
-    </dl>
+      )}
+    </div>
   );
 }
 

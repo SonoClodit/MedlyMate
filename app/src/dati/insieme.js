@@ -1,11 +1,10 @@
 // Studiare insieme nell'app: manda agli amici se sono in Focus (solo stato e inizio, mai l'esame), legge chi degli
-// amici sta studiando, ogni 30 secondi con l'app aperta e visibile. Gli inviti a studiare sono nelle stanze (stanze.js).
+// amici sta studiando, ogni 30 secondi con l'app aperta e visibile. Non avvisa gli amici con una notifica: niente push. Gli inviti a studiare sono nelle stanze (stanze.js).
 // Il bonus "studio insieme" lo calcola il database (supabase/gioco.sql): qui si legge soltanto.
 import { useEffect, useRef, useState } from 'react';
 import { presenzaDaSessione } from '@core/insieme.js';
 import { dati, utente } from './supabase.js';
 import { CHIAVI, leggi, scrivi } from './archivio.js';
-import { avvisaAmici } from './notifiche.js';
 import { ascolta, inTempoReale } from './tempoReale.js';
 
 const OGNI_MS = 30_000;
@@ -27,9 +26,7 @@ export function useStudioInsieme({ sessione, attivo, mostra }) {
     if (!attivo || !utente()) return undefined;
     const manda = () => {
       if (!visibile() && presenza) return;
-      const nuova = presenza && !ultima.current; // una sessione appena aperta: dopo il segno di vita si avvisano gli amici
-      rpc('aggiorna_presenza', presenza ? { stato: presenza.stato, inizio: presenza.inizio } : { stato: null, inizio: new Date().toISOString() })
-        .then(() => { if (nuova && presenza.stato === 'studio') avvisaAmici(); }).catch(() => {});
+      rpc('aggiorna_presenza', presenza ? { stato: presenza.stato, inizio: presenza.inizio } : { stato: null, inizio: new Date().toISOString() }).catch(() => {});
       ultima.current = firma;
     };
     if (firma !== ultima.current) manda();
