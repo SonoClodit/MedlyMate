@@ -12,6 +12,8 @@ export { INIZIO_MIN, FINE_MIN };
 // solo il tempo netto. Lo studio lungo sta in un blocco solo (fino a 4 ore); il ripasso sta tra 45 e 90 minuti
 // (30–45 la sera, dalle 18) e alterna gli esami nella stessa mezza giornata.
 export const BLOCCO_MAX = 240;
+// Avvio di Focus: lo studio può andare oltre la fine della giornata abituale, fino a mezzanotte (la giornata si può estendere).
+const FINE_STUDIO_AVVIO = 24 * 60 - 1;
 export const RIPASSO_MAX = 90;
 export const RIPASSO_SERA_MAX = 45;
 const SERA_MIN = 18 * 60;
@@ -251,7 +253,7 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
   const partenza = ripartenza ?? ritardo?.a ?? null;
   const { pezzi, nonCollocati } = traslato ?? collocaStudio({
     occupazioni: [...valide, ...fisse.map((x) => ({ daMin: x.daMin, aMin: x.aMin, tipo: 'impegno', margine: 0, viaggio: false }))],
-    attivita: restanti, opzioni: partenza != null ? { ...opzOggi, inizioMin: ripartenza ?? Math.max(opzOggi.inizioMin ?? 0, partenza), daAdesso: ripartenza != null } : opzOggi,
+    attivita: restanti, opzioni: partenza != null ? { ...opzOggi, inizioMin: ripartenza ?? Math.max(opzOggi.inizioMin ?? 0, partenza), fineMin: ripartenza != null ? Math.max(opzOggi.fineMin ?? 0, FINE_STUDIO_AVVIO) : opzOggi.fineMin, daAdesso: ripartenza != null } : opzOggi,
   });
 
   const numero = new Map();

@@ -63,3 +63,11 @@ test('avvio a ogni ora: nessuna sessione prima dell’avvio e nessuna sul pranzo
     assert.ok(g.daFare.every((s) => !(s.daMin < h('13:45') && s.aMin > h('13'))), `avvio ${ora}: pranzo`);
   }
 });
+
+test('avvio alle 21:30: lo studio può andare oltre la fine della giornata (fino a mezzanotte)', () => {
+  const g = calcola({ [oggi]: registraRipartenza({}, h('21:30')) });
+  const minuti = g.daFare.reduce((t, s) => t + s.minuti, 0);
+  assert.ok(minuti > 30, `solo ${minuti} minuti dopo le 21:30`);
+  assert.ok(g.daFare.some((s) => s.aMin > h('22')), 'nessuna sessione dopo le 22');
+  assert.ok(g.daFare.every((s) => s.aMin <= h('23:59')));
+});
