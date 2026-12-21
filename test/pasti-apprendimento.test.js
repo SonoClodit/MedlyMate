@@ -83,17 +83,17 @@ test('risposta «No»: segna la fascia come chiesta e non crea registrazioni', (
   assert.equal(domandaPasto(dopo, OGGI, h(21))?.fascia, 'cena', 'la cena è un’altra fascia');
 });
 
-test('senza orari impostati e senza registrazioni non ci sono pasti nel piano né domande (comportamento di prima)', () => {
-  assert.deepEqual(pastiDelGiorno({}, OGGI), []);
-  assert.deepEqual(occupazioniPasti({}, OGGI, OGGI), []);
-  assert.equal(domandaPasto({}, OGGI, h(23)), null);
+test('senza orari impostati valgono i predefiniti (pranzo 13:00, cena 20:00): nel piano e nella domanda del pranzo', () => {
+  assert.deepEqual(pastiDelGiorno({}, OGGI).map((p) => [p.fascia, p.daMin]), [['pranzo', h(13)], ['cena', h(20)]]);
+  assert.equal(occupazioniPasti({}, OGGI, OGGI).length, 2);
+  assert.equal(domandaPasto({}, OGGI, h(14))?.fascia, 'pranzo');
 });
 
 test('pastiDelGiorno e occupazioniPasti usano imp.pastiAbituali come base', () => {
   const p = pastiDelGiorno({ pastiAbituali: BASE }, OGGI);
   assert.deepEqual(p.map((x) => [x.fascia, x.daMin, x.aMin]), [['pranzo', h(13), h(13, 45)], ['cena', h(20), h(20, 45)]]);
   const q = pastiDelGiorno({ pastiAbituali: { pranzo: { daMin: h(12), aMin: h(12, 30) } } }, OGGI);
-  assert.deepEqual(q.map((x) => x.fascia), ['pranzo'], 'una fascia senza orario impostato non ha previsione');
+  assert.deepEqual(q.map((x) => x.fascia), ['pranzo', 'cena'], 'una fascia senza orario impostato usa il predefinito');
   assert.deepEqual(q.find((x) => x.fascia === 'pranzo'), { fascia: 'pranzo', daMin: h(12), aMin: h(12, 30), origine: 'previsto' });
   assert.equal(occupazioniPasti({ pastiAbituali: BASE }, OGGI, OGGI).length, 2);
   assert.equal(pastiDelGiorno({ pastiAbituali: BASE, perGiorno: { [OGGI]: rifiutaPasto({ eventi: [] }, 'pranzo') } }, OGGI).length, 1);

@@ -96,3 +96,10 @@ test('la previsione del giorno usa l’orario spostato, non la base', () => {
   const i = imp(giorniConsecutivi(7, h(12, 30)), { pastiMobili: { pranzo: { daMin: h(12, 15), aMin: h(13), dal: OGGI } } });
   assert.equal(fmt(pastiDelGiorno(i, OGGI, OGGI).find((p) => p.fascia === 'pranzo').daMin), '12:15');
 });
+
+test('senza configurazione iniziale il pranzo predefinito (13:00) è previsto nel piano', () => {
+  const senza = { corso: 'medicina', anno: 1, perGiorno: {}, pastiStorico: { pranzo: [], cena: [] } };
+  const p = pastiDelGiorno(senza, OGGI, OGGI).find((x) => x.fascia === 'pranzo');
+  assert.equal(fmt(p?.daMin), '13:00');
+  assert.equal(p?.origine, 'previsto');
+});

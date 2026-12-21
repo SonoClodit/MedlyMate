@@ -52,7 +52,7 @@ test('previsione: dopo l’apprendimento il pasto compare in ogni giorno, anche 
   }
   const conBase = { ...impBase, pastiAbituali: { pranzo: { daMin: h('13'), aMin: h('13:45') }, cena: { daMin: h('20'), aMin: h('20:45') } } };
   assert.deepEqual(pastiDelGiorno(conBase, oggi).map((p) => [p.fascia, p.daMin, p.origine]), [['pranzo', h('13'), 'previsto'], ['cena', h('20'), 'previsto']], 'senza registrazioni vale la base impostata');
-  assert.deepEqual(pastiDelGiorno(impBase, oggi), [], 'senza base impostata né registrazioni nessuna previsione');
+  assert.deepEqual(pastiDelGiorno(impBase, oggi).map((p) => [p.fascia, p.daMin]), [['pranzo', h('13')], ['cena', h('20')]], 'senza base impostata valgono i predefiniti');
 });
 
 test('i pasti previsti entrano direttamente nel piano: occupano il giorno senza margini', () => {

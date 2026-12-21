@@ -4,7 +4,7 @@ import { addDays } from './dates.js';
 
 // Fasce in cui inizia il pasto (minuti dalla mezzanotte, estremi compresi).
 export const FASCE_PASTI = { pranzo: [11 * 60, 15 * 60], cena: [18 * 60, 22 * 60 + 30] };
-// Orari di partenza (imp.pastiAbituali li sostituisce): pranzo 13:00–13:45, cena 20:00–20:45.
+// Orari di partenza (imp.pastiAbituali li sostituisce): pranzo 13:00–13:45, cena 20:00–20:45. Valgono anche senza configurazione.
 export const BASE_PASTI = { pranzo: { daMin: 780, aMin: 825 }, cena: { daMin: 1200, aMin: 1245 } };
 
 const inFascia = (fascia, e) => e?.tipo === 'pasto' && e.daMin >= FASCE_PASTI[fascia][0] && e.daMin <= FASCE_PASTI[fascia][1];
@@ -99,9 +99,9 @@ export const basePasti = (imp = {}) => ({ ...BASE_PASTI, ...(imp.pastiAbituali ?
 // Con un orario dichiarato la previsione parte da lì (o dall'ultimo passo) e non dalla mediana: così lo spostamento è graduale.
 // Senza orario dichiarato (solo apprendimento) resta la mediana.
 const modelloDi = (imp, oggi) => {
-  const modello = modelloPasti(storicoPasti(imp), imp.pastiAbituali ?? null, oggi);
+  const modello = modelloPasti(storicoPasti(imp), basePasti(imp), oggi);
   for (const f of Object.keys(modello)) {
-    const sposta = imp.pastiMobili?.[f] ?? (imp.pastiAbituali?.[f] ? imp.pastiAbituali[f] : null);
+    const sposta = imp.pastiMobili?.[f] ?? basePasti(imp)[f];
     if (sposta) modello[f] = { ...modello[f], daMin: sposta.daMin, aMin: sposta.aMin };
   }
   return modello;
@@ -245,11 +245,11 @@ export const CAMBIO_DRASTICO_MIN = 60;
 // Ritorna il nuovo imp.pastiMobili per `oggi`. Senza orario dichiarato il modello affidabile diventa subito l'orario.
 export function passoPasti(imp = {}, oggi) {
   const mobili = { ...(imp.pastiMobili ?? {}) };
-  const modello = modelloPasti(storicoPasti(imp), imp.pastiAbituali ?? null, oggi);
+  const modello = modelloPasti(storicoPasti(imp), basePasti(imp), oggi);
   for (const f of Object.keys(FASCE_PASTI)) {
     const t = modello[f];
     if (!t?.affidabile) continue;
-    const attuale = mobili[f] ?? imp.pastiAbituali?.[f];
+    const attuale = mobili[f] ?? basePasti(imp)[f];
     if (!attuale) { mobili[f] = { daMin: t.daMin, aMin: t.aMin, dal: oggi }; continue; }
     if (mobili[f]?.dal === oggi) continue;
     const scarto = t.daMin - attuale.daMin;
@@ -263,11 +263,11 @@ export function passoPasti(imp = {}, oggi) {
 // Cambi grandi: { fascia: { daMin, aMin, di } } con `di` = scarto in minuti rispetto all'orario previsto; null se nessuno.
 // Non si ripropone un orario già rifiutato (imp.pastiRifiutati) finché quello reale non si sposta di almeno un passo.
 export function cambioDrastico(imp = {}, oggi) {
-  const modello = modelloPasti(storicoPasti(imp), imp.pastiAbituali ?? null, oggi);
+  const modello = modelloPasti(storicoPasti(imp), basePasti(imp), oggi);
   const out = {};
   for (const f of Object.keys(FASCE_PASTI)) {
     const t = modello[f];
-    const attuale = imp.pastiMobili?.[f] ?? imp.pastiAbituali?.[f];
+    const attuale = imp.pastiMobili?.[f] ?? basePasti(imp)[f];
     if (!t?.affidabile || !attuale) continue;
     const di = t.daMin - attuale.daMin;
     if (Math.abs(di) < CAMBIO_DRASTICO_MIN) continue;
