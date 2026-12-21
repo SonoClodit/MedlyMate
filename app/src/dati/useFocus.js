@@ -70,7 +70,8 @@ export function useFocus() {
   }, []);
 
   return {
-    sessione: aperta,
+    // con la domanda "Stavi studiando?" aperta il tempo non avanza: si mostra la sessione ferma all'ultimo segno
+    sessione: assenza && aperta ? focus.congelaSospesa(aperta) : aperta,
     finita: sessione?.stato === 'finita' ? sessione : null,
     assenza,
     avvia: ({ attivita, modo, obiettivoMin, ciclo }) => {

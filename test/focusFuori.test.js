@@ -46,7 +46,7 @@ test('"Non ero io" dopo lo studio fuori: pausa dal momento in cui è uscito', ()
   const s = rispondiAssenza(fuori, T0 + 40 * MIN, false);
   assert.equal(s.stato, 'pausa');
   assert.equal(tempi(s, T0 + 40 * MIN).studioMs, 5 * MIN);
-  assert.equal(tempi(s, T0 + 40 * MIN).interruzioniMs, 35 * MIN);
+  assert.equal(tempi(s, T0 + 40 * MIN).pausaMs, 35 * MIN);
 });
 
 test('studio fuori non vale in pausa o a sessione finita', () => {

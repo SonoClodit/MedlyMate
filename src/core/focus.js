@@ -89,16 +89,20 @@ export function ripristina(s, ora) {
 }
 
 // La risposta dello studente: "sì, stavo studiando" lascia il tempo come studio;
-// "no" lo registra come interruzione e mette la sessione in pausa: decide lui quando riprendere.
+// "no": il tempo fuori è pausa da quando lo studente è uscito (dalle), non studio e non da quando riapre;
+// la sessione va in pausa e decide lui quando riprendere.
 export function rispondiAssenza(s, ora, studiavo) {
   if (studiavo) return { ...s, fuori: false, ultimoSegno: ora };
   const dalle = s.ultimoSegno;
-  const segmenti = [
-    ...chiudiUltimo(s.segmenti, dalle),
-    { tipo: 'interruzione', da: dalle, a: ora },
-    { tipo: 'pausa', da: ora, a: null },
-  ];
+  const segmenti = [...chiudiUltimo(s.segmenti, dalle), { tipo: 'pausa', da: dalle, a: null }];
   return { ...s, fuori: false, stato: 'pausa', ultimoSegno: ora, segmenti };
+}
+
+// Mentre la domanda "Stavi studiando?" è aperta lo studio non avanza: si ferma all'ultimo segno di vita.
+// Solo per la presentazione; la sessione salvata non cambia.
+export function congelaSospesa(s) {
+  if (s.stato !== 'attiva') return s;
+  return { ...s, segmenti: chiudiUltimo(s.segmenti, s.ultimoSegno ?? s.inizio) };
 }
 
 // Riepilogo di fine sessione: minuti interi per difetto (mai più di quanto studiato davvero).

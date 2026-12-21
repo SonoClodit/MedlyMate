@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { avvia, pausa, riprendi, cambiaAttivita, termina, tempi, segno, ripristina, rispondiAssenza, riepilogo, SOGLIA_ASSENZA_MS, pausaDovuta, confermaAvviso } from '../src/core/focus.js';
+import { avvia, pausa, riprendi, cambiaAttivita, termina, tempi, segno, ripristina, rispondiAssenza, riepilogo, SOGLIA_ASSENZA_MS, pausaDovuta, confermaAvviso, pausaInCorsoMs, congelaSospesa } from '../src/core/focus.js';
 
 const MIN = 60_000;
 const T0 = Date.parse('2026-11-24T10:00:00Z');
@@ -120,13 +120,21 @@ test('ripristina: una sessione in pausa o finita non chiede mai', () => {
   assert.equal(ripristina(f, T0 + 500 * MIN).chiedere, false);
 });
 
-test('rispondiAssenza "no": l\'assenza diventa interruzione e la sessione va in pausa', () => {
+test('rispondiAssenza "no": il tempo fuori è pausa da quando è uscito (non studio, non da quando riapre)', () => {
   let s = segno(nuova(), T0 + 10 * MIN);
   s = rispondiAssenza(s, T0 + 70 * MIN, false);
   assert.equal(s.stato, 'pausa');
-  assert.deepEqual(tempi(s, T0 + 70 * MIN), { studioMs: 10 * MIN, pausaMs: 0, interruzioniMs: 60 * MIN });
+  assert.deepEqual(tempi(s, T0 + 70 * MIN), { studioMs: 10 * MIN, pausaMs: 60 * MIN, interruzioniMs: 0 });
   assert.equal(s.segmenti.at(-1).tipo, 'pausa');
-  assert.equal(s.segmenti.at(-1).da, T0 + 70 * MIN);
+  assert.equal(s.segmenti.at(-1).da, T0 + 10 * MIN);
+  assert.equal(pausaInCorsoMs(s, T0 + 70 * MIN), 60 * MIN, 'in pausa da 60 minuti, cioè da quando è uscito');
+});
+
+test('congelaSospesa: mentre la domanda è aperta lo studio si ferma all\'ultimo segno', () => {
+  const s = segno(nuova(), T0 + 10 * MIN);
+  const fermo = congelaSospesa(s);
+  assert.equal(tempi(fermo, T0 + 70 * MIN).studioMs, 10 * MIN);
+  assert.equal(tempi(s, T0 + 70 * MIN).studioMs, 70 * MIN, 'la sessione salvata non cambia');
 });
 
 test('rispondiAssenza "sì": il tempo resta studio e la sessione continua', () => {
