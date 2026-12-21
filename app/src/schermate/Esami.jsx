@@ -691,13 +691,16 @@ export function Esami({ d, oggi }) {
         <div role="group" aria-label="Anno del piano esami" className="flex flex-wrap gap-1 rounded-full bg-superficie-2 p-1">
           {ANNI.map((a) => (
             <button key={a} type="button" aria-pressed={annoP === a}
+              aria-label={a === imp.anno ? `${a}° anno, anno che stai studiando` : `${a}° anno`}
               onClick={() => { setAnnoP(a); setConfigura(null); setEspansa(false); setFiltro('tutti'); }}
-              className={`relative h-11 min-w-11 flex-1 rounded-full px-3 text-[0.85rem] font-bold transition-colors ${annoP === a ? 'text-su-azione' : 'text-testo-2'}`}>
+              className={`relative h-11 min-w-11 flex-1 whitespace-nowrap rounded-full px-3 text-[0.85rem] font-bold transition-colors ${annoP === a ? 'text-su-azione' : 'text-testo-2'}`}>
               {annoP === a && <Indicatore attivo gruppo="anno-esami" className="bg-azione" />}
-              <span className="relative numeri">{a}°{a === imp.anno ? ' · ora' : ''}</span>
+              <span className="relative numeri">{a}°</span>
+              {a === imp.anno && <i aria-hidden="true" className="absolute right-2.5 top-2 h-1.5 w-1.5 rounded-full bg-current" />}
             </button>
           ))}
         </div>
+        <p className="m-0 text-dettaglio text-testo-3"><i aria-hidden="true" className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-current align-middle" />Il punto indica l’anno che stai studiando.</p>
         {!corrente && (
           <p className="m-0 text-dettaglio text-testo-3">
             Stai guardando il {annoP}° anno: qui puoi mettere le date e vedere le ore. Il piano di studio di oggi resta quello del {imp.anno}° anno.
