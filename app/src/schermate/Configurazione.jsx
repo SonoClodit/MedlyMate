@@ -37,13 +37,9 @@ const salva = (cambi) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazi
 
 const DETTAGLI_CORSI = { medicina: '6 anni · 360 CFU', odontoiatria: '6 anni · 360 CFU' };
 
-// Coorti: la 2025 è il piano caricato; le altre arrivano (sono in attesa)
-const COORTI = [['2025', '2025-26', true], ['2026', '2026-27', false], ['2027', '2027-28', false], ['2028', '2028-29', false], ['2029', '2029-30', false]];
-
 export function PassoCorso({ imp, conCoorte = false }) {
   const corso = (v) => { salva({ corso: v, seguiti: null, nonSeguiti: [] }); aggiornaOrari(); };
   const anno = (v) => { salva({ ...impostaAnno(v, oggiLocale(new Date())), seguiti: null, nonSeguiti: [] }); aggiornaOrari(); };
-  const coorte = imp.coorte ?? '2025';
   return (
     <div className="grid gap-6">
       <div role="radiogroup" aria-labelledby="etichetta-corso" className="grid gap-2">
@@ -67,15 +63,11 @@ export function PassoCorso({ imp, conCoorte = false }) {
       {conCoorte && (
         <div role="radiogroup" aria-labelledby="etichetta-coorte" className="grid gap-2">
           <span id="etichetta-coorte" className="text-[0.9rem] font-semibold text-testo-2">Coorte</span>
-          <div className="grid grid-cols-2 gap-1.5 tablet:grid-cols-3">
-            {COORTI.map(([v, t, ok]) => (
-              <button key={v} type="button" role="radio" aria-checked={coorte === v} disabled={!ok} onClick={() => salva({ coorte: v })}
-                className={`grid min-h-12 content-center gap-0.5 rounded-riga px-3 py-2 text-left transition-colors disabled:opacity-60 ${coorte === v ? 'bg-azione text-su-azione' : 'bg-superficie-2 text-testo-2'}`}>
-                <span className="font-display text-[1rem] font-bold numeri">{t}</span>
-                {!ok && <span className="text-[0.75rem] text-testo-3">Coming soon</span>}
-              </button>
-            ))}
-          </div>
+          <button type="button" role="radio" aria-checked disabled={false} onClick={() => salva({ coorte: '2025' })}
+            className="flex min-h-12 items-center rounded-riga bg-tenue px-4 py-3 text-left font-bold shadow-[inset_0_0_0_2px_var(--grafica)]">
+            Piano attuale
+          </button>
+          <p className="m-0 text-dettaglio text-testo-3">Arriveranno anche altre coorti.</p>
         </div>
       )}
       <div role="radiogroup" aria-labelledby="etichetta-anno" className="grid gap-2">
