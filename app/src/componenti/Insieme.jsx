@@ -5,7 +5,7 @@ import { statoAmico } from '@core/insieme.js';
 import { Icona } from './Icona.jsx';
 import { useEffect, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { supporto, attive, attiva, leggiSpente, scriviSpente } from '../dati/notifiche.js';
+import { supporto, attive, attiva, leggiSpente, scriviSpente, permesso } from '../dati/notifiche.js';
 import { TIPI_NOTIFICA, attiva as tipoAcceso, cambia } from '@core/tipiNotifica.js';
 import { FoglioInstalla } from './Installa.jsx';
 
@@ -54,8 +54,16 @@ export function InterruttoreNotifiche() {
           <span className="text-dettaglio text-testo-3">Buongiorno, esami, amici e stanze, su questo dispositivo.</span>
         </span>
         {acceso ? <span className="inline-flex shrink-0 items-center gap-1.5 text-dettaglio font-bold text-grafica"><Icona nome="spunta" size={16} />Attive</span>
-          : s === 'si' && acceso === false ? <button type="button" onClick={accendi} disabled={inCorso} className="inline-flex h-11 shrink-0 items-center rounded-full bg-azione px-4 text-[0.88rem] font-bold text-su-azione disabled:opacity-60">Attiva</button> : null}
+          : s === 'si' && acceso === false && permesso() !== 'denied' ? (
+            <span className="flex shrink-0 items-center gap-3">
+              <span className="text-dettaglio font-semibold text-testo-3">Non attive</span>
+              <button type="button" onClick={accendi} disabled={inCorso} className="inline-flex h-11 shrink-0 items-center rounded-full bg-azione px-4 text-[0.88rem] font-bold text-su-azione disabled:opacity-60">{inCorso ? 'Un attimo…' : 'Attiva'}</button>
+            </span>
+          ) : null}
       </div>
+      {s === 'si' && acceso === false && permesso() === 'denied' && (
+        <p className="m-0 text-dettaglio text-testo-3">Le notifiche sono bloccate per MedlyMate. Riattivale da Impostazioni › Notifiche › MedlyMate, poi torna qui.</p>
+      )}
       {s === 'aggiungi-home' && (
         <div className="grid justify-items-start gap-1">
           <p className="text-dettaglio text-testo-3">Su iPhone e iPad le notifiche arrivano solo con MedlyMate aggiunta alla schermata Home: aprila da lì e attivale.</p>
