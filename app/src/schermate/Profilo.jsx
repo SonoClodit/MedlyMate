@@ -113,7 +113,7 @@ function Lezioni({ imp }) {
   const orari = orariValidi();
   const ultimo = orari?.ultima ? new Date(orari.ultima) : null;
   return (
-    <Sezione id="sez-lezioni" titolo="Lezioni" descrizione="Arrivano da sole da orari.units.it per il corso e l’anno scelti, e si aggiornano ogni 6 ore.">
+    <Sezione id="sez-lezioni" titolo="Lezioni" descrizione="Arrivano da sole da orari.units.it per il corso e l’anno di corso, e si aggiornano ogni 6 ore.">
       {ultimo && !inCorso && (
         <p className="text-dettaglio text-testo-3">
           Ultimo aggiornamento il {ultimo.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })} alle {ultimo.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}{orari.aa ? `, anno accademico ${orari.aa}/${String(orari.aa + 1).slice(2)}` : ''}.
@@ -220,7 +220,7 @@ function Informazioni() {
 const GRUPPI = [
   ['grp-studio', 'Il tuo studio', 'Giornata e ore, impegni, sessione d’esami, tirocini'],
   ['grp-aspetto', 'Aspetto e notifiche', 'Tema chiaro o scuro, avvisi del telefono'],
-  ['grp-corso', 'Corso e lezioni', 'Corso, anno e lezioni da orari.units.it'],
+  ['grp-corso', 'Corso e lezioni', 'Corso, coorte e lezioni da orari.units.it'],
   ['grp-app', 'App sulla Home', 'Aprila a tutto schermo, anche senza rete'],
   ['grp-account', 'Account', 'Accesso, uscita ed eliminazione dei dati'],
 ];
@@ -326,7 +326,7 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
     ),
     'grp-corso': (
       <Gruppo key="grp-corso" id="grp-corso" icona="corso" titolo={GRUPPI[2][1]} sotto={`${etichetta} · ${GRUPPI[2][2]}`}>
-        <Sezione id="sez-corso" titolo="Corso e anno" descrizione="Cambiando corso o anno cambiano gli esami; gli appelli già inseriti restano salvati per quel corso e anno.">
+        <Sezione id="sez-corso" titolo="Corso e coorte" descrizione="La coorte dice in che anno sei: l’anno di corso passa da solo il 1° settembre, quando su orari.units.it compaiono le lezioni del nuovo anno. Cambiando corso cambiano esami e lezioni; gli appelli già inseriti restano salvati per quel corso e anno.">
           <PassoCorso imp={imp} />
         </Sezione>
         <Lezioni imp={imp} />

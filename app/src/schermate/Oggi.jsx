@@ -411,7 +411,7 @@ function Vuoto({ lezioniScaricate }) {
       <h2 className="text-sezione font-[650]">Il piano parte dagli appelli</h2>
       <p className="text-[0.95rem] text-testo-2">
         Scegli la data di almeno un appello: MedlyMate calcola le ore che servono e le distribuisce nei giorni liberi
-        {lezioniScaricate ? ', intorno alle tue lezioni.' : '. Le lezioni si scaricano da orari.units.it appena scegli corso e anno.'}
+        {lezioniScaricate ? ', intorno alle tue lezioni.' : '. Le lezioni si scaricano da orari.units.it appena scegli corso e coorte.'}
       </p>
       <div><Pulsante onClick={() => { location.hash = '#esami'; }}>Scegli gli appelli</Pulsante></div>
     </Scheda>

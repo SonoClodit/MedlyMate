@@ -26,7 +26,7 @@ const tra = (da, a, passo) => Array.from({ length: Math.floor((a - da) / passo) 
 const TITOLI = { corso: 'Il tuo corso', lezioni: 'Le tue lezioni', ore: 'Quando e quanto studiare', ospedale: 'Il tuo ospedale' };
 const NOMI_PASSI = { corso: 'Corso', lezioni: 'Lezioni', ore: 'Ore', ospedale: 'Ospedale' };
 const PERCHE = {
-  corso: 'Da qui arrivano gli esami e le lezioni del tuo anno.',
+  corso: 'Da qui arrivano gli esami e le lezioni. La coorte dice in che anno sei: l’anno passa da solo a settembre.',
   lezioni: 'Le scarico da orari.units.it: togli quelle che non segui.',
   ore: 'Il piano mette lo studio solo dentro questi orari.',
   ospedale: 'Studiando guadagni MedlyPoints e costruisci il tuo ospedale. Scegli come ti vedranno gli amici.',
