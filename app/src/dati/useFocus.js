@@ -55,7 +55,7 @@ export function useFocus() {
   }, []);
 
   // Avanzamento sul dispositivo: subito all'avvio, poi ogni 60 s, solo con l'interruttore acceso e l'app visibile.
-  const avanzamentoAcceso = leggi(CHIAVI.avanzamento, true) === true; // acceso di default: senza permesso non compare nulla
+  const avanzamentoAcceso = leggi(CHIAVI.avanzamento, false) === true;
   useEffect(() => {
     if (!aperta || !avanzamentoAcceso) { chiudiAvanzamento(); return undefined; }
     const aggiorna = () => {
