@@ -7,8 +7,6 @@ import { CHIAVI, leggi, scrivi, useVersioneDati } from './archivio.js';
 import { oggiLocale } from './tempo.js';
 import { chiudiTurno } from './stanze.js';
 import { avvisaPausa } from './notificaPausa.js';
-import { mostraAvanzamento, chiudiAvanzamento } from './avanzamentoNotifica.js';
-import { testoAvanzamento } from '@core/avanzamentoFocus.js';
 import { dati, utente } from './supabase.js';
 
 const SEGNO_MS = 30_000;
@@ -53,19 +51,6 @@ export function useFocus() {
     }, SEGNO_MS);
     return () => { document.removeEventListener('visibilitychange', visibile); clearInterval(t); };
   }, []);
-
-  // Avanzamento sul dispositivo: subito all'avvio, poi ogni 60 s, solo con l'interruttore acceso e l'app visibile.
-  const avanzamentoAcceso = leggi(CHIAVI.avanzamento, false) === true;
-  useEffect(() => {
-    if (!aperta || !avanzamentoAcceso) { chiudiAvanzamento(); return undefined; }
-    const aggiorna = () => {
-      if (document.visibilityState !== 'visible') return;
-      mostraAvanzamento(testoAvanzamento(leggi(CHIAVI.focus, null), Date.now()));
-    };
-    aggiorna();
-    const t = setInterval(aggiorna, 60_000);
-    return () => clearInterval(t);
-  }, [aperta?.id, avanzamentoAcceso]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Notifica di fine blocco: il server la manda all'ora giusta anche con l'app chiusa. Si ricalcola solo quando
   // cambia lo stato (avvio, pausa, ripresa, fine), non a ogni tick. Senza un obiettivo, o in stanza, si annulla.

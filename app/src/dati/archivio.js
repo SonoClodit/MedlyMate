@@ -10,7 +10,6 @@ export const CHIAVI = {
   utente: 'medlymate.utente', // di chi sono i dati su questo dispositivo
   corsi: 'medlymate.corsi',
   impostazioni: 'medlymate.impostazioni',
-  avanzamento: 'medlymate.avanzamento', // avviso di avanzamento di Focus: solo su questo dispositivo, non sincronizzato
   appelli: 'medlymate.appelli',
   moduli: 'medlymate.moduli',
   fatti: 'medlymate.fatti',
