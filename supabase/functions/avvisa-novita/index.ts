@@ -1,5 +1,5 @@
 // Notifica push di una novità o di un avviso a tutti i dispositivi iscritti (Canale "Novità & Avvisi").
-// POST { novita: '<id>' } con il token di chi chiama: parte solo se è nell'elenco admin_novita, se la novità chiede
+// POST { novita: '<id>' } con il token di chi chiama (admin) oppure con l'intestazione x-avvisi-token: parte solo se la novità chiede
 // la push e se non è già partita. Chi non ha dispositivi iscritti non riceve nulla e nessun errore; gli endpoint
 // morti (404 / 410) si cancellano. Riusa chiavi_push e push_iscrizioni di avvisa-amici.
 import webpush from 'npm:web-push@3.6.7';
@@ -13,15 +13,27 @@ const CORS = {
 };
 const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const UUID = /^[0-9a-f-]{36}$/;
+// Confronto a tempo costante: non rivela quanti caratteri sono giusti.
+function chiaveGiusta(dato: string): boolean {
+  const atteso = Deno.env.get('AVVISI_CHIAVE') ?? '';
+  if (atteso.length < 32 || dato.length !== atteso.length) return false;
+  let diff = 0;
+  for (let i = 0; i < atteso.length; i++) diff |= atteso.charCodeAt(i) ^ dato.charCodeAt(i);
+  return diff === 0;
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
-    const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
-    const { data: { user } } = await admin.auth.getUser(jwt);
-    if (!user) return json({ errore: 'non autenticato' }, 401);
-    const { data: lui } = await admin.from('admin_novita').select('user_id').eq('user_id', user.id).maybeSingle();
-    if (!lui) return json({ errore: 'non autorizzato' }, 403);
+    // Due modi di entrare: un amministratore con il suo login, oppure la chiave AVVISI_CHIAVE nell'intestazione
+    // x-avvisi-token (usata da Claude, con la chiave inserita dall'utente). La chiave deve avere almeno 32 caratteri.
+    if (!chiaveGiusta(req.headers.get('x-avvisi-token') ?? '')) {
+      const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+      const { data: { user } } = await admin.auth.getUser(jwt);
+      if (!user) return json({ errore: 'non autenticato' }, 401);
+      const { data: lui } = await admin.from('admin_novita').select('user_id').eq('user_id', user.id).maybeSingle();
+      if (!lui) return json({ errore: 'non autorizzato' }, 403);
+    }
 
     const corpo = await req.json().catch(() => ({}));
     if (typeof corpo?.novita !== 'string' || !UUID.test(corpo.novita)) return json({ errore: 'novità non valida' }, 400);

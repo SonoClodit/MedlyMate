@@ -24,6 +24,7 @@ App web installabile (PWA) per studenti di Medicina e Odontoiatria di UniTS Trie
 - Ogni utente vede solo i propri dati (RLS attiva su tutte le tabelle).
 - Errore peggiore possibile: sbagliare la quantità di studio necessaria per un esame. Ogni modifica al motore (`src/core/`, in particolare `carico.js`, `piano.js`, `stato.js`, `focus.js`) va fatta con test scritti prima (TDD).
 - Focus: le pause le decide sempre lo studente; il tempo si calcola dai timestamp; l'inattività non diventa studio senza chiederlo.
+- Notifiche a tutti gli utenti (novità e avvisi): solo dalla funzione `avvisa-novita`. Due modi: un amministratore con il suo login (`admin_novita`), oppure l'intestazione `x-avvisi-token` con la chiave `AVVISI_CHIAVE` (almeno 32 caratteri). Claude usa la chiave solo quando l'utente lo chiede, e riceve la chiave dal modulo sicuro, mai in chat. Non si manda nessun avviso a tutti senza richiesta esplicita dell'utente.
 
 ## Com'è fatto
 - **`app/`**: l'interfaccia. Vite 8, React 19, Tailwind 4, Motion 14. `npm ci --prefix app`, `npm run dev --prefix app`, build in `app/dist`. Alias: `@core` = `src/core`, `@dati-piani` = `src/data/piani.json`, `@sistema` = `design/sistema`, `@kit` = `design/brand/kit`. Prova su un giorno preciso: `?oggi=2026-11-24&ora=10:43`.
