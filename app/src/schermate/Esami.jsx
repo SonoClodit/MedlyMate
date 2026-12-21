@@ -20,6 +20,7 @@ import { proposteAmici } from '@core/appelliamici.js';
 const Proposte = createContext(new Map()); // date degli appelli proposte dagli amici, per esame
 import { Pulsante, BarraTreParti, Sigillo, Badge } from '../componenti/base.jsx';
 import { Esito, Scelta } from '../componenti/moduli.jsx';
+import { AttivitaScelta } from '../componenti/AttivitaScelta.jsx';
 import { Foglio } from '../componenti/Foglio.jsx';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { molle } from '@sistema/movimento.js';
@@ -777,6 +778,8 @@ export function Esami({ d, oggi }) {
           <LibrettoCard imp={imp} onApri={() => setLibretto(true)} />
         </div>
       </div>
+
+      <AttivitaScelta imp={imp} />
 
       <p className="w-full text-dettaglio text-testo-3">
         Gli esami sono quelli del piano di studi 2025/26 di UniTS. Semestri e moduli sono quelli del piano ufficiale. Le ore consigliate sono una stima per una preparazione solida, non una garanzia: partono da un sondaggio anonimo tra studenti (per gli esami misurati le loro ore, per gli altri un valore per tipo di studio) e non scendono mai sotto lo studio individuale indicato nella scheda ufficiale dell’insegnamento. Tirocini e laboratori contano 3 ore per CFU. Si aggiorneranno con più risposte.

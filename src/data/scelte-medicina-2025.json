@@ -1,24 +1,14 @@
 {
-  "fonte": "lauree.units.it, piano di studi Medicina e Chirurgia, coorte 2025, scheda Altre attività",
-  "nota": "Le due voci compaiono nella sezione 'Altre attività' del piano, separata dagli anni. Per lo studente, nella coorte 2025, sono attività a scelta del 2° anno. Il gruppo del 6° anno nella tabella è vuoto.",
-  "anni": {
-    "2": {
-      "gruppo": "2° ANNO - ATTIVITA' A SCELTA (2 CFU)",
-      "cfu": 2,
-      "voci": [
-        {
-          "nome": "BASI DI ISTOLOGIA E RICHIAMI PATOLOGICI SU VETRINO VIRTUALE",
-          "codice": "1133ME",
-          "cfu": 1,
-          "ore": 12.5
-        },
-        {
-          "nome": "MEDICINA UMANITARIA E DELLE MIGRAZIONI",
-          "codice": "593ME",
-          "cfu": 1,
-          "ore": 12.5
-        }
-      ]
+  "medicina": {
+    "fonte": "lauree.units.it, piano di studi Medicina e Chirurgia, coorte 2025, sezione Altre attività",
+    "anni": {
+      "2": {
+        "gruppo": "2° anno - Attività a scelta (2 CFU)",
+        "voci": [
+          { "nome": "Basi di istologia e richiami patologici su vetrino virtuale", "codice": "1133ME", "cfu": 1 },
+          { "nome": "Medicina umanitaria e delle migrazioni", "codice": "593ME", "cfu": 1 }
+        ]
+      }
     }
   }
 }
