@@ -34,24 +34,28 @@ export async function attive() {
 // Ogni passo ha un limite: se il dispositivo non risponde, il pulsante torna disponibile con un messaggio invece di restare su "Un attimo".
 const entro = (p, msg, ms = 15000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(msg)), ms))]);
 
-// ritorna { ok, errore }
+// Il permesso è la scelta che conta: appena iOS lo concede, ritorna { ok: true, pronto }. La registrazione per le
+// notifiche (server, service worker, salvataggio) continua in background; `pronto` dice com'è andata (ok / errore).
 export async function attiva() {
   if (supporto() !== 'si') return { ok: false, errore: 'Questo browser non riceve notifiche' };
   const permesso = await Notification.requestPermission();
   if (permesso !== 'granted') return { ok: false, errore: 'Notifiche non permesse: si cambiano dalle impostazioni del dispositivo' };
-  try {
-    const { chiave } = await entro(dati(FUNZIONE), 'Il server delle notifiche non risponde: riprova tra poco');
-    const reg = await entro(navigator.serviceWorker.ready, 'MedlyMate non è ancora pronta a ricevere notifiche: chiudila e riaprila, poi riprova');
-    const sub = (await reg.pushManager.getSubscription()) ?? await entro(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: daBase64(chiave) }), 'Non riesco a registrare il dispositivo: riprova tra poco');
-    const j = sub.toJSON();
-    await entro(dati('/rest/v1/push_iscrizioni?on_conflict=endpoint', {
-      metodo: 'POST', corpo: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_id: utente().id },
-      intestazioni: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-    }), 'Non riesco a salvare l’attivazione: riprova tra poco');
-    return { ok: true, errore: null };
-  } catch (e) {
-    return { ok: false, errore: e?.message ?? 'Non riesco ad attivarle: riprova tra poco' };
-  }
+  const pronto = iscrivi().then(
+    () => ({ ok: true, errore: null }),
+    (e) => ({ ok: false, errore: e?.message ?? 'Non riesco ad attivarle: riprova tra poco' }),
+  );
+  return { ok: true, errore: null, pronto };
+}
+
+async function iscrivi() {
+  const { chiave } = await entro(dati(FUNZIONE), 'Il server delle notifiche non risponde: riprova tra poco');
+  const reg = await entro(navigator.serviceWorker.ready, 'MedlyMate non è ancora pronta a ricevere notifiche: chiudila e riaprila, poi riprova');
+  const sub = (await reg.pushManager.getSubscription()) ?? await entro(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: daBase64(chiave) }), 'Non riesco a registrare il dispositivo: riprova tra poco');
+  const j = sub.toJSON();
+  await entro(dati('/rest/v1/push_iscrizioni?on_conflict=endpoint', {
+    metodo: 'POST', corpo: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_id: utente().id },
+    intestazioni: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+  }), 'Non riesco a salvare l’attivazione: riprova tra poco');
 }
 
 export async function disattiva() {

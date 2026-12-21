@@ -43,8 +43,11 @@ export function InterruttoreNotifiche() {
   useEffect(() => { attive().then(setAcceso); }, []);
   const accendi = async () => {
     setErrore(null); setInCorso(true);
-    const r = await attiva(); setAcceso(r.ok); if (!r.ok) setErrore(r.errore);
+    const r = await attiva();
     setInCorso(false);
+    if (!r.ok) { setErrore(r.errore); return; }
+    setAcceso(true); // il permesso c'è: la pagina va avanti subito, la registrazione finisce da sola
+    r.pronto?.then((f) => { if (!f.ok) { setAcceso(false); setErrore(f.errore); } });
   };
   return (
     <div className="grid gap-1">

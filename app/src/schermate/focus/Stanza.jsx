@@ -158,7 +158,7 @@ function Notifiche() {
         <span>{s === 'aggiungi-home' ? 'Su iPhone e iPad gli avvisi arrivano solo con MedlyMate aggiunta alla schermata Home: aprila da lì e attivali.'
           : s === 'no' ? 'Questo browser non riceve avvisi: tieni aperta l’app per sapere quando si parte.'
           : 'Attiva gli avvisi: saprai quando ti invitano, quando qualcuno chiede di entrare e quando la sessione parte.'}</span></p>
-      {s === 'si' && <div><FPulsante variante="secondario" className="!h-11" onClick={async () => { const r = await attiva(); setAccese(r.ok); setErrore(r.ok ? null : r.errore); }}><Icona nome="campana" size={16} />Attiva gli avvisi</FPulsante></div>}
+      {s === 'si' && <div><FPulsante variante="secondario" className="!h-11" onClick={async () => { const r = await attiva(); setAccese(r.ok); setErrore(r.ok ? null : r.errore); r.pronto?.then((f) => { if (!f.ok) { setAccese(false); setErrore(f.errore); } }); }}><Icona nome="campana" size={16} />Attiva gli avvisi</FPulsante></div>}
       {errore && <p role="alert" className="text-[0.85rem] font-semibold text-[#FF8F5E]">{errore}</p>}
     </div>
   );
