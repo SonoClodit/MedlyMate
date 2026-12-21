@@ -251,7 +251,7 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
   const partenza = ripartenza ?? ritardo?.a ?? null;
   const { pezzi, nonCollocati } = traslato ?? collocaStudio({
     occupazioni: [...valide, ...fisse.map((x) => ({ daMin: x.daMin, aMin: x.aMin, tipo: 'impegno', margine: 0, viaggio: false }))],
-    attivita: restanti, opzioni: partenza != null ? { ...opzOggi, inizioMin: Math.max(opzOggi.inizioMin ?? 0, partenza), daAdesso: ripartenza != null } : opzOggi,
+    attivita: restanti, opzioni: partenza != null ? { ...opzOggi, inizioMin: ripartenza ?? Math.max(opzOggi.inizioMin ?? 0, partenza), daAdesso: ripartenza != null } : opzOggi,
   });
 
   const numero = new Map();

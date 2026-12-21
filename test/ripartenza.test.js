@@ -50,3 +50,16 @@ test('studia da adesso: dalle 10:20 riempie la mattina fino a pranzo, poi contin
   const pezzi = g.daFare.map((s) => [s.daMin, s.aMin]).sort((a, b) => a[0] - b[0]);
   assert.deepEqual(pezzi, [[h('10:20'), h('13')], [h('13:45'), h('15:05')]]);
 });
+
+test('avvio alle 07:30: il piano parte da lì, anche prima dell’inizio giornata abituale', () => {
+  const g = calcola({ [oggi]: registraRipartenza({}, h('07:30')) });
+  assert.equal(Math.min(...g.daFare.map((s) => s.daMin)), h('07:30'));
+});
+
+test('avvio a ogni ora: nessuna sessione prima dell’avvio e nessuna sul pranzo', () => {
+  for (const ora of ['07:30', '09:00', '12:30', '14:00', '15:00', '17:30', '19:30', '20:30']) {
+    const g = calcola({ [oggi]: registraRipartenza({}, h(ora)) });
+    assert.ok(g.daFare.every((s) => s.daMin >= h(ora)), `avvio ${ora}`);
+    assert.ok(g.daFare.every((s) => !(s.daMin < h('13:45') && s.aMin > h('13'))), `avvio ${ora}: pranzo`);
+  }
+});
