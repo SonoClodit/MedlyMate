@@ -146,3 +146,20 @@ export function registraRipartenza(giorno, inizioMin) {
   if (!Number.isFinite(inizioMin)) return giorno;
   return { ...giorno, ripartenza: inizioMin };
 }
+
+// Estendere la giornata: solo dopo più giorni (nelle ultime 2 settimane) con un avvio di Focus oltre la fine abituale.
+// La fine proposta è l'orario mediano degli avvii tardivi più mezz'ora, arrotondato a 30 minuti, mai oltre mezzanotte.
+export const GIORNI_PER_SUGGERIMENTO = 5;
+const FINESTRA_GIORNI = 14;
+export function suggerisciFineGiornata({ avviiTardivi = {} } = {}, { oggi, fineAttuale }) {
+  const limite = new Date(`${oggi}T00:00:00Z`);
+  limite.setUTCDate(limite.getUTCDate() - FINESTRA_GIORNI);
+  const da = limite.toISOString().slice(0, 10);
+  const tardivi = Object.entries(avviiTardivi)
+    .filter(([data, ora]) => data <= oggi && data > da && Number.isFinite(ora) && ora > fineAttuale)
+    .map(([, ora]) => ora).sort((a, b) => a - b);
+  if (tardivi.length < GIORNI_PER_SUGGERIMENTO) return null;
+  const mediana = tardivi[Math.floor(tardivi.length / 2)];
+  const fine = Math.min(24 * 60 - 1, Math.ceil((mediana + 30) / 30) * 30);
+  return fine > fineAttuale ? { fine } : null;
+}
