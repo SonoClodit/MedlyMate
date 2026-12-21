@@ -61,6 +61,14 @@ export function tornaDaFuori(s, ora) {
 
 export const segno = (s, ora) => (s.stato === 'finita' || s.fuori ? s : { ...s, ultimoSegno: Math.max(ora, s.ultimoSegno ?? ora) });
 
+// Quando finisce il blocco programmato (obiettivo di studio) se la sessione prosegue: ora + studio che manca.
+// Null se non c'è un obiettivo, la sessione non è attiva o l'obiettivo è già raggiunto (lo mostra l'app).
+export function fineBlocco(s, ora) {
+  if (s.stato !== 'attiva' || !s.obiettivoMin || s.modo !== 'programmato') return null;
+  const manca = s.obiettivoMin * 60_000 - tempi(s, ora).studioMs;
+  return manca > 0 ? ora + manca : null;
+}
+
 export function tempi(s, ora) {
   const t = { studioMs: 0, pausaMs: 0, interruzioniMs: 0 };
   for (const x of s.segmenti) {

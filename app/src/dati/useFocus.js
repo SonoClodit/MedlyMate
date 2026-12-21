@@ -7,6 +7,7 @@ import { CHIAVI, leggi, scrivi, useVersioneDati } from './archivio.js';
 import { oggiLocale } from './tempo.js';
 import { chiudiTurno } from './stanze.js';
 import { avvisaPausa } from './notificaPausa.js';
+import { dati, utente } from './supabase.js';
 
 const SEGNO_MS = 30_000;
 
@@ -50,6 +51,17 @@ export function useFocus() {
     }, SEGNO_MS);
     return () => { document.removeEventListener('visibilitychange', visibile); clearInterval(t); };
   }, []);
+
+  // Notifica di fine blocco: il server la manda all'ora giusta anche con l'app chiusa. Si ricalcola solo quando
+  // cambia lo stato (avvio, pausa, ripresa, fine), non a ogni tick. Senza un obiettivo, o in stanza, si annulla.
+  useEffect(() => {
+    if (!utente()) return;
+    const quando = aperta && !aperta.stanza ? focus.fineBlocco(aperta, Date.now()) : null;
+    const corpo = quando
+      ? { p_quando: new Date(quando).toISOString(), p_titolo: 'Blocco completato', p_testo: 'Tocca per fare una pausa o continuare.', p_url: '/#focus' }
+      : { p_quando: null, p_titolo: '', p_testo: '', p_url: '/' };
+    dati('/rest/v1/rpc/focus_avvisa', { metodo: 'POST', corpo }).catch(() => { /* senza rete: niente notifica */ });
+  }, [aperta?.id, aperta?.stato, aperta?.obiettivoMin]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const azione = useCallback((fn) => {
     const s = leggi(CHIAVI.focus, null);
