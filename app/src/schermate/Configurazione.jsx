@@ -37,8 +37,12 @@ const salva = (cambi) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazi
 
 const DETTAGLI_CORSI = { medicina: '6 anni · 360 CFU', odontoiatria: '6 anni · 360 CFU' };
 
-export function PassoCorso({ imp, conCoorte = false }) {
-  const corso = (v) => { salva({ corso: v, seguiti: null, nonSeguiti: [] }); aggiornaOrari(); };
+// Corso, coorte e (fuori dal setup) anno. Nel setup l'anno non si chiede: si cambia da Profilo › Corso e lezioni.
+export function PassoCorso({ imp, setup = false }) {
+  const coorte = imp.coorte ?? '2025';
+  // scegliendo il corso si fissa anche l'anno (il default) con la data di oggi: così a ottobre l'anno avanza da solo.
+  // Nel setup l'anno non si chiede: chi non è al 2° lo cambia da Profilo › Corso e lezioni.
+  const corso = (v) => { salva({ corso: v, seguiti: null, nonSeguiti: [], ...(imp.annoDal == null ? impostaAnno(imp.anno, oggiLocale(new Date())) : {}) }); aggiornaOrari(); };
   const anno = (v) => { salva({ ...impostaAnno(v, oggiLocale(new Date())), seguiti: null, nonSeguiti: [] }); aggiornaOrari(); };
   return (
     <div className="grid gap-6">
@@ -60,17 +64,21 @@ export function PassoCorso({ imp, conCoorte = false }) {
           );
         })}
       </div>
-      {conCoorte && (
+      <div className="grid gap-2">
         <div role="radiogroup" aria-labelledby="etichetta-coorte" className="grid gap-2">
           <span id="etichetta-coorte" className="text-[0.9rem] font-semibold text-testo-2">Coorte</span>
-          <button type="button" role="radio" aria-checked disabled={false} onClick={() => salva({ coorte: '2025' })}
-            className="flex min-h-12 items-center rounded-riga bg-tenue px-4 py-3 text-left font-bold shadow-[inset_0_0_0_2px_var(--grafica)]">
+          <button type="button" role="radio" aria-checked={coorte === '2025'} onClick={() => salva({ coorte: '2025' })}
+            className={`flex min-h-12 items-center rounded-riga px-4 py-3 text-left font-bold transition-shadow ${coorte === '2025' ? 'bg-tenue shadow-[inset_0_0_0_2px_var(--grafica)]' : 'bg-superficie-2'}`}>
             2025/26
           </button>
-          <p className="m-0 text-dettaglio text-testo-3">Arriveranno anche altre coorti.</p>
         </div>
-      )}
-      <div role="radiogroup" aria-labelledby="etichetta-anno" className="grid gap-2">
+        {/* le coorte future non si scelgono ancora: una riga spenta, niente pulsanti */}
+        <div className="flex min-h-12 items-center justify-between gap-3 rounded-riga bordo-sottile px-4 py-3 text-testo-3" aria-disabled="true">
+          <span className="font-semibold">Altre coorti</span>
+          <span className="text-dettaglio">In arrivo</span>
+        </div>
+      </div>
+      {!setup && <div role="radiogroup" aria-labelledby="etichetta-anno" className="grid gap-2">
         <span id="etichetta-anno" className="text-[0.9rem] font-semibold text-testo-2">Anno</span>
         <div className="grid grid-cols-6 gap-1.5">
           {[1, 2, 3, 4, 5, 6].map((a) => (
@@ -80,7 +88,7 @@ export function PassoCorso({ imp, conCoorte = false }) {
             </button>
           ))}
         </div>
-      </div>
+      </div>}
       <p className="text-dettaglio text-testo-3">Gli esami arrivano dal piano di studi 2025/26 di UniTS.</p>
     </div>
   );
@@ -252,7 +260,7 @@ export function Configurazione({ onFinita }) {
           </header>
           {passo === 'ore' ? <PassoOre imp={imp} /> : (
             <section className="rounded-scheda bg-superficie p-5 shadow-scheda">
-              {passo === 'corso' ? <PassoCorso imp={imp} conCoorte /> : passo === 'lezioni' ? <PassoLezioni imp={imp} />
+              {passo === 'corso' ? <PassoCorso imp={imp} setup /> : passo === 'lezioni' ? <PassoLezioni imp={imp} />
                 : <ProfiloGioco profilo={cacheGiocatore().profilo} onFatto={() => vai(1)} idForm="form-profilo-gioco" senzaPulsanti />}
             </section>
           )}
