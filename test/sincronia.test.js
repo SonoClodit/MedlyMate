@@ -80,3 +80,21 @@ test('unisciStati: chiavi che esistono solo da una parte, liste e valori semplic
   const base = { pianoGiorno: { data: '2026-11-25', blocchi: [1] } };
   assert.deepEqual(unisciStati(base, { pianoGiorno: { data: '2026-11-25', blocchi: [1, 2] } }, { pianoGiorno: { data: '2026-11-25', blocchi: [3] } }).pianoGiorno.blocchi, [1, 2]);
 });
+
+// Un dato che il server non ha (riga assente o vuota) non è una cancellazione: il dispositivo lo conserva.
+test('unisciStati: il server senza un dato non cancella quello che il dispositivo ha già', () => {
+  const impostazioni = { corso: 'medicina', anno: 2 };
+  const base = { impostazioni, pianoGiorno: { x: 1 } };
+  const locale = { impostazioni, pianoGiorno: { x: 1 }, fatti: { 'A|focus|s|m0': { esameId: 'A', minuti: 5, data: '2026-12-22' } } };
+  const r = unisciStati(base, locale, {});
+  assert.deepEqual(r.impostazioni, impostazioni);
+  assert.deepEqual(r.pianoGiorno, { x: 1 });
+  assert.deepEqual(r.fatti, locale.fatti);
+});
+
+test('unisciStati: una modifica fatta su un altro dispositivo arriva comunque', () => {
+  const base = { impostazioni: { anno: 1 } };
+  const locale = { impostazioni: { anno: 1 } };
+  const remoto = { impostazioni: { anno: 2 } };
+  assert.deepEqual(unisciStati(base, locale, remoto).impostazioni, { anno: 2 });
+});

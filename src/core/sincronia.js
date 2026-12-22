@@ -73,7 +73,8 @@ function unisciInsieme(base, locale, remoto) {
 
 function unisci(base, locale, remoto) {
   if (uguali(locale, remoto)) return locale;
-  if (uguali(locale, base)) return remoto;
+  // il server senza questo dato (riga vuota o chiave assente) non è una cancellazione: si tiene il dispositivo
+  if (uguali(locale, base)) return remoto === undefined ? locale : remoto;
   if (uguali(remoto, base)) return locale;
   if (conId(locale) && conId(remoto) && (base === undefined || conId(base))) return unisciPerId(base, locale, remoto);
   if (oggetto(locale) && oggetto(remoto)) {
