@@ -1,4 +1,5 @@
-// Settimana nel Planner: lunedì–domenica giorno per giorno (lezioni, impegni, studio collocato) e totali per esame.
+// Settimana nel Planner: lunedì–domenica giorno per giorno (ore per materia, poi lezioni e impegni col loro orario)
+// e totali per esame.
 import { useEffect, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { Drawer } from '../componenti/Drawer.jsx';
@@ -11,38 +12,52 @@ import { Icona } from '../componenti/Icona.jsx';
 import { PulsanteRiepilogo } from '../componenti/PulsanteRiepilogo.jsx';
 
 
-function MiniBarra({ g, inizio, fine, etichetta, passato = false }) { // passato: solo la barra si attenua, il testo resta leggibile
-  const span = Math.max(60, fine - inizio);
-  const x = (m) => `${((Math.max(inizio, m) - inizio) / span) * 100}%`;
-  const w = (a, b) => `${((Math.min(fine, b) - Math.max(inizio, a)) / span) * 100}%`;
-  const segni = [
-    ...g.impegni.map((o) => ({ ...o, colore: o.tipo === 'lezione' || o.tipo === 'tirocinio' ? 'bg-lezione' : 'bg-impegno' })),
-    ...g.daFare.map((a) => ({ ...a, colore: a.tipo === 'recupero' ? 'bg-recupero' : a.fatto ? 'bg-grafica' : 'tratteggio opacity-75' })),
-  ].filter((s) => s.aMin > inizio && s.daMin < fine);
+// Una barra per giorno, divisa per materia: stessa scala di ore tutti i giorni. Il fatto è pieno, il resto tratteggiato.
+function MiniBarra({ materie, massimo, etichetta, passato = false }) { // passato: solo la barra si attenua, il testo resta leggibile
   return (
-    <div className={`relative h-3.5 rounded-full bg-traccia ${passato ? 'opacity-60' : ''}`} role="img" aria-label={etichetta}>
-      {segni.map((s, i) => <span key={i} className={`absolute top-0 h-full rounded-full ${s.colore}`} style={{ left: x(s.daMin), width: `max(4px, calc(${w(s.daMin, s.aMin)} - 2px))` }} />)}
+    <div className={`flex h-3.5 gap-0.5 rounded-full bg-traccia ${passato ? 'opacity-60' : ''}`} role="img" aria-label={etichetta}>
+      {materie.map((m) => (
+        <span key={m.esameId} className="flex h-full overflow-hidden rounded-full" style={{ width: `${(m.minuti / massimo) * 100}%` }}>
+          {m.fatto > 0 && <i className="block h-full bg-grafica" style={{ width: `${(m.fatto / m.minuti) * 100}%` }} />}
+          {m.resta > 0 && <i className="tratteggio block h-full flex-1 opacity-75" />}
+        </span>
+      ))}
     </div>
   );
 }
 
-// Lezioni, impegni e sessioni di un giorno in ordine d'orario; ▶ Focus sulle sessioni ancora da fare (di oggi o di recupero).
-const dettaglioGiorno = (g) => [
-  ...g.lezioniElenco.map((o) => ({ k: `l${o.daMin}`, daMin: o.daMin, aMin: o.aMin, testo: o.titolo, tono: 'bg-lezione' })),
-  ...g.daFare.map((a) => ({ k: a.id, daMin: a.daMin, aMin: a.aMin, testo: `${a.tipo === 'richiamo' ? 'Richiamo · ' : ''}${a.esame}${a.fatto ? ' · fatto' : ''}`, tono: a.tipo === 'recupero' ? 'bg-recupero' : a.fatto ? 'bg-grafica' : 'tratteggio', avvia: !a.fatto && (g.oggi || a.tipo === 'recupero') ? a : null })),
-].sort((x, y) => x.daMin - y.daMin);
+const oreMaterie = (materie) => materie.map((m) => `${m.esame} ${formatoDurata(m.minuti)}`);
+
+// Il dettaglio di un giorno: prima le ore per materia (Focus sulle materie di oggi ancora aperte), poi lezioni e
+// impegni in ordine d'orario.
+function dettaglioGiorno(g) {
+  const studio = g.materie.map((m) => ({
+    k: `m${m.esameId}`, testo: m.esame, sotto: `${formatoDurata(m.minuti)}${m.resta === 0 ? ' · fatto' : m.fatto > 0 ? ` · ancora ${formatoDurata(m.resta)}` : ''}`,
+    tono: m.resta === 0 ? 'bg-grafica' : 'tratteggio',
+    avvia: g.oggi && m.resta > 0 ? { m, blocco: m.blocchi.find((b) => !b.fatto) ?? m.blocchi[0] } : null,
+  }));
+  const richiami = g.richiami.map((m) => ({
+    k: `r${m.esameId}`, testo: `Richiamo · ${m.esame}`, sotto: `${formatoDurata(m.minuti)}${m.resta === 0 ? ' · fatto' : ''}`,
+    tono: m.resta === 0 ? 'bg-grafica' : 'tratteggio',
+    avvia: g.oggi && m.resta > 0 ? { m, blocco: m.blocchi[0] } : null,
+  }));
+  const orari = [...g.lezioniElenco, ...g.impegni].sort((a, b) => a.daMin - b.daMin).map((o, i) => ({
+    k: `o${i}`, testo: o.titolo, sotto: `${orario(o.daMin)}–${orario(o.aMin)}`, tono: o.tipo === 'lezione' || o.tipo === 'tirocinio' ? 'bg-lezione' : 'bg-impegno',
+  }));
+  return [...studio, ...richiami, ...orari];
+}
 
 export function Settimana({ d, oggi }) {
   const [scarto, setScarto] = useState(0);
   const [aperto, setAperto] = useState(null); // giorno di cui si vede il dettaglio
   useEffect(() => { const chiudi = () => { if (location.hash === '#focus') setAperto(null); }; window.addEventListener('hashchange', chiudi); return () => window.removeEventListener('hashchange', chiudi); }, []);
   const { calcolo } = d;
-  const s = settimana({ dataRif: addDays(oggi, 7 * scarto), oggi, occupazioni: calcolo.occupazioni, pianificati: calcolo.pianificati, esami: calcolo.esami, opzioni: calcolo.opzioni });
-  const inizio = calcolo.opzioni.inizioMin ?? 480;
-  const fine = calcolo.opzioni.fineMin ?? 1320;
+  const s = settimana({ dataRif: addDays(oggi, 7 * scarto), oggi, occupazioni: calcolo.occupazioni, pianificati: calcolo.pianificati, esami: calcolo.esami, avanzamento: d.avanzamento });
   const massimo = Math.max(1, ...s.perEsame.map((e) => e.minuti));
+  // scala delle barre: le ore del giorno più pieno (almeno 4 h), con una tacca ogni 2 h (ogni 4 oltre le 8)
+  const scala = Math.ceil(Math.max(240, ...s.giorni.map((g) => g.studioMin)) / 120) * 120;
   const tacche = [];
-  for (let h = Math.ceil(inizio / 60) * 60; h <= fine; h += 240) tacche.push(h);
+  for (let h = 0; h <= scala; h += scala > 480 ? 240 : 120) tacche.push(h);
 
   return (
     <div className="grid gap-4 tablet:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] tablet:items-start tablet:gap-5">
@@ -61,13 +76,13 @@ export function Settimana({ d, oggi }) {
         <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-x-3">
           <span />
           <div className="relative h-4 text-[0.66rem] font-semibold text-testo-3 numeri" aria-hidden="true">
-            {tacche.map((h) => { const q = (h - inizio) / (fine - inizio); return <span key={h} className="absolute" style={{ left: `${q * 100}%`, transform: `translateX(-${Math.round(q * 100)}%)` }}>{orario(h)}</span>; })}
+            {tacche.map((h) => { const q = h / scala; return <span key={h} className="absolute" style={{ left: `${q * 100}%`, transform: `translateX(-${Math.round(q * 100)}%)` }}>{h / 60} h</span>; })}
           </div>
         </div>
         <div className="relative">
-        {/* guide verticali agli stessi orari della scala sopra: la colonna dei giorni è larga 52 px più 12 di spazio */}
+        {/* guide verticali alle stesse ore della scala sopra: la colonna dei giorni è larga 52 px più 12 di spazio */}
         <div className="pointer-events-none absolute inset-y-0 left-[64px] right-0" aria-hidden="true">
-          {tacche.map((h) => <span key={h} className="absolute inset-y-0 w-px bg-testo/[0.08]" style={{ left: `${((h - inizio) / (fine - inizio)) * 100}%` }} />)}
+          {tacche.map((h) => <span key={h} className="absolute inset-y-0 w-px bg-testo/[0.08]" style={{ left: `${(h / scala) * 100}%` }} />)}
         </div>
         <ul className="relative m-0 grid list-none divide-y divide-linea p-0">
           {s.giorni.map((g) => {
@@ -75,7 +90,7 @@ export function Settimana({ d, oggi }) {
             if (g.tirocinio) parti.push('Tirocinio');
             if (g.lezioni) parti.push(`${g.lezioni} ${g.lezioni === 1 ? 'lezione' : 'lezioni'}`);
             if (g.passato) parti.push('passato');
-            else if (g.studioMin) parti.push(`${formatoDurata(g.studioMin)} di studio${g.recuperoMin ? `, di cui ${formatoDurata(g.recuperoMin)} di recupero` : ''}`);
+            else if (g.studioMin) parti.push(...oreMaterie(g.materie));
             else parti.push('niente studio');
             if (!g.passato && g.richiamoMin) parti.push(`richiamo ${formatoDurata(g.richiamoMin)}`);
             return (
@@ -87,7 +102,7 @@ export function Settimana({ d, oggi }) {
                     <span className="font-display text-[1.15rem] font-semibold numeri">{g.numero}</span>
                   </span>
                   <span className="grid min-w-0 gap-1.5">
-                    <MiniBarra g={g} passato={g.passato} inizio={inizio} fine={fine} etichetta={`${g.giorno} ${g.numero}: ${parti.join(', ')}`} />
+                    <MiniBarra materie={g.materie} massimo={scala} passato={g.passato} etichetta={`${g.giorno} ${g.numero}: ${parti.join(', ')}`} />
                     <span className="text-dettaglio text-testo-2 numeri">{g.oggi && <b className="text-testo">Oggi · </b>}{parti.join(' · ')}</span>
                   </span>
                   <Icona nome="freccia" size={16} className="text-testo-3" />
@@ -98,7 +113,7 @@ export function Settimana({ d, oggi }) {
         </ul>
         </div>
         <p className="flex flex-wrap gap-x-3 gap-y-1 text-[0.78rem] font-semibold text-testo-2" aria-hidden="true">
-          {[['bg-lezione', 'Lezioni e tirocini'], ['bg-impegno', 'Impegni'], ['tratteggio', 'Studio da fare'], ['bg-grafica', 'Studio fatto'], ['bg-recupero', 'Recupero']].map(([c, n]) => (
+          {[['tratteggio', 'Studio da fare'], ['bg-grafica', 'Studio fatto']].map(([c, n]) => (
             <span key={n} className="inline-flex items-center gap-1.5"><i className={`h-3 w-5 rounded-full ${c} ${c === 'tratteggio' ? 'opacity-75' : ''}`} />{n}</span>
           ))}
         </p>
@@ -137,9 +152,9 @@ export function Settimana({ d, oggi }) {
                     <i className={`h-9 w-1.5 shrink-0 rounded-full ${r.tono}`} aria-hidden="true" />
                     <span className="grid min-w-0 flex-1">
                       <span className="truncate text-[0.95rem] font-semibold">{r.testo}</span>
-                      <span className="text-dettaglio text-testo-3 numeri">{orario(r.daMin)}–{orario(r.aMin)}</span>
+                      <span className="text-dettaglio text-testo-3 numeri">{r.sotto}</span>
                     </span>
-                    {r.avvia && <PulsanteFocus esameId={r.avvia.esameId} argomento={r.avvia.etichetta} bloccoId={r.avvia.id} minuti={r.avvia.minuti} nome={r.avvia.esame} variante="discreto" />}
+                    {r.avvia && <PulsanteFocus esameId={r.avvia.m.esameId} argomento={r.avvia.blocco.tipo === 'ripasso' ? 'Ripasso finale' : r.avvia.blocco.tipo === 'richiamo' ? 'Richiamo' : 'Studio'} bloccoId={r.avvia.blocco.id} minuti={r.avvia.m.resta} nome={r.avvia.m.esame} variante="discreto" />}
                   </li>
                 )) : <li className="text-[0.95rem] text-testo-3">Niente in programma.</li>}
               </ul>

@@ -11,7 +11,6 @@ import { giorniRipasso } from '../src/core/ripasso.js';
 import { RICHIAMO_MIN, eRichiamo, storicoRichiami, argomentoDelRichiamo } from '../src/core/richiamo.js';
 import { addDays, weekdayOf } from '../src/core/dates.js';
 import { settimana } from '../src/core/settimana.js';
-import { pianificatoMin } from '../src/core/oggi.js';
 
 const lun = '2026-11-23'; // lunedì
 const lunediDi = (d) => addDays(d, -((weekdayOf(d) + 6) % 7));
@@ -98,6 +97,6 @@ test('totali di Settimana e della barra di oggi senza richiami', () => {
   const pianificati = [{ esameId: 'A', data: lun, minuti: 60, tipo: 'studio' }, { esameId: 'B', data: lun, minuti: 30, tipo: 'richiamo' }];
   const s = settimana({ dataRif: lun, oggi: lun, occupazioni: [], pianificati, esami: [] });
   assert.deepEqual([s.studioMin, s.richiamoMin, s.giorni[0].studioMin, s.perEsame.map((e) => e.esameId)], [60, 30, 60, ['A']]);
-  assert.equal(pianificatoMin(s.giorni[0].daFare), 60);
-  assert.ok(s.giorni[0].daFare.some((a) => a.tipo === 'richiamo' && a.etichetta === 'Richiamo'));
+  assert.deepEqual(s.giorni[0].materie.map((m) => [m.esameId, m.minuti]), [['A', 60]]);
+  assert.deepEqual(s.giorni[0].richiami.map((m) => [m.esameId, m.blocchi[0].tipo]), [['B', 'richiamo']]);
 });
