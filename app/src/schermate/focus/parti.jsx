@@ -89,7 +89,8 @@ export function FoglioScuro({ titolo, onChiudi, children, largo = false }) {
 }
 
 // Dialogo di conferma centrato (modale: resta al centro, scala leggera).
-export function Conferma({ titolo, children, onSi, onNo, onEsc = onNo ?? onSi, si, no, pericolo = false }) {
+// basso: in fondo allo schermo, con il velo più chiaro, così dietro si vedono quadrante e luce
+export function Conferma({ titolo, children, onSi, onNo, onEsc = onNo ?? onSi, si, no, pericolo = false, basso = false }) {
   const ridotto = useReducedMotion();
   const pannello = useRef(null);
   const esci = useRef(onEsc);
@@ -102,7 +103,7 @@ export function Conferma({ titolo, children, onSi, onNo, onEsc = onNo ?? onSi, s
     return () => { document.removeEventListener('keydown', esc); prima?.focus?.(); };
   }, []);
   return (
-    <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
+    <motion.div className={`fixed inset-0 z-50 grid justify-items-center p-4 ${basso ? 'items-end bg-black/35 pb-[max(16px,env(safe-area-inset-bottom))]' : 'items-center bg-black/60'}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
       <motion.div ref={pannello} role="alertdialog" aria-modal="true" aria-labelledby="conferma-titolo"
         initial={ridotto ? { opacity: 0 } : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: ridotto ? 1 : 0.98 }}
         transition={{ duration: 0.22, ease: curvaUscita }}
@@ -110,7 +111,7 @@ export function Conferma({ titolo, children, onSi, onNo, onEsc = onNo ?? onSi, s
         <h2 id="conferma-titolo" className="text-sezione font-[650]">{titolo}</h2>
         <div className="text-[0.95rem] text-focus-testo-2">{children}</div>
         <div className="grid gap-2" data-azioni>
-          <FPulsante className={pericolo ? '!bg-[#EE9677]' : ''} onClick={onSi}>{si}</FPulsante>
+          <FPulsante className={`!h-auto min-h-12 py-2 text-center ${pericolo ? '!bg-[#EE9677]' : ''}`} onClick={onSi}>{si}</FPulsante>
           {no && <FPulsante variante="testo" onClick={onNo}>{no}</FPulsante>}
         </div>
       </motion.div>

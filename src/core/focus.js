@@ -108,7 +108,7 @@ export function prossimaTappa(s, ora, { materie = [], nome } = {}) {
   if (s.stato !== 'attiva') return null;
   if (s.modo === 'programmato') {
     const quando = fineBlocco(s, ora);
-    return quando ? { quando, titolo: 'Obiettivo raggiunto', testo: 'Hai completato il tempo previsto. Tocca per fare una pausa o continuare.' } : null;
+    return quando ? { quando, titolo: 'Obiettivo raggiunto', testo: 'Hai completato il tempo previsto. Tocca per terminare o continuare.' } : null;
   }
   const m = mancaMateria(s, ora, materie);
   if (!m || m.mancaMs <= 0) return null;
@@ -140,6 +140,22 @@ export function tappaRaggiunta(s, ora, { materie = [], nome } = {}) {
   if (!m || m.mancaMs > 0) return null;
   const materia = nome?.(m.esameId) ?? 'questa materia';
   return nuova({ tipo: 'materia', chiave: `materia|${m.esameId}`, titolo: 'Ore di oggi completate', testo: `Hai completato le ore previste per ${materia} oggi. Vuoi continuare a studiare?` });
+}
+
+// Popup dell'obiettivo raggiunto, in due passi: «raggiunto» (termina o continua), poi «continua» (stessa materia o no).
+export function dialogoObiettivo(passo, materia) {
+  return passo === 'continua'
+    ? { titolo: 'Continui a studiare?', si: { scelta: 'stessa', testo: `Continua con ${materia}` }, no: { scelta: 'cambia', testo: 'Cambia materia' } }
+    : { titolo: 'Obiettivo raggiunto', si: { scelta: 'termina', testo: 'Termina' }, no: { scelta: 'continua', testo: 'Continua comunque' } };
+}
+
+// La risposta dello studente: 'termina', 'stessa' o 'cambia' (con `attivita`, che parte da `ora`). L'avviso non torna più.
+export function sceltaObiettivo(s, ora, scelta, attivita) {
+  const x = confermaTappa(s, ora, 'obiettivo');
+  if (scelta === 'termina') return termina(x, ora);
+  const corrente = ultimoStudio(x);
+  const altra = attivita && (attivita.esameId !== corrente.esameId || (attivita.bloccoId ?? null) !== (corrente.bloccoId ?? null));
+  return scelta === 'cambia' && altra ? cambiaAttivita(x, ora, attivita) : riprendi(x, ora);
 }
 
 export function confermaTappa(s, ora, chiave) {

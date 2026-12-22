@@ -63,6 +63,7 @@ export function useFocus() {
     termina: () => azione(focus.termina),
     // lo studente ha visto il popup di una tappa (la pausa resta una sua decisione)
     confermaTappa: (chiave) => azione((s, ora) => focus.confermaTappa(s, ora, chiave)),
+    sceltaObiettivo: (scelta, attivita) => azione((s, ora) => focus.sceltaObiettivo(s, ora, scelta, attivita)),
     rispondiAssenza: (studiavo) => { azione((s, ora) => focus.rispondiAssenza(s, ora, studiavo)); setAssenza(null); },
     // "Completa sessione": minuti reali nel registro dei blocchi fatti (il blocco conta come fatto solo se
     // lo studente lo dice completato) e la sessione nello storico sincronizzato; poi si torna alla casa di Focus.

@@ -10,6 +10,7 @@ import { useGiornata } from './dati/useGiornata.js';
 import { annoDaCoorte, coorteDaAnno } from '@core/annoCorso.js';
 import { useFocus } from './dati/useFocus.js';
 import { useTappeFocus } from './dati/tappeFocus.js';
+import { avvioDaPreferenza } from '@core/formatoFocus.js';
 import { AvvisoTappa } from './componenti/AvvisoTappa.jsx';
 import { provaAttiva } from './dati/prova.js';
 import { oggiLocale, oraLocale, useOrologio } from './dati/tempo.js';
@@ -472,9 +473,8 @@ function AppPrincipale({ onEsci }) {
 
   // "Avvia Focus" da Oggi: la sessione parte subito sul blocco scelto, con quanto resta come obiettivo.
   const avviaDaOggi = ({ esameId, argomento, bloccoId, minuti }) => {
-    // formato predefinito scelto in Profilo (impostazioni.formatoFocus); senza scelta: quanto resta come obiettivo, o studio libero
-    const cicli = { 'cicli-50-10': { studioMin: 50, pausaMin: 10 }, 'cicli-25-5': { studioMin: 25, pausaMin: 5 } }[d.imp.formatoFocus];
-    if (!leggi(CHIAVI.focus, null)) f.avvia({ attivita: { esameId, argomento, bloccoId }, ...(cicli ? { modo: 'cicli', ciclo: cicli } : minuti ? { modo: 'programmato', obiettivoMin: minuti } : { modo: 'libero' }) });
+    // modalità scelta in Profilo; senza scelta: quanto resta come obiettivo, o studio libero
+    if (!leggi(CHIAVI.focus, null)) f.avvia({ attivita: { esameId, argomento, bloccoId }, ...avvioDaPreferenza(d.imp, minuti) });
     location.hash = '#focus';
   };
 
@@ -570,7 +570,7 @@ function AppPrincipale({ onEsci }) {
     <AnimatePresence>
       {inFocus && <PassaggioFocus key="focus"><Focus f={f} d={d} nomeDi={nomeDi} onEsci={esciDaFocus} insieme={gioco && giocatore.profilo ? insieme : null} stanza={stanza} avvisoEsterno={avvisoFocus} /></PassaggioFocus>}
     </AnimatePresence>
-    <AvvisoTappa f={f} materie={d.avanzamento.materie} nomeDi={nomeDi} />
+    <AvvisoTappa f={f} d={d} nomeDi={nomeDi} />
     </AvvioFocus.Provider>
   );
 }

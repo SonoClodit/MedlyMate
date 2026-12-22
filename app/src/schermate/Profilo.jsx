@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { validaImpegno, validaSessione, validaTirocinio } from '@core/occupazioni.js';
 import { orario, dataLunga, formatoDurata, GIORNI } from '@core/testi.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
+import { preferenzaFocus } from '@core/formatoFocus.js';
 import { Pulsante } from '../componenti/base.jsx';
 import { Sezione, Voci, Aggiungi, Giorni, Impegni, ORDINE_GIORNI, BREVI, minuti, fine, salva, nuovoId } from '../componenti/ImpegniPersonali.jsx';
 import { Campo, Scelta, Segmenti, Esito } from '../componenti/moduli.jsx';
@@ -304,9 +305,10 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
     'grp-studio': (
       <Gruppo key="grp-studio" id="grp-studio" icona="planner" titolo={GRUPPI[0][1]} sotto={`${GRUPPI[0][2]} · al massimo ${formatoDurata(ORDINE_GIORNI.reduce((t, g) => t + (imp.oreStudio[g] === 24 ? 0 : imp.oreStudio[g] ?? 0), 0) * 60)} a settimana`}>
         <Sezione id="sez-giornata" titolo="Giornata e ore di studio"><PassoOre imp={imp} inProfilo /></Sezione>
-        <Sezione id="sez-formato-focus" titolo="Formato di Focus" descrizione="Come si apre Focus quando parti da una materia. Pause e ripresa le decidi sempre tu.">
-          <Segmenti etichetta="Formato predefinito" valore={imp.formatoFocus ?? 'obiettivo'} onCambia={(v) => salva({ formatoFocus: v })}
-            opzioni={[{ valore: 'obiettivo', testo: 'Obiettivo' }, { valore: 'cicli-50-10', testo: 'Cicli 50+10' }, { valore: 'cicli-25-5', testo: 'Cicli 25+5' }]} />
+        <Sezione id="sez-formato-focus" titolo="Modalità di Focus" descrizione="Come si apre Focus quando parti da una materia. Pause e ripresa le decidi sempre tu.">
+          {/* la durata dei cicli si sceglie in Focus: qui si salva insieme, così quella di prima non va persa */}
+          <Segmenti etichetta="Modalità" valore={preferenzaFocus(imp).modo ?? 'obiettivo'} onCambia={(v) => salva({ formatoFocus: v, cicloFocus: preferenzaFocus(imp).ciclo })}
+            opzioni={[{ valore: 'libero', testo: 'Libero' }, { valore: 'obiettivo', testo: 'Obiettivo' }, { valore: 'cicli', testo: 'A cicli' }]} />
         </Sezione>
         <div className="grid gap-4">
           <Impegni imp={imp} />

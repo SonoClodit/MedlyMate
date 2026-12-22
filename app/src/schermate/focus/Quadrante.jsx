@@ -57,7 +57,7 @@ export function Quadrante({ sessione }) {
   else sotto = l.ore ? `Studio libero · ${l.ore}ª ora completata` : 'Studio libero';
 
   return (
-    <div className="relative grid aspect-square w-full place-items-center [container-type:inline-size]" data-stato={inPausa ? 'pausa' : 'attiva'}>
+    <div className="focus-quadrante relative grid aspect-square w-full place-items-center [container-type:inline-size]" data-stato={inPausa ? 'pausa' : 'attiva'}>
       <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
         <defs>
           <filter id="bagliore" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" /></filter>

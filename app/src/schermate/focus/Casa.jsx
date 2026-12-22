@@ -4,6 +4,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { formatoDurata, GIORNI, dataLunga } from '@core/testi.js';
 import { riepilogoOggi } from '@core/storico.js';
 import { curvaUscita } from '@sistema/movimento.js';
+import { preferenzaFocus } from '@core/formatoFocus.js';
+import { CHIAVI, leggi, scrivi } from '../../dati/archivio.js';
 import { Icona } from '../../componenti/Icona.jsx';
 import { useOrologio, oggiLocale } from '../../dati/tempo.js';
 import { prossimaDiOggi, vociMateria, perche } from '../Oggi.jsx';
@@ -80,10 +82,11 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
   const oggi = oggiLocale(new Date(ora));
   const consigliata = prossimaDiOggi(d); // minuti = quanto resta della quota di oggi
   const [scelta, setScelta] = useState(() => (consigliata ? { esameId: consigliata.esameId, nome: consigliata.esame, argomento: consigliata.etichetta, bloccoId: consigliata.id, minuti: consigliata.minuti, perche: perche(consigliata, d.esami) } : null));
-  const formato = d.imp.formatoFocus; // scelto in Profilo › Il tuo studio
-  const [modo, setModo] = useState(formato?.startsWith('cicli') ? 'cicli' : formato === 'obiettivo' ? 'programmato' : consigliata?.minuti ? 'programmato' : 'libero');
+  const preferenza = preferenzaFocus(d.imp); // modalità scelta in Profilo, durata dei cicli scelta qui
+  const [modo, setModo] = useState(preferenza.modo === 'obiettivo' ? 'programmato' : preferenza.modo ?? (consigliata?.minuti ? 'programmato' : 'libero'));
   const [obiettivo, setObiettivo] = useState(consigliata?.minuti ?? 50);
-  const [ciclo, setCiclo] = useState(formato === 'cicli-25-5' ? { studioMin: 25, pausaMin: 5 } : { studioMin: 50, pausaMin: 10 });
+  const [ciclo, setCiclo] = useState(preferenza.ciclo);
+  const scegliCiclo = (x) => { setCiclo(x); scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), cicloFocus: x }); };
   const [foglio, setFoglio] = useState(false);
   const valori = [...new Set([...(scelta?.minuti ? [scelta.minuti] : []), ...OBIETTIVI])].sort((x, y) => x - y);
   const ore = new Date(ora).getHours();
@@ -142,7 +145,7 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
                     {[['studioMin', 'Studio', STUDIO_CICLO], ['pausaMin', 'Pausa', PAUSA_CICLO]].map(([k, nome, v]) => (
                       <div key={k} role="group" aria-label={`${nome} per ciclo`} className="grid gap-1.5">
                         <span className="text-[0.8rem] font-semibold text-focus-testo-2">{nome}</span>
-                        <div className="flex flex-wrap gap-2">{v.map((m) => <Chip key={m} attivo={ciclo[k] === m} etichetta={`${nome} ${formatoDurata(m)}`} onClick={() => setCiclo({ ...ciclo, [k]: m })}>{formatoDurata(m)}</Chip>)}</div>
+                        <div className="flex flex-wrap gap-2">{v.map((m) => <Chip key={m} attivo={ciclo[k] === m} etichetta={`${nome} ${formatoDurata(m)}`} onClick={() => scegliCiclo({ ...ciclo, [k]: m })}>{formatoDurata(m)}</Chip>)}</div>
                       </div>
                     ))}
                   </motion.div>
@@ -184,7 +187,7 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
             onScegli={(o) => {
               const m = o.bloccoId && d.avanzamento.materie.find((x) => x.esameId === o.esameId);
               setScelta({ ...o, perche: o.bloccoId ? perche(m ? vociMateria(m, d) : { tipo: o.argomento === 'Richiamo' ? 'richiamo' : 'studio', esameId: o.esameId }, d.esami) : null });
-              if (o.minuti) { setObiettivo(o.minuti); setModo('programmato'); }
+              if (o.minuti) { setObiettivo(o.minuti); if (!preferenza.modo) setModo('programmato'); }
               setFoglio(false);
             }} />
         )}

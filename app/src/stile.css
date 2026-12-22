@@ -96,10 +96,16 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
   .focus-scheda { background: var(--focus-superficie); box-shadow: inset 0 0 0 1px var(--focus-linea), 0 24px 48px -28px rgba(0, 0, 0, 0.8); }
   .focus-premi { transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
   .focus-premi:active { transform: scale(0.97); }
+  /* Obiettivo raggiunto: luce e quadrante lampeggiano qualche volta (dopo il lampo del messaggio), poi stanno fermi. */
+  :root[data-segnale="obiettivo"] .focus-luce { animation: focus-segnale-luce 1.2s ease-in-out 1.4s 5; }
+  :root[data-segnale="obiettivo"] .focus-quadrante { animation: focus-segnale-quadrante 1.2s ease-in-out 1.4s 5; }
+  @keyframes focus-segnale-luce { 0%, 100% { transform: scale(1); opacity: 1; filter: none; } 50% { transform: scale(1.12); opacity: 1; filter: brightness(2.6) saturate(1.4); } }
+  @keyframes focus-segnale-quadrante { 0%, 100% { filter: none; } 50% { filter: brightness(1.35) drop-shadow(0 0 18px var(--focus-accento)); } }
   @keyframes focus-respiro { 0%, 100% { transform: scale(0.96); opacity: 0.85; } 50% { transform: scale(1.04); opacity: 1; } }
   @keyframes focus-orbita { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) {
     .focus-respiro, .focus-orbita, .focus-orbita-inversa { animation: none; }
+    :root[data-segnale="obiettivo"] .focus-luce, :root[data-segnale="obiettivo"] .focus-quadrante { animation: none; filter: brightness(1.5); }
   }
 }
 
