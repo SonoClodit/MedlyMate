@@ -699,7 +699,7 @@ export function Esami({ d, oggi }) {
               {annoP === a && <Indicatore attivo gruppo="anno-esami" className="bg-azione" />}
               <span className="relative flex flex-col items-center leading-tight">
                 <span className="numeri">{a}°</span>
-                {a === imp.anno && <span aria-hidden="true" className="text-[0.66rem] font-semibold opacity-80">ora</span>}
+                {a === imp.anno && <span aria-hidden="true" className="mt-0.5 h-0.5 w-4 self-center rounded-full bg-current" />}
               </span>
             </button>
           ))}
