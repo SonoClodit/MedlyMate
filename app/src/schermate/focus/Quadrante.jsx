@@ -62,7 +62,7 @@ export function Quadrante({ sessione, materia = null }) {
   let sotto;
   if (inPausa) sotto = l.ciclo ? `In pausa da ${cronometro(pausaOra)} · prevista ${cronometro(sessione.ciclo.pausaMin * 60_000)}` : `In pausa da ${cronometro(pausaOra)}`;
   else if (l.ciclo) sotto = `Ciclo ${l.ciclo.numero} · studio ${cronometro(l.ciclo.trascorsoMs)} di ${cronometro(l.ciclo.durataMs)}`;
-  else if (l.obiettivoMs && l.materia) sotto = l.raggiunto ? 'Quota di oggi completata' : `Quota di oggi ${formatoDurata(Math.round(l.obiettivoMs / 60_000))}`;
+  else if (l.materia) sotto = l.raggiunto ? 'Quota di oggi completata' : 'Studio libero';
   else if (l.obiettivoMs) sotto = l.raggiunto ? 'Obiettivo raggiunto · continua quanto vuoi' : `Obiettivo ${formatoDurata(sessione.obiettivoMin)}`;
   else sotto = l.ore ? `Studio libero · ${l.ore}ª ora completata` : 'Studio libero';
 

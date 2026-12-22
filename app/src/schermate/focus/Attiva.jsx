@@ -47,9 +47,6 @@ function Avanzamento({ sessione, d }) {
   const pausa = t.pausaMs + t.interruzioniMs;
   return (
     <div className="grid w-full max-w-[420px] justify-items-center gap-3">
-      {pausa > 0 && (
-        <p className="m-0 text-[0.88rem] text-focus-testo-2">Pausa <span className="font-display font-semibold text-focus-testo numeri">{cronometro(pausa)}</span></p>
-      )}
       {barra && (
         <div className="grid w-full gap-1.5">
           <div role="progressbar" aria-label={`Avanzamento: ${barra.etichetta}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
@@ -58,6 +55,9 @@ function Avanzamento({ sessione, d }) {
           </div>
           <p className="m-0 text-center text-dettaglio text-focus-testo-2 numeri">{barra.etichetta}</p>
         </div>
+      )}
+      {pausa > 0 && (
+        <p className="m-0 text-[0.85rem] text-focus-testo-2">Pausa <span className="font-semibold text-focus-testo numeri">{cronometro(pausa)}</span></p>
       )}
     </div>
   );
@@ -194,7 +194,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
         <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_auto] justify-items-center gap-3 pt-3 tablet:gap-4">
           <div className="grid justify-items-center gap-0.5 text-center">
             <h1 className="text-[1.35rem] font-[650] leading-tight tablet:text-[1.6rem]">{nomeDi(corrente?.esameId)}</h1>
-            <p className="text-[0.88rem] text-focus-testo-2">{corrente?.argomento ? `${corrente.argomento} · ` : ''}{inStanza ? 'Insieme' : inPausa ? 'In pausa' : 'Studio'} · dalle {oraDi(s.inizio)}</p>
+            <p className="text-[0.88rem] text-focus-testo-2">{corrente?.argomento && corrente.argomento !== 'Studio' ? `${corrente.argomento} · ` : ''}{inStanza ? 'Insieme' : inPausa ? 'In pausa' : 'Studio'} · dalle {oraDi(s.inizio)}</p>
             {inStanza && <div className="pt-1.5"><InStanza membri={membri} guida={guida} /></div>}
           </div>
 
