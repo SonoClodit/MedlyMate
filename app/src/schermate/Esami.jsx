@@ -741,7 +741,7 @@ export function Esami({ d, oggi }) {
               {annoP === a && <Indicatore attivo gruppo="anno-esami" className="bg-azione" />}
               <span className="numeri relative leading-tight">
                 {ordinaleAnno(a)}
-                {a === imp.anno && <span aria-hidden="true" className="absolute left-1/2 top-full mt-0.5 h-0.5 w-2 -translate-x-1/2 rounded-full bg-current" />}
+                {a === imp.anno && <span aria-hidden="true" className="absolute left-1/2 top-full mt-0.5 h-0.5 w-5 -translate-x-1/2 rounded-full bg-current" />}
               </span>
             </button>
           ))}
