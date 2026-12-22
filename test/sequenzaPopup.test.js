@@ -5,11 +5,17 @@ import { prossimoFoglio, fogliSospesi } from '../src/core/sequenzaPopup.js';
 const G = '2026-12-22';
 const nuovo = { modalita: 'browser', notificheAttive: false, notifichePossibili: true, homeGia: false, notificheGia: false, checkinVisto: null, checkinFattoOggi: false, giorno: G };
 
-test('primo accesso dal web: Home, notifiche, check-in, poi nulla', () => {
+test('primo accesso dal web: Home, poi check-in, poi nulla (niente notifiche dal web)', () => {
   assert.equal(prossimoFoglio(nuovo), 'home');
-  assert.equal(prossimoFoglio({ ...nuovo, homeGia: true }), 'notifiche');
-  assert.equal(prossimoFoglio({ ...nuovo, homeGia: true, notificheGia: true }), 'checkin');
-  assert.equal(prossimoFoglio({ ...nuovo, homeGia: true, notificheGia: true, checkinVisto: G }), null);
+  assert.equal(prossimoFoglio({ ...nuovo, homeGia: true }), 'checkin');
+  assert.equal(prossimoFoglio({ ...nuovo, homeGia: true, checkinVisto: G }), null);
+});
+
+test('app installata sulla Home: notifiche se non attive, poi check-in', () => {
+  const app = { ...nuovo, modalita: 'app', homeGia: true };
+  assert.equal(prossimoFoglio(app), 'notifiche');
+  assert.equal(prossimoFoglio({ ...app, notificheGia: true }), 'checkin');
+  assert.equal(prossimoFoglio({ ...app, notificheAttive: true }), 'checkin');
 });
 
 test('iPhone o iPad dal browser: le notifiche non si possono attivare, quindi Home e poi check-in', () => {
@@ -25,8 +31,8 @@ test('primo accesso dall’app installata: notifiche se non attive, poi check-in
   assert.equal(prossimoFoglio({ ...s, notificheGia: true }), 'checkin');
 });
 
-test('secondo giorno: la sequenza non si ripete', () => {
-  assert.equal(prossimoFoglio({ ...nuovo, checkinVisto: G, giorno: '2026-12-23' }), null);
+test('secondo giorno: il check-in torna al primo accesso della giornata', () => {
+  assert.equal(prossimoFoglio({ ...nuovo, homeGia: true, notificheGia: true, checkinVisto: G, giorno: '2026-12-23' }), 'checkin');
 });
 
 test('check-in già fatto oggi: niente', () => {
@@ -35,22 +41,12 @@ test('check-in già fatto oggi: niente', () => {
 
 test('gli altri fogli automatici aspettano: durante la sequenza e per il resto di quel giorno', () => {
   assert.equal(fogliSospesi(nuovo), true);
-  assert.equal(fogliSospesi({ ...nuovo, checkinVisto: G }), true);
-  assert.equal(fogliSospesi({ ...nuovo, checkinVisto: G, giorno: '2026-12-23' }), false);
+  assert.equal(fogliSospesi({ ...nuovo, checkinVisto: G, checkinFattoOggi: true }), true);
+  assert.equal(fogliSospesi({ ...nuovo, homeGia: true, notificheGia: true, checkinVisto: G, giorno: '2026-12-23' }), true);
+  assert.equal(fogliSospesi({ ...nuovo, homeGia: true, notificheGia: true, checkinVisto: G, checkinFattoOggi: true, giorno: '2026-12-23' }), false);
 });
 
-import { statoIniziale } from '../src/core/sequenzaPopup.js';
-
-test('chi usava già l\'app prima dell\'aggiornamento non vede il check-in', () => {
-  const r = statoIniziale({ salvato: {}, primaVersione: false, configurato: true });
-  assert.equal(r.checkin, 'gia-visto');
-  assert.equal(prossimoFoglio({ ...nuovo, homeGia: true, notificheGia: true, checkinVisto: r.checkin }), null);
-});
-
-test('nuovo dispositivo: il check-in resta da mostrare dopo la configurazione', () => {
-  assert.deepEqual(statoIniziale({ salvato: {}, primaVersione: false, configurato: false }), {});
-});
-
-test('dopo la prima versione lo stato salvato non cambia', () => {
-  assert.deepEqual(statoIniziale({ salvato: { home: true }, primaVersione: true, configurato: true }), { home: true });
+test('il check-in torna al primo accesso di ogni giornata', () => {
+  assert.equal(prossimoFoglio({ ...nuovo, homeGia: true, notificheGia: true, checkinVisto: '2026-12-21' }), 'checkin');
+  assert.equal(prossimoFoglio({ ...nuovo, homeGia: true, notificheGia: true, checkinVisto: G }), null);
 });

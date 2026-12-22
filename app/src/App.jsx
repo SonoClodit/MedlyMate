@@ -27,7 +27,7 @@ import { AvvisoStanza } from './componenti/Stanze.jsx';
 import { FoglioNotifiche, useStatoNotifiche } from './componenti/Notifiche.jsx';
 import { StatoRete } from './componenti/StatoRete.jsx';
 import { dopoNonOra } from '@core/richiestaNotifiche.js';
-import { prossimoFoglio, fogliSospesi, statoIniziale } from '@core/sequenzaPopup.js';
+import { prossimoFoglio, fogliSospesi } from '@core/sequenzaPopup.js';
 import { useProgrammaNotifiche } from './dati/promemoria.js';
 import { utente } from './dati/supabase.js';
 import { FoglioInvita } from './componenti/Invita.jsx';
@@ -391,16 +391,7 @@ function AppPrincipale({ onEsci }) {
   };
   // Primo accesso su questo dispositivo: Home, notifiche, check-in, in quest'ordine e una sola volta
   // (decide src/core/sequenzaPopup.js; lo stato resta solo sul dispositivo).
-  const [seq, setSeq] = useState(() => {
-    try {
-      const primaVersione = localStorage.getItem('medlymate.sequenzaVersione') !== null;
-      const salvato = JSON.parse(localStorage.getItem('medlymate.sequenzaPopup')) ?? {};
-      const s = statoIniziale({ salvato, primaVersione, configurato: Boolean(d.imp.configurato) });
-      localStorage.setItem('medlymate.sequenzaVersione', '1');
-      if (s !== salvato) localStorage.setItem('medlymate.sequenzaPopup', JSON.stringify(s));
-      return s;
-    } catch { return {}; }
-  });
+  const [seq, setSeq] = useState(() => { try { return JSON.parse(localStorage.getItem('medlymate.sequenzaPopup')) ?? {}; } catch { return {}; } });
   const segnaSequenza = (cambio) => setSeq((prima) => {
     const dopo = { ...prima, ...cambio };
     try { localStorage.setItem('medlymate.sequenzaPopup', JSON.stringify(dopo)); } catch { /* resta per questa apertura */ }
