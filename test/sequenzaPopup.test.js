@@ -38,3 +38,19 @@ test('gli altri fogli automatici aspettano: durante la sequenza e per il resto d
   assert.equal(fogliSospesi({ ...nuovo, checkinVisto: G }), true);
   assert.equal(fogliSospesi({ ...nuovo, checkinVisto: G, giorno: '2026-12-23' }), false);
 });
+
+import { statoIniziale } from '../src/core/sequenzaPopup.js';
+
+test('chi usava già l\'app prima dell\'aggiornamento non vede il check-in', () => {
+  const r = statoIniziale({ salvato: {}, primaVersione: false, configurato: true });
+  assert.equal(r.checkin, 'gia-visto');
+  assert.equal(prossimoFoglio({ ...nuovo, homeGia: true, notificheGia: true, checkinVisto: r.checkin }), null);
+});
+
+test('nuovo dispositivo: il check-in resta da mostrare dopo la configurazione', () => {
+  assert.deepEqual(statoIniziale({ salvato: {}, primaVersione: false, configurato: false }), {});
+});
+
+test('dopo la prima versione lo stato salvato non cambia', () => {
+  assert.deepEqual(statoIniziale({ salvato: { home: true }, primaVersione: true, configurato: true }), { home: true });
+});
