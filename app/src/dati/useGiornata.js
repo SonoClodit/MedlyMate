@@ -7,6 +7,7 @@ import { riepilogoEsami } from '@core/esami.js';
 import { opzioniDel } from '@core/occupazioni.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
 import { segnaSessione } from '@core/giorno.js';
+import { eRichiamo } from '@core/richiamo.js';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from './archivio.js';
 
 export function useGiornata(oggi) {
@@ -27,7 +28,7 @@ export function useGiornata(oggi) {
     const esami = riepilogoEsami({ esami: calcolo.esami, oggi, liberi: calcolo.liberi, fattiMin: calcolo.fattiMin, piano: calcolo.piano });
     const opzioniOggi = opzioniDel(oggi, calcolo.opzioni);
     // Studio registrato oggi: blocchi spuntati e minuti di Focus con la data di oggi (tutto reale).
-    const registratoOggi = Object.values(fatti).filter((f) => f.data === oggi).reduce((t, f) => t + f.minuti, 0);
+    const registratoOggi = Object.entries(fatti).filter(([id, f]) => f.data === oggi && !eRichiamo(id, f)).reduce((t, [, f]) => t + f.minuti, 0);
     const pianificatoOggi = pianificatoMin(g.daFare);
     return {
       imp, chiave, oggi, fatti, calcolo, g, esami, opzioniOggi, registratoOggi, pianificatoOggi,

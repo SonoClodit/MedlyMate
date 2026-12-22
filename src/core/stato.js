@@ -6,6 +6,7 @@ import { stimaMpe } from './mpe/index.js';
 import { costruisciPiano, SALTATI_ALLARME_MIN } from './piano.js';
 export { SALTATI_ALLARME_MIN };
 import { idBlocco, minutiFatti } from './oggi.js';
+import { eRichiamo, storicoRichiami } from './richiamo.js';
 import { SEP_MODULO, gruppiModuli, idGruppo, nomeGruppo, cfuGruppo, cfuPraticiGruppo, moduliDaId } from './moduli.js';
 
 // Moduli dal piano di studi ufficiale, uniti dallo studente quando si fanno lo stesso giorno (src/core/moduli.js).
@@ -81,7 +82,8 @@ function cfuDi(e, nomi) {
 // fatti: { [id blocco]: { esameId, minuti, data } } con data = giorno in cui è stato spuntato
 export function fattiPrimaDi(fatti, oggi) {
   const somme = {};
-  for (const f of Object.values(fatti)) {
+  for (const [id, f] of Object.entries(fatti)) {
+    if (eRichiamo(id, f)) continue; // il richiamo è fuori dalle ore dell'esame
     if (f.data >= oggi && !(f.autonomo && f.data === oggi)) continue; // lo studio autonomo di oggi riduce subito il residuo
     somme[f.esameId] = (somme[f.esameId] ?? 0) + f.minuti;
   }
@@ -114,9 +116,9 @@ export function costruisciStato({ oggi, piani, corso, anno, appelli, moduli = {}
   const conData = esami.filter((e) => e.data);
   const fattiMin = ripartisciFatti(fattiPrimaDi(fatti, oggi), esami);
   // solo lo studio saltato conta: ripasso e prova non sono ore di studio da recuperare
-  const daStudio = pianoPrecedente && { ...pianoPrecedente, blocchi: pianoPrecedente.blocchi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova') };
+  const daStudio = pianoPrecedente && { ...pianoPrecedente, blocchi: pianoPrecedente.blocchi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova' && b.tipo !== 'richiamo') };
   const recuperi = recuperiDa({ pianoPrecedente: daStudio, fatti, oggi }).filter((r) => !via.has(r.esameId) && esami.some((e) => e.id === r.esameId));
-  const piano = costruisciPiano({ esami: conData, oggi, liberi, fattiMin, scelti });
+  const piano = costruisciPiano({ esami: conData, oggi, liberi, fattiMin, scelti, richiami: storicoRichiami(fatti, oggi) });
   const saltatiMin = recuperi.reduce((t, r) => t + r.minuti, 0);
   return { esami, conData, fattiMin, recuperi, saltatiMin, piano, superatiStudiati };
 }

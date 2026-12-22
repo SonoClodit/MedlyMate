@@ -17,19 +17,24 @@ import { Timbri } from '../componenti/Percorso.jsx';
 import { RigaCheckin } from '../componenti/Checkin.jsx';
 import { ModalitaEsame } from '../componenti/ModalitaEsame.jsx';
 import { argomentiDi, argomentiPerSessioni } from '@core/argomenti.js';
+import { argomentoDelRichiamo, storicoRichiami } from '@core/richiamo.js';
 import { CHIAVI, leggi } from '../dati/archivio.js';
 import { ChiStudia } from '../componenti/Insieme.jsx';
 import { ElencoStanze } from '../componenti/Stanze.jsx';
 
 const saluto = (min) => (min < 13 * 60 ? 'Buongiorno' : min < 18 * 60 ? 'Buon pomeriggio' : 'Buonasera');
 const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
+// Il richiamo è facoltativo: sta nel percorso, ma non conta tra le sessioni di studio né è il prossimo passo.
+const studio = (daFare) => daFare.filter((a) => a.tipo !== 'richiamo');
+const SPIEGA_RICHIAMO = 'Ripeti in breve un argomento che hai già studiato: è un allenamento, si fa quando vuoi e non toglie ore allo studio.';
 
 export function prossimaAttivita(g, oraMin) {
-  const aperte = g.daFare.filter((a) => !a.fatto);
+  const aperte = studio(g.daFare).filter((a) => !a.fatto);
   return aperte.find((a) => a.aMin > oraMin) ?? aperte[0] ?? null;
 }
 
 export function perche(a, esami) {
+  if (a.tipo === 'richiamo') return SPIEGA_RICHIAMO;
   if (a.tipo === 'recupero') return `${a.etichetta}. Queste ore escono da quelle che restano per l'esame, non si aggiungono ai prossimi giorni.`;
   const r = esami.find((e) => e.id === a.esameId);
   if (!r?.data) return a.dettaglio;
@@ -81,7 +86,7 @@ function Prossima({ a, esami, onAvvia, inCorso, conPunti }) {
 
 // Giornata chiusa o senza studio: non c'è una "prossima attività", ma la pagina dice com'è andata e cosa fare
 function SenzaProssima({ d }) {
-  const fatte = d.g.daFare.length > 0;
+  const fatte = studio(d.g.daFare).length > 0;
   return (
     <Scheda aria-labelledby="chiusa-titolo" className="grid justify-items-start gap-3 p-5">
       {fatte && <Sigillo size={52} />}
@@ -98,13 +103,14 @@ function SenzaProssima({ d }) {
 // Come sta andando: tempo registrato su quello previsto, sessioni, livello (tutto dai dati veri)
 function Metriche({ d, percorso }) {
   const { g, registratoOggi, pianificatoOggi } = d;
-  const fatte = g.daFare.filter((a) => a.fatto).length;
+  const sessioni = studio(g.daFare);
+  const fatte = sessioni.filter((a) => a.fatto).length;
   const quota = pianificatoOggi ? Math.min(1, registratoOggi / pianificatoOggi) : 0;
   return (
     <Scheda aria-label="Come stai procedendo" className="grid gap-3">
       <div role="group" aria-label="Studio, sessioni e livello di oggi" className="grid grid-cols-3 divide-x divide-linea text-center">
         <p className="m-0 grid gap-0.5 px-3"><span className="font-display text-[1.45rem] font-bold leading-none numeri">{ore(registratoOggi)}</span><span className="text-[0.75rem] font-semibold text-testo-3">di {ore(pianificatoOggi)}</span></p>
-        <p className="m-0 grid gap-0.5 px-3"><span className="font-display text-[1.45rem] font-bold leading-none numeri">{fatte}/{g.daFare.length}</span><span className="text-[0.75rem] font-semibold text-testo-3">sessioni</span></p>
+        <p className="m-0 grid gap-0.5 px-3"><span className="font-display text-[1.45rem] font-bold leading-none numeri">{fatte}/{sessioni.length}</span><span className="text-[0.75rem] font-semibold text-testo-3">sessioni</span></p>
         <p className="m-0 grid gap-0.5 px-3"><span className="font-display text-[1.45rem] font-bold leading-none numeri">{percorso?.attivo ? percorso.livello.livello : '–'}</span><span className="text-[0.75rem] font-semibold text-testo-3">{percorso?.attivo ? 'livello' : 'gioco spento'}</span></p>
       </div>
       <div className="h-2.5 overflow-hidden rounded-full bg-traccia" role="progressbar" aria-label="Studio registrato oggi" aria-valuemin={0} aria-valuemax={pianificatoOggi} aria-valuenow={registratoOggi}>
@@ -134,9 +140,10 @@ const ChiusuraCtx = createContext(null);
 // Distintivo discreto: Ripasso (ripasso e ripasso finale) o Studio.
 function Distintivo({ a }) {
   const ripasso = a.tipo === 'ripasso' || a.modalitaEsame;
+  const richiamo = a.tipo === 'richiamo';
   return (
     <span className={`inline-flex w-fit items-center rounded-full bordo-sottile bg-superficie px-2 py-0.5 text-[0.7rem] font-semibold ${ripasso ? 'text-azione [border-style:dashed] border-azione' : 'text-testo-2'}`}>
-      {ripasso ? 'Ripasso' : 'Studio'}
+      {richiamo ? 'Richiamo' : ripasso ? 'Ripasso' : 'Studio'}
     </span>
   );
 }
@@ -199,6 +206,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
     );
   }
   const a = voce.studio;
+  const richiamo = a.tipo === 'richiamo';
   const ridotto = useReducedMotion();
   const nuovo = nuovoSistema();
   const punti = !nuovo && (
@@ -246,7 +254,13 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
       <div className={`grid min-w-0 flex-1 gap-2 rounded-riga p-3 ${a.fatto ? 'bg-tenue' : 'bg-superficie-2'}`}>
         <div className="flex items-start justify-between gap-2">
           <div className="grid min-w-0">
-            <span className={`truncate text-[0.98rem] font-bold leading-snug ${a.fatto ? 'text-testo-2' : ''}`}>{a.esame}</span>
+            <span className={`truncate text-[0.98rem] font-bold leading-snug ${a.fatto ? 'text-testo-2' : ''}`}>{a.esame}{richiamo && ` · ${durataSessione(a)}`}</span>
+            {richiamo && (
+              <span className="order-last mt-1 grid gap-1 text-[0.85rem] text-testo-2">
+                {!a.fatto && <span><span className="text-testo-3">Da ripetere: </span>{voce.ripeti ?? a.esame}</span>}
+                <span>{SPIEGA_RICHIAMO}</span>
+              </span>
+            )}
             {voce.argomenti?.length > 0 && !a.fatto && (
               <span className="order-last mt-1 text-[0.85rem] text-testo-2"><span className="text-testo-3">Argomenti: </span>{voce.argomenti.map((x) => x.titolo).join(' · ')}</span>
             )}
@@ -272,10 +286,10 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
             className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[0.88rem] font-bold transition-colors ${a.fatto ? 'bg-grafica/15 text-grafica bordo-sottile hover:bg-grafica/25' : 'bg-superficie text-testo-2 bordo-sottile hover:text-azione active:bg-tenue'}`}>
             <Icona nome="spunta" size={16} />{a.fatto ? 'Fatta · Annulla' : 'Segna fatta'}
           </motion.button>
-          <button type="button" onClick={() => onCambia(a)} className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-superficie px-3.5 text-[0.88rem] font-bold text-testo-2 bordo-sottile hover:text-azione"
+          {!richiamo && <button type="button" onClick={() => onCambia(a)} className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-superficie px-3.5 text-[0.88rem] font-bold text-testo-2 bordo-sottile hover:text-azione"
             aria-label={`Cambia materia al posto di ${a.esame}`}>
             <Icona nome="cambia" size={18} />Cambia
-          </button>
+          </button>}
         </div>
       </div>
     </li>
@@ -296,16 +310,20 @@ function PulsanteFuoriFocus({ onClick }) {
 function Giornata({ d, oggi, oraMin, onAvvia, onCambia, onPasto, correnteId = null, onAutonomo = null }) {
   const { g } = d;
   const [aperta, setAperta] = useState(null); // sessione toccata dallo studente: si apre accanto alla prossima
-  const fatti = g.daFare.filter((a) => a.fatto).length;
+  const sessioni = studio(g.daFare);
+  const fatti = sessioni.filter((a) => a.fatto).length;
   // argomenti del programma (pagina Esami) divisi tra le sessioni di oggi
   const imp = leggi(CHIAVI.impostazioni, {});
   const liste = Object.fromEntries(g.daFare.map((a) => [a.esameId, argomentiDi(imp, d.chiave, a.esameId)]));
   const restanti = Object.fromEntries(d.esami.map((e) => [e.id, Math.max(0, (e.fabbisognoMin ?? 0) - (e.fattiMin ?? 0))]));
   const perSessione = argomentiPerSessioni(g.daFare, liste, restanti);
-  const completa = g.daFare.length > 0 && fatti === g.daFare.length;
+  const completa = sessioni.length > 0 && fatti === sessioni.length;
+  // il richiamo gira tra gli argomenti già studiati: ne avanza uno a ogni richiamo fatto nei giorni prima
+  const storico = storicoRichiami(d.fatti, oggi);
+  const ripeti = (a) => (a.tipo === 'richiamo' ? argomentoDelRichiamo(liste[a.esameId], storico[a.esameId]?.giorni.length ?? 0)?.titolo : undefined);
   const voci = [
     ...g.lezioni.map((l) => ({ daMin: l.daMin, lezione: l })),
-    ...g.daFare.map((a) => ({ daMin: a.daMin, studio: a, argomenti: perSessione.get(a.id) })),
+    ...g.daFare.map((a) => ({ daMin: a.daMin, studio: a, argomenti: perSessione.get(a.id), ripeti: ripeti(a) })),
   ].sort((p, q) => p.daMin - q.daMin);
   // "Adesso" tra le voci, solo dentro la giornata
   if (voci.length && oraMin > voci[0].daMin - 60 && oraMin < Math.max(...voci.map((v) => v.studio?.aMin ?? v.lezione?.aMin ?? 0))) {
@@ -317,7 +335,7 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia, onPasto, correnteId = nu
       <div className="flex items-center justify-between gap-4">
         <div className="grid min-w-0 gap-0.5">
           <h2 id="giornata-titolo" className="whitespace-nowrap text-sezione font-[650]">Il percorso di oggi</h2>
-          {g.daFare.length > 0 && <span className="whitespace-nowrap text-dettaglio font-semibold text-testo-3 numeri">{fatti} di {g.daFare.length} sessioni</span>}
+          {sessioni.length > 0 && <span className="whitespace-nowrap text-dettaglio font-semibold text-testo-3 numeri">{fatti} di {sessioni.length} sessioni</span>}
         </div>
         {completa && <Sigillo size={48} className="shrink-0" />}
       </div>
@@ -326,9 +344,10 @@ function Giornata({ d, oggi, oraMin, onAvvia, onCambia, onPasto, correnteId = nu
           {voci.map((v, i) => {
             const id = v.studio?.id;
             const corrente = id != null && id === correnteId;
-            const espansa = corrente || (id != null && id === aperta);
+            const richiamo = v.studio?.tipo === 'richiamo'; // sempre aperto: la spiegazione si deve vedere
+            const espansa = corrente || richiamo || (id != null && id === aperta);
             return <Riga key={id ?? (v.adesso ? 'adesso' : `l${i}`)} voce={v} oggi={oggi} d={d} onAvvia={onAvvia} onCambia={onCambia} onPasto={onPasto}
-              espansa={espansa} onApri={id != null && !corrente ? () => setAperta(espansa ? null : id) : null} />;
+              espansa={espansa} onApri={id != null && !corrente && !richiamo ? () => setAperta(espansa ? null : id) : null} />;
           })}
         </ol>
       ) : (

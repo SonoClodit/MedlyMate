@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { costruisciPiano, daRecuperare } from '../src/core/piano.js';
 
 const liberi = () => 240;
-const somma = (bl, id) => bl.filter((b) => b.esameId === id && b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((s, b) => s + b.minuti, 0);
+// il richiamo (30 min) è fuori dalle ore dell'esame: non si somma come studio
+const somma = (bl, id) => bl.filter((b) => b.esameId === id && b.tipo !== 'ripasso' && b.tipo !== 'prova' && b.tipo !== 'richiamo').reduce((s, b) => s + b.minuti, 0);
 
 // Riscritti: la regola vecchia (studio finito 7 giorni prima, ripasso fino a 14 giorni, blocco 'prova') è sostituita dal
 // ripasso per CFU (ripasso.js). La simulazione d'esame sta dentro il ripasso, quindi 'prova' non si crea più.

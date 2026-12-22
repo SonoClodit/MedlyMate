@@ -77,7 +77,8 @@ test('piano: meno ore oggi, il resto passa ai giorni dopo; il fabbisogno non cam
   const normale = conCheckin({});
   const stanco = conCheckin(modificaGiorno({}, oggi, (g) => impostaCheckin(g, { energia: 1, ore: 1 }).giorno));
   const oggiMin = (s) => s.piano.blocchi.filter((b) => b.data === oggi).reduce((t, b) => t + b.minuti, 0);
-  const totale = (s) => s.piano.blocchi.reduce((t, b) => t + b.minuti, 0);
+  // il richiamo (30 min) è fuori dalle ore dell'esame: non si somma come studio
+  const totale = (s) => s.piano.blocchi.filter((b) => b.tipo !== 'richiamo').reduce((t, b) => t + b.minuti, 0);
   assert.ok(oggiMin(stanco) <= 60);
   assert.ok(oggiMin(normale) > oggiMin(stanco));
   assert.equal(totale(stanco), totale(normale), 'le ore totali restano quelle');

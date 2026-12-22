@@ -3,6 +3,7 @@
 // niente da salvare, niente da perdere tra dispositivi. Regole: niente penalità per le pause, niente serie
 // che si azzerano, le ore inserite a mano contano per il piano ma non danno punti.
 import { addDays, weekdayOf } from './dates.js';
+import { eRichiamo } from './richiamo.js';
 
 export const LIVELLI = [['Pronto', 1], ['Consolidato', 0.6], ['In corso', 0.25], ['Avvio', 0]];
 export const SOGLIE_TIMBRI = [0.25, 0.5, 0.75];
@@ -34,7 +35,7 @@ export function timbri(e) {
 // Le schede degli esami contano lo studio fino a ieri; per i premi conta anche quello di oggi.
 export function progressoEsami(esami, fatti, oggi) {
   const diOggi = {};
-  for (const f of Object.values(fatti)) if (f?.data === oggi) diOggi[f.esameId] = (diOggi[f.esameId] ?? 0) + f.minuti;
+  for (const [id, f] of Object.entries(fatti)) if (f?.data === oggi && !eRichiamo(id, f)) diOggi[f.esameId] = (diOggi[f.esameId] ?? 0) + f.minuti;
   return esami.map((e) => ({ ...e, fattiMin: Math.min(e.fabbisognoMin ?? Infinity, (e.fattiMin ?? 0) + (diOggi[e.id] ?? 0)) }));
 }
 

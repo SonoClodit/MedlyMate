@@ -8,7 +8,8 @@ const liberi = () => 480;
 const studio = (p) => p.blocchi.filter((b) => b.tipo === 'studio');
 const minutiIl = (p, id, d) => p.blocchi.filter((b) => b.esameId === id && b.data === d).reduce((s, b) => s + b.minuti, 0);
 // i minuti aggiunti per arrivare alla quota minima (arrotondatoMin) non sono ore necessarie
-const somma = (p, id) => p.blocchi.filter((b) => b.esameId === id && b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((s, b) => s + b.minuti - (b.arrotondatoMin ?? 0), 0);
+// il richiamo (30 min) è fuori dalle ore dell'esame: non si somma come studio
+const somma = (p, id) => p.blocchi.filter((b) => b.esameId === id && b.tipo !== 'ripasso' && b.tipo !== 'prova' && b.tipo !== 'richiamo').reduce((s, b) => s + b.minuti - (b.arrotondatoMin ?? 0), 0);
 const mancanti = (p, id) => p.rischi.find((r) => r.esameId === id)?.mancantiMin ?? 0;
 
 // Con le quote per materia tutte partono da oggi (non c'è più l'attesa RITMO_MIN) e niente tetto di 4 ore: la quota

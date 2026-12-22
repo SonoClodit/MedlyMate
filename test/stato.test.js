@@ -75,7 +75,8 @@ test('costruisciStato: le ore saltate restano nel conto, non diventano un blocco
   assert.deepEqual(s.fattiMin, { IMMUNOLOGIA: 180 });
   assert.equal(s.piano.blocchi.some((b) => b.tipo === 'recupero'), false);
   assert.equal(s.saltatiMin, 0); // il blocco di ieri è stato saltato in parte: il residuo lo contiene già
-  const pianificati = s.piano.blocchi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((t, b) => t + b.minuti, 0);
+  // il richiamo (30 min) è fuori dalle ore dell'esame: non si somma come studio
+  const pianificati = s.piano.blocchi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova' && b.tipo !== 'richiamo').reduce((t, b) => t + b.minuti, 0);
   assert.equal(pianificati + 180, fabb);
 });
 

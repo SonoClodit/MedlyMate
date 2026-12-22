@@ -134,15 +134,15 @@ function colloca({ occupazioni, attivita, opzioni, minimoMin }) {
   return { pezzi, nonCollocati };
 }
 
-const PRIORITA = { recupero: 0, scelto: 0.5, ripasso: 1, prova: 2, studio: 3 };
-const NOME_TIPO = { studio: 'Studio', ripasso: 'Ripasso dell’esame', prova: 'Simulazione d’esame', scelto: 'Scelto da te' };
+const PRIORITA = { recupero: 0, scelto: 0.5, ripasso: 1, prova: 2, studio: 3, richiamo: 4 };
+const NOME_TIPO = { studio: 'Studio', ripasso: 'Ripasso dell’esame', prova: 'Simulazione d’esame', scelto: 'Scelto da te', richiamo: 'Richiamo' };
 export const idBlocco = (b) => `${b.esameId}|${b.data}|${b.tipo}${b.daData ? `|${b.daData}` : ''}`;
 // Le sessioni di un blocco si spuntano una per una: id "blocco#n" (n = ordine nella giornata), con i loro minuti.
 export const idSessione = (bloccoId, n) => `${bloccoId}#${n}`;
 // Minuti registrati su un blocco: voce del blocco, sue sessioni spuntate e minuti di Focus legati al blocco.
 // Minuti previsti della giornata, contando per i blocchi chiusi solo quelli accreditati.
 export function pianificatoMin(daFare) {
-  return daFare.reduce((t, a) => t + (a.registratiMin ?? a.minuti), 0);
+  return daFare.reduce((t, a) => t + (a.tipo === 'richiamo' ? 0 : a.registratiMin ?? a.minuti), 0);
 }
 
 export function minutiFatti(fatti, bloccoId) {
@@ -313,7 +313,7 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
       testo: 'Hai completato le ore di studio previste. Le ore di ripasso sono solo per ripassare, non contano nelle ore di studio.',
     });
   }
-  const senzaSpazio = nonCollocati.reduce((s, n) => s + n.minuti, 0);
+  const senzaSpazio = nonCollocati.filter((n) => !n.id.endsWith('|richiamo')).reduce((s, n) => s + n.minuti, 0);
   if (senzaSpazio > 0) {
     avvisi.push({
       tipo: 'senza-spazio',
@@ -329,7 +329,7 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
     frase: frase({
       lezioni: valide.filter((o) => o.tipo === 'lezione'),
       tirocini: valide.filter((o) => o.tipo === 'tirocinio'),
-      studioMin: diOggi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((s, b) => s + b.minuti, 0),
+      studioMin: diOggi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova' && b.tipo !== 'richiamo').reduce((s, b) => s + b.minuti, 0),
       ripassoMin: diOggi.filter((b) => b.tipo === 'ripasso').reduce((s, b) => s + b.minuti, 0),
       saltatiMin,
     }),

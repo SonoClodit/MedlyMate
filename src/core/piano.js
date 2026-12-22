@@ -1,6 +1,7 @@
 import { addDays, daysBetween, eachDay } from './dates.js';
 import { ripassoPrevistoMin, giorniRipasso, RIPASSO_MASSIMO } from './ripasso.js';
 import { minimoGiorno, MINIMO_ASSOLUTO } from './quote.js';
+import { quoteRichiamo } from './richiamo.js';
 
 const ordina = (a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
@@ -242,7 +243,7 @@ function conRiserva(materie, giorni, oggi, base) {
 // soloOre: servono solo i rischi (verdetti sugli appelli), si saltano riserva e ripasso.
 // Ore saltate oltre questa soglia: lo studente viene avvisato (oggi.js avvisoSaltati).
 export const SALTATI_ALLARME_MIN = 240;
-export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, scelti = [], soloOre = false }) {
+export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, scelti = [], soloOre = false, richiami = null }) {
   const scaduti = esami.filter((e) => e.data <= oggi).map((e) => e.id);
   const attivi = esami.filter((e) => e.data > oggi).sort(ordina);
   const cap = new Map();
@@ -298,6 +299,12 @@ export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, scelti = [
   }
 
   for (const e of attivi) if (residui.get(e.id) > 0) rischi.push({ esameId: e.id, mancantiMin: residui.get(e.id) });
+  // Richiami: per ultimi, solo nel tempo che avanza. Con ore a rischio, solo dopo l'ultimo appello a rischio.
+  if (!soloOre) {
+    const aRischio = new Set(rischi.map((r) => r.esameId));
+    const dal = attivi.filter((e) => aRischio.has(e.id)).reduce((t, e) => (e.data > t ? e.data : t), oggi);
+    for (const q of quoteRichiamo({ materie: attivi.filter((e) => !aRischio.has(e.id)), blocchi, oggi, dal, resta: capDi, storico: richiami ?? {} })) aggiungi(q.id, q.data, 'richiamo', q.minuti);
+  }
   blocchi.sort((a, b) => a.data.localeCompare(b.data) || a.esameId.localeCompare(b.esameId) || a.tipo.localeCompare(b.tipo) || (a.daData ?? '').localeCompare(b.daData ?? ''));
   return { blocchi, rischi, scaduti };
 }

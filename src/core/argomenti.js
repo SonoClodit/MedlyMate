@@ -68,7 +68,7 @@ export function argomentiPerSessioni(sessioni, liste, restanti) {
   const presi = new Map();
   const rimasti = new Map(Object.entries(restanti));
   for (const s of sessioni) {
-    if (s.fatto || !liste[s.esameId]?.length) continue;
+    if (s.fatto || s.tipo === 'richiamo' || !liste[s.esameId]?.length) continue;
     const gia = presi.get(s.esameId) ?? new Set();
     const lista = liste[s.esameId].filter((a) => !gia.has(a.id));
     const scelti = prossimiArgomenti(lista, { minutiSessione: s.minuti, minutiRestanti: rimasti.get(s.esameId) ?? 0 });

@@ -29,7 +29,7 @@ function MiniBarra({ g, inizio, fine, etichetta, passato = false }) { // passato
 // Lezioni, impegni e sessioni di un giorno in ordine d'orario; ▶ Focus sulle sessioni ancora da fare (di oggi o di recupero).
 const dettaglioGiorno = (g) => [
   ...g.lezioniElenco.map((o) => ({ k: `l${o.daMin}`, daMin: o.daMin, aMin: o.aMin, testo: o.titolo, tono: 'bg-lezione' })),
-  ...g.daFare.map((a) => ({ k: a.id, daMin: a.daMin, aMin: a.aMin, testo: `${a.esame}${a.fatto ? ' · fatto' : ''}`, tono: a.tipo === 'recupero' ? 'bg-recupero' : a.fatto ? 'bg-grafica' : 'tratteggio', avvia: !a.fatto && (g.oggi || a.tipo === 'recupero') ? a : null })),
+  ...g.daFare.map((a) => ({ k: a.id, daMin: a.daMin, aMin: a.aMin, testo: `${a.tipo === 'richiamo' ? 'Richiamo · ' : ''}${a.esame}${a.fatto ? ' · fatto' : ''}`, tono: a.tipo === 'recupero' ? 'bg-recupero' : a.fatto ? 'bg-grafica' : 'tratteggio', avvia: !a.fatto && (g.oggi || a.tipo === 'recupero') ? a : null })),
 ].sort((x, y) => x.daMin - y.daMin);
 
 export function Settimana({ d, oggi }) {
@@ -50,7 +50,7 @@ export function Settimana({ d, oggi }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="grid">
             <h2 id="titolo-settimana" className="text-sezione font-[650]">{s.titolo}</h2>
-            <p className="text-dettaglio font-semibold text-testo-3 numeri">{s.studioMin ? `${formatoDurata(s.studioMin)} di studio in programma` : 'Nessuno studio in programma'}</p>
+            <p className="text-dettaglio font-semibold text-testo-3 numeri">{s.studioMin ? `${formatoDurata(s.studioMin)} di studio in programma` : 'Nessuno studio in programma'}{s.richiamoMin > 0 && ` · Richiami ${formatoDurata(s.richiamoMin)}`}</p>
           </div>
           <nav aria-label="Cambia settimana" className="flex items-center gap-1">
             <button type="button" onClick={() => setScarto(scarto - 1)} className="grid h-11 w-11 place-items-center rounded-full text-testo-2 bordo-sottile" aria-label="Settimana precedente"><Icona nome="indietro" size={18} /></button>
@@ -77,6 +77,7 @@ export function Settimana({ d, oggi }) {
             if (g.passato) parti.push('passato');
             else if (g.studioMin) parti.push(`${formatoDurata(g.studioMin)} di studio${g.recuperoMin ? `, di cui ${formatoDurata(g.recuperoMin)} di recupero` : ''}`);
             else parti.push('niente studio');
+            if (!g.passato && g.richiamoMin) parti.push(`richiamo ${formatoDurata(g.richiamoMin)}`);
             return (
               <li key={g.data}>
                 <button type="button" aria-haspopup="dialog" onClick={() => setAperto(g.data)}

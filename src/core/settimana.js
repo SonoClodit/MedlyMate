@@ -17,6 +17,8 @@ export function settimana({ dataRif, oggi, occupazioni, pianificati, esami, opzi
   const al = addDays(dal, 6);
   const nomi = new Map(esami.map((e) => [e.id, nomeLeggibile(e.nome)]));
 
+  // il richiamo si conta a parte: non è studio
+  const studio = pianificati.filter((b) => b.tipo !== 'richiamo');
   const giorni = eachDay(dal, al).map((data) => {
     const blocchi = pianificati.filter((b) => b.data === data);
     const g = giornata({ oggi: data, occupazioni, pianificati: blocchi, esami, opzioni });
@@ -32,14 +34,15 @@ export function settimana({ dataRif, oggi, occupazioni, pianificati, esami, opzi
       lezioniElenco: g.lezioni.filter((l) => l.stato !== 'annullata'),
       tirocinio: g.lezioni.some((l) => l.tipo === 'tirocinio'),
       daFare: g.daFare,
-      studioMin: blocchi.reduce((t, b) => t + b.minuti, 0),
+      studioMin: blocchi.filter((b) => b.tipo !== 'richiamo').reduce((t, b) => t + b.minuti, 0),
+      richiamoMin: blocchi.filter((b) => b.tipo === 'richiamo').reduce((t, b) => t + b.minuti, 0),
       recuperoMin: blocchi.filter((b) => b.tipo === 'recupero').reduce((t, b) => t + b.minuti, 0),
       avvisi: g.avvisi,
     };
   });
 
   const somme = new Map();
-  for (const b of pianificati) {
+  for (const b of studio) {
     if (b.data < dal || b.data > al) continue;
     somme.set(b.esameId, (somme.get(b.esameId) ?? 0) + b.minuti);
   }
@@ -47,5 +50,5 @@ export function settimana({ dataRif, oggi, occupazioni, pianificati, esami, opzi
     .map(([esameId, minuti]) => ({ esameId, esame: nomi.get(esameId) ?? esameId, minuti }))
     .sort((a, b) => b.minuti - a.minuti || a.esame.localeCompare(b.esame));
 
-  return { dal, al, titolo: titoloSettimana(dal, al), giorni, perEsame, studioMin: perEsame.reduce((t, e) => t + e.minuti, 0) };
+  return { dal, al, titolo: titoloSettimana(dal, al), giorni, perEsame, studioMin: perEsame.reduce((t, e) => t + e.minuti, 0), richiamoMin: giorni.reduce((t, g) => t + g.richiamoMin, 0) };
 }

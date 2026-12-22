@@ -35,7 +35,8 @@ test('le ore già studiate riducono quello che resta da pianificare, il fabbisog
   const senza = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi });
   const { fatti } = impostaGiaStudiato({}, 'IMMUNOLOGIA', 20, oggi);
   const con = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi, fatti });
-  const pianificati = (s) => s.piano.blocchi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((t, b) => t + b.minuti - (b.arrotondatoMin ?? 0), 0); // l'arrotondamento al minimo non è ore necessarie
+  // il richiamo (30 min) è fuori dalle ore dell'esame: non si somma come studio
+  const pianificati = (s) => s.piano.blocchi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova' && b.tipo !== 'richiamo').reduce((t, b) => t + b.minuti - (b.arrotondatoMin ?? 0), 0); // l'arrotondamento al minimo non è ore necessarie
   assert.equal(con.fattiMin.IMMUNOLOGIA, 1200);
   assert.equal(pianificati(senza) - pianificati(con), 1200);
   assert.equal(pianificati(con) + 1200, fabbMpe('medicina', 2, 'IMMUNOLOGIA', 5));

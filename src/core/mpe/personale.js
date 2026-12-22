@@ -1,6 +1,7 @@
 // Dal profilo salvato dello studente agli input del profilo personale del MPE: per ogni esame già dato
 // (impostazioni.esiti, tutti gli anni) le ore consigliate allora e le ore studiate davvero.
 import { stimaMpe } from './index.js';
+import { eRichiamo } from '../richiamo.js';
 import { fattorePersonale } from './profilo.js';
 import { SEP_MODULO } from '../moduli.js';
 
@@ -8,7 +9,8 @@ import { SEP_MODULO } from '../moduli.js';
 // Ogni voce di medlymate.fatti ha un id unico, quindi la stessa sessione non si conta due volte.
 export function minutiStudiati(fatti, id) {
   let tot = 0;
-  for (const f of Object.values(fatti ?? {})) {
+  for (const [chiave, f] of Object.entries(fatti ?? {})) {
+    if (eRichiamo(chiave, f)) continue;
     if (!f?.esameId || !(f.minuti > 0)) continue;
     if (f.esameId === id || f.esameId.startsWith(id + SEP_MODULO)) tot += f.minuti;
   }

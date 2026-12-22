@@ -35,7 +35,7 @@ export function riepilogoEsami({ esami, oggi, liberi, fattiMin = {}, piano }) {
       if (!e.data) return { ...base, stato: 'senza-data', pianificatiMin: 0, mancantiMin: 0, appelli: verdetti(e) };
       if (e.data <= oggi) return { ...base, stato: 'passato', pianificatiMin: 0, mancantiMin: 0, appelli: [] };
 
-      const pianificati = piano.blocchi.filter((b) => b.esameId === e.id && b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((t, b) => t + b.minuti - (b.arrotondatoMin ?? 0), 0);
+      const pianificati = piano.blocchi.filter((b) => b.esameId === e.id && b.tipo !== 'ripasso' && b.tipo !== 'prova' && b.tipo !== 'richiamo').reduce((t, b) => t + b.minuti - (b.arrotondatoMin ?? 0), 0);
       const mancanti = piano.rischi.filter((r) => r.esameId === e.id).reduce((t, r) => t + r.mancantiMin, 0);
       const appelli = verdetti(e);
       // qualche quota di studio sotto il minimo per CFU: la pagina Esami lo dichiara

@@ -130,7 +130,8 @@ test('costruisciStato con moduli: quantità giuste per ogni gruppo nel piano', (
   const s = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, moduli: { [ANA]: g }, liberi, fatti, pianoPrecedente: null });
   assert.equal(s.fattiMin[uno], 1100);
   // l'ultima quota può essere arrotondata al minimo per CFU: quei minuti (arrotondatoMin) non sono ore necessarie
-  const pianificati = s.piano.blocchi.filter((b) => b.esameId === uno && b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((t, b) => t + b.minuti - (b.arrotondatoMin ?? 0), 0);
+  // il richiamo (30 min) è fuori dalle ore dell'esame: non si somma come studio
+  const pianificati = s.piano.blocchi.filter((b) => b.esameId === uno && b.tipo !== 'ripasso' && b.tipo !== 'prova' && b.tipo !== 'richiamo').reduce((t, b) => t + b.minuti - (b.arrotondatoMin ?? 0), 0);
   assert.equal(pianificati + 1100, fabbMpe('medicina', 2, ANA, 11));
   assert.ok(!s.piano.blocchi.some((b) => b.esameId === idModulo(ANA, 'Anatomia di superficie')), 'senza data non entra');
 });

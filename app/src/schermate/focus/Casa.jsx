@@ -48,7 +48,8 @@ export function Testata({ d, onEsci, sessione }) {
 
 function OggiInFocus({ d, storico, oggi }) {
   const r = riepilogoOggi(storico, oggi);
-  const fatti = d.g.daFare.filter((a) => a.fatto).length;
+  const sessioni = d.g.daFare.filter((a) => a.tipo !== 'richiamo');
+  const fatti = sessioni.filter((a) => a.fatto).length;
   const nome = (id) => d.esami.find((e) => e.id === id)?.nome ?? id;
   const quota = d.pianificatoOggi > 0 ? Math.min(1, d.registratoOggi / d.pianificatoOggi) : 0;
   return (
@@ -63,7 +64,7 @@ function OggiInFocus({ d, storico, oggi }) {
       </div>
       <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 text-[0.88rem]">
         <div><dt className="text-focus-testo-2">Sessioni</dt><dd className="m-0 font-display text-[1.25rem] font-semibold numeri">{r.sessioni}</dd></div>
-        <div><dt className="text-focus-testo-2">Sessioni completate</dt><dd className="m-0 font-display text-[1.25rem] font-semibold numeri">{fatti}<span className="text-[0.9rem] text-focus-testo-2"> di {d.g.daFare.length}</span></dd></div>
+        <div><dt className="text-focus-testo-2">Sessioni completate</dt><dd className="m-0 font-display text-[1.25rem] font-semibold numeri">{fatti}<span className="text-[0.9rem] text-focus-testo-2"> di {sessioni.length}</span></dd></div>
         <div className="col-span-2"><dt className="text-focus-testo-2">Materie</dt>
           <dd className="m-0 mt-1.5 flex flex-wrap gap-1.5">
             {r.esami.length ? r.esami.map((e) => <span key={e} className="rounded-full px-3 py-1 text-[0.8rem] font-semibold shadow-[inset_0_0_0_1px_var(--focus-linea)]">{nome(e)}</span>)
