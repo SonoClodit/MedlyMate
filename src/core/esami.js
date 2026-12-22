@@ -31,7 +31,7 @@ export function riepilogoEsami({ esami, oggi, liberi, fattiMin = {}, piano }) {
       const fatti = Math.min(e.fabbisognoMin, fattiMin[e.id] ?? 0);
       const base = { id: e.id, nome: nomi.get(e.id), gruppo: e.gruppo ?? null, data: e.data, cfu: e.cfu, cfuPratici: e.cfuPratici, giorniMancanti: e.data ? daysBetween(oggi, e.data) : null, fabbisognoMin: e.fabbisognoMin, fattiMin: fatti,
         // stima del Maximum Preparation Engine e ore studiate davvero (anche oltre il consigliato), per la pagina Esami
-        stima: e.stima ?? null, studiateMin: fattiMin[e.id] ?? 0 };
+        stima: e.stima ?? null, pagine: e.pagine ?? 0, studiateMin: fattiMin[e.id] ?? 0 };
       if (!e.data) return { ...base, stato: 'senza-data', pianificatiMin: 0, mancantiMin: 0, appelli: verdetti(e) };
       if (e.data <= oggi) return { ...base, stato: 'passato', pianificatiMin: 0, mancantiMin: 0, appelli: [] };
 

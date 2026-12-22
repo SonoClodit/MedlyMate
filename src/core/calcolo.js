@@ -7,6 +7,7 @@ import { minutiLiberi, espandiTirocinio, espandiImpegno, giornataDi, occupazioni
 import { costruisciStato, pianoPrecedente, daSalvare } from './stato.js';
 import { profiloDaImpostazioni } from './mpe/personale.js';
 import { minutiPasti } from './abitudini.js';
+import { pagineDelPiano, pagineLetteDelPiano } from './pagine.js';
 import { quoteDiOggi, quoteDiDomani } from './quote.js';
 
 export function calcolaGiornata({ oggi, imp, lezioni = [], piani, appelli = {}, moduli = {}, fatti = {}, pianoSalvato = null, chiave }) {
@@ -20,8 +21,10 @@ export function calcolaGiornata({ oggi, imp, lezioni = [], piani, appelli = {}, 
   const scelti = imp.perGiorno?.[oggi]?.scelti ?? [];
   // profilo personale del MPE: dagli esami già dati, quanto lo studente ha avuto bisogno rispetto al consigliato
   const profilo = profiloDaImpostazioni({ imp, piani, fatti });
+  const chiavePiano = `${imp.corso}|${imp.anno}`;
   const argomenti = { oggi, piani, corso: imp.corso, anno: imp.anno, appelli, moduli, liberi, fatti, pianoPrecedente: precedente?.chiave === chiave ? precedente : null,
-    superati: imp.superati?.[`${imp.corso}|${imp.anno}`] ?? [], fattore: profilo.fattore };
+    superati: imp.superati?.[`${imp.corso}|${imp.anno}`] ?? [], fattore: profilo.fattore,
+    pagine: pagineDelPiano(imp, chiavePiano), pagineLette: pagineLetteDelPiano(imp, chiavePiano, { primaDi: oggi }) };
   const stato = costruisciStato({ ...argomenti, scelti });
   // "oggi preferisco studiare…": il piano che si avrebbe aggiungendo una scelta (per mostrarne l'effetto)
   const simula = (altra) => costruisciStato({ ...argomenti, scelti: [...scelti, altra] }).piano;

@@ -1,0 +1,120 @@
+// Pagine di materiale: correggono le ore per CFU (fattore tra 0,8 e 1,3); le pagine lette riducono quello che resta.
+// Errore peggiore: sbagliare le ore di studio.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PAGINE_PER_CFU, fattorePagine, fabbisognoMin, fabbisognoConPagineLette } from '../src/core/carico.js';
+import { addDays } from '../src/core/dates.js';
+import { costruisciPiano } from '../src/core/piano.js';
+
+// pagine.js si carica qui: finché non esiste falliscono solo i test che lo usano
+const { pagineDi, impostaPagine, segnaPagineLette, pagineLetteDi } = await import('../src/core/pagine.js').catch(() => ({}));
+const { calcolaGiornata } = await import('../src/core/calcolo.js');
+
+const K = 'medicina|2';
+const oggi = '2026-11-25';
+const piani = [{ corso: 'medicina', anno: 2, nome: 'IMMUNOLOGIA', cfu: 9, tipo: 'mnemonico' }];
+const appelli = { IMMUNOLOGIA: { appelli: ['2027-03-15'], scelto: '2027-03-15' } };
+const impBase = { corso: 'medicina', anno: 2, oreStudio: { 0: 5, 1: 5, 2: 5, 3: 5, 4: 5, 5: 5, 6: 5 }, seguiti: null, tirocini: [], impegni: [], giornata: {}, sessioni: [], oreSessione: null, perGiorno: {} };
+const calcola = (imp = impBase, fatti = {}) => calcolaGiornata({ oggi, imp, piani, appelli, fatti, chiave: K });
+const conPagine = (n, altro = {}) => ({ ...impBase, pagine: { [K]: { IMMUNOLOGIA: n } }, ...altro });
+const fabb = (imp, fatti) => calcola(imp, fatti).esami[0].fabbisognoMin;
+
+test('25 pagine per CFU; il fattore sta tra 0,8 e 1,3', () => {
+  assert.equal(PAGINE_PER_CFU, 25);
+  assert.equal(fattorePagine(8, 200), 1);
+  assert.equal(fattorePagine(8, 220), 1.1);
+  assert.equal(fattorePagine(8, 10), 0.8);
+  assert.equal(fattorePagine(8, 5000), 1.3);
+  for (const p of [0, undefined, null, '', NaN, -5]) assert.equal(fattorePagine(8, p), 1, String(p));
+});
+
+test('senza pagine il calcolo è invariato', () => {
+  const base = fabbisognoMin({ cfu: 9, tipo: 'misto', orePerCfu: 17.3, fattore: 1.1 });
+  assert.equal(base, Math.round(9 * 17.3 * 1.1 * 60));
+  assert.equal(fabbisognoMin({ cfu: 9, tipo: 'misto', orePerCfu: 17.3, fattore: 1.1, pagine: 0 }), base);
+  const senza = calcola(impBase);
+  for (const imp of [conPagine(0), { ...impBase, pagine: {} }, { ...impBase, pagineLette: {} }]) {
+    const c = calcola(imp);
+    assert.deepEqual(c.piano, senza.piano);
+    assert.deepEqual(c.esami, senza.esami);
+  }
+});
+
+test('più pagine = più ore, mai oltre il fattore', () => {
+  const base = fabb(impBase);
+  const valori = [50, 180, 225, 250, 290, 5000].map((n) => fabb(conPagine(n)));
+  for (let i = 1; i < valori.length; i++) assert.ok(valori[i] >= valori[i - 1]);
+  assert.ok(Math.abs(valori[0] - base * 0.8) <= 1);
+  assert.equal(valori[2], base); // 225 = 9 CFU × 25
+  assert.ok(Math.abs(valori.at(-1) - base * 1.3) <= 1);
+});
+
+test('esame grande con poche pagine non esplode (e nemmeno crolla)', () => {
+  const base = fabbisognoMin({ cfu: 18, tipo: 'misto' });
+  assert.equal(fabbisognoMin({ cfu: 18, tipo: 'misto', pagine: 30 }), base * 0.8);
+  assert.equal(fabbisognoMin({ cfu: 18, tipo: 'misto', pagine: 999999 }), base * 1.3);
+});
+
+test('la stima mostrata segue le pagine e ricorda quella senza', () => {
+  const s0 = calcola(impBase).esami[0].stima;
+  const s = calcola(conPagine(270)).esami[0].stima;
+  assert.equal(s.fattorePagine, 1.2);
+  assert.ok(Math.abs(s.ore.consigliate - s0.ore.consigliate * 1.2) < 1e-9);
+  assert.equal(s.oreSenzaPagine, s0.ore.consigliate);
+  assert.equal(s0.fattorePagine, undefined);
+});
+
+test('impostaPagine: numero intero, vuoto o 0 = non indicato', () => {
+  assert.equal(pagineDi(impostaPagine({}, K, 'X', ' 320 ').imp, K, 'X'), 320);
+  assert.equal(pagineDi(impostaPagine(conPagine(5), K, 'IMMUNOLOGIA', '').imp, K, 'IMMUNOLOGIA'), 0);
+  assert.equal(pagineDi({}, K, 'X'), 0);
+  for (const x of ['-3', '1,5', 'abc', '100001']) assert.ok(impostaPagine({}, K, 'X', x).errore, x);
+});
+
+test('pagine lette: si sommano per sessione, senza contare due volte, e solo prima del giorno chiesto', () => {
+  let imp = segnaPagineLette({}, K, 'X', { id: 's1', pagine: 20, data: '2026-11-23' });
+  imp = segnaPagineLette(imp, K, 'X', { id: 's2', pagine: 15, data: oggi });
+  imp = segnaPagineLette(imp, K, 'X', { id: 's1', pagine: 20, data: '2026-11-23' });
+  assert.equal(pagineLetteDi(imp, K, 'X'), 35);
+  assert.equal(pagineLetteDi(imp, K, 'X', { primaDi: oggi }), 20);
+  assert.equal(pagineLetteDi(imp, K, 'Y'), 0);
+  assert.equal(segnaPagineLette(imp, K, 'X', { id: 's3', pagine: 0, data: oggi }), imp);
+});
+
+test('pagine lette: riducono ciò che resta, senza sommarsi al tempo già studiato', () => {
+  const a = { fabbisognoMin: 6000, pagine: 200 };
+  assert.equal(fabbisognoConPagineLette({ ...a, lette: 0 }), 6000);
+  assert.equal(fabbisognoConPagineLette({ ...a, lette: 50 }), 4500);
+  // il tempo già speso su quelle pagine non si sottrae una seconda volta: resta il minore dei due residui
+  assert.equal(fabbisognoConPagineLette({ ...a, lette: 50, fattiMin: 1500 }), 6000);
+  assert.equal(fabbisognoConPagineLette({ ...a, lette: 100, fattiMin: 1000 }), 4000);
+  // senza il totale delle pagine le pagine lette non contano
+  assert.equal(fabbisognoConPagineLette({ fabbisognoMin: 6000, lette: 100 }), 6000);
+});
+
+test('pagine lette: la pratica resta tutta, e un esame non va mai sotto 60 minuti', () => {
+  assert.equal(fabbisognoConPagineLette({ fabbisognoMin: 6000, praticaMin: 1000, pagine: 100, lette: 100 }), 1000);
+  assert.equal(fabbisognoConPagineLette({ fabbisognoMin: 6000, pagine: 100, lette: 500 }), 60);
+});
+
+test('pagine lette nel piano: da domani, mai nella quota di oggi', () => {
+  const base = fabb(conPagine(225));
+  const lette = (data) => conPagine(225, { pagineLette: { [K]: { IMMUNOLOGIA: { s1: { n: 45, data } } } } });
+  assert.equal(fabb(lette(oggi)), base);
+  assert.equal(fabb(lette('2026-11-24')), Math.ceil(base * 0.8));
+});
+
+test('zero ore perse in più sui 400 piani con le pagine non indicate', () => {
+  const { piani: rif } = JSON.parse(readFileSync(new URL('./riferimento/piani400.json', import.meta.url), 'utf8'));
+  for (const p of rif) {
+    const vuoti = new Set(p.giorniVuoti.map((g) => addDays(oggi, g)));
+    const esami = p.esami.map((e, i) => {
+      const x = { id: `E${i}`, cfu: e.cfu, tipo: 'misto', data: addDays(oggi, e.giorni) };
+      const min = Math.round(e.ore * 60);
+      return { ...x, fabbisognoMin: fabbisognoConPagineLette({ fabbisognoMin: min, pagine: 0, lette: 0 }) };
+    });
+    const r = costruisciPiano({ esami, oggi, liberi: (d) => (vuoti.has(d) ? 0 : p.oreGiorno * 60) });
+    assert.ok(r.rischi.reduce((t, x) => t + x.mancantiMin, 0) <= p.perseMin, `piano ${p.n}`);
+  }
+});
