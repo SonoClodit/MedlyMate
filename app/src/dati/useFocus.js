@@ -80,7 +80,9 @@ export function useFocus() {
     },
     pausa: () => azione(focus.pausa),
     riprendi: () => azione(focus.riprendi),
-    cambia: (attivita) => azione((s, ora) => focus.cambiaAttivita(s, ora, attivita)),
+    // quando: il momento in cui lo studente ha scelto la materia (non quello della risposta alla domanda)
+    cambia: (attivita, quando) => azione((s, ora) => focus.cambiaAttivita(s, quando ?? ora, attivita)),
+    correggi: (attivita) => azione((s, ora) => focus.correggiMateria(s, ora, attivita)),
     termina: () => azione(focus.termina),
     // ciclo finito: lo studente ha visto l'avviso (la pausa resta una sua decisione)
     confermaAvviso: () => azione((s, ora) => focus.confermaAvviso(s, ora)),

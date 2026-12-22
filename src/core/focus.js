@@ -41,6 +41,22 @@ export function cambiaAttivita(s, ora, attivita) {
   return { ...s, stato: 'attiva', ultimoSegno: ora, cambi: s.cambi + 1, segmenti: [...chiudiUltimo(s.segmenti, ora), { tipo: 'studio', da: ora, a: null, ...attivita }] };
 }
 
+// "Ho corretto la materia": lo studente continua a studiare la stessa cosa, aveva scelto quella sbagliata. Il tratto
+// dall'ultimo cambio (pause comprese in mezzo) passa alla materia giusta: cambiano solo le etichette, mai i tempi.
+export function correggiMateria(s, ora, attivita) {
+  if (s.stato === 'finita') return s;
+  const sbagliata = ultimoStudio(s);
+  const stessa = (x) => x.esameId === sbagliata.esameId && x.argomento === sbagliata.argomento && x.bloccoId === sbagliata.bloccoId;
+  const segmenti = [...s.segmenti];
+  for (let i = segmenti.length - 1; i >= 0; i -= 1) {
+    const x = segmenti[i];
+    if (x.tipo !== 'studio') continue;
+    if (!stessa(x)) break;
+    segmenti[i] = { tipo: 'studio', da: x.da, a: x.a, ...attivita };
+  }
+  return { ...s, ultimoSegno: ora, segmenti };
+}
+
 export function termina(s, ora) {
   if (s.stato === 'finita') return s;
   return { ...s, stato: 'finita', fine: ora, ultimoSegno: ora, segmenti: chiudiUltimo(s.segmenti, ora) };

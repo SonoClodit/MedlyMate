@@ -89,16 +89,16 @@ export function FoglioScuro({ titolo, onChiudi, children, largo = false }) {
 }
 
 // Dialogo di conferma centrato (modale: resta al centro, scala leggera).
-export function Conferma({ titolo, children, onSi, onNo, si, no, pericolo = false }) {
+export function Conferma({ titolo, children, onSi, onNo, onEsc = onNo ?? onSi, si, no, pericolo = false }) {
   const ridotto = useReducedMotion();
   const pannello = useRef(null);
   useEffect(() => {
     const prima = document.activeElement;
-    pannello.current?.querySelector('button')?.focus();
-    const esc = (e) => { if (e.key === 'Escape') onNo(); };
+    pannello.current?.querySelector('[data-azioni] button')?.focus();
+    const esc = (e) => { if (e.key === 'Escape') onEsc(); };
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('keydown', esc); prima?.focus?.(); };
-  }, [onNo]);
+  }, [onEsc]);
   return (
     <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
       <motion.div ref={pannello} role="alertdialog" aria-modal="true" aria-labelledby="conferma-titolo"
@@ -107,9 +107,9 @@ export function Conferma({ titolo, children, onSi, onNo, si, no, pericolo = fals
         className="focus-scheda grid w-full max-w-[420px] gap-4 rounded-[28px] p-6 text-focus-testo">
         <h2 id="conferma-titolo" className="text-sezione font-[650]">{titolo}</h2>
         <div className="text-[0.95rem] text-focus-testo-2">{children}</div>
-        <div className="grid gap-2">
+        <div className="grid gap-2" data-azioni>
           <FPulsante className={pericolo ? '!bg-[#EE9677]' : ''} onClick={onSi}>{si}</FPulsante>
-          <FPulsante variante="testo" onClick={onNo}>{no}</FPulsante>
+          {no && <FPulsante variante="testo" onClick={onNo}>{no}</FPulsante>}
         </div>
       </motion.div>
     </motion.div>

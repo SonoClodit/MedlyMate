@@ -191,6 +191,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
   const vivoMin = Math.floor(tempi(s, ora).studioMs / 60_000);
   const [foglio, setFoglio] = useState(false);
   const [conferma, setConferma] = useState(false);
+  const [cambio, setCambio] = useState(null); // materia scelta, in attesa di sapere se è un cambio o una correzione
   const [dettagli, setDettagli] = useState(false);
   const [minima, setMinima] = useState(false); // vista minima: solo il timer, senza le schede laterali
   const [pronto, setPronto] = useState(false); // "Termina" chiede un secondo tocco entro 3 secondi
@@ -289,18 +290,25 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
         )}
         {foglio && (
           <SceltaAttivita titolo="Cambia attività" d={d} storico={storico} attuale={corrente} onChiudi={() => setFoglio(false)}
-            nota={`Il tempo fatto finora resta su ${nomeDi(corrente?.esameId)}; da adesso conta per la nuova attività.`}
             onScegli={(o) => {
               setFoglio(false);
               if (o.esameId === corrente?.esameId && (o.bloccoId ?? null) === (corrente?.bloccoId ?? null)) return;
-              f.cambia({ esameId: o.esameId, argomento: o.argomento, bloccoId: o.bloccoId });
-              onCambiata(`Ora: ${o.nome}${inPausa ? ' · sessione ripresa' : ''}`);
+              setCambio({ quando: Date.now(), nome: o.nome, attivita: { esameId: o.esameId, argomento: o.argomento, bloccoId: o.bloccoId } });
             }} />
         )}
         {conferma && (
           <Conferma titolo={guida ? 'Terminare la sessione per tutti?' : 'Finire qui la tua sessione?'} si="Termina e vedi il riepilogo" no="Continua a studiare"
             onNo={() => setConferma(false)} onSi={() => { setConferma(false); perTutti(f.termina, 'termina')(); }}>
             {guida ? `Finisce anche per chi è nella stanza (${membri.length}). ` : 'Gli altri continuano; tu resti nella stanza per il prossimo turno. '}Hai studiato {formatoDurata(Math.floor(studioOra / 60_000))}{s.segmenti.length > 1 ? ` in ${s.segmenti.filter((x) => x.tipo === 'studio').length} tratti` : ''}. Nel riepilogo potrai dire cosa hai fatto prima di registrarlo.
+          </Conferma>
+        )}
+        {cambio && (
+          <Conferma titolo="Cosa è successo?" si="Ho iniziato a studiare altro" no="Ho corretto la materia" onEsc={() => setCambio(null)}
+            onSi={() => { setCambio(null); f.cambia(cambio.attivita, cambio.quando); onCambiata(`Ora: ${cambio.nome}${inPausa ? ' · sessione ripresa' : ''}`); }}
+            onNo={() => { setCambio(null); f.correggi(cambio.attivita); onCambiata(`Materia corretta: ${cambio.nome}`); }}>
+            Hai iniziato a studiare altro, oppure hai corretto la materia che stavi studiando e continui con questa?
+            <span className="mt-2 block">Se hai iniziato altro, il tempo fatto finora resta su {nomeDi(corrente?.esameId)}. Se hai corretto, passa a {cambio.nome}.</span>
+            <button type="button" onClick={() => setCambio(null)} className="focus-premi mt-2 h-11 font-semibold underline">Annulla il cambio</button>
           </Conferma>
         )}
         {uscita && (
