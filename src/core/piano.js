@@ -145,6 +145,29 @@ function riempiMeglio(materie, giorni, minimo, obiettivo) {
   return meglio;
 }
 
+// Il ripiego riempie dall'appello all'indietro e lascerebbe vuoti i primi giorni: le quote si spostano intere nel
+// primo giorno libero. Stesse ore e stesse durate, solo prima.
+function anticipa(quote, materie, giorni) {
+  const cap = new Map(giorni);
+  const usate = new Map();
+  for (const q of quote.values()) for (const [d, m] of q) { cap.set(d, cap.get(d) - m); usate.set(d, (usate.get(d) ?? 0) + 1); }
+  const date = [...giorni.keys()];
+  const tutte = materie.flatMap((e) => [...quote.get(e.id).keys()].map((d) => [e, d]))
+    .sort(([a, x], [b, y]) => x.localeCompare(y) || ordina(a, b));
+  for (const [e, d] of tutte) {
+    const q = quote.get(e.id);
+    const m = q.get(d);
+    const g = date.find((x) => x < d && !q.has(x) && cap.get(x) >= m && (usate.get(x) ?? 0) < MATERIE_GIORNO);
+    if (!g) continue;
+    q.delete(d);
+    q.set(g, m);
+    cap.set(d, cap.get(d) + m);
+    cap.set(g, cap.get(g) - m);
+    usate.set(d, usate.get(d) - 1);
+    usate.set(g, (usate.get(g) ?? 0) + 1);
+  }
+}
+
 // Minimo per CFU intero finché non costa ore; scende a 60 solo per le materie che le perderebbero, poi per tutte.
 function distribuisci(materie, giorni, oggi) {
   // quello che si perde comunque, anche con 60 minuti per tutti
@@ -155,6 +178,7 @@ function distribuisci(materie, giorni, oggi) {
     let p = equilibrato(materie, giorni, minimo, oggi);
     if (p.mancanti <= obiettivo) return { ...p, minimo };
     p = riempiMeglio(materie, giorni, minimo, obiettivo);
+    anticipa(p.quote, materie, giorni);
     if (p.mancanti <= obiettivo) return { ...p, minimo };
     const nuovi = [...p.persi].filter((id) => !ridotti.has(id) && minimoGiorno(materie.find((e) => e.id === id).cfu) > MINIMO_ASSOLUTO);
     for (const id of nuovi.length ? nuovi : materie.map((e) => e.id)) ridotti.add(id);
