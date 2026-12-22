@@ -25,7 +25,6 @@ import { PannelloNovita, ToastNovita } from './componenti/Novita.jsx';
 import { useStanze, useStanza, useSincroStanza, statoLocale, creaStanza, entraInStanza, esciDaStanza, invitaInStanza, rispondiRichiesta, impostaAccesso, comandaStanza, proponiPausa, finisciTurno, lasciaProposta, scegliAttivitaStanza, dimenticaStanza, riapriTurno } from './dati/stanze.js';
 import { AvvisoStanza } from './componenti/Stanze.jsx';
 import { FoglioNotifiche, useStatoNotifiche } from './componenti/Notifiche.jsx';
-
 import { StatoRete } from './componenti/StatoRete.jsx';
 import { dopoNonOra } from '@core/richiestaNotifiche.js';
 import { prossimoFoglio, fogliSospesi, statoIniziale } from '@core/sequenzaPopup.js';
