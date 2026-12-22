@@ -26,7 +26,7 @@ export function usaPannello(onChiudi) {
     };
     document.addEventListener('keydown', esc);
     document.addEventListener('keydown', tab);
-    return () => { document.removeEventListener('keydown', esc); document.removeEventListener('keydown', tab); prima?.focus?.(); };
+    return () => { document.removeEventListener('keydown', esc); document.removeEventListener('keydown', tab); prima?.focus?.({ preventScroll: true }); };
   }, []);
   return pannello;
 }
@@ -36,7 +36,7 @@ export function Drawer({ titolo, sottotitolo, soprattitolo, onChiudi, children, 
   const ridotto = useReducedMotion();
   const pannello = usaPannello(onChiudi);
   return (
-    <motion.div className="fixed inset-0 z-40 overscroll-contain bg-black/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+    <motion.div className="fixed inset-0 z-40 overflow-hidden overscroll-contain bg-black/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.18 } }} transition={{ duration: 0.22 }} onClick={onChiudi}>
       <motion.aside ref={pannello} tabIndex={-1} role="dialog" aria-modal="true" aria-label={titolo} onClick={(e) => e.stopPropagation()}
         initial={ridotto ? { opacity: 0 } : { x: '100%' }} animate={ridotto ? { opacity: 1 } : { x: 0 }}
