@@ -28,50 +28,35 @@ function useSchermoAcceso(attivo) {
   }, [attivo]);
 }
 
-// Barra live: quanto della quota di oggi della materia in corso è già studiato (nei cicli, il tratto in corso).
-// Si riempie con il tempo di studio: la lettura viene dai timestamp, come il quadrante.
-// Conta il già registrato più lo studio della sessione: se la sessione non viene confermata a fine, la parte in
-// corso sparisce e la barra torna a quanto era prima.
-function barraStudio(sessione, l, d, ora) {
-  if (l.ciclo) return { quota: l.quota, etichetta: `Ciclo ${l.ciclo.numero}° · ${Math.round(l.quota * 100)}%` };
-  const corrente = [...sessione.segmenti].reverse().find((x) => x.tipo === 'studio');
-  const materia = d.avanzamento.materie.find((m) => m.esameId === corrente?.esameId && !corrente?.bloccoId?.endsWith('|richiamo'));
-  const [nome, fattoMs, traguardoMin] = materia
-    ? ['Quota di oggi', materia.fatto * 60_000 + (studioPerEsame(sessione.segmenti, ora)[materia.esameId] ?? 0), materia.quota]
-    : sessione.obiettivoMin
-      ? ['Obiettivo', l.t.studioMs, sessione.obiettivoMin]
-      : ['Oggi', d.registratoOggi * 60_000 + l.t.studioMs, d.pianificatoOggi];
+// Barra live: quanto della giornata di studio è già fatto (registrato oggi più la sessione in corso).
+// Si legge dai timestamp, come il quadrante: se la sessione non viene confermata a fine, la parte in corso sparisce.
+function barraStudio(l, d) {
+  const fattoMs = d.registratoOggi * 60_000 + l.t.studioMs;
+  const traguardoMin = d.pianificatoOggi;
   if (!traguardoMin) return null;
   const quota = Math.min(1, fattoMs / (traguardoMin * 60_000));
-  return { quota, etichetta: `${nome} ${formatoDurata(Math.floor(fattoMs / 60_000))} su ${formatoDurata(traguardoMin)} · ${Math.round(quota * 100)}%` };
+  return { quota, etichetta: `Oggi ${formatoDurata(Math.floor(fattoMs / 60_000))} su ${formatoDurata(traguardoMin)}` };
 }
 
 function Avanzamento({ sessione, d }) {
   const ora = useOrologio(1000);
   const l = letturaQuadrante(sessione, ora);
   const t = tempi(sessione, ora);
-  const barra = barraStudio(sessione, l, d, ora);
+  const barra = barraStudio(l, d);
   const pct = barra ? Math.round(barra.quota * 100) : 0;
-  const voci = [['Studio', cronometro(t.studioMs)], ['Pausa', cronometro(t.pausaMs + t.interruzioniMs)]];
-  if (sessione.obiettivoMin && !l.ciclo) voci.push(['Obiettivo', formatoDurata(sessione.obiettivoMin)]);
-  else if (l.ciclo) voci.push(['Ciclo', `${l.ciclo.numero}°`]);
+  const pausa = t.pausaMs + t.interruzioniMs;
   return (
     <div className="grid w-full max-w-[420px] justify-items-center gap-3">
-      <dl className="m-0 flex justify-center gap-7 text-center">
-        {voci.map(([k, v]) => (
-          <div key={k} className="grid gap-0.5">
-            <dt className="text-[0.72rem] font-semibold text-focus-testo-2">{k}</dt>
-            <dd className="m-0 font-display text-[1.05rem] font-semibold numeri">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      {pausa > 0 && (
+        <p className="m-0 text-[0.88rem] text-focus-testo-2">Pausa <span className="font-display font-semibold text-focus-testo numeri">{cronometro(pausa)}</span></p>
+      )}
       {barra && (
         <div className="grid w-full gap-1.5">
           <div role="progressbar" aria-label={`Avanzamento: ${barra.etichetta}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
             className="h-2 w-full overflow-hidden rounded-full" style={{ background: 'var(--focus-linea)' }}>
             <div className="h-full rounded-full bg-focus-accento transition-[width] duration-1000 ease-linear motion-reduce:transition-none" style={{ width: `${pct}%` }} />
           </div>
-          <p className="m-0 text-center text-dettaglio text-focus-testo-2 numeri" aria-hidden="true">{barra.etichetta}</p>
+          <p className="m-0 text-center text-dettaglio text-focus-testo-2 numeri">{barra.etichetta}</p>
         </div>
       )}
     </div>
@@ -180,7 +165,6 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
   const [conferma, setConferma] = useState(false);
   const [cambio, setCambio] = useState(null); // materia scelta, in attesa di sapere se è un cambio o una correzione
   const [dettagli, setDettagli] = useState(false);
-  const [minima, setMinima] = useState(false); // vista minima: solo il timer, senza le schede laterali
   const [pronto, setPronto] = useState(false); // "Termina" chiede un secondo tocco entro 3 secondi
   useEffect(() => {
     if (!pronto) return undefined;
@@ -189,7 +173,6 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
   }, [pronto]);
   useSchermoAcceso(s.stato === 'attiva');
   const studioOra = tempi(s, Date.now()).studioMs;
-  const obiettivo = s.ciclo ? `Cicli ${formatoDurata(s.ciclo.studioMin)} + ${formatoDurata(s.ciclo.pausaMin)}` : s.obiettivoMin ? `Obiettivo ${formatoDurata(s.obiettivoMin)}` : 'Studio libero';
 
   return (
     <div className="mx-auto grid h-dvh w-full max-w-[1280px] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] gutter">
@@ -200,21 +183,16 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
           {inPausa ? 'In pausa' : 'Sessione attiva'}
         </span>
         <div className="col-start-3 flex items-center justify-end gap-2">
-          <button type="button" onClick={() => setMinima((v) => !v)} aria-pressed={minima} aria-label="Vista minima: solo il timer"
-            className={`focus-premi inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-[0.85rem] font-semibold shadow-[inset_0_0_0_1px_var(--focus-linea)] hover:bg-white/5 ${minima ? 'bg-white/10 text-focus-testo' : 'text-focus-testo-2'}`}>
-            <Icona nome={minima ? 'occhioBarrato' : 'occhio'} size={18} /><span className="hidden desktop:inline">Vista minima</span>
-          </button>
           <TastoEsci onClick={onEsci} sessione />
         </div>
       </header>
 
-      <div className={`grid min-h-0 grid-cols-[minmax(0,1fr)] desktop:items-center desktop:gap-10 ${minima ? '' : 'desktop:grid-cols-[260px_minmax(0,1fr)_260px]'}`}>
-        {!minima && <div className="hidden min-w-0 desktop:block"><Segmenti sessione={s} nomeDi={nomeDi} /></div>}
+      <div className="grid min-h-0 grid-cols-[minmax(0,1fr)]">
 
         <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_auto] justify-items-center gap-3 pt-3 tablet:gap-4">
           <div className="grid justify-items-center gap-0.5 text-center">
             <h1 className="text-[1.35rem] font-[650] leading-tight tablet:text-[1.6rem]">{nomeDi(corrente?.esameId)}</h1>
-            <p className="text-[0.88rem] text-focus-testo-2">{corrente?.argomento || 'Studio'} · {inStanza ? 'insieme' : obiettivo} · dalle {oraDi(s.inizio)}</p>
+            <p className="text-[0.88rem] text-focus-testo-2">{corrente?.argomento ? `${corrente.argomento} · ` : ''}{inStanza ? 'Insieme' : inPausa ? 'In pausa' : 'Studio'} · dalle {oraDi(s.inizio)}</p>
             {inStanza && <div className="pt-1.5"><InStanza membri={membri} guida={guida} /></div>}
           </div>
 
@@ -244,7 +222,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
                   </div>
                 ) : <TastoTondo grande etichetta={`Proponi una pausa a ${nomeHost}`} sotto="Proponi pausa" onClick={proponi}><Icona nome="pausa" size={28} /></TastoTondo>
               ) : inPausa
-                ? <TastoTondo grande attivo etichetta={guida ? 'Riprendi per tutti' : 'Riprendi'} sotto="Riprendi" onClick={perTutti(f.riprendi, 'riprendi')}><Icona nome="avvia" size={28} /></TastoTondo>
+                ? <TastoTondo grande attivo etichetta={guida ? 'Riprendi per tutti' : s.prossima ? `Riprendi con ${nomeDi(s.prossima.esameId)}` : 'Riprendi'} sotto="Riprendi" onClick={perTutti(f.riprendi, 'riprendi')}><Icona nome="avvia" size={28} /></TastoTondo>
                 : <TastoTondo grande etichetta={guida ? 'Pausa per tutti' : 'Pausa'} sotto="Pausa" onClick={perTutti(f.pausa, 'pausa')}><Icona nome="pausa" size={28} /></TastoTondo>}
               <TastoTondo avviso={pronto} etichetta={pronto ? 'Conferma: termina la sessione' : guida ? 'Termina la sessione per tutti' : inStanza ? 'Termina la tua sessione' : 'Termina sessione'} sotto={pronto ? 'Confermi?' : 'Termina'}
                 onClick={() => {
@@ -253,7 +231,13 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
                 }}><Icona nome="ferma" size={18} /></TastoTondo>
             </div>
             {/* telefono e iPad: le schede laterali del computer stanno qui, a richiesta, così il timer resta solo in scena */}
-            <button type="button" onClick={() => setDettagli(true)} aria-haspopup="dialog" className={`focus-premi inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.85rem] font-semibold text-focus-testo-2 hover:text-focus-testo desktop:hidden ${minima ? 'hidden' : ''}`}>
+            {s.prossima && (
+              <p role="status" className="m-0 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[0.88rem] text-focus-testo-2">
+                <span>Dopo la pausa: <b className="font-semibold text-focus-testo">{nomeDi(s.prossima.esameId)}</b></span>
+                <button type="button" onClick={() => f.scartaAttesa()} className="focus-premi h-11 px-2 font-semibold underline">Annulla il cambio</button>
+              </p>
+            )}
+            <button type="button" onClick={() => setDettagli(true)} aria-haspopup="dialog" className="focus-premi inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.85rem] font-semibold text-focus-testo-2 hover:text-focus-testo">
               <Icona nome="info" size={16} />Dettagli della sessione
             </button>
             {inStanza && !guida && (
@@ -264,7 +248,6 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
           </div>
         </div>
 
-        {!minima && <div className="hidden min-w-0 desktop:block"><RestoDelGiorno d={d} nomeDi={nomeDi} sessione={s} vivoMin={vivoMin} /></div>}
       </div>
 
       <AnimatePresence>
@@ -290,7 +273,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
         )}
         {cambio && (
           <Conferma titolo="Cosa è successo?" si="Ho iniziato a studiare altro" no="Ho corretto la materia" onEsc={() => setCambio(null)}
-            onSi={() => { setCambio(null); f.cambia(cambio.attivita, cambio.quando); onCambiata(`Ora: ${cambio.nome}${inPausa ? ' · sessione ripresa' : ''}`); }}
+            onSi={() => { setCambio(null); f.cambia(cambio.attivita, cambio.quando); onCambiata(inPausa ? `In attesa: ${cambio.nome}. Riprendi quando vuoi` : `Ora: ${cambio.nome}`); }}
             onNo={() => { setCambio(null); f.correggi(cambio.attivita); onCambiata(`Materia corretta: ${cambio.nome}`); }}>
             Hai iniziato a studiare altro, oppure hai corretto la materia che stavi studiando e continui con questa?
             <span className="mt-2 block">Se hai iniziato altro, il tempo fatto finora resta su {nomeDi(corrente?.esameId)}. Se hai corretto, passa a {cambio.nome}.</span>

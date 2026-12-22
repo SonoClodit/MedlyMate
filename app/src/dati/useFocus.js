@@ -60,6 +60,7 @@ export function useFocus() {
     // quando: il momento in cui lo studente ha scelto la materia (non quello della risposta alla domanda)
     cambia: (attivita, quando) => azione((s, ora) => focus.cambiaAttivita(s, quando ?? ora, attivita)),
     correggi: (attivita) => azione((s, ora) => focus.correggiMateria(s, ora, attivita)),
+    scartaAttesa: () => azione((s) => focus.scartaProssima(s)),
     termina: () => azione(focus.termina),
     // lo studente ha visto il popup di una tappa (la pausa resta una sua decisione)
     confermaTappa: (chiave) => azione((s, ora) => focus.confermaTappa(s, ora, chiave)),

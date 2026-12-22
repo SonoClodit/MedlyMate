@@ -34,14 +34,27 @@ export function pausa(s, ora) {
   return { ...s, stato: 'pausa', ultimoSegno: ora, segmenti: [...chiudiUltimo(s.segmenti, ora), { tipo: 'pausa', da: ora, a: null }] };
 }
 
+// In pausa la ripresa usa la materia in attesa (`prossima`), se c'è: il cambio conta solo quando si riprende.
 export function riprendi(s, ora) {
   if (s.stato !== 'pausa') return s;
-  return { ...s, stato: 'attiva', ultimoSegno: ora, segmenti: [...chiudiUltimo(s.segmenti, ora), { tipo: 'studio', da: ora, a: null, ...attivitaDi(ultimoStudio(s)) }] };
+  const nuovaAtt = s.prossima ? { ...attivitaDi(s.prossima) } : attivitaDi(ultimoStudio(s));
+  const cambi = s.prossima ? s.cambi + 1 : s.cambi;
+  const { prossima, ...resto } = s;
+  return { ...resto, stato: 'attiva', ultimoSegno: ora, cambi, segmenti: [...chiudiUltimo(s.segmenti, ora), { tipo: 'studio', da: ora, a: null, ...nuovaAtt }] };
 }
 
+// Cambio di materia: da attiva inizia subito il nuovo tratto di studio; in pausa la materia resta in attesa e
+// la pausa continua finché lo studente non riprende.
 export function cambiaAttivita(s, ora, attivita) {
   if (s.stato === 'finita') return s;
+  if (s.stato === 'pausa') return { ...s, prossima: attivitaDi(attivita) };
   return { ...s, stato: 'attiva', ultimoSegno: ora, cambi: s.cambi + 1, segmenti: [...chiudiUltimo(s.segmenti, ora), { tipo: 'studio', da: ora, a: null, ...attivita }] };
+}
+
+export function scartaProssima(s) {
+  if (!s.prossima) return s;
+  const { prossima, ...resto } = s;
+  return resto;
 }
 
 // "Ho corretto la materia": lo studente continua a studiare la stessa cosa, aveva scelto quella sbagliata. Il tratto
@@ -280,4 +293,9 @@ export function pausaDovuta(s, ora) {
 export function confermaAvviso(s, ora) {
   const dovuta = pausaDovuta(s, ora);
   return dovuta ? { ...s, avvisatoCiclo: dovuta.numero } : s;
+}
+
+// Obiettivo di partenza di una sessione: 50 minuti, o meno se nella quota di oggi ne resta meno.
+export function obiettivoIniziale(residuoMin) {
+  return residuoMin > 0 ? Math.min(50, residuoMin) : 50;
 }

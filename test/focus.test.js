@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { avvia, pausa, riprendi, cambiaAttivita, termina, tempi, segno, ripristina, rispondiAssenza, riepilogo, SOGLIA_ASSENZA_MS, pausaDovuta, confermaAvviso, pausaInCorsoMs, congelaSospesa } from '../src/core/focus.js';
+import { avvia, pausa, riprendi, cambiaAttivita, scartaProssima, obiettivoIniziale, termina, tempi, segno, ripristina, rispondiAssenza, riepilogo, SOGLIA_ASSENZA_MS, pausaDovuta, confermaAvviso, pausaInCorsoMs, congelaSospesa } from '../src/core/focus.js';
 
 const MIN = 60_000;
 const T0 = Date.parse('2026-11-24T10:00:00Z');
@@ -68,12 +68,36 @@ test('cambiaAttivita: chiude il segmento e ne apre uno nuovo, la cronologia rest
   ]);
 });
 
-test('cambiaAttivita in pausa: chiude la pausa e riparte con la nuova attività', () => {
+test('cambiaAttivita in pausa: resta in pausa, la materia nuova è in attesa e non conta come studio', () => {
   const altra = { esameId: 'MICROBIOLOGIA', argomento: '', bloccoId: null };
   let s = pausa(nuova(), T0 + 10 * MIN);
   s = cambiaAttivita(s, T0 + 15 * MIN, altra);
+  assert.equal(s.stato, 'pausa');
+  assert.equal(s.cambi, 0);
+  assert.deepEqual(s.prossima, altra);
+  assert.deepEqual(tempi(s, T0 + 25 * MIN), { studioMs: 10 * MIN, pausaMs: 15 * MIN, interruzioniMs: 0 });
+});
+
+test('riprendi dopo un cambio in pausa: riparte con la materia nuova e la conta come cambio', () => {
+  const altra = { esameId: 'MICROBIOLOGIA', argomento: '', bloccoId: null };
+  let s = pausa(nuova(), T0 + 10 * MIN);
+  s = cambiaAttivita(s, T0 + 15 * MIN, altra);
+  s = riprendi(s, T0 + 20 * MIN);
   assert.equal(s.stato, 'attiva');
-  assert.deepEqual(tempi(s, T0 + 25 * MIN), { studioMs: 20 * MIN, pausaMs: 5 * MIN, interruzioniMs: 0 });
+  assert.equal(s.prossima, undefined);
+  assert.equal(s.cambi, 1);
+  assert.deepEqual(s.segmenti.at(-1), { tipo: 'studio', da: T0 + 20 * MIN, a: null, ...altra });
+  assert.deepEqual(tempi(s, T0 + 25 * MIN), { studioMs: 15 * MIN, pausaMs: 10 * MIN, interruzioniMs: 0 });
+});
+
+test('scartaProssima: annulla il cambio in attesa, la pausa resta come prima', () => {
+  const altra = { esameId: 'MICROBIOLOGIA', argomento: '', bloccoId: null };
+  let s = cambiaAttivita(pausa(nuova(), T0 + 10 * MIN), T0 + 15 * MIN, altra);
+  s = scartaProssima(s);
+  assert.equal(s.prossima, undefined);
+  assert.equal(s.stato, 'pausa');
+  s = riprendi(s, T0 + 20 * MIN);
+  assert.deepEqual(s.segmenti.at(-1), { tipo: 'studio', da: T0 + 20 * MIN, a: null, ...att });
 });
 
 test('termina: chiude tutto, il tempo non cresce più', () => {
@@ -289,4 +313,12 @@ test('cicli: dopo pausa e ripresa il tratto successivo chiede di nuovo', () => {
   c = riprendi(pausa(c, T0 + 26 * MIN), T0 + 31 * MIN);
   assert.equal(pausaDovuta(c, T0 + 30 * MIN), null);
   assert.deepEqual(pausaDovuta(c, T0 + 56 * MIN), { numero: 2 });
+});
+
+test('obiettivoIniziale: 50 minuti, o meno se ne resta meno nella quota di oggi', () => {
+  assert.equal(obiettivoIniziale(325), 50);
+  assert.equal(obiettivoIniziale(50), 50);
+  assert.equal(obiettivoIniziale(35), 35);
+  assert.equal(obiettivoIniziale(0), 50);
+  assert.equal(obiettivoIniziale(null), 50);
 });

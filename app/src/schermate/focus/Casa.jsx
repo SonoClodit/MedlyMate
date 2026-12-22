@@ -5,6 +5,7 @@ import { formatoDurata, GIORNI, dataLunga } from '@core/testi.js';
 import { riepilogoOggi } from '@core/storico.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { preferenzaFocus } from '@core/formatoFocus.js';
+import { obiettivoIniziale } from '@core/focus.js';
 import { CHIAVI, leggi, scrivi } from '../../dati/archivio.js';
 import { Icona } from '../../componenti/Icona.jsx';
 import { useOrologio, oggiLocale } from '../../dati/tempo.js';
@@ -84,7 +85,7 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
   const [scelta, setScelta] = useState(() => (consigliata ? { esameId: consigliata.esameId, nome: consigliata.esame, argomento: consigliata.etichetta, bloccoId: consigliata.id, minuti: consigliata.minuti, perche: perche(consigliata, d.esami) } : null));
   const preferenza = preferenzaFocus(d.imp); // modalità scelta in Profilo, durata dei cicli scelta qui
   const [modo, setModo] = useState(preferenza.modo === 'obiettivo' ? 'programmato' : preferenza.modo ?? (consigliata?.minuti ? 'programmato' : 'libero'));
-  const [obiettivo, setObiettivo] = useState(consigliata?.minuti ?? 50);
+  const [obiettivo, setObiettivo] = useState(obiettivoIniziale(consigliata?.minuti));
   const [ciclo, setCiclo] = useState(preferenza.ciclo);
   const scegliCiclo = (x) => { setCiclo(x); scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), cicloFocus: x }); };
   const [foglio, setFoglio] = useState(false);
@@ -187,7 +188,7 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
             onScegli={(o) => {
               const m = o.bloccoId && d.avanzamento.materie.find((x) => x.esameId === o.esameId);
               setScelta({ ...o, perche: o.bloccoId ? perche(m ? vociMateria(m, d) : { tipo: o.argomento === 'Richiamo' ? 'richiamo' : 'studio', esameId: o.esameId }, d.esami) : null });
-              if (o.minuti) { setObiettivo(o.minuti); if (!preferenza.modo) setModo('programmato'); }
+              if (o.minuti) { setObiettivo(obiettivoIniziale(o.minuti)); if (!preferenza.modo) setModo('programmato'); }
               setFoglio(false);
             }} />
         )}
