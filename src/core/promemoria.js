@@ -3,12 +3,12 @@
 //
 // - mattino: all'inizio della giornata di studio, "Buongiorno" con le ore abituali e il check-in dell'energia;
 //   solo nei giorni con ore di studio e se c'è un appello scelto davanti (c'è un piano da seguire).
-// - ripasso: 7 giorni prima dell'appello scelto, al posto del buongiorno (src/core/modalitaesame.js).
+// - ripasso: quando iniziano i giorni di ripasso dell'esame (per CFU, ripasso.js), al posto del buongiorno.
 // - esame: il giorno dell'appello, "In bocca al lupo", al posto del buongiorno.
 // - esito: dall'appello passato senza esito segnato, il giorno dopo, dopo una settimana, 2 settimane, 1, 2 e 3 mesi.
 import { addDays, weekdayOf, daysBetween } from './dates.js';
 import { GIORNATA_BASE } from './occupazioni.js';
-import { GIORNI_MODALITA } from './modalitaesame.js';
+import { giorniRipasso } from './ripasso.js';
 import { esitoDi } from './esiti.js';
 import { superatiDi } from './superati.js';
 import { formatoDurata, dataLunga } from './testi.js';
@@ -20,7 +20,7 @@ export const ORA_ESAME = '07:30';
 const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 
 // appelli: gli appelli di questo corso e anno ({ id esame: { appelli, scelto } }); nomeDi(id) per i testi
-export function programmaNotifiche({ imp = {}, appelli = {}, chiave, nomeDi = (x) => x, oggi, adesso, giorni = 14 }) {
+export function programmaNotifiche({ imp = {}, appelli = {}, chiave, nomeDi = (x) => x, oggi, adesso, giorni = 14, esami = [] }) {
   const out = [];
   const aggiungi = (n) => { if (n.quando > adesso) out.push(n); };
   const superati = new Set(superatiDi(imp, chiave));
@@ -38,11 +38,13 @@ export function programmaNotifiche({ imp = {}, appelli = {}, chiave, nomeDi = (x
       aggiungi({ chiave: `esame|${e.data}|${e.id}`, tipo: 'esame', quando: `${e.data}T${ORA_ESAME}`,
         titolo: `In bocca al lupo per ${e.nome}!`, testo: 'Oggi è il giorno dell’appello. Respira, ripassa con calma e fidati di quello che sai.', url: '/#oggi' });
     }
-    const r = addDays(e.data, -GIORNI_MODALITA);
+    const cfu = esami.find((x) => x.id === e.id);
+    const durata = giorniRipasso(cfu?.cfu, cfu?.cfuPratici);
+    const r = addDays(e.data, -durata);
     if (r >= oggi && r < fine && !speciali.has(r)) {
       speciali.add(r);
       aggiungi({ chiave: `ripasso|${r}|${e.id}`, tipo: 'ripasso', quando: `${r}T${hhmm(inizioDi(r))}`,
-        titolo: `Da oggi ripasso finale di ${e.nome}`, testo: `Mancano ${GIORNI_MODALITA} giorni all’appello del ${dataLunga(e.data)}. Apri il piano di oggi e parti dalla prima sessione.`, url: '/?azione=checkin' });
+        titolo: `Da oggi ripasso finale di ${e.nome}`, testo: `${durata === 1 ? 'Manca 1 giorno' : `Mancano ${durata} giorni`} all’appello del ${dataLunga(e.data)}. Apri il piano di oggi.`, url: '/?azione=checkin' });
     }
   }
 

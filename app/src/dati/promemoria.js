@@ -10,11 +10,11 @@ import { CHIAVI, leggi } from './archivio.js';
 const FIRMA = 'medlymate.notificheFirma'; // solo sul dispositivo
 const istante = (locale) => new Date(`${locale}:00`).toISOString();
 
-export function useProgrammaNotifiche({ imp, chiave, oggi, attivo }) {
+export function useProgrammaNotifiche({ imp, chiave, oggi, attivo, esami }) {
   const appelli = leggi(CHIAVI.appelli, {})[chiave] ?? {};
   const ora = new Date();
   const adesso = `${oggi}T${String(ora.getHours()).padStart(2, '0')}:${String(ora.getMinutes()).padStart(2, '0')}`;
-  const voci = attivo ? programmaNotifiche({ imp, appelli, chiave, oggi, adesso, nomeDi: nomeLeggibile }) : [];
+  const voci = attivo ? programmaNotifiche({ imp, appelli, chiave, oggi, adesso, nomeDi: nomeLeggibile, esami }) : [];
   const firma = attivo ? JSON.stringify(voci.map((v) => [v.chiave, v.quando, v.titolo])) : '';
   useEffect(() => {
     if (!attivo || !utente()) return undefined;

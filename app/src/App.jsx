@@ -425,7 +425,7 @@ function AppPrincipale({ onEsci }) {
     }, 600);
     return () => clearTimeout(t);
   }, [passoSequenza, oggi]); // eslint-disable-line react-hooks/exhaustive-deps
-  useProgrammaNotifiche({ imp: d.imp, chiave: d.chiave, oggi, attivo: Boolean(d.imp.configurato) });
+  useProgrammaNotifiche({ imp: d.imp, chiave: d.chiave, oggi, attivo: Boolean(d.imp.configurato), esami: d.calcolo.esami });
   // si propone una volta al giorno su questo dispositivo: chi lo chiude senza rispondere non lo rivede a ogni pagina
   const [propostoIl, setPropostoIl] = useState(() => { try { return localStorage.getItem('medlymate.checkinProposto'); } catch { return null; } });
   const daChiedere = Boolean(d.imp.configurato) && d.conAppelli && oraMin < 22 * 60 && serveCheckin(d.imp.perGiorno, oggi) && propostoIl !== oggi;

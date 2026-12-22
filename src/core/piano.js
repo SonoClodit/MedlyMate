@@ -1,5 +1,5 @@
 import { addDays, daysBetween, eachDay } from './dates.js';
-import { FORMA } from './carico.js';
+import { ripassoPrevistoMin, giorniRipasso, RIPASSO_MASSIMO } from './ripasso.js';
 import { minimoGiorno, MINIMO_ASSOLUTO } from './quote.js';
 
 const ordina = (a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -7,9 +7,7 @@ const ordina = (a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : a.id < b.
 // Studio ogni giorno: al massimo MATERIE_GIORNO materie diverse, ognuna con una sola quota di almeno minimoGiorno(cfu).
 // Il minimo scende (mai sotto 60 minuti) solo quando serve per non perdere ore.
 export const MATERIE_GIORNO = 3;
-// Lo studio finisce questi giorni prima dell'appello (se possibile); il ripasso occupa al massimo le ultime RIPASSO_FINO.
-export const RIPASSO_PRIMA = 7;
-export const RIPASSO_FINO = 14;
+// Lo studio finisce, se possibile, prima dei giorni di ripasso dell'esame (ripasso.js).
 
 // Fattibile: per ogni fine F, i minuti residui delle materie con fine ≤ F stanno nella capacità libera da oggi a F-1.
 // `fine` è per id (giorno dopo l'ultimo in cui si può studiare); `cap` è Map(giorno → minuti liberi), da oggi in poi.
@@ -37,9 +35,15 @@ function equilibrato(materie, giorni, minimo, oggi) {
   const quote = new Map(materie.map((e) => [e.id, new Map()]));
   const usate = new Map();
   const date = [...cap.keys()];
-  // lo studio finisce RIPASSO_PRIMA giorni prima dell'appello; se non c'è modo per tutte, fino all'appello stesso
-  const prima = new Map(materie.map((e) => [e.id, addDays(e.data, -RIPASSO_PRIMA)]));
-  const fine = fattibile({ residui: res, fine: prima, cap }) ? prima : new Map(materie.map((e) => [e.id, e.data]));
+  // lo studio finisce prima del ripasso; se non c'è modo, una materia alla volta arriva fino all'appello
+  const fine = new Map(materie.map((e) => {
+    const f = addDays(e.data, -giorniRipasso(e.cfu, e.cfuPratici));
+    return [e.id, f > oggi ? f : addDays(oggi, 1)];
+  }));
+  for (const e of materie) {
+    if (fattibile({ residui: res, fine, cap })) break;
+    fine.set(e.id, e.data);
+  }
   const metti = (e, d, m) => {
     if (!quote.get(e.id).has(d)) usate.set(d, (usate.get(d) ?? 0) + 1);
     quote.get(e.id).set(d, (quote.get(e.id).get(d) ?? 0) + m);
@@ -176,13 +180,58 @@ function distribuisci(materie, giorni, oggi) {
   const minimo = (e) => (ridotti.has(e.id) ? MINIMO_ASSOLUTO : minimoGiorno(e.cfu));
   for (;;) {
     let p = equilibrato(materie, giorni, minimo, oggi);
-    if (p.mancanti <= obiettivo) return { ...p, minimo };
+    if (p.mancanti <= obiettivo) return { ...p, minimo, ridotti };
     p = riempiMeglio(materie, giorni, minimo, obiettivo);
     anticipa(p.quote, materie, giorni);
-    if (p.mancanti <= obiettivo) return { ...p, minimo };
+    if (p.mancanti <= obiettivo) return { ...p, minimo, ridotti };
     const nuovi = [...p.persi].filter((id) => !ridotti.has(id) && minimoGiorno(materie.find((e) => e.id === id).cfu) > MINIMO_ASSOLUTO);
     for (const id of nuovi.length ? nuovi : materie.map((e) => e.id)) ridotti.add(id);
   }
+}
+
+// Minuti di ripasso nel tempo che resta: quote { id, data, minuti }. Giorni finali di ogni esame (da `inizio` in poi),
+// almeno 60 minuti al giorno per esame. Al primo giro il previsto di tutti, ai successivi un altro previsto ciascuno.
+function quoteRipasso(materie, capacita, inizio, giri) {
+  const cap = new Map(capacita);
+  const quote = new Map();
+  for (let giro = 0; giro < giri; giro++) {
+    for (const e of materie) {
+      let resto = ripassoPrevistoMin(e.cfu, e.cfuPratici);
+      const finestra = addDays(e.data, -giorniRipasso(e.cfu, e.cfuPratici));
+      const dal = inizio(e) > finestra ? inizio(e) : finestra;
+      const giorni = [...cap.keys()].filter((d) => d >= dal && d < e.data);
+      let messi = 1;
+      while (resto > 0 && messi > 0) {
+        messi = 0;
+        const aperti = giorni.filter((d) => cap.get(d) >= (quote.has(`${e.id}|${d}`) ? 1 : MINIMO_ASSOLUTO));
+        for (const [i, data] of aperti.entries()) {
+          const chiave = `${e.id}|${data}`;
+          const min = quote.has(chiave) ? 1 : MINIMO_ASSOLUTO;
+          const parte = Math.ceil(resto / (aperti.length - i) / 30) * 30;
+          const m = Math.min(cap.get(data), resto, Math.max(min, parte));
+          if (m < min) continue;
+          const q = quote.get(chiave) ?? { id: e.id, data, minuti: 0 };
+          q.minuti += m;
+          quote.set(chiave, q);
+          cap.set(data, cap.get(data) - m);
+          resto -= m;
+          messi += m;
+        }
+      }
+    }
+  }
+  return [...quote.values()];
+}
+
+// Si prova il piano tenendo libero il ripasso previsto; vale solo se ogni esame perde le stesse ore e nessun altro
+// minimo scende. Così i rischi non cambiano (e chi vuole solo le ore può saltare questo passo).
+function conRiserva(materie, giorni, oggi, base) {
+  const cap = new Map(giorni);
+  for (const q of quoteRipasso(materie, cap, () => oggi, 1)) cap.set(q.data, cap.get(q.data) - q.minuti);
+  const prova = distribuisci(materie, new Map([...cap].filter(([, c]) => c >= MINIMO_ASSOLUTO)), oggi);
+  const persi = (p, e) => Math.max(0, e.residuo - [...p.quote.get(e.id).values()].reduce((t, m) => t + m, 0));
+  const vale = materie.every((e) => persi(prova, e) === persi(base, e) && (!prova.ridotti.has(e.id) || base.ridotti.has(e.id)));
+  return vale ? prova : base;
 }
 
 // Le ore saltate non sono un debito: restano nel residuo (fabbisogno − fatto) e il piano le ridistribuisce nei giorni
@@ -190,9 +239,10 @@ function distribuisci(materie, giorni, oggi) {
 // scelti: [{ esameId, minuti }] "oggi preferisco studiare…": oggi, con le stesse regole
 // (parte del residuo, mai oltre la capacità di oggi). L'esame lasciato riprende le sue ore nei giorni dopo.
 // Il ripasso (tipo 'ripasso') parte quando lo studio dell'esame è completo e non conta nel fabbisogno.
+// soloOre: servono solo i rischi (verdetti sugli appelli), si saltano riserva e ripasso.
 // Ore saltate oltre questa soglia: lo studente viene avvisato (oggi.js avvisoSaltati).
 export const SALTATI_ALLARME_MIN = 240;
-export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, scelti = [] }) {
+export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, scelti = [], soloOre = false }) {
   const scaduti = esami.filter((e) => e.data <= oggi).map((e) => e.id);
   const attivi = esami.filter((e) => e.data > oggi).sort(ordina);
   const cap = new Map();
@@ -219,9 +269,10 @@ export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, scelti = [
 
   // Studio: quote per materia, solo nei giorni con almeno un'ora libera. Solo lo studio consuma il residuo.
   if (attivi.length) {
-    const materie = attivi.map((e) => ({ id: e.id, data: e.data, cfu: e.cfu, residuo: residui.get(e.id) }));
+    const materie = attivi.map((e) => ({ id: e.id, data: e.data, cfu: e.cfu, cfuPratici: e.cfuPratici, residuo: residui.get(e.id) }));
     const giorni = new Map(eachDay(oggi, addDays(attivi.at(-1).data, -1)).map((d) => [d, capDi(d)]).filter(([, c]) => c >= MINIMO_ASSOLUTO));
-    const { quote, minimo } = distribuisci(materie, giorni, oggi);
+    const base = distribuisci(materie, giorni, oggi);
+    const { quote, minimo } = soloOre ? base : conRiserva(materie, giorni, oggi, base);
     for (const e of materie) {
       let r = e.residuo;
       for (const [data, messi] of [...quote.get(e.id)].sort()) {
@@ -236,22 +287,14 @@ export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, scelti = [
     }
   }
 
-  // Ripasso: appena lo studio dell'esame è completo, ogni giorno fino all'appello, negli ultimi RIPASSO_FINO giorni.
-  // Non conta nel fabbisogno: sono ore dedicate al ripasso.
-  for (const e of attivi) {
-    const forma = FORMA[e.tipo];
-    if (forma.provaGiorniPrima) {
-      const d = addDays(e.data, -forma.provaGiorniPrima);
-      const m = Math.min(forma.bloccoMin, capDi(d));
-      if (d >= oggi && m > 0) aggiungi(e.id, d, 'prova', m);
-    }
-    if (residui.get(e.id) > 0) continue;
-    const ultimoStudio = blocchi.filter((b) => b.esameId === e.id && b.tipo === 'studio').reduce((t, b) => (b.data > t ? b.data : t), addDays(oggi, -1));
-    const inizio = [oggi, addDays(ultimoStudio, 1), addDays(e.data, -RIPASSO_FINO)].reduce((a, b) => (b > a ? b : a));
-    for (const d of eachDay(inizio, addDays(e.data, -1))) {
-      const m = Math.min(forma.bloccoMin, capDi(d));
-      if (m > 0) aggiungi(e.id, d, 'ripasso', m);
-    }
+  // Ripasso finale per CFU, solo per gli esami con lo studio completo e solo nel tempo rimasto: prima il previsto
+  // di tutti, poi fino al doppio. Parte dal giorno dopo l'ultimo studio. Quello che non ci sta non diventa un debito.
+  const daRipassare = soloOre ? [] : attivi.filter((e) => !(residui.get(e.id) > 0));
+  if (daRipassare.length) {
+    const rimasta = new Map(eachDay(oggi, addDays(daRipassare.at(-1).data, -1)).map((d) => [d, capDi(d)]));
+    const dopoLoStudio = (e) => blocchi.filter((b) => b.esameId === e.id && b.tipo !== 'ripasso')
+      .reduce((t, b) => (b.data >= t ? addDays(b.data, 1) : t), oggi);
+    for (const q of quoteRipasso(daRipassare, rimasta, dopoLoStudio, RIPASSO_MASSIMO)) aggiungi(q.id, q.data, 'ripasso', q.minuti);
   }
 
   for (const e of attivi) if (residui.get(e.id) > 0) rischi.push({ esameId: e.id, mancantiMin: residui.get(e.id) });

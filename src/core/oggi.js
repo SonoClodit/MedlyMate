@@ -1,6 +1,5 @@
 // La giornata di oggi: dove cade lo studio tra le lezioni e cosa dire allo studente.
 // Regola d'oro: i minuti richiesti sono sempre = minuti collocati + minuti dichiarati come senza spazio.
-import { modalitaEsame } from './modalitaesame.js';
 import { addDays, daysBetween } from './dates.js';
 import { INIZIO_MIN, FINE_MIN, MINIMO_MIN, finestreStudio, giornataDi, opzioniDel } from './occupazioni.js';
 import { singolare, formatoDurata, nomeLeggibile, dataLunga, giornoSettimana } from './testi.js';
@@ -257,11 +256,9 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
   });
 
   const numero = new Map();
-  const inRitardo = new Set(rischi.map((r) => r.esameId));
-  const finale = new Set(modalitaEsame(esami, oggi).map((e) => e.id).filter((id) => !inRitardo.has(id)));
   const daFare = pezzi.map((p) => {
     const e = esame.get(p.esameId);
-    const inModalita = finale.has(p.esameId) && p.tipo === 'studio';
+    const inModalita = p.tipo === 'ripasso';
     let n = numero.get(p.id) ?? 0;
     while (usati.get(p.id)?.has(n)) n++;
     numero.set(p.id, n + 1);
@@ -275,7 +272,7 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
   });
   for (const x of fisse) {
     const e = esame.get(x.attivita.esameId);
-    const inModalita = finale.has(x.attivita.esameId) && x.attivita.tipo === 'studio';
+    const inModalita = x.attivita.tipo === 'ripasso';
     daFare.push({
       id: x.id, blocco: x.bloccoId, esameId: x.attivita.esameId, tipo: x.attivita.tipo, etichetta: inModalita ? 'Ripasso finale' : x.attivita.etichetta, modalitaEsame: inModalita, fatto: true,
       esame: nomeEsame(x.attivita.esameId), dataEsame: e?.data ?? null, daMin: x.daMin, aMin: x.aMin, minuti: x.aMin - x.daMin,

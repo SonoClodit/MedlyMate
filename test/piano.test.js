@@ -5,23 +5,23 @@ import { costruisciPiano, daRecuperare } from '../src/core/piano.js';
 const liberi = () => 240;
 const somma = (bl, id) => bl.filter((b) => b.esameId === id && b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((s, b) => s + b.minuti, 0);
 
-test('esame pratico: tutto il fabbisogno, nessun rischio, studio spalmato; prova prima dell’appello', () => {
-  const p = costruisciPiano({ esami: [{ id: 'B', tipo: 'pratico', data: '2026-12-21', fabbisognoMin: 3600 }], oggi: '2026-12-01', liberi, fattiMin: {} });
+// Riscritti: la regola vecchia (studio finito 7 giorni prima, ripasso fino a 14 giorni, blocco 'prova') è sostituita dal
+// ripasso per CFU (ripasso.js). La simulazione d'esame sta dentro il ripasso, quindi 'prova' non si crea più.
+test('esame pratico: tutto il fabbisogno, nessun rischio, studio spalmato; il ripasso sta negli ultimi giorni', () => {
+  const p = costruisciPiano({ esami: [{ id: 'B', tipo: 'pratico', cfu: 6, data: '2026-12-21', fabbisognoMin: 3600 }], oggi: '2026-12-01', liberi, fattiMin: {} });
   assert.equal(somma(p.blocchi, 'B'), 3600);
   assert.deepEqual(p.rischi, []);
   assert.ok(new Set(p.blocchi.filter((b) => b.tipo === 'studio').map((b) => b.data)).size >= 15);
-  const prova = p.blocchi.find((b) => b.tipo === 'prova');
-  assert.ok(prova && prova.data === '2026-12-18');
+  assert.ok(!p.blocchi.some((b) => b.tipo === 'prova'));
+  const ripassi = p.blocchi.filter((b) => b.tipo === 'ripasso');
+  assert.ok(ripassi.length > 0 && ripassi.every((b) => b.data >= '2026-12-18' && b.data < '2026-12-21')); // 6 CFU: 3 giorni
 });
-test('lo studio finisce una settimana prima; il ripasso parte quando lo studio è completo e non conta nelle ore', () => {
+test('senza CFU il ripasso è di un giorno, dopo lo studio, e non conta nelle ore', () => {
   const p = costruisciPiano({ esami: [{ id: 'M', tipo: 'mnemonico', data: '2026-12-31', fabbisognoMin: 1800 }], oggi: '2026-12-01', liberi, fattiMin: {} });
   const ultimoStudio = p.blocchi.filter((b) => b.tipo === 'studio').reduce((t, b) => (b.data > t ? b.data : t), '');
-  assert.ok(ultimoStudio <= '2026-12-24', ultimoStudio);
+  assert.ok(ultimoStudio < '2026-12-30', ultimoStudio);
   assert.equal(somma(p.blocchi, 'M'), 1800);
-  const ripassi = p.blocchi.filter((b) => b.tipo === 'ripasso');
-  assert.ok(ripassi.length > 0);
-  assert.equal(ripassi[0].data, '2026-12-24'); // il giorno dopo l'ultimo studio (23)
-  assert.ok(ripassi.every((b) => b.data < '2026-12-31'));
+  assert.deepEqual(p.blocchi.filter((b) => b.tipo === 'ripasso').map((b) => b.data), ['2026-12-30']);
 });
 test('esame di oggi o passato: scaduto', () => {
   const p = costruisciPiano({ esami: [{ id: 'X', tipo: 'misto', data: '2026-12-01', fabbisognoMin: 600 }], oggi: '2026-12-01', liberi, fattiMin: {} });

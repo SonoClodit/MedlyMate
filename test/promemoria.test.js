@@ -38,14 +38,19 @@ test('senza nessun appello futuro scelto niente buongiorno (non c’è un piano 
   assert.equal(di(l, 'mattino').length, 0);
 });
 
-test('inizio del ripasso finale: 7 giorni prima dell’appello, al posto del buongiorno di quel giorno', () => {
-  const l = programmaNotifiche(base());
+// Riscritto: la notifica non parte più 7 giorni prima per tutti, ma quando iniziano i giorni di ripasso (CFU ÷ 2).
+test('inizio del ripasso finale: al primo giorno di ripasso per CFU, al posto del buongiorno di quel giorno', () => {
+  const l = programmaNotifiche({ ...base(), esami: [{ id: 'MICROBIOLOGIA', cfu: 13 }] });
   const r = di(l, 'ripasso');
   assert.equal(r.length, 1);
   assert.equal(r[0].quando, '2026-12-03T09:00');
   assert.match(r[0].titolo, /ripasso finale/i);
   assert.match(r[0].titolo, /Microbiologia/);
   assert.ok(!di(l, 'mattino').some((n) => n.quando.startsWith('2026-12-03')));
+  assert.match(r[0].testo, /Mancano 7 giorni/);
+  const pochi = di(programmaNotifiche({ ...base({ giorni: 20 }), esami: [{ id: 'MICROBIOLOGIA', cfu: 1 }] }), 'ripasso')[0];
+  assert.equal(pochi.quando, '2026-12-09T09:00');
+  assert.match(pochi.testo, /Manca 1 giorno all/);
 });
 
 test('il giorno dell’esame: in bocca al lupo al mattino presto, niente buongiorno', () => {

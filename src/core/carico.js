@@ -5,10 +5,11 @@ export const ORE_PER_CFU = 15;
 // Mai zero: sottostimare lo studio è l'errore peggiore. Da tarare come ORE_PER_CFU.
 export const ORE_PER_CFU_PRATICO = 3;
 
+// I tipi di studio ammessi. Quanto ripasso fare dipende dai CFU (ripasso.js), non dal tipo.
 export const FORMA = {
-  mnemonico: { bloccoMin: 45, ripassiGiorni: [1, 3, 7] },
-  pratico: { bloccoMin: 90, provaGiorniPrima: 3 },
-  misto: { bloccoMin: 60, ripassiGiorni: [2, 7], provaGiorniPrima: 2 },
+  mnemonico: {},
+  pratico: {},
+  misto: {},
 };
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
