@@ -9,6 +9,7 @@ import { formatoDurata, nomeLeggibile } from '@core/testi.js';
 import { sigillo as varSigillo, curvaUscita, motoAvviso } from '@sistema/movimento.js';
 import { Sigillo, TastoChiudi } from './base.jsx';
 import { Icona, PERCORSO_MM } from './Icona.jsx';
+import { Interruttore } from './Interruttore.jsx';
 import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 
 const ore = (min) => formatoDurata(Math.max(0, Math.round(min / 15) * 15));
@@ -155,8 +156,7 @@ export function SezionePercorso({ p, oggi, onAttiva }) {
       )}
       <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 border-t border-linea pt-3 text-[0.95rem]">
         Mostra livelli, punti e traguardi
-        <input type="checkbox" role="switch" checked={p.attivo} onChange={(e) => onAttiva(e.target.checked)}
-          className="interruttore" />
+        <Interruttore role="switch" checked={p.attivo} onChange={(e) => onAttiva(e.target.checked)} />
       </label>
     </section>
   );

@@ -28,6 +28,7 @@ import { molle } from '@sistema/movimento.js';
 import { Drawer, Modale } from '../componenti/Drawer.jsx';
 import { Indicatore } from '../componenti/Indicatore.jsx';
 import { Icona } from '../componenti/Icona.jsx';
+import { Interruttore } from '../componenti/Interruttore.jsx';
 import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 
 const Proposte = createContext(new Map()); // date degli appelli proposte dagli amici, per esame
@@ -288,8 +289,7 @@ function AppelliConAmici({ imp, condividi }) {
         <span className="font-bold">Appelli con gli amici del {imp.anno}° anno</span>
         <span className="text-dettaglio text-testo-3">Condividi solo esame e data degli appelli che inserisci; in cambio vedi quelli dei tuoi amici e li aggiungi con un tocco.</span>
       </span>
-      <input type="checkbox" role="switch" checked={condividi} onChange={(e) => cambia(e.target.checked)}
-        className="interruttore" />
+      <Interruttore role="switch" checked={condividi} onChange={(e) => cambia(e.target.checked)} />
     </label>
   );
 }

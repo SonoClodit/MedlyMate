@@ -8,6 +8,7 @@ import { AnimatePresence } from 'motion/react';
 import { supporto, attive, attiva, leggiSpente, scriviSpente, permesso } from '../dati/notifiche.js';
 import { TIPI_NOTIFICA, attiva as tipoAcceso, cambia } from '@core/tipiNotifica.js';
 import { FoglioInstalla } from './Installa.jsx';
+import { Interruttore } from './Interruttore.jsx';
 
 const BONUS = 'Studiando almeno 25 minuti insieme a un amico, la sessione vale il 10% in più.';
 
@@ -99,7 +100,7 @@ export function TipiNotifiche() {
       {TIPI_NOTIFICA.map(([id, nome, dettaglio]) => (
         <label key={id} className="flex min-h-12 cursor-pointer items-center justify-between gap-3 py-1">
           <span className="grid"><span className="text-[0.95rem]">{nome}</span><span className="text-dettaglio text-testo-3">{dettaglio}</span></span>
-          <input type="checkbox" role="switch" checked={tipoAcceso(spente, id)} onChange={(e) => cambiaTipo(id, e.target.checked)} className="interruttore" />
+          <Interruttore role="switch" checked={tipoAcceso(spente, id)} onChange={(e) => cambiaTipo(id, e.target.checked)} />
         </label>
       ))}
       {errore && <p role="alert" className="text-dettaglio font-semibold text-recupero">{errore}</p>}

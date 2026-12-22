@@ -22,6 +22,7 @@ import { Foglio } from '../componenti/Foglio.jsx';
 import { Icona } from '../componenti/Icona.jsx';
 import { Moneta } from '../componenti/Moneta.jsx';
 import { ProfiloGioco } from '../componenti/ProfiloGioco.jsx';
+import { Interruttore } from '../componenti/Interruttore.jsx';
 
 const Ospedale3D = lazy(() => import('../ospedale3d/Ospedale3D.jsx'));
 const SCHEDA = 'grid gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5';
@@ -379,7 +380,7 @@ function QuandoStudi({ mostra, notifiche }) {
         <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Visibilità agli amici</h3>
         <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 py-1">
           <span className="grid"><span className="text-[0.95rem]">Mostra agli amici quando sei in Focus</span><span className="text-dettaglio text-testo-3">Solo che studi e da quanto, mai l’esame.</span></span>
-          <input type="checkbox" role="switch" checked={mostra} className="interruttore"
+          <Interruttore role="switch" checked={mostra}
             onChange={(e) => scriviDato(CHIAVI.impostazioni, { ...leggiDato(CHIAVI.impostazioni, {}), mostraStudio: e.target.checked })} />
         </label>
       </div>
