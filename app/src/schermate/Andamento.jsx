@@ -26,9 +26,10 @@ function conQuotaFocus(sett, fatti) {
 const ore = (min) => (min === 0 ? '0 min' : formatoDurata(Math.round(min / 5) * 5));
 const breve = (iso) => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`;
 
-function Scheda({ titolo, id, children, nota, className = '' }) {
+// `className` porta la disposizione interna (griglia o colonna) e il posto nella pagina
+function Scheda({ titolo, id, children, nota, className = 'grid content-start' }) {
   return (
-    <section aria-labelledby={id} className={`grid content-start gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5 ${className}`}>
+    <section aria-labelledby={id} className={`gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5 ${className}`}>
       <h2 id={id} className="text-[1.1rem] font-[650] leading-snug">{titolo}</h2>
       {children}
       {nota && <p className="text-dettaglio text-testo-3">{nota}</p>}
@@ -46,7 +47,7 @@ function BarreSettimane({ dati }) {
   const tetto = Math.ceil(max / 60); // ore della linea in alto
   const s = dati[sel];
   return (
-    <div className="grid gap-2">
+    <div className="flex flex-1 flex-col gap-2">
       <Lettura>
         <b className="text-testo">{s.inCorso ? 'Questa settimana' : `Settimana dal ${dataLunga(s.dal)}`}</b>: {ore(s.minuti)}
         {s.giorni ? ` in ${s.giorni} ${s.giorni === 1 ? 'giorno' : 'giorni'}` : ''}
@@ -59,9 +60,11 @@ function BarreSettimane({ dati }) {
         </div>
       )}
       {/* su telefono il grafico arriva ai bordi della scheda: 8 colonne da almeno 44 px */}
-      <div className="relative max-tablet:-mx-4">
+      <div className="relative flex flex-1 flex-col max-tablet:-mx-4">
         {/* linee di riferimento: massimo, metà scala e zero; la base resta visibile anche per le settimane a 0 h */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[140px]" aria-hidden="true">
+        {/* il grafico prende l'altezza che avanza: accanto al calendario le due schede finiscono insieme */}
+        <div className="relative min-h-[140px] flex-1">
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
           {[[0, `${tetto} h`], [50, `${Number.isInteger(tetto / 2) ? tetto / 2 : (tetto / 2).toFixed(1).replace(".", ",")} h`]].map(([top, et]) => (
             <div key={top} className="absolute inset-x-0 border-t border-dashed border-linea" style={{ top: `${top}%` }}>
               <span className="absolute right-0 -translate-y-1/2 bg-superficie pl-1 text-[0.72rem] text-testo-3 numeri max-tablet:left-4 max-tablet:right-auto max-tablet:translate-y-0">{et}</span>
@@ -69,7 +72,7 @@ function BarreSettimane({ dati }) {
           ))}
           <span className="absolute bottom-0 right-0 translate-y-1/2 bg-superficie pl-1 text-[0.72rem] text-testo-3 numeri max-tablet:bottom-[3px] max-tablet:left-4 max-tablet:right-auto max-tablet:translate-y-0">0 h</span>
         </div>
-        <div role="group" aria-label="Ore di studio per settimana" className="relative mr-9 max-tablet:mr-0 flex h-[140px] items-end border-b-2 border-testo-3/50" onMouseLeave={() => setSel(dati.length - 1)}>
+        <div role="group" aria-label="Ore di studio per settimana" className="absolute inset-y-0 left-0 right-9 flex items-end border-b-2 border-testo-3/50 max-tablet:right-0" onMouseLeave={() => setSel(dati.length - 1)}>
           {dati.map((x, i) => (
             <button key={x.dal} type="button" onMouseEnter={() => setSel(i)} onFocus={() => setSel(i)} onClick={() => setSel(i)}
               aria-label={`${x.inCorso ? 'Questa settimana' : `Settimana dal ${dataLunga(x.dal)}`}: ${ore(x.minuti)}`}
@@ -85,6 +88,7 @@ function BarreSettimane({ dati }) {
               <span className="pointer-events-none absolute inset-x-0 bottom-0 top-0 rounded-[6px] group-focus-visible:outline-2 group-focus-visible:outline-grafica" />
             </button>
           ))}
+        </div>
         </div>
         <div className="mr-9 max-tablet:mr-0 mt-1 flex" aria-hidden="true">
           {dati.map((x, i) => <span key={x.dal} className={`min-w-0 flex-1 text-center text-[0.72rem] numeri ${i === sel ? 'font-bold text-testo' : 'text-testo-3'}`}>{x.inCorso ? 'ora' : breve(x.dal)}</span>)}
@@ -142,10 +146,10 @@ function Calendario({ giorni, oggi }) {
 }
 
 // barre orizzontali: nome a sinistra, valore in testo, barra in verde
-function Righe({ voci, etichetta }) {
+function Righe({ voci, etichetta, className = '' }) {
   const max = Math.max(1, ...voci.map((v) => v.minuti));
   return (
-    <ul aria-label={etichetta} className="m-0 grid list-none gap-2.5 p-0">
+    <ul aria-label={etichetta} className={`m-0 grid list-none gap-2.5 p-0 ${className}`}>
       {voci.map((v) => (
         <li key={v.nome} className="grid gap-1">
           <span className="flex items-baseline justify-between gap-3 text-[0.9rem]">
@@ -193,21 +197,22 @@ export function Andamento({ d, oggi }) {
         <p>Hai studiato in {r.giorniUltimi28} degli ultimi 28 giorni{r.focusMedia ? `; in Focus una sessione dura in media ${ore(r.focusMedia)}` : ''}.</p>
         <div className="pt-1"><PulsanteRiepilogo oggi={oggi} /></div>
       </div>
-      <div className="grid gap-4 tablet:grid-cols-2 tablet:items-start">
-        <Scheda titolo="Ore per settimana" id="titolo-sett" nota="Le ultime 8 settimane, da lunedì. Contano lo studio segnato a mano e il Focus; le ore inserite a mano in Esami no.">
+      {/* Nessuna cella vuota: la prima riga sono due schede alte uguali, le altre stanno a tutta larghezza */}
+      <div className="grid gap-4 tablet:grid-cols-2">
+        <Scheda titolo="Ore per settimana" id="titolo-sett" className="flex flex-col" nota="Le ultime 8 settimane, da lunedì. Contano lo studio segnato a mano e il Focus; le ore inserite a mano in Esami no.">
           <BarreSettimane dati={sett} />
         </Scheda>
         <Scheda titolo="Ultime 4 settimane" id="titolo-cal">
           <Calendario giorni={giorni} oggi={oggi} />
         </Scheda>
         {esami.length > 0 && (
-          <Scheda titolo="Per esame, ultimi 28 giorni" id="titolo-esami" className="desktop:col-span-2">
+          <Scheda titolo="Per esame, ultimi 28 giorni" id="titolo-esami" className="grid content-start tablet:col-span-2">
             <Righe voci={esami} etichetta="Ore per esame negli ultimi 28 giorni" />
           </Scheda>
         )}
         {conFocus && (
-          <Scheda titolo="Quando studi in Focus" id="titolo-fasce" nota={`Dall’ora d’inizio delle sessioni: studi soprattutto ${({ Mattina: 'la mattina', Pomeriggio: 'il pomeriggio', Sera: 'la sera', Notte: 'di notte' })[migliore.nome]}.`}>
-            <Righe voci={fasce} etichetta="Minuti di Focus per momento del giorno" />
+          <Scheda titolo="Quando studi in Focus" id="titolo-fasce" className="grid content-start tablet:col-span-2" nota={`Dall’ora d’inizio delle sessioni: studi soprattutto ${({ Mattina: 'la mattina', Pomeriggio: 'il pomeriggio', Sera: 'la sera', Notte: 'di notte' })[migliore.nome]}.`}>
+            <Righe voci={fasce} etichetta="Minuti di Focus per momento del giorno" className="tablet:grid-cols-4 tablet:gap-x-6" />
           </Scheda>
         )}
       </div>
