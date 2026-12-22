@@ -84,7 +84,7 @@ export function fattiPrimaDi(fatti, oggi) {
   const somme = {};
   for (const [id, f] of Object.entries(fatti)) {
     if (eRichiamo(id, f)) continue; // il richiamo è fuori dalle ore dell'esame
-    if (f.data >= oggi && !(f.autonomo && f.data === oggi)) continue; // lo studio autonomo di oggi riduce subito il residuo
+    if (f.data >= oggi) continue; // lo studio di oggi, anche fuori da Focus, non cambia la quota di oggi
     somme[f.esameId] = (somme[f.esameId] ?? 0) + f.minuti;
   }
   return somme;

@@ -74,3 +74,9 @@ export function puntiMarginali(sessioni = [], nuova, { da = 0 } = {}) {
   const altre = (sessioni ?? []).filter((x) => x && x.id !== nuova.id);
   return puntiFocus([...altre, nuova], { da }).totale - puntiFocus(altre, { da }).totale;
 }
+
+// Quanto può valere lo studio che resta, se fatto tutto in Focus a partire da adesso.
+export function puntiPrevisti(sessioni, minuti, adesso, opzioni) {
+  if (!(minuti > 0)) return 0;
+  return puntiMarginali(sessioni, { id: 'previsto', inizio: adesso, fine: adesso + minuti * 60000, studioMin: minuti }, opzioni);
+}

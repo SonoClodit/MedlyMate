@@ -35,32 +35,37 @@ export function contaPer(fatti, idBlocco, esameId, minuti, oggi) {
   return { ...fatti, [idBlocco]: { esameId, minuti, data: fatti[idBlocco]?.data ?? oggi } };
 }
 
-// «Segna fatta» su una sessione di oggi (funzione pura, usata da Oggi).
-//  - la stessa sessione già spuntata o un blocco già chiuso: annulla (un blocco spuntato per intero torna com'era);
-//  - nessun minuto di Focus sul blocco: la sessione conta per intera, come prima;
-//  - minuti di Focus già registrati: il blocco si chiude per oggi accreditando solo quelli reali, il resto va nei
-//    recuperi (il blocco chiuso ha voce con minuti 0 e `chiuso`, i minuti reali restano quelli di Focus).
-// Restituisce i fatti nuovi e i numeri per il messaggio: accreditati, recuperi, parziale.
-export function segnaSessione({ fatti, sessione, daFare, oggi }) {
-  const b = sessione.blocco;
-  const senza = (chiave) => { const { [chiave]: _tolta, ...resto } = fatti; return resto; };
-  if (fatti[sessione.id]) return { fatti: senza(sessione.id), parziale: false, accreditati: 0, recuperi: 0 };
-  if (fatti[b]?.chiuso) return { fatti: senza(b), parziale: false, accreditati: 0, recuperi: 0 };
-  if (fatti[b]) { // blocco spuntato per intero: si toglie la spunta e le altre sue sessioni restano fatte
-    const intero = fatti[b];
-    const resto = senza(b);
-    for (const x of daFare.filter((y) => y.blocco === b && y.id !== sessione.id)) resto[x.id] = { esameId: intero.esameId, minuti: x.minuti, data: intero.data };
-    return { fatti: resto, parziale: false, accreditati: 0, recuperi: 0 };
+// «Segna fatta» sulla materia di oggi (funzione pura). `materia` è quella di avanzamentoOggi: accredita solo quello
+// che resta della quota (quota − studio già registrato oggi), sui suoi blocchi e senza orari: nessun doppio accredito.
+// Se non resta niente, annulla le spunte a mano; i minuti di Focus non si toccano mai.
+export function segnaSessione({ fatti, materia, oggi }) {
+  const nuovi = { ...fatti };
+  if (materia.resta <= 0) {
+    for (const k of materia.segnati) delete nuovi[k];
+    return { fatti: nuovi, accreditati: 0 };
   }
-  const reali = minutiFatti(fatti, b);
-  if (reali > 0) {
-    const totale = daFare.filter((x) => x.blocco === b).reduce((t, x) => t + x.minuti, 0);
-    return { fatti: { ...fatti, [b]: { esameId: sessione.esameId, minuti: 0, data: oggi, chiuso: true } }, parziale: true, accreditati: reali, recuperi: Math.max(0, totale - reali) };
+  let resta = materia.resta;
+  for (const b of materia.blocchi) {
+    const m = Math.min(resta, Math.max(0, b.minuti - minutiFatti(fatti, b.id)));
+    if (m <= 0) continue;
+    // la voce del blocco può contare per un altro esame (dati di prima): allora il resto va a parte
+    const k = fatti[b.id] && fatti[b.id].esameId !== materia.esameId ? `${b.id}|resto` : b.id;
+    const gia = fatti[k]?.esameId === materia.esameId ? fatti[k].minuti : 0;
+    nuovi[k] = { esameId: materia.esameId, minuti: gia + m, data: oggi };
+    resta -= m;
   }
-  return {
-    fatti: { ...fatti, [sessione.id]: { esameId: sessione.esameId, minuti: sessione.minuti, data: oggi, daMin: sessione.daMin, aMin: sessione.aMin } },
-    parziale: false, accreditati: sessione.minuti, recuperi: 0,
-  };
+  return { fatti: nuovi, accreditati: materia.resta - resta };
+}
+
+// «Ho studiato altro»: i minuti vanno all'esame studiato davvero, in una voce a parte; la materia del blocco resta
+// aperta. `chiavi`: le spunte del blocco da spostare.
+export function studiatoAltro(fatti, { blocco, chiavi = [], esameId, minuti, oggi }) {
+  if (!(minuti > 0)) return fatti;
+  const nuovi = { ...fatti };
+  for (const k of chiavi) delete nuovi[k];
+  const k = `${blocco}|altro|${esameId}`;
+  nuovi[k] = { esameId, minuti: (nuovi[k]?.minuti ?? 0) + minuti, data: oggi };
+  return nuovi;
 }
 
 // "Hai già studiato per questo esame?": ore inserite a mano dallo studente. Una sola voce per esame, datata

@@ -3,14 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registraStudioAutonomo } from '../src/core/giorno.js';
 import { creaSalvataggioAutonomo } from '../src/core/salvataggioautonomo.js';
-import { calcolaGiornata } from '../src/core/calcolo.js';
+import { fattiPrimaDi } from '../src/core/stato.js';
 import { unisciStati } from '../src/core/sincronia.js';
 
 const oggi = '2026-11-25';
-const impBase = { corso: 'medicina', anno: 2, oreStudio: { 0: 5, 1: 5, 2: 5, 3: 5, 4: 5, 5: 5, 6: 5 }, seguiti: null, tirocini: [], impegni: [], giornata: {}, sessioni: [], oreSessione: null, perGiorno: {} };
-const piani = [{ corso: 'medicina', anno: 2, nome: 'IMMUNOLOGIA', cfu: 9, tipo: 'mnemonico' }];
-const appelli = { IMMUNOLOGIA: { appelli: ['2027-01-15'], scelto: '2027-01-15' } };
-const residuo = (fatti) => { const d = calcolaGiornata({ oggi, imp: impBase, piani, appelli, fatti, chiave: 'medicina|2' }); return d.piano.blocchi.reduce((t, b) => t + b.minuti, 0) + d.piano.rischi.reduce((t, r) => t + r.mancantiMin, 0); };
+// Il residuo si riduce dal giorno dopo: la quota di oggi resta ferma (C-2).
+const residuo = (fatti) => -(fattiPrimaDi(fatti, '2026-11-26').IMMUNOLOGIA ?? 0);
 const autonomi = (f) => Object.values(f).filter((x) => x.autonomo);
 const minutiAuto = (f) => autonomi(f).reduce((t, x) => t + x.minuti, 0);
 

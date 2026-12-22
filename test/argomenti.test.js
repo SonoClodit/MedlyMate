@@ -60,3 +60,11 @@ test('argomentiPerSessioni: le sessioni di oggi si dividono gli argomenti in ord
   assert.equal(m.has('s2'), false);
   assert.equal(m.has('s0'), false);
 });
+
+test('argomentiPerMaterie: si dividono per materia e quota, non per sessione; chi ha finito non ne riceve', async () => {
+  const { argomentiPerMaterie } = await import('../src/core/argomenti.js');
+  const lista = ['a', 'b', 'c', 'd'].map((id, n) => ({ id, titolo: id, n, stato: null }));
+  const m = argomentiPerMaterie([{ esameId: 'X', quota: 180, resta: 60 }, { esameId: 'Y', quota: 120, resta: 0 }], { X: lista, Y: lista }, { X: 360, Y: 360 });
+  assert.deepEqual(m.get('X').map((a) => a.id), ['a', 'b']);
+  assert.equal(m.has('Y'), false);
+});

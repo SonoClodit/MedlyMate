@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { registraStudioAutonomo, togliStudioAutonomo } from '../src/core/giorno.js';
 import { punti } from '../src/core/traguardi.js';
 import { calcolaGiornata } from '../src/core/calcolo.js';
+import { avanzamentoOggi } from '../src/core/avanzamento.js';
+import { fattiPrimaDi } from '../src/core/stato.js';
 import { impostaArgomenti, segnaArgomento, argomentiDi } from '../src/core/argomenti.js';
 
 const oggi = '2026-11-25';
@@ -11,7 +13,6 @@ const impBase = { corso: 'medicina', anno: 2, oreStudio: { 0: 5, 1: 5, 2: 5, 3: 
 const piani = [{ corso: 'medicina', anno: 2, nome: 'IMMUNOLOGIA', cfu: 9, tipo: 'mnemonico' }];
 const appelli = { IMMUNOLOGIA: { appelli: ['2027-01-15'], scelto: '2027-01-15' } };
 const calcola = (fatti = {}, imp = impBase) => calcolaGiornata({ oggi, imp, piani, appelli, fatti, chiave: 'medicina|2' });
-const daStudiare = (d) => d.piano.blocchi.reduce((t, b) => t + b.minuti, 0) + d.piano.rischi.reduce((t, r) => t + r.mancantiMin, 0);
 
 test('si registra con data di oggi, esame e minuti, marcato come autonomo e manuale', () => {
   const r = registraStudioAutonomo({}, { esameId: 'IMMUNOLOGIA', minuti: 90, oggi, id: 'x1' });
@@ -26,10 +27,14 @@ test('non dà nessun MedlyPoint: né sessioni, né giorno con studio', () => {
   assert.equal(punti({ fatti, sessioni: [], esami: [] }).totale, 0);
 });
 
-test('riduce il carico residuo dell’esame di quei minuti', () => {
-  const prima = daStudiare(calcola());
-  const { fatti } = registraStudioAutonomo({}, { esameId: 'IMMUNOLOGIA', minuti: 120, oggi, id: 'x1' });
-  assert.equal(prima - daStudiare(calcola(fatti)), 120);
+test('riduce quello che resta oggi ma non la quota; dal giorno dopo riduce il carico residuo', () => {
+  const prima = calcola();
+  const { fatti } = registraStudioAutonomo({}, { esameId: 'IMMUNOLOGIA', minuti: 60, oggi, id: 'x1' });
+  const dopo = calcola(fatti);
+  assert.deepEqual(dopo.quoteOggi, prima.quoteOggi);
+  const resta = (d, f) => avanzamentoOggi({ quote: d.quoteOggi, fatti: f, oggi, esami: d.esami }).materie[0].resta;
+  assert.equal(resta(prima, {}) - resta(dopo, fatti), 60);
+  assert.deepEqual(fattiPrimaDi(fatti, '2026-11-26'), { IMMUNOLOGIA: 60 });
 });
 
 test('più registrazioni si sommano, ognuna con il suo id', () => {
@@ -37,7 +42,7 @@ test('più registrazioni si sommano, ognuna con il suo id', () => {
   fatti = registraStudioAutonomo(fatti, { esameId: 'IMMUNOLOGIA', minuti: 60, oggi, id: 'a' }).fatti;
   fatti = registraStudioAutonomo(fatti, { esameId: 'IMMUNOLOGIA', minuti: 45, oggi, id: 'b' }).fatti;
   assert.equal(Object.keys(fatti).length, 2);
-  assert.equal(daStudiare(calcola()) - daStudiare(calcola(fatti)), 105);
+  assert.deepEqual(fattiPrimaDi(fatti, '2026-11-26'), { IMMUNOLOGIA: 105 });
 });
 
 test('minuti non validi: errore e nulla cambia', () => {

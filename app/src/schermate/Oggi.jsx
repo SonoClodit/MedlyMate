@@ -55,7 +55,7 @@ function Testa({ g, oraMin }) {
 // MedlyPoints di Focus accanto a "Inizia Focus", con la moneta. Col nuovo sistema attivo il valore è quello di puntiPrevisti (i punti
 // arrivano solo da Focus: nel percorso la sessione non ne mostra); prima dell'attivazione resta quello di sempre (+15 per Focus, +10 per "Segna fatta").
 const PuntiFocus = ({ a, className = '' }) => {
-  const n = nuovoSistema() ? puntiPrevisti(a.daMin, a.aMin) : PUNTI.focus;
+  const n = nuovoSistema() ? puntiPrevisti(a.minuti) : PUNTI.focus;
   return <span className={`inline-flex items-center gap-1 numeri ${className}`}><Moneta size={16} />+{n}</span>;
 };
 
@@ -281,7 +281,7 @@ function Riga({ voce, oggi, d, onAvvia, onCambia, onPasto, espansa = true, onApr
             </button>
           )}
           <motion.button type="button" whileTap={ridotto ? undefined : { scale: 0.97 }} transition={molle.tocco}
-            onClick={() => { const r = cambiaFatto(a.id, d, oggi); if (r?.parziale) chiudi?.({ ...r, testo: `Sessione chiusa: accreditati ${r.accreditati} min reali, ${r.recuperi} min spostati nei recuperi` }); }} aria-pressed={Boolean(a.fatto)}
+            onClick={() => { const r = cambiaFatto(a.id, d, oggi); if (r?.parziale) chiudi?.(r); }} aria-pressed={Boolean(a.fatto)}
             aria-label={`${a.fatto ? 'Fatta, annulla' : 'Segna fatta'}: ${a.esame}`}
             className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[0.88rem] font-bold transition-colors ${a.fatto ? 'bg-grafica/15 text-grafica bordo-sottile hover:bg-grafica/25' : 'bg-superficie text-testo-2 bordo-sottile hover:text-azione active:bg-tenue'}`}>
             <Icona nome="spunta" size={16} />{a.fatto ? 'Fatta · Annulla' : 'Segna fatta'}

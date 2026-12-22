@@ -80,3 +80,9 @@ export function argomentiPerSessioni(sessioni, liste, restanti) {
   }
   return out;
 }
+
+// Gli argomenti di oggi per materia (materie di avanzamentoOggi): ognuna, se ancora aperta, ne prende in
+// proporzione alla sua quota. La quota è ferma tutto il giorno, quindi anche la scelta.
+export function argomentiPerMaterie(materie, liste, restanti) {
+  return argomentiPerSessioni(materie.map((m) => ({ id: m.esameId, esameId: m.esameId, minuti: m.quota, fatto: m.resta <= 0 })), liste, restanti);
+}

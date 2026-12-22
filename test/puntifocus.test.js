@@ -125,3 +125,10 @@ test('una sessione piccola sovrapposta quasi del tutto non cresce con i residui:
   const r = puntiFocus([s('a', 0, 120), s('b', 10, 20)]);                  // b è dentro a
   assert.equal(r.minuti, 120);
 });
+
+test('puntiPrevisti: dai minuti che restano, come una sessione che parte adesso', async () => {
+  const { puntiPrevisti } = await import('../src/core/puntifocus.js');
+  const adesso = Date.parse('2026-12-10T09:00:00Z');
+  assert.equal(puntiPrevisti([], 60, adesso, { da: 0 }), 20);
+  assert.equal(puntiPrevisti([], 0, adesso, { da: 0 }), 0);
+});
