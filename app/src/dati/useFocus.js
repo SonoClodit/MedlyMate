@@ -7,8 +7,6 @@ import { segnaPagineSessione } from '@core/pagine.js';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from './archivio.js';
 import { oggiLocale } from './tempo.js';
 import { chiudiTurno } from './stanze.js';
-import { avvisaTappa } from './notificaPausa.js';
-import { dati, utente } from './supabase.js';
 
 const SEGNO_MS = 30_000;
 
@@ -20,16 +18,6 @@ export function useFocus() {
 
 
   const salva = (s) => scrivi(CHIAVI.focus, s);
-
-  // Tappa di Focus (obiettivo, fine tratto dei cicli, fine materia del programma): con l'app aperta la notifica
-  // arriva all'ora giusta (timer); con l'app chiusa la manda il server (focus_avvisa, più sotto).
-  useEffect(() => {
-    if (!aperta || aperta.stanza) return undefined;
-    const t = focus.prossimaTappa(aperta, Date.now());
-    if (!t) return undefined;
-    const timer = setTimeout(() => avvisaTappa(t), Math.max(0, t.quando - Date.now()));
-    return () => clearTimeout(timer);
-  }, [aperta?.id, aperta?.stato, aperta?.obiettivoMin, aperta?.segmenti?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Alla riapertura e quando l'app torna visibile: un'assenza lunga non diventa studio da sola.
   useEffect(() => {
@@ -49,17 +37,6 @@ export function useFocus() {
     }, SEGNO_MS);
     return () => { document.removeEventListener('visibilitychange', visibile); clearInterval(t); };
   }, []);
-
-  // Notifica di fine blocco: il server la manda all'ora giusta anche con l'app chiusa. Si ricalcola solo quando
-  // cambia lo stato (avvio, pausa, ripresa, fine), non a ogni tick. Senza un obiettivo, o in stanza, si annulla.
-  useEffect(() => {
-    if (!utente()) return;
-    const tappa = aperta && !aperta.stanza ? focus.prossimaTappa(aperta, Date.now()) : null;
-    const corpo = tappa
-      ? { p_quando: new Date(tappa.quando).toISOString(), p_titolo: tappa.titolo, p_testo: tappa.testo, p_url: '/#focus' }
-      : { p_quando: null, p_titolo: '', p_testo: '', p_url: '/' };
-    dati('/rest/v1/rpc/focus_avvisa', { metodo: 'POST', corpo }).catch(() => { /* senza rete: niente notifica */ });
-  }, [aperta?.id, aperta?.stato, aperta?.obiettivoMin, aperta?.segmenti?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const azione = useCallback((fn) => {
     const s = leggi(CHIAVI.focus, null);
@@ -84,8 +61,8 @@ export function useFocus() {
     cambia: (attivita, quando) => azione((s, ora) => focus.cambiaAttivita(s, quando ?? ora, attivita)),
     correggi: (attivita) => azione((s, ora) => focus.correggiMateria(s, ora, attivita)),
     termina: () => azione(focus.termina),
-    // ciclo finito: lo studente ha visto l'avviso (la pausa resta una sua decisione)
-    confermaAvviso: () => azione((s, ora) => focus.confermaAvviso(s, ora)),
+    // lo studente ha visto il popup di una tappa (la pausa resta una sua decisione)
+    confermaTappa: (chiave) => azione((s, ora) => focus.confermaTappa(s, ora, chiave)),
     rispondiAssenza: (studiavo) => { azione((s, ora) => focus.rispondiAssenza(s, ora, studiavo)); setAssenza(null); },
     // "Completa sessione": minuti reali nel registro dei blocchi fatti (il blocco conta come fatto solo se
     // lo studente lo dice completato) e la sessione nello storico sincronizzato; poi si torna alla casa di Focus.

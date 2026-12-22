@@ -92,13 +92,15 @@ export function FoglioScuro({ titolo, onChiudi, children, largo = false }) {
 export function Conferma({ titolo, children, onSi, onNo, onEsc = onNo ?? onSi, si, no, pericolo = false }) {
   const ridotto = useReducedMotion();
   const pannello = useRef(null);
-  useEffect(() => {
+  const esci = useRef(onEsc);
+  esci.current = onEsc;
+  useEffect(() => { // solo all'apertura: i ridisegni (l'orologio) non devono spostare il fuoco
     const prima = document.activeElement;
     pannello.current?.querySelector('[data-azioni] button')?.focus();
-    const esc = (e) => { if (e.key === 'Escape') onEsc(); };
+    const esc = (e) => { if (e.key === 'Escape') esci.current(); };
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('keydown', esc); prima?.focus?.(); };
-  }, [onEsc]);
+  }, []);
   return (
     <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
       <motion.div ref={pannello} role="alertdialog" aria-modal="true" aria-labelledby="conferma-titolo"

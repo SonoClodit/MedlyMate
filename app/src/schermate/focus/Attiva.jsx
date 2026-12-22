@@ -2,7 +2,7 @@
 // In pausa l'ambiente si spegne verso il grigio-verde, il tempo di studio resta fermo e si vede quanto dura la pausa.
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { tempi, pausaDovuta, statoCiclo } from '@core/focus.js';
+import { tempi } from '@core/focus.js';
 import { studioPerEsame, conStudio } from '@core/avanzamento.js';
 import { formatoDurata } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
@@ -149,17 +149,6 @@ function Proposte({ proposte, onPausa, onNonOra }) {
   );
 }
 
-// Modo cicli: a fine tratto di studio compare l'avviso, e resta finché lo studente non lo conferma.
-// Non mette in pausa da solo: la pausa la decide lui.
-function AvvisoPausa({ minuti, onOk }) {
-  return (
-    <div role="alert" className="focus-scheda flex w-full max-w-[440px] flex-wrap items-center gap-x-3 gap-y-2 rounded-[22px] p-3 pl-4">
-      <span className="min-w-0 flex-1 text-[0.92rem]"><b>È ora di fare pausa</b><span className="block text-focus-testo-2">Hai studiato {minuti} min. La pausa la decidi tu.</span></span>
-      <FPulsante className="h-11 px-4 text-[0.9rem]" onClick={onOk}>Ho capito</FPulsante>
-    </div>
-  );
-}
-
 // stanza: la stanza di studio insieme (app/src/dati/stanze.js) se questa sessione la segue. L'host mette in pausa,
 // riprende e termina per tutti; chi segue propone pause all'host, finisce quando vuole (solo per sé, resta nella
 // stanza per il turno dopo) o esce dalla stanza e continua da solo.
@@ -184,8 +173,6 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
   };
   const ridotto = useReducedMotion();
   const ora = useOrologio(5_000);
-  const dovuta = s.modo === 'cicli' ? pausaDovuta(s, ora) : null;
-  const minutiCiclo = dovuta ? Math.round(statoCiclo(s, ora).durataMs / 60_000) : 0;
   const corrente = [...s.segmenti].reverse().find((x) => x.tipo === 'studio');
   const inPausa = s.stato === 'pausa';
   const vivoMin = Math.floor(tempi(s, ora).studioMs / 60_000);
@@ -247,7 +234,6 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
           <Avanzamento sessione={s} d={d} />
 
           <div className="grid w-full justify-items-center gap-3">
-            {dovuta && <AvvisoPausa minuti={minutiCiclo} onOk={f.confermaAvviso} />}
             {guida && <Proposte proposte={proposte} onPausa={perTutti(f.pausa, 'pausa')} onNonOra={() => proposte.forEach((p) => stanza.lascia(p.user_id))} />}
             <div className="flex items-start justify-center gap-8 pt-1 tablet:gap-14">
               <TastoTondo etichetta="Cambia attività" sotto="Cambia" onClick={() => setFoglio(true)}><Icona nome="scambia" size={22} /></TastoTondo>

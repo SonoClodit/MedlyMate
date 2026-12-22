@@ -9,6 +9,8 @@ import { schermata, curvaUscita, curvaIos, curvaPagina, pagina, motoAvviso } fro
 import { useGiornata } from './dati/useGiornata.js';
 import { annoDaCoorte, coorteDaAnno } from '@core/annoCorso.js';
 import { useFocus } from './dati/useFocus.js';
+import { useTappeFocus } from './dati/tappeFocus.js';
+import { AvvisoTappa } from './componenti/AvvisoTappa.jsx';
 import { provaAttiva } from './dati/prova.js';
 import { oggiLocale, oraLocale, useOrologio } from './dati/tempo.js';
 import { usePercorso } from './dati/percorso.js';
@@ -247,6 +249,7 @@ function AppPrincipale({ onEsci }) {
   const ridotto = useReducedMotion();
   const nomeDi = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id ?? 'Studio');
   const f = useFocus();
+  useTappeFocus(f, d.avanzamento.materie, nomeDi);
   const percorsoBase = usePercorso(d, oggi);
   const cacheG = cacheGiocatore();
   // Punti da Focus: con T nullo (oggi) eco.percorso è il percorso di sempre, identico
@@ -567,6 +570,7 @@ function AppPrincipale({ onEsci }) {
     <AnimatePresence>
       {inFocus && <PassaggioFocus key="focus"><Focus f={f} d={d} nomeDi={nomeDi} onEsci={esciDaFocus} insieme={gioco && giocatore.profilo ? insieme : null} stanza={stanza} avvisoEsterno={avvisoFocus} /></PassaggioFocus>}
     </AnimatePresence>
+    <AvvisoTappa f={f} materie={d.avanzamento.materie} nomeDi={nomeDi} />
     </AvvioFocus.Provider>
   );
 }

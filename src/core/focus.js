@@ -5,9 +5,12 @@
 // sessione: { id, modo, obiettivoMin, stato: 'attiva'|'pausa'|'finita', inizio, fine, ultimoSegno, cambi, segmenti }
 // segmento: { tipo: 'studio'|'pausa'|'interruzione', da, a (null = aperto), esameId?, argomento?, bloccoId? }
 
+import { studioPerEsame } from './avanzamento.js';
+import { eRichiamo } from './richiamo.js';
+
 // Oltre questa assenza (app chiusa o in background, schermo bloccato) si chiede allo studente se stava studiando:
 // il tempo fuori non diventa studio da solo.
-export const SOGLIA_ASSENZA_MS = 2 * 60_000;
+export const SOGLIA_ASSENZA_MS = 15 * 60_000; // 15 minuti, come in CLAUDE.md
 export const MODI = ['libero', 'programmato', 'cicli'];
 
 const attivitaDi = (seg) => ({ esameId: seg.esameId, argomento: seg.argomento, bloccoId: seg.bloccoId, ...(seg.minuti ? { minuti: seg.minuti } : {}) });
@@ -73,28 +76,75 @@ export function fineBlocco(s, ora) {
   return manca > 0 ? ora + manca : null;
 }
 
-// Prossima tappa di una sessione attiva: quando scatta e cosa dice. Obiettivo: fine del tempo previsto;
-// cicli: fine del tratto di studio; libero: fine dei minuti pianificati della materia (solo materie del programma).
-export function prossimaTappa(s, ora) {
-  if (!s || s.stato !== 'attiva') return null;
+// Libero: quanto manca alle ore previste oggi per la materia in corso (`materie`: avanzamentoOggi, quota e già
+// registrato). Senza quota (richiamo, materia fuori dal programma) valgono i minuti scelti all'avvio.
+// Null se non c'è un traguardo o era già completato prima di questa sessione.
+function mancaMateria(s, ora, materie) {
+  const corrente = ultimoStudio(s);
+  if (!corrente?.esameId) return null;
+  const materia = !eRichiamo(corrente.bloccoId ?? '', corrente) && materie.find((m) => m.esameId === corrente.esameId && m.quota > 0);
+  if (materia) {
+    const previsti = materia.quota - materia.fatto;
+    if (previsti <= 0) return null;
+    return { esameId: corrente.esameId, minuti: materia.quota, mancaMs: previsti * 60_000 - (studioPerEsame(s.segmenti, ora)[corrente.esameId] ?? 0) };
+  }
+  if (!corrente.minuti) return null;
+  const fatto = s.segmenti.reduce((n, x) => (x.tipo === 'studio' && x.esameId === corrente.esameId && x.argomento === corrente.argomento
+    ? n + Math.max(0, (x.a ?? ora) - x.da) : n), 0);
+  return { esameId: corrente.esameId, minuti: corrente.minuti, mancaMs: corrente.minuti * 60_000 - fatto };
+}
+
+// Prossima tappa futura di una sessione: quando scatta e cosa dice la notifica. Obiettivo: fine del tempo previsto;
+// cicli: fine del tratto di studio o, con la pausa messa dallo studente, fine della pausa; libero: ore di oggi della materia.
+export function prossimaTappa(s, ora, { materie = [], nome } = {}) {
+  if (!s || s.stato === 'finita') return null;
+  if (s.modo === 'cicli') {
+    const c = statoCiclo(s, ora);
+    if (!c || c.raggiunto) return null;
+    const quando = ora + (c.durataMs - c.trascorsoMs);
+    if (s.stato === 'pausa') return { quando, titolo: 'È il momento di ricominciare', testo: 'La pausa è finita. Quando vuoi, premi play.' };
+    return { quando, titolo: 'È il momento di fare pausa', testo: `Hai studiato ${s.ciclo.studioMin} min. Quando vuoi, metti in pausa.` };
+  }
+  if (s.stato !== 'attiva') return null;
   if (s.modo === 'programmato') {
     const quando = fineBlocco(s, ora);
     return quando ? { quando, titolo: 'Obiettivo raggiunto', testo: 'Hai completato il tempo previsto. Tocca per fare una pausa o continuare.' } : null;
   }
+  const m = mancaMateria(s, ora, materie);
+  if (!m || m.mancaMs <= 0) return null;
+  const materia = nome?.(m.esameId) ?? ultimoStudio(s).argomento ?? 'Materia';
+  return { quando: ora + m.mancaMs, titolo: 'Tempo di studio completato', testo: `${materia}: ${m.minuti} min di oggi. Tocca per dire se continuare.` };
+}
+
+// La tappa da prenotare: calcolata dall'inizio del tratto in corso, così l'orario resta lo stesso finché lo studente
+// non fa qualcosa (e il semplice passare del tempo non la fa sparire prima che il server la mandi).
+export const tappaDaProgrammare = (s, opzioni) => (s && s.stato !== 'finita' ? prossimaTappa(s, s.segmenti.at(-1).da, opzioni) : null);
+
+// Traguardo raggiunto da dire con un popup (app aperta), finché lo studente non lo conferma. Con un'assenza ancora
+// senza risposta non scatta niente: quel tempo non è studio.
+export function tappaRaggiunta(s, ora, { materie = [], nome } = {}) {
+  if (!s || s.stato === 'finita' || ripristina(s, ora).chiedere) return null;
+  const nuova = (t) => ((s.avvisate ?? []).includes(t.chiave) ? null : t);
   if (s.modo === 'cicli') {
+    const dovuta = pausaDovuta(s, ora);
+    if (dovuta) return nuova({ tipo: 'fine-studio', chiave: `fine-studio|${dovuta.numero}`, titolo: 'È iniziata la pausa', testo: `Hai studiato ${s.ciclo.studioMin} min: è il momento di fare pausa. La pausa la metti tu.` });
     const c = statoCiclo(s, ora);
-    if (!c || c.fase !== 'studio' || c.raggiunto) return null;
-    return { quando: ora + (c.durataMs - c.trascorsoMs), titolo: 'È ora di fare pausa', testo: `Hai studiato ${s.ciclo.studioMin} min. Quando vuoi, metti in pausa.` };
+    if (s.stato !== 'pausa' || !c?.raggiunto || c.fase !== 'pausa') return null;
+    return nuova({ tipo: 'fine-pausa', chiave: `fine-pausa|${c.numero}`, titolo: 'È finita la pausa', testo: 'È il momento di ricominciare: premi play quando vuoi.' });
   }
-  if (s.modo === 'libero') {
-    const ultimo = s.segmenti.at(-1);
-    if (!ultimo || ultimo.tipo !== 'studio' || ultimo.a != null || !ultimo.minuti || !ultimo.esameId) return null;
-    const fatto = s.segmenti.reduce((n, x) => (x.tipo === 'studio' && x.esameId === ultimo.esameId && x.argomento === ultimo.argomento
-      ? n + Math.max(0, (x.a ?? ora) - x.da) : n), 0);
-    const manca = ultimo.minuti * 60_000 - fatto;
-    return manca > 0 ? { quando: ora + manca, titolo: 'Tempo di studio completato', testo: `${ultimo.argomento ?? 'Materia'}: ${ultimo.minuti} min. Tocca per fare una pausa o continuare.` } : null;
+  if (s.modo === 'programmato') {
+    if (!s.obiettivoMin || tempi(s, ora).studioMs < s.obiettivoMin * 60_000) return null;
+    return nuova({ tipo: 'obiettivo', chiave: 'obiettivo', titolo: 'Obiettivo raggiunto', testo: `Hai completato i ${s.obiettivoMin} min previsti.` });
   }
-  return null;
+  const m = mancaMateria(s, ora, materie);
+  if (!m || m.mancaMs > 0) return null;
+  const materia = nome?.(m.esameId) ?? 'questa materia';
+  return nuova({ tipo: 'materia', chiave: `materia|${m.esameId}`, titolo: 'Ore di oggi completate', testo: `Hai completato le ore previste per ${materia} oggi. Vuoi continuare a studiare?` });
+}
+
+export function confermaTappa(s, ora, chiave) {
+  const x = chiave.startsWith('fine-studio|') ? confermaAvviso(s, ora) : s;
+  return (x.avvisate ?? []).includes(chiave) ? x : { ...x, avvisate: [...(x.avvisate ?? []), chiave] };
 }
 
 export function tempi(s, ora) {

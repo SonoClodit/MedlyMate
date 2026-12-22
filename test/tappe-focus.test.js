@@ -21,7 +21,7 @@ test('cicli da 45: pausa a 45 minuti esatti', () => {
   const s = avvia({ id: 'a', ora: t0, attivita: {}, modo: 'cicli', ciclo: { studioMin: 45, pausaMin: 10 } });
   const t = prossimaTappa(s, t0 + 10 * MIN);
   assert.equal(t.quando, t0 + 45 * MIN);
-  assert.equal(t.titolo, 'È ora di fare pausa');
+  assert.equal(t.titolo, 'È il momento di fare pausa');
 });
 
 test('cicli da 50: pausa a 50 minuti, non a 45', () => {
@@ -29,9 +29,9 @@ test('cicli da 50: pausa a 50 minuti, non a 45', () => {
   assert.equal(prossimaTappa(s, t0 + 5 * MIN).quando, t0 + 50 * MIN);
 });
 
-test('cicli in pausa o tratto già finito: nessuna tappa futura', () => {
+test('cicli: in pausa la tappa è la fine della pausa; tratto già finito, nessuna tappa', () => {
   const s = avvia({ id: 'a', ora: t0, attivita: {}, modo: 'cicli', ciclo: { studioMin: 45, pausaMin: 10 } });
-  assert.equal(prossimaTappa(pausa(s, t0 + 5 * MIN), t0 + 6 * MIN), null);
+  assert.equal(prossimaTappa(pausa(s, t0 + 5 * MIN), t0 + 6 * MIN).quando, t0 + 15 * MIN);
   assert.equal(prossimaTappa(s, t0 + 46 * MIN), null);
 });
 
