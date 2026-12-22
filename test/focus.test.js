@@ -98,12 +98,14 @@ test('ripristina: dopo un\'assenza breve la sessione continua senza domande', ()
   assert.equal(r.sessione, s);
 });
 
-test('ripristina: da 15 minuti di assenza chiede, il tempo non diventa studio da solo', () => {
-  let s = segno(nuova(), T0 + 10 * MIN);
-  assert.equal(ripristina(s, T0 + 24 * MIN).chiedere, false);
-  const r = ripristina(s, T0 + 25 * MIN);
-  assert.equal(r.chiedere, true);
-  assert.equal(r.assenzaMs, 15 * MIN);
+test('ripristina: 4 minuti di assenza non fanno domande; 5, 10 e 20 sì', () => {
+  const s = segno(nuova(), T0 + 10 * MIN);
+  assert.equal(ripristina(s, T0 + 14 * MIN).chiedere, false);
+  for (const min of [5, 10, 20]) {
+    const r = ripristina(s, T0 + (10 + min) * MIN);
+    assert.equal(r.chiedere, true, `${min} minuti`);
+    assert.equal(r.assenzaMs, min * MIN);
+  }
 });
 
 test('ripristina: dopo un\'assenza lunga chiede, senza contare ancora nulla in più', () => {

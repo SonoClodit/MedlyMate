@@ -12,8 +12,8 @@ const libero = (a = att) => avvia({ id: 'l', ora: T0, attivita: a, modo: 'libero
 const vivo = (s, min) => segno(s, T0 + min * MIN); // l'app è rimasta aperta fino a quel momento
 const materie = [{ esameId: 'ana', quota: 90, fatto: 30 }, { esameId: 'fis', quota: 40, fatto: 0 }];
 
-test('la soglia di assenza è di 15 minuti', () => {
-  assert.equal(SOGLIA_ASSENZA_MS, 15 * MIN);
+test('la domanda «stavi studiando?» parte da 5 minuti di assenza', () => {
+  assert.equal(SOGLIA_ASSENZA_MS, 5 * MIN);
 });
 
 test('1. obiettivo: popup quando lo studio arriva all’obiettivo, una volta sola', () => {

@@ -10,7 +10,7 @@ import { eRichiamo } from './richiamo.js';
 
 // Oltre questa assenza (app chiusa o in background, schermo bloccato) si chiede allo studente se stava studiando:
 // il tempo fuori non diventa studio da solo.
-export const SOGLIA_ASSENZA_MS = 15 * 60_000; // 15 minuti, come in CLAUDE.md
+export const SOGLIA_ASSENZA_MS = 5 * 60_000; // 5 minuti: sopra questa assenza l'app chiede, come in CLAUDE.md
 export const MODI = ['libero', 'programmato', 'cicli'];
 
 const attivitaDi = (seg) => ({ esameId: seg.esameId, argomento: seg.argomento, bloccoId: seg.bloccoId, ...(seg.minuti ? { minuti: seg.minuti } : {}) });
