@@ -5,7 +5,7 @@ import { elencoInsegnamenti } from '@core/orari.js';
 import { migraSeguiti } from '@core/importazione.js';
 import { formatoDurata, nomeLeggibile, GIORNI } from '@core/testi.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
-import { basePasti, cambiaAbituale, FASCE_PASTI } from '@core/abitudini.js';
+import { basePasti, cambiaDurata } from '@core/abitudini.js';
 import { Pulsante } from '../componenti/base.jsx';
 import { Scelta, Segmenti, Spunta } from '../componenti/moduli.jsx';
 import { Icona, Monogramma } from '../componenti/Icona.jsx';
@@ -143,17 +143,15 @@ export function PassoOre({ imp, inProfilo = false }) {
       </section>
       <section aria-labelledby="titolo-pasti" className={scheda}>
         <h2 id="titolo-pasti" className="font-sans text-[1rem] font-bold tracking-normal">I tuoi pasti</h2>
-        <p className="text-dettaglio text-testo-3">Sono orari di riferimento: dopo qualche giorno MedlyMate li affina da sola, e un pasto lo correggi dal turno di oggi.</p>
+        <p className="text-dettaglio text-testo-3">Conta solo quanto durano: queste ore si tolgono ogni giorno dal tempo libero per studiare, a qualunque ora tu mangi.</p>
         <div className="grid divide-y divide-linea">
-          {Object.entries({ pranzo: 'Pranzo di solito', cena: 'Cena di solito' }).map(([fascia, etichetta]) => {
+          {Object.entries({ pranzo: 'Durata del pranzo', cena: 'Durata della cena' }).map(([fascia, etichetta]) => {
             const p = basePasti(imp)[fascia];
             const durata = p.aMin - p.daMin;
-            const [da, a] = FASCE_PASTI[fascia];
-            const inizi = tra(da, Math.min(a, 1350), 15);
-            if (!inizi.includes(p.daMin)) inizi.push(p.daMin);
+            const durate = [...new Set([0, 15, 30, 45, 60, 75, 90, 120, durata])].sort((x, y) => x - y);
             return (
-              <Scelta key={fascia} inRiga etichetta={etichetta} valore={String(p.daMin)} onCambia={(v) => salva(cambiaAbituale(imp, fascia, { daMin: Number(v), aMin: Number(v) + durata }, oggiLocale()))}
-                opzioni={inizi.sort((x, y) => x - y).map((m) => ({ valore: String(m), testo: orarioOpz(m) }))} />
+              <Scelta key={fascia} inRiga etichetta={etichetta} valore={String(durata)} onCambia={(v) => salva(cambiaDurata(imp, fascia, Number(v)))}
+                opzioni={durate.map((m) => ({ valore: String(m), testo: m ? formatoDurata(m) : 'Niente' }))} />
             );
           })}
         </div>
@@ -186,7 +184,7 @@ export function Configurazione({ onFinita }) {
 
   const vai = (verso) => {
     const i = PASSI.indexOf(passo);
-    // gli orari di pranzo e cena mostrati diventano le abitudini di partenza solo quando lo studente prosegue
+    // le durate di pranzo e cena mostrate si salvano quando lo studente prosegue
     if (verso > 0 && passo === 'ore' && !leggi(CHIAVI.impostazioni, {}).pastiAbituali) salva({ pastiAbituali: basePasti(leggi(CHIAVI.impostazioni, {})) });
     if (verso < 0) salva({ passo: PASSI[Math.max(0, i - 1)] });
     else if (i < PASSI.length - 1) salva({ passo: PASSI[i + 1] });

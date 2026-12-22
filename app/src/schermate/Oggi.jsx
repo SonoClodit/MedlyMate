@@ -270,7 +270,7 @@ function Percorso({ d, oggi, richiami, onAvvia, onCambia, onAutonomo }) {
   );
 }
 
-// Gli unici orari veri della pagina: lezioni, tirocini, impegni (e i pasti previsti).
+// Gli unici orari veri della pagina: lezioni, tirocini, impegni.
 function LezioniImpegni({ voci }) {
   return (
     <Scheda aria-labelledby="impegni-titolo" className="grid gap-2">

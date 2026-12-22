@@ -78,15 +78,15 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
       testo: 'Hai completato le ore di studio previste. Le ore di ripasso sono solo per ripassare, non contano nelle ore di studio.',
     });
   }
-  // rete di sicurezza: lo studio di oggi contro il tempo libero tra lezioni e impegni (il richiamo non conta)
-  const spazio = finestreStudio(valide, opzioniDel(oggi, opzioni)).reduce((t, [da, a]) => t + (a - da), 0);
+  // rete di sicurezza: lo studio di oggi contro il tempo libero tra lezioni, impegni e pasti (il richiamo non conta)
+  const spazio = Math.max(0, finestreStudio(valide, opzioniDel(oggi, opzioni)).reduce((t, [da, a]) => t + (a - da), 0) - (opzioni.pastiMin ?? 0));
   const richiesti = diOggi.filter((b) => b.tipo !== 'richiamo').reduce((t, b) => t + b.minuti, 0);
   const senzaSpazio = Math.max(0, richiesti - spazio);
   if (senzaSpazio > 0) {
     avvisi.push({
       tipo: 'senza-spazio',
       titolo: `${formatoDurata(senzaSpazio)} ${singolare(senzaSpazio) ? 'non entra' : 'non entrano'} nella giornata`,
-      testo: 'Tra lezioni e impegni oggi non c’è spazio per tutto lo studio previsto. Le ore restano nel conto: il piano le ridistribuisce nei giorni che restano.',
+      testo: 'Tra lezioni, impegni e pasti oggi non c’è spazio per tutto lo studio previsto. Le ore restano nel conto: il piano le ridistribuisce nei giorni che restano.',
     });
   }
 

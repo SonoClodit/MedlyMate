@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import { unisciStati } from '../src/core/sincronia.js';
 import { giornata } from '../src/core/oggi.js';
 import { registraStudioAutonomo, togliStudioAutonomo } from '../src/core/giorno.js';
-import { registraPasto, impostaPasto, togliPasto, pastiDelGiorno } from '../src/core/abitudini.js';
 import { aggiornaImpegno } from '../src/core/occupazioni.js';
 import { punti } from '../src/core/traguardi.js';
 
@@ -129,24 +128,7 @@ test('C nessun punto in nessuna combinazione di dati autonomi', () => {
   assert.deepEqual(Object.keys(togliStudioAutonomo(f, 'E|autonomo|3')).length, 19);
 });
 
-// ---------- D. pasti e impegni ----------
-const base0 = { perGiorno: {}, pastiStorico: { pranzo: [], cena: [] }, impegni: [] };
-test('D pasti: Togli vs Non oggi, conferma, solo oggi, di solito, futuro, un solo record per fascia/data', () => {
-  const dom = '2026-12-03';
-  let r = impostaPasto(base0, dom, 'pranzo', { daMin: h('13'), aMin: h('13:45') }, { id: 'a', oggi: dom });
-  let s = { ...base0, pastiStorico: r.pastiStorico, perGiorno: { [dom]: r.giorno } };
-  r = impostaPasto(s, dom, 'pranzo', { daMin: h('13:15'), aMin: h('14') }, { id: 'b', oggi: dom });
-  s = { ...s, pastiStorico: r.pastiStorico, perGiorno: { [dom]: r.giorno } };
-  assert.equal(s.pastiStorico.pranzo.length, 1);
-  assert.equal(s.pastiStorico.pranzo[0].daMin, h('13:15'));
-  const t = togliPasto(s, dom, 'pranzo');
-  assert.equal(t.pastiStorico.pranzo.length, 0);
-  assert.deepEqual(t.giorno.pastiNo, ['pranzo']);
-  r = impostaPasto(s, '2026-12-09', 'cena', { daMin: h('20'), aMin: h('21') }, { id: 'c', oggi: dom });
-  assert.equal(r.pastiStorico.cena.length, 0, 'futuro: non tocca l’abitudine');
-  r = impostaPasto(s, dom, 'cena', { daMin: h('20'), aMin: h('21') }, { id: 'd', oggi: dom, soloOggi: true });
-  assert.equal(r.pastiStorico.cena.length, 0, 'solo oggi: non tocca l’abitudine');
-});
+// ---------- D. impegni ----------
 test('D impegni: modifica conserva id e campi, senza margini si toglie e si rimette, uscita improvvisa modificabile', () => {
   const uscita = { id: 'u1', nome: 'Uscita', ricorrente: false, giorni: [], data: '2026-12-03', daMin: h('15'), aMin: h('18'), senzaMargine: true };
   const r = aggiornaImpegno([uscita], 'u1', { aMin: h('19'), nome: 'Uscita con amici' });

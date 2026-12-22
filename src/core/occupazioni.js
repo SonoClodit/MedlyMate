@@ -1,5 +1,4 @@
 import { eachDay, weekdayOf } from './dates.js';
-import { fasciaDi } from './abitudini.js';
 
 export const INIZIO_MIN = 8 * 60; // giornata utile 08:00–22:00
 export const FINE_MIN = 22 * 60;
@@ -65,22 +64,10 @@ export function opzioniDel(data, opzioni = {}) {
   return giornataDi({ ...opzioni, ...(Number.isFinite(inizio) ? { inizioMin: inizio } : {}) });
 }
 
-// Pause, pasti e uscite: niente margine attorno e niente tempo per prepararsi (non c'è un'aula da raggiungere).
-// Un solo pasto per fascia e per giorno (il primo, lo stesso che mostra la riga del turno): due dispositivi che ne
-// scrivono uno ciascuno non devono togliere il doppio del tempo di studio.
-const unPastoPerFascia = (eventi) => {
-  const visti = new Set();
-  return eventi.filter((e) => {
-    if (e.tipo !== 'pasto') return true;
-    const fascia = fasciaDi(e.daMin); // la stessa fascia della riga del turno; fuori fascia non si toglie nulla
-    if (!fascia) return true;
-    if (visti.has(fascia)) return false;
-    visti.add(fascia);
-    return true;
-  });
-};
+// Pause e uscite: niente margine attorno e niente tempo per prepararsi (non c'è un'aula da raggiungere).
+// I pasti segnati prima con un orario si ignorano: contano solo come durata (opzioni.pastiMin).
 export function occupazioniDaGiorni(perGiorno = {}) {
-  return Object.entries(perGiorno).flatMap(([data, g]) => unPastoPerFascia(g?.eventi ?? []).map((e) => ({
+  return Object.entries(perGiorno).flatMap(([data, g]) => (g?.eventi ?? []).filter((e) => e.tipo !== 'pasto').map((e) => ({
     data, daMin: e.daMin, aMin: e.aMin, tipo: e.tipo, titolo: TITOLI_EVENTI[e.tipo] ?? 'Pausa', margine: 0, viaggio: false,
   })));
 }
@@ -97,7 +84,8 @@ export function minutiLiberi(data, oreStudio, occupazioni, opzioni = {}) {
   // le ore scelte nel check-in del mattino valgono su tutto il resto, solo per quel giorno
   const checkin = opzioni.perGiorno?.[data]?.checkin;
   const ore = checkin ? checkin.ore : sessione ? (opzioni.oreSessione ?? TUTTO_IL_GIORNO) : (oreStudio[weekdayOf(data)] ?? 0);
-  return Math.max(0, Math.min(ore * 60, studiabili));
+  // i pasti non hanno orario: la loro durata si toglie dal tempo libero, poi vale il tetto di ore
+  return Math.max(0, Math.min(ore * 60, studiabili - (opzioni.pastiMin ?? 0)));
 }
 
 // Controllo del tirocinio inserito a mano: un messaggio per lo studente, oppure null se va bene.
