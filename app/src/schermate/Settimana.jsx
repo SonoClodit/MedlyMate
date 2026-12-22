@@ -73,15 +73,15 @@ export function Settimana({ d, oggi }) {
             <button type="button" onClick={() => setScarto(scarto + 1)} className="grid h-11 w-11 place-items-center rounded-full text-testo-2 bordo-sottile" aria-label="Settimana successiva"><Icona nome="freccia" size={18} /></button>
           </nav>
         </div>
-        <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-x-3">
+        <div className="grid grid-cols-[52px_minmax(0,1fr)_20px] gap-x-3 pr-1">
           <span />
-          <div className="relative h-4 text-[0.66rem] font-semibold text-testo-3 numeri" aria-hidden="true">
+          <div className="relative h-4 whitespace-nowrap text-[0.66rem] font-semibold text-testo-3 numeri" aria-hidden="true">
             {tacche.map((h) => { const q = h / scala; return <span key={h} className="absolute" style={{ left: `${q * 100}%`, transform: `translateX(-${Math.round(q * 100)}%)` }}>{h / 60} h</span>; })}
           </div>
         </div>
         <div className="relative">
         {/* guide verticali alle stesse ore della scala sopra: la colonna dei giorni è larga 52 px più 12 di spazio */}
-        <div className="pointer-events-none absolute inset-y-0 left-[64px] right-0" aria-hidden="true">
+        <div className="pointer-events-none absolute inset-y-0 left-[64px] right-9" aria-hidden="true">
           {tacche.map((h) => <span key={h} className="absolute inset-y-0 w-px bg-testo/[0.08]" style={{ left: `${(h / scala) * 100}%` }} />)}
         </div>
         <ul className="relative m-0 grid list-none divide-y divide-linea p-0">
