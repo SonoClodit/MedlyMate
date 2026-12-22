@@ -36,11 +36,7 @@ import { esitoAmicizia } from '@core/gioco.js';
 import { serveProfiloGioco } from '@core/gioco.js';
 import { FoglioCheckin } from './componenti/Checkin.jsx';
 import { FoglioRiepilogo, riepilogoDaAprire } from './componenti/RiepilogoSettimana.jsx';
-import { serveCheckin, modificaGiorno, registraPrimoAvvio, registraRipartenza, suggerisciFineGiornata } from '@core/giorno.js';
-import { FINE_MIN } from '@core/occupazioni.js';
-import { domandaPasto, passoPasti, cambioDrastico, accettaCambio, rifiutaCambio } from '@core/abitudini.js';
-import { FoglioCambioPasti } from './componenti/CambioPasti.jsx';
-import { DomandaPasto } from './componenti/DomandaPasto.jsx';
+import { serveCheckin } from '@core/giorno.js';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
 import { Indicatore } from './componenti/Indicatore.jsx';
 import { Icona } from './componenti/Icona.jsx';
@@ -437,31 +433,6 @@ function AppPrincipale({ onEsci }) {
     }, 600);
     return () => clearTimeout(t);
   }, [daChiedere, vista, foglioHome, oggi, passoSequenza, notifiche.stato]);
-  // Estendere la giornata: dopo il check-in di oggi, se avvii di Focus oltre la fine sono ricorrenti (giorno.js). Una volta
-  // al giorno su questo dispositivo; "No" la rimanda a domani, "Sì" cambia la fine della giornata.
-  const impFine = d.imp;
-  const fineAttuale = impFine.giornata?.fineMin ?? FINE_MIN;
-  const [fineRifiutata, setFineRifiutata] = useState(() => { try { return localStorage.getItem('medlymate.fineRifiutata'); } catch { return null; } });
-  const propostaFine = !sospesi && !checkin && !foglioHome && impFine.perGiorno?.[oggi]?.checkin && fineRifiutata !== oggi && vista !== 'focus'
-    ? suggerisciFineGiornata({ avviiTardivi: impFine.avviiTardivi }, { oggi, fineAttuale }) : null;
-  const cambiaFine = (fine) => {
-    const imp = leggi(CHIAVI.impostazioni, {});
-    scrivi(CHIAVI.impostazioni, { ...imp, giornata: { ...(imp.giornata ?? {}), fineMin: fine } });
-  };
-  const rifiutaFine = () => { try { localStorage.setItem('medlymate.fineRifiutata', oggi); } catch { /* resta per questa visita */ } setFineRifiutata(oggi); };
-  // Orario dei pasti: ogni giorno si sposta al massimo di un passo verso quello reale (abitudini.js: passoPasti). Senza domande.
-  useEffect(() => {
-    const imp = leggi(CHIAVI.impostazioni, {});
-    const mobili = passoPasti(imp, oggi);
-    if (JSON.stringify(mobili) !== JSON.stringify(imp.pastiMobili ?? {})) scrivi(CHIAVI.impostazioni, { ...imp, pastiMobili: mobili });
-  }, [oggi]);
-  // Cambio grande di un pasto (es. dalle 12 alle 13 ogni giorno): una domanda dopo il check-in. Chiudendo il foglio, oggi non torna.
-  const [pastoVisto, setPastoVisto] = useState(() => { try { return localStorage.getItem('medlymate.cambioPastoVisto'); } catch { return null; } });
-  const cambiPasto = !sospesi && !checkin && !foglioHome && impFine.perGiorno?.[oggi]?.checkin && pastoVisto !== oggi && vista !== 'focus'
-    ? cambioDrastico(impFine, oggi) : null;
-  const fasciaCambio = cambiPasto ? Object.keys(cambiPasto)[0] : null;
-  const chiudiCambioPasto = () => { try { localStorage.setItem('medlymate.cambioPastoVisto', oggi); } catch { /* resta per questa visita */ } setPastoVisto(oggi); };
-  const aggiornaImpostazioni = (cambia) => { const imp = leggi(CHIAVI.impostazioni, {}); scrivi(CHIAVI.impostazioni, { ...imp, ...cambia(imp) }); };
   // Riepilogo della settimana: una volta, domenica dalle 17 o lunedì e martedì, dopo il check-in e mai in Focus
   const [riepilogo, setRiepilogo] = useState(null); // lunedì della settimana mostrata
   const riepilogoAuto = riepilogoDaAprire({ oggi, oraMin, configurato: Boolean(d.imp.configurato) });
@@ -496,48 +467,12 @@ function AppPrincipale({ onEsci }) {
     if (a === 'novita') setNovitaAperte(true);
   };
 
-  // Primo Focus del giorno, da qualunque punto parta (Oggi, Casa di Focus, notifica, stanza): l'ora d'inizio è quella
-  // della sessione (non del render). Se la prima sessione ancora da fare era prevista almeno 5 minuti prima, le altre
-  // slittano (src/core/giorno.js: registraPrimoAvvio). Mai una domanda allo studente. Una sessione già conclusa oggi
-  // (storico o ore Focus) o un primoFocus già scritto lasciano il giorno com'è.
-  const idSessione = f.sessione?.id;
-  useEffect(() => {
-    const s = leggi(CHIAVI.focus, null);
-    if (!idSessione || !s || s.id !== idSessione || oggiLocale(new Date(s.inizio)) !== oggi) return;
-    const imp = leggi(CHIAVI.impostazioni, {});
-    const inizioMin = oraLocale(new Date(s.inizio));
-    // ogni avvio riparte il piano di oggi dall'ora reale (registraRipartenza); il ritardo solo al primo del giorno
-    let nuovo = modificaGiorno(imp.perGiorno ?? {}, oggi, (g) => registraRipartenza(g, inizioMin));
-    if (imp.perGiorno?.[oggi]?.primoFocus == null) {
-      const giaAvviato = leggi(CHIAVI.sessioni, []).some((x) => x.data === oggi && x.id !== s.id)
-        || Object.entries(leggi(CHIAVI.fatti, {})).some(([k, v]) => v?.data === oggi && k.includes('|focus|') && !k.includes(`|focus|${s.id}|`));
-      nuovo = modificaGiorno(nuovo, oggi, (g) => registraPrimoAvvio(g, d.g.daFare, inizioMin, { giaAvviato }));
-    }
-    // avvio oltre la fine abituale della giornata: si conta per la proposta di estendere la giornata (giorno.js)
-    const fineAbituale = imp.giornata?.fineMin ?? FINE_MIN;
-    const tardivo = inizioMin > fineAbituale ? { avviiTardivi: { ...(imp.avviiTardivi ?? {}), [oggi]: inizioMin } } : {};
-    if (nuovo[oggi] !== imp.perGiorno?.[oggi] || tardivo.avviiTardivi) scrivi(CHIAVI.impostazioni, { ...imp, perGiorno: nuovo, ...tardivo });
-  }, [idSessione]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Prima di avviare Focus si controlla se serve la domanda "Hai pranzato / cenato?" (mai con una sessione aperta, mai nelle
-  // stanze): il pasto va scritto prima dell'avvio, così il ricalcolo del primo avvio lo comprende.
-  const [domanda, setDomanda] = useState(null); // { dati: { fascia, daMin, aMin }, avvio }
-  const avviaConControllo = (avvio) => {
-    if (!f.sessione) {
-      const dati = domandaPasto(leggi(CHIAVI.impostazioni, {}), oggi, oraMin);
-      if (dati) { setDomanda({ dati, avvio }); return; }
-    }
-    avvio();
-  };
-
   // "Avvia Focus" da Oggi: la sessione parte subito sul blocco scelto, con quanto resta come obiettivo.
   const avviaDaOggi = ({ esameId, argomento, bloccoId, minuti }) => {
-    avviaConControllo(() => {
-      // formato predefinito scelto in Profilo (impostazioni.formatoFocus); senza scelta: quanto resta come obiettivo, o studio libero
-      const cicli = { 'cicli-50-10': { studioMin: 50, pausaMin: 10 }, 'cicli-25-5': { studioMin: 25, pausaMin: 5 } }[d.imp.formatoFocus];
-      if (!leggi(CHIAVI.focus, null)) f.avvia({ attivita: { esameId, argomento, bloccoId }, ...(cicli ? { modo: 'cicli', ciclo: cicli } : minuti ? { modo: 'programmato', obiettivoMin: minuti } : { modo: 'libero' }) });
-      location.hash = '#focus';
-    });
+    // formato predefinito scelto in Profilo (impostazioni.formatoFocus); senza scelta: quanto resta come obiettivo, o studio libero
+    const cicli = { 'cicli-50-10': { studioMin: 50, pausaMin: 10 }, 'cicli-25-5': { studioMin: 25, pausaMin: 5 } }[d.imp.formatoFocus];
+    if (!leggi(CHIAVI.focus, null)) f.avvia({ attivita: { esameId, argomento, bloccoId }, ...(cicli ? { modo: 'cicli', ciclo: cicli } : minuti ? { modo: 'programmato', obiettivoMin: minuti } : { modo: 'libero' }) });
+    location.hash = '#focus';
   };
 
   useEffect(() => { precarica(); }, []);
@@ -595,25 +530,6 @@ function AppPrincipale({ onEsci }) {
       <AnimatePresence>{riepilogo && !checkin && <FoglioRiepilogo key={riepilogo} dal={riepilogo} d={d} oggi={oggi} gioco={gioco} onChiudi={() => setRiepilogo(null)} />}</AnimatePresence>
       <AnimatePresence>{checkin && !foglioHome && <FoglioCheckin d={d} oggi={oggi} onChiudi={() => setCheckin(false)} />}</AnimatePresence>
       <AnimatePresence>
-        {fasciaCambio && (
-          <FoglioCambioPasti key={fasciaCambio} fascia={fasciaCambio} cambio={cambiPasto[fasciaCambio]} onChiudi={chiudiCambioPasto}
-            onSi={() => aggiornaImpostazioni((imp) => accettaCambio(imp, fasciaCambio, cambiPasto[fasciaCambio], oggi))}
-            onAltro={(daMin, durata) => aggiornaImpostazioni((imp) => accettaCambio(imp, fasciaCambio, { daMin, aMin: daMin + durata }, oggi))}
-            onNo={() => aggiornaImpostazioni((imp) => rifiutaCambio(imp, fasciaCambio, cambiPasto[fasciaCambio].daMin))} />
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {propostaFine && (
-          <Foglio titolo="Allungare la giornata?" onChiudi={rifiutaFine}>
-            <p className="text-[0.95rem] text-testo-2">Hai iniziato a studiare spesso dopo la fine della tua giornata. Vuoi che il piano arrivi fino alle {Math.floor(propostaFine.fine / 60)}:{String(propostaFine.fine % 60).padStart(2, '0')}?</p>
-            <div className="mt-4 flex gap-2">
-              <Pulsante onClick={() => { cambiaFine(propostaFine.fine); rifiutaFine(); }}>Sì, allunga</Pulsante>
-              <Pulsante variante="secondario" onClick={rifiutaFine}>No</Pulsante>
-            </div>
-          </Foglio>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
         {foglioGioco && !checkin && (
           <Foglio titolo="Il tuo ospedale" onChiudi={() => { setFoglioGioco(false); }}>
             <p className="text-[0.95rem] text-testo-2">{invito
@@ -649,10 +565,7 @@ function AppPrincipale({ onEsci }) {
     </div>
     <AvvisoStanza avviso={stanze.avviso} onEntra={() => { const v = stanze.avviso.voce; stanze.chiudiAvviso(); apriStanza(v); }} onChiudi={stanze.chiudiAvviso} />
     <AnimatePresence>
-      {inFocus && <PassaggioFocus key="focus"><Focus f={{ ...f, avvia: (x) => avviaConControllo(() => f.avvia(x)) }} d={d} nomeDi={nomeDi} onEsci={esciDaFocus} insieme={gioco && giocatore.profilo ? insieme : null} stanza={stanza} avvisoEsterno={avvisoFocus} /></PassaggioFocus>}
-    </AnimatePresence>
-    <AnimatePresence>
-      {domanda && <DomandaPasto key={domanda.dati.fascia} domanda={domanda.dati} oggi={oggi} onFine={() => { const { avvio } = domanda; setDomanda(null); avvio(); }} />}
+      {inFocus && <PassaggioFocus key="focus"><Focus f={f} d={d} nomeDi={nomeDi} onEsci={esciDaFocus} insieme={gioco && giocatore.profilo ? insieme : null} stanza={stanza} avvisoEsterno={avvisoFocus} /></PassaggioFocus>}
     </AnimatePresence>
     </AvvioFocus.Provider>
   );

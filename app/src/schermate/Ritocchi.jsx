@@ -1,5 +1,5 @@
 // Cambio di materia sulle ore di oggi ("oggi preferisco studiare…", "ho studiato altro"). Ogni modifica
-// ricalcola il piano con lo stesso motore. I pasti si correggono dal turno (componenti/Pasto.jsx).
+// ricalcola il piano con lo stesso motore.
 import { useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { modificaGiorno, togliScelta, aggiungiScelta, studiatoAltro } from '@core/giorno.js';
