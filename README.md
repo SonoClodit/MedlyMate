@@ -7,11 +7,11 @@ App web installabile (PWA) per iPhone, iPad e computer, in italiano.
 
 ## Cosa fa
 
-- Calcola le ore di studio che servono per ogni esame e le distribuisce nei giorni liberi, intorno a lezioni, tirocini e impegni.
+- Calcola le ore di studio che servono per ogni esame e le distribuisce nei giorni, tenendo conto di lezioni, tirocini e impegni. Il piano dice quante ore per materia, non a che ora studiarle.
 - Scarica da sola le lezioni da orari.units.it per il corso e l’anno scelti.
-- Oggi: la prossima attività con il suo perché, la giornata, il libretto con le ore fatte, nel piano e mancanti.
+- Oggi: la materia da cui partire, le ore di oggi per materia (fatte e da fare), lezioni e impegni con il loro orario, il libretto.
 - Focus: sessioni di studio libere, con obiettivo o a cicli, che sopravvivono alla chiusura dell’app; le pause le decide sempre lo studente.
-- Planner: settimana ed esami (appelli con verdetto di fattibilità, moduli, semestre).
+- Piano: settimana in ore per materia, esami (appelli con verdetto di fattibilità, ripasso previsto, moduli, semestre) e andamento.
 - Account e sincronizzazione tra dispositivi; funziona anche senza rete.
 
 ## Struttura
