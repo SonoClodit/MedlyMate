@@ -60,7 +60,8 @@ export function Marchio() {
   return (
     <span className="inline-flex items-center gap-2 text-testo">
       <Monogramma size={26} className="text-grafica" />
-      <span className="font-sans text-[0.95rem] font-semibold tracking-[0.08em]">MEDLY<span className="text-marchio">MATE</span></span>
+      {/* Su telefono resta solo il monogramma; la scritta c'è per chi usa lo schermo con la voce. */}
+      <span className="sr-only font-sans text-[0.95rem] font-semibold tracking-[0.08em] tablet:not-sr-only">MEDLY<span className="text-marchio">MATE</span></span>
     </span>
   );
 }

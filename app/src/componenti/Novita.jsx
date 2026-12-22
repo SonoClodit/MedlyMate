@@ -143,7 +143,7 @@ export function PannelloNovita({ n, onChiudi }) {
   const uscita = ridotto ? { opacity: 0, transition: { duration: 0.12 } } : largo ? { opacity: 0, scale: 0.97, transition: { duration: 0.16, ease: curvaIos } } : { x: '100%', transition: { duration: 0.24, ease: curvaIos } };
 
   return (
-    <motion.div className="fixed inset-0 z-40 overscroll-contain bg-black/40 tablet:bg-black/25 tablet:backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+    <motion.div className="fixed inset-0 z-40 overscroll-contain bg-black/40 tablet:bg-black/25" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.18 } }} transition={{ duration: 0.22 }} onClick={onChiudi}>
       <motion.section ref={pannello} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Novità e avvisi" onClick={(e) => e.stopPropagation()}
         initial={ingresso} animate={aperto} exit={uscita} transition={molle.foglio} style={{ transformOrigin: 'top right' }}
