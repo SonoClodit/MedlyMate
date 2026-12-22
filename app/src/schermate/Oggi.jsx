@@ -24,14 +24,7 @@ import { ElencoStanze } from '../componenti/Stanze.jsx';
 
 const saluto = (min) => (min < 13 * 60 ? 'Buongiorno' : min < 18 * 60 ? 'Buon pomeriggio' : 'Buonasera');
 const ore = (min) => formatoDurata(Math.max(0, Math.round(min)));
-// Il richiamo è facoltativo: sta nel percorso, ma non conta tra le ore di studio né è il prossimo passo.
-const studio = (daFare) => daFare.filter((a) => a.tipo !== 'richiamo');
 const SPIEGA_RICHIAMO = 'Ripeti in breve un argomento che hai già studiato: è un allenamento, si fa quando vuoi e non toglie ore allo studio.';
-
-export function prossimaAttivita(g, oraMin) {
-  const aperte = studio(g.daFare).filter((a) => !a.fatto);
-  return aperte.find((a) => a.aMin > oraMin) ?? aperte[0] ?? null;
-}
 
 // Quello che serve a schermo di una materia di oggi: nome, tipo del blocco ancora aperto, dati per Focus.
 export function vociMateria(m, d) {
@@ -43,6 +36,12 @@ export function vociMateria(m, d) {
     dettaglio: m.data ? `Esame il ${dataLunga(m.data)}` : '',
   };
 }
+
+// La materia da cui ripartire adesso (quota aperta più urgente), nella forma che serve ad avviare Focus.
+export const prossimaDiOggi = (d) => {
+  const m = prossimaMateria(d.avanzamento);
+  return m && vociMateria(m, d);
+};
 
 export function perche(a, esami) {
   if (a.tipo === 'richiamo') return SPIEGA_RICHIAMO;
@@ -385,8 +384,7 @@ function Vuoto({ lezioniScaricate }) {
 }
 
 export function Oggi({ d, oggi, onAvvia, oraMin, inCorso = false, percorso = null, onCheckin, insieme = null, stanza = null }) {
-  const prossima = prossimaMateria(d.avanzamento);
-  const a = prossima && vociMateria(prossima, d);
+  const a = prossimaDiOggi(d);
   const nomeEsame = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id);
   const avvia = (x) => onAvvia({ esameId: x.esameId, argomento: x.etichetta, bloccoId: x.id, nome: nomeEsame(x.esameId), minuti: x.minuti });
   const cambio = useCambiaMateria();

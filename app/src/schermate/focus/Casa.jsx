@@ -6,8 +6,7 @@ import { riepilogoOggi } from '@core/storico.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { Icona } from '../../componenti/Icona.jsx';
 import { useOrologio, oggiLocale } from '../../dati/tempo.js';
-import { prossimaMateria } from '@core/avanzamento.js';
-import { vociMateria, perche } from '../Oggi.jsx';
+import { prossimaDiOggi, vociMateria, perche } from '../Oggi.jsx';
 import { FPulsante, MarchioFocus, TastoEsci, oraDi } from './parti.jsx';
 import { SceltaAttivita } from './Attivita.jsx';
 import { ChiStudia } from '../../componenti/Insieme.jsx';
@@ -79,8 +78,7 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
   const ridotto = useReducedMotion();
   const ora = useOrologio(60_000);
   const oggi = oggiLocale(new Date(ora));
-  const materia = prossimaMateria(d.avanzamento);
-  const consigliata = materia && vociMateria(materia, d); // minuti = quanto resta della quota di oggi
+  const consigliata = prossimaDiOggi(d); // minuti = quanto resta della quota di oggi
   const [scelta, setScelta] = useState(() => (consigliata ? { esameId: consigliata.esameId, nome: consigliata.esame, argomento: consigliata.etichetta, bloccoId: consigliata.id, minuti: consigliata.minuti, perche: perche(consigliata, d.esami) } : null));
   const formato = d.imp.formatoFocus; // scelto in Profilo › Il tuo studio
   const [modo, setModo] = useState(formato?.startsWith('cicli') ? 'cicli' : formato === 'obiettivo' ? 'programmato' : consigliata?.minuti ? 'programmato' : 'libero');

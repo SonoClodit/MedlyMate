@@ -1,9 +1,9 @@
 // Ospedale: la schermata principale del gioco. Il proprio ospedale in 3D sul telo verde, illuminato dalla
-// scialitica (più studi oggi, più luce), il turno di oggi con la prossima sessione e i MedlyPoints che vale,
+// scialitica (più studi oggi, più luce), la materia di oggi da cui ripartire,
 // la settimana e il negozio "Costruisci" con stadi, reparti e personalizzazione (src/core/ospedale.js).
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { PulsanteFocus } from '../componenti/AvvioFocus.jsx';
-import { prossimaAttivita } from './Oggi.jsx';
+import { prossimaDiOggi } from './Oggi.jsx';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NOMI_FACCIATE, COLORI_FACCIATE } from '../componenti/ProfiloGioco.jsx';
 import { STADI, REPARTI, SPECIALI, FACCIATE, statoOspedale, saldo, acquista, personalizza, disponibili, verificaSpeciale, costruisciSpeciale, OSPEDALE_INIZIALE } from '@core/ospedale.js';
@@ -559,7 +559,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
   const comando = useRef(null);
   const oBase = (piazza?.modo === 'sposta' || piazza?.modo === 'ricolloca') && o.terreno // mentre si sposta, il reparto non è più al suo posto: c'è il fantasma
     ? { ...o, stato: { ...o.stato, terreno: { ...o.terreno, sollevato: piazza.id } } } : o; // la scena tiene l'originale nascosto e lo rimette giù (annullato: torna al suo posto con una molla)
-  const luce = d.pianificatoOggi ? Math.min(1, d.registratoOggi / d.pianificatoOggi) : 0;
+  const luce = d.avanzamento.totale.frazione; // lo studio in più di una materia non accende la luce di un'altra
   const pronti = o.negozio.filter((x) => x.stato === 'pronto').length;
   const apri = () => setNegozio(true);
   const chiudi = () => { setNegozio(false); if (location.hash === '#ospedale-costruisci') history.replaceState(null, '', '#ospedale'); };
@@ -692,7 +692,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
       <div className="grid content-start gap-4 tablet:grid-cols-2 tablet:items-start tablet:landscape:grid-cols-1 desktop:grid-cols-1">
         {o.focus && <Cantieri o={o} />}
         <Crescita o={o} />
-        {percorso.attivo && <Percorso p={percorso} prossima={(() => { const a = prossimaAttivita(d.g, oraMin); return a && !a.fatto ? a : null; })()} />}
+        {percorso.attivo && <Percorso p={percorso} prossima={prossimaDiOggi(d)} />}
         <div className="grid overflow-hidden rounded-scheda bg-superficie shadow-scheda">
           <a href="#amici" className="flex items-center gap-3 p-4 text-testo no-underline tablet:p-5">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tenue text-azione" aria-hidden="true"><Icona nome="classifica" size={22} /></span>

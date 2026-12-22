@@ -43,7 +43,16 @@ test('schermate di Focus: niente sessioni del piano, orari, soglia 0,8 o «blocc
   for (const f of ['Casa.jsx', 'Attiva.jsx', 'Attivita.jsx', 'Riepilogo.jsx']) {
     assert.doesNotMatch(sorgente(f), /daFare|prossimaAttivita|\.daMin|orario\(|0\.8\b|blocco del piano|Sessioni completate|nel piano</, f);
   }
-  assert.match(sorgente('Casa.jsx'), /prossimaMateria\(/);
+  assert.match(sorgente('Casa.jsx'), /prossimaDiOggi\(d\)/);
   assert.match(sorgente('Attivita.jsx'), /ancora /);
   assert.match(sorgente('Riepilogo.jsx'), /conStudio\(/);
+});
+
+test('Ospedale e avvio rapido partono dalla materia giusta, con quanto resta', () => {
+  const file = (f) => readFileSync(new URL(`../app/src/${f}`, import.meta.url), 'utf8');
+  for (const f of ['App.jsx', 'schermate/Ospedale.jsx', 'schermate/Oggi.jsx']) assert.doesNotMatch(file(f), /prossimaAttivita|turno di oggi/, f);
+  assert.match(file('schermate/Oggi.jsx'), /export const prossimaDiOggi[^\n]*[\s\S]{0,120}prossimaMateria\(/);
+  assert.match(file('App.jsx'), /AZIONE === 'avvia'[^\n]*prossimaDiOggi\(d\)/);
+  assert.match(file('schermate/Ospedale.jsx'), /prossimaDiOggi\(d\)/);
+  assert.match(file('schermate/Ospedale.jsx'), /d\.avanzamento\.totale\.frazione/);
 });

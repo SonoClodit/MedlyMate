@@ -44,7 +44,7 @@ import { DomandaPasto } from './componenti/DomandaPasto.jsx';
 import { CHIAVI, leggi, scrivi } from './dati/archivio.js';
 import { Indicatore } from './componenti/Indicatore.jsx';
 import { Icona } from './componenti/Icona.jsx';
-import { Oggi, prossimaAttivita } from './schermate/Oggi.jsx';
+import { Oggi, prossimaDiOggi } from './schermate/Oggi.jsx';
 import { AvvioFocus } from './componenti/AvvioFocus.jsx';
 import { Pulsante } from './componenti/base.jsx';
 import { Caricamento } from './componenti/Caricamento.jsx';
@@ -282,7 +282,7 @@ function AppPrincipale({ onEsci }) {
   useEffect(() => { // stanza chiusa o non ci sono più dentro (uscito da un altro dispositivo): si dimentica
     if (idStanza && (st.chiusa || (st.stato && !['host', 'membro'].includes(st.stato.io)))) dimenticaStanza();
   }, [idStanza, st.chiusa, st.stato?.io]);
-  const prossima = prossimaAttivita(d.g, oraMin);
+  const prossima = prossimaDiOggi(d);
   const attivitaPredefinita = prossima ? { esameId: prossima.esameId, argomento: prossima.etichetta, bloccoId: prossima.id } : null;
   const eventoStanza = useSincroStanza({ id: idStanza, stato: st.stato, chiusa: st.chiusa, scartoMs: st.scarto, attivitaPredefinita });
   const [avvisoFocus, setAvvisoFocus] = useState(null);
@@ -530,10 +530,10 @@ function AppPrincipale({ onEsci }) {
     avvio();
   };
 
-  // "Avvia Focus" da Oggi: la sessione parte subito sul blocco scelto, con il suo tempo come obiettivo.
+  // "Avvia Focus" da Oggi: la sessione parte subito sul blocco scelto, con quanto resta come obiettivo.
   const avviaDaOggi = ({ esameId, argomento, bloccoId, minuti }) => {
     avviaConControllo(() => {
-      // formato predefinito scelto in Profilo (impostazioni.formatoFocus); senza scelta: il tempo del blocco come obiettivo, o studio libero
+      // formato predefinito scelto in Profilo (impostazioni.formatoFocus); senza scelta: quanto resta come obiettivo, o studio libero
       const cicli = { 'cicli-50-10': { studioMin: 50, pausaMin: 10 }, 'cicli-25-5': { studioMin: 25, pausaMin: 5 } }[d.imp.formatoFocus];
       if (!leggi(CHIAVI.focus, null)) f.avvia({ attivita: { esameId, argomento, bloccoId }, ...(cicli ? { modo: 'cicli', ciclo: cicli } : minuti ? { modo: 'programmato', obiettivoMin: minuti } : { modo: 'libero' }) });
       location.hash = '#focus';
@@ -545,8 +545,8 @@ function AppPrincipale({ onEsci }) {
     if (!AZIONE || azioneFatta || !d.imp.configurato) return;
     azioneFatta = true;
     if (AZIONE === 'checkin' || AZIONE === 'esiti' || AZIONE === 'novita') { apriAzione(AZIONE); return; }
-    const a = AZIONE === 'avvia' && !f.sessione ? prossimaAttivita(d.g, oraMin) : null;
-    if (a && !a.fatto) avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti });
+    const a = AZIONE === 'avvia' && !f.sessione ? prossimaDiOggi(d) : null;
+    if (a) avviaDaOggi({ esameId: a.esameId, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti });
     else location.hash = '#focus';
   }, [d.imp.configurato]); // eslint-disable-line react-hooks/exhaustive-deps
 
