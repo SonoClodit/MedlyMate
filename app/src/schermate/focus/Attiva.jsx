@@ -178,7 +178,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
 
   return (
     <div className="mx-auto grid h-dvh w-full max-w-[1280px] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] gutter">
-      <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 tablet:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] tablet:gap-3">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 tablet:gap-3">
         <div className="min-w-0"><MarchioFocus piccolo /></div>
         <span className={`inline-flex h-8 items-center gap-2 justify-self-center whitespace-nowrap rounded-full px-3 text-[0.8rem] font-bold shadow-[inset_0_0_0_1px_var(--focus-linea)] ${inPausa ? 'text-focus-testo-2' : 'text-focus-accento'}`} role="status">
           <span className={`h-2 w-2 rounded-full ${inPausa ? 'bg-focus-testo-2' : 'bg-focus-accento focus-respiro'}`} aria-hidden="true" />

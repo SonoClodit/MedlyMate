@@ -16,15 +16,16 @@ const esiti = [];
 const ok = (nome, v, extra = '') => { esiti.push({ nome, ok: !!v }); console.log(v ? 'PASS' : 'FAIL', nome, extra); };
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
-async function apri(nome, focus) {
+async function apri(nome, focus, extra = {}) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  await ctx.addInitScript(([io, sess]) => {
+  await ctx.addInitScript(([io, sess, extra]) => {
     if (sessionStorage.getItem('pronto')) return; sessionStorage.setItem('pronto', '1');
     localStorage.setItem('medlymate.sessione', JSON.stringify({ access_token: 'x', refresh_token: 'y', expires_at: Math.floor(Date.now() / 1000) + 36000, utente: { id: io, email: 'prova@example.com' } }));
     localStorage.setItem('medlymate.utente', JSON.stringify(io)); localStorage.setItem('medlymate.installa', JSON.stringify({ basta: true })); localStorage.setItem('medlymate.tema', 'light');
     localStorage.setItem('medlymate.impostazioni', JSON.stringify({ configurato: true, corso: 'medicina', anno: 2, gamification: true }));
     localStorage.setItem('medlymate.focus', JSON.stringify(sess));
-  }, [IO, focus]);
+    for (const [k, v] of Object.entries(extra)) localStorage.setItem(`medlymate.${k}`, JSON.stringify(v));
+  }, [IO, focus, extra]);
   const p = await ctx.newPage();
   p.errori = [];
   p.on('pageerror', (e) => p.errori.push(e.message));
@@ -83,6 +84,30 @@ async function scatta(p, nome) { await p.screenshot({ path: `${OUT}/${nome}.png`
   const inizio = ora - 30 * MIN;
   const { p, ctx } = await apri('assenza-breve', { id: 'a2', modo: 'libero', obiettivoMin: null, ciclo: null, stato: 'attiva', inizio, fine: null, ultimoSegno: ora - 3 * MIN, cambi: 0, avvisate: [], segmenti: [{ tipo: 'studio', da: inizio, a: null, ...att }] });
   ok('assenza di 3 minuti: non chiede nulla', !(await visibile(p, 'Stavi studiando?')));
+  await ctx.close();
+}
+
+// 6. Studio libero: 5 ore sulla stessa materia, ore di oggi completate (nel piano la quota è finita)
+{
+  const inizio = ora - 300 * MIN;
+  // un appello nel prossimo anno, così Immunologia ha una quota di oggi nel piano
+  const appelli = { 'medicina|2': { IMMUNOLOGIA: { appelli: ['2026-12-30'], scelto: '2026-12-30' } } };
+  const { p, ctx } = await apri('libero-ore-complete', { id: 'l1', modo: 'libero', obiettivoMin: null, ciclo: null, stato: 'attiva', inizio, fine: null, ultimoSegno: ora, cambi: 0, avvisate: [], segmenti: [{ tipo: 'studio', da: inizio, a: null, ...att }] }, { appelli });
+  ok('libero: "Ore di oggi completate" con "Vuoi continuare?"', await visibile(p, 'Ore di oggi completate') && await visibile(p, 'Vuoi continuare'));
+  await scatta(p, '6-libero-ore-complete');
+  await ctx.close();
+}
+
+// 7. Pausa con una materia in attesa (cambio fatto in pausa): la scelta è visibile, si può annullare
+{
+  const inizio = ora - 30 * MIN;
+  const altra = { esameId: 'MICROBIOLOGIA', argomento: '', bloccoId: null };
+  const { p, ctx } = await apri('pausa-in-attesa', { id: 'p1', modo: 'libero', obiettivoMin: null, ciclo: null, stato: 'pausa', inizio, fine: null, ultimoSegno: ora - 4 * MIN, cambi: 0, prossima: altra, avvisate: [], segmenti: [{ tipo: 'studio', da: inizio, a: ora - 26 * MIN, ...att }, { tipo: 'pausa', da: ora - 26 * MIN, a: null }] });
+  ok('pausa con materia in attesa: "Dopo la pausa" e "Riprendi con…"', await visibile(p, 'Dopo la pausa') && (await p.locator('[aria-label^="Riprendi con"]').count()) > 0);
+  await scatta(p, '7-pausa-in-attesa');
+  await p.getByRole('button', { name: 'Annulla il cambio' }).click().catch(() => {});
+  await p.waitForTimeout(400);
+  ok('pausa con materia in attesa: "Annulla il cambio" la toglie', !(await visibile(p, 'Dopo la pausa')));
   await ctx.close();
 }
 
