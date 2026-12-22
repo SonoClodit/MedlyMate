@@ -282,6 +282,8 @@ export function Configurazione({ onFinita }) {
             {n > 1 ? <Pulsante variante="testo" className="!px-2" onClick={() => vai(-1)}><Icona nome="indietro" size={18} />Indietro</Pulsante> : <span />}
             <span className="flex items-center gap-1">
               {ultimo && <Pulsante variante="testo" onClick={() => { rimandaProfilo(); vai(1); }}>Salta</Pulsante>}
+              {/* gli esami si salvano appena spuntati: Salta va avanti senza toccare nulla */}
+              {passo === 'esami' && <Pulsante variante="testo" onClick={() => vai(1)}>Salta</Pulsante>}
               {ultimo
                 // chiavi diverse: Avanti non diventa "Entra" durante il tocco (altrimenti il modulo partirebbe da solo)
                 ? <Pulsante key="entra" type="submit" form="form-profilo-gioco">Entra in MedlyMate</Pulsante>
