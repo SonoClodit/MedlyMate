@@ -118,3 +118,15 @@ test('zero ore perse in più sui 400 piani con le pagine non indicate', () => {
     assert.ok(r.rischi.reduce((t, x) => t + x.mancantiMin, 0) <= p.perseMin, `piano ${p.n}`);
   }
 });
+
+test('impostazioni: campi presenti dall’inizio e uniti tra due dispositivi', async () => {
+  const { IMPOSTAZIONI_INIZIALI } = await import('../src/core/impostazioni.js');
+  const { unisciStati } = await import('../src/core/sincronia.js');
+  assert.deepEqual([IMPOSTAZIONI_INIZIALI.pagine, IMPOSTAZIONI_INIZIALI.pagineLette], [{}, {}]);
+  const base = { impostazioni: segnaPagineLette(conPagine(100), K, 'IMMUNOLOGIA', { id: 'a', pagine: 5, data: oggi }) };
+  const uno = { impostazioni: segnaPagineLette(base.impostazioni, K, 'IMMUNOLOGIA', { id: 'b', pagine: 7, data: oggi }) };
+  const due = { impostazioni: segnaPagineLette(impostaPagine(base.impostazioni, K, 'X', '50').imp, K, 'IMMUNOLOGIA', { id: 'c', pagine: 9, data: oggi }) };
+  const u = unisciStati(base, uno, due).impostazioni;
+  assert.equal(pagineLetteDi(u, K, 'IMMUNOLOGIA'), 21);
+  assert.deepEqual([pagineDi(u, K, 'IMMUNOLOGIA'), pagineDi(u, K, 'X')], [100, 50]);
+});
