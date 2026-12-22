@@ -227,8 +227,7 @@ export function Configurazione({ onFinita }) {
   return (
         <div className="min-h-dvh desktop:fixed desktop:inset-0 desktop:grid desktop:min-h-0 desktop:grid-cols-[minmax(320px,400px)_1fr]">
       {/* computer: colonna scura con i passi in verticale */}
-      <aside className="sempre-scuro relative isolate hidden overflow-hidden bg-fondo text-testo desktop:flex desktop:h-full desktop:flex-col desktop:gap-10 desktop:p-10" aria-label="Passi della configurazione">
-        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[-120px] -z-10 h-[340px] w-[420px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(244,251,248,0.22),rgba(244,251,248,0)_70%)]" />
+      <aside className="relative isolate hidden overflow-hidden bg-fondo text-testo desktop:flex desktop:h-full desktop:flex-col desktop:gap-10 desktop:p-10" aria-label="Passi della configurazione">
         <span className="inline-flex items-center gap-2"><Monogramma size={28} className="text-grafica" />
           <span className="text-[0.95rem] font-semibold tracking-[0.06em]">MEDLY<span className="text-marchio">MATE</span></span></span>
         <ol className="grid gap-1">
