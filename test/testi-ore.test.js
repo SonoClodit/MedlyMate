@@ -11,9 +11,8 @@ test('check-in: ore, non blocchi, turno o fascia', () => {
   assert.doesNotMatch(s, /Blocchi di studio|il turno|>fascia |fascia \{|sessioneDaEnergia/);
 });
 
-test('notifiche, programma, profilo e scorciatoie senza sessioni del turno', () => {
+test('notifiche, profilo e scorciatoie senza sessioni del turno', () => {
   assert.doesNotMatch(file('src/componenti/Notifiche.jsx'), /prima sessione/);
-  assert.doesNotMatch(file('src/componenti/Programma.jsx'), /del turno|ogni sessione/);
   assert.doesNotMatch(file('src/schermate/Profilo.jsx'), /parti da una sessione/);
   assert.doesNotMatch(file('public/manifest.webmanifest'), /turno/i);
   assert.match(file('src/dati/promemoria.js'), /pianificati/);

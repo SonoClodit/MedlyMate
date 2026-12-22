@@ -130,3 +130,16 @@ test('impostazioni: campi presenti dall’inizio e uniti tra due dispositivi', a
   assert.equal(pagineLetteDi(u, K, 'IMMUNOLOGIA'), 21);
   assert.deepEqual([pagineDi(u, K, 'IMMUNOLOGIA'), pagineDi(u, K, 'X')], [100, 50]);
 });
+
+test('Esami: le pagine si chiedono con gli appelli, il pannello delle ore dice quanto contano, niente programma', async () => {
+  const { existsSync } = await import('node:fs');
+  const file = (f) => readFileSync(new URL(`../app/src/${f}`, import.meta.url), 'utf8');
+  const esami = file('schermate/Esami.jsx');
+  const appelli = esami.slice(esami.indexOf('function Appelli('), esami.indexOf('function GiaStudiato('));
+  assert.match(appelli, /<PagineMateriale/);
+  assert.match(esami, /Pagine di materiale/);
+  assert.match(esami, /affidabile il calcolo delle ore/);
+  assert.match(file('componenti/StimaOre.jsx'), /Con \{.*pagine/);
+  assert.doesNotMatch(esami, /Programma/);
+  assert.equal(existsSync(new URL('../app/src/componenti/Programma.jsx', import.meta.url)), false);
+});

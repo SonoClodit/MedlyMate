@@ -26,10 +26,11 @@ function Affidabilita({ livello }) {
   );
 }
 
-export function StimaOre({ stima, studiateMin = 0 }) {
+export function StimaOre({ stima, studiateMin = 0, fabbisognoMin = null, pagine = 0 }) {
   if (!stima) return null;
   const studiate = studiateMin / 60;
-  const restano = oreRimanenti(stima.ore.consigliate, studiate);
+  // il residuo del piano tiene conto anche delle pagine già lette
+  const restano = oreRimanenti((fabbisognoMin ?? stima.ore.consigliate * 60) / 60, studiate);
   return (
     <details className="group rounded-riga bordo-sottile">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-3 text-[0.9rem] font-semibold text-testo-2">
@@ -37,6 +38,11 @@ export function StimaOre({ stima, studiateMin = 0 }) {
         <Icona nome="freccia" size={16} className="rotate-90 transition-transform group-open:-rotate-90" />
       </summary>
       <div className="grid gap-3 border-t border-linea p-3">
+        {pagine > 0 && (
+          <p className="text-dettaglio font-semibold text-testo-2 numeri">
+            Con {pagine} pagine: {h(stima.ore.consigliate)}{stima.fattorePagine ? ` (senza il numero di pagine: ${h(stima.oreSenzaPagine)})` : ' (la stima non cambia)'}.
+          </p>
+        )}
         <dl className="grid grid-cols-3 gap-2 text-center">
           {[['Consigliate', stima.ore.consigliate], ['Già studiate', studiate], [restano > 0 ? 'Rimangono' : 'Fatte tutte', restano]].map(([t, v]) => (
             <div key={t} className="grid gap-0.5 rounded-[12px] bg-superficie-2 px-1 py-2">

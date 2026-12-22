@@ -14,9 +14,9 @@ import { gruppiModuli, idGruppo, cfuGruppo, unisciModuli, separaGruppo, appelliD
 import { semestreDi, periodiDaCorsi } from '@core/semestri.js';
 import { impostaGiaStudiato, giaStudiato } from '@core/giorno.js';
 import { superatiDi } from '@core/superati.js';
+import { pagineDi, impostaPagine } from '@core/pagine.js';
 import { registraEsito, annullaEsito, dopoEsito, esitoDi, corona, media, VOTI } from '@core/esiti.js';
 import { Corona } from '../componenti/Corona.jsx';
-import { Programma } from '../componenti/Programma.jsx';
 import { StimaOre } from '../componenti/StimaOre.jsx';
 import { useAppelliAmici } from '../dati/appelliamici.js';
 import { proposteAmici } from '@core/appelliamici.js';
@@ -44,6 +44,31 @@ const SEZIONE = 'text-sezione font-[650]';
 function salvaAppelli(chiave, nuovi) {
   const tutti = leggi(CHIAVI.appelli, {});
   scrivi(CHIAVI.appelli, { ...tutti, [chiave]: nuovi });
+}
+
+// Le pagine di materiale dell'esame: si chiedono insieme agli appelli e correggono la stima delle ore.
+// Si salva uscendo dal campo o con Invio; vuoto o 0 = non indicato.
+function PagineMateriale({ e, chiave }) {
+  const salvate = pagineDi(leggi(CHIAVI.impostazioni, {}), chiave, e.id);
+  const [testo, setTesto] = useState(salvate ? String(salvate) : '');
+  const [errore, setErrore] = useState(null);
+  const id = `pagine-${e.id.replace(/[^a-z0-9]+/gi, '-')}`;
+  const salva = () => {
+    const imp = leggi(CHIAVI.impostazioni, {});
+    const r = impostaPagine(imp, chiave, e.id, testo);
+    if (r.errore) { setErrore(r.errore); return; }
+    setErrore(null);
+    if (Number(testo.trim() || 0) !== pagineDi(imp, chiave, e.id)) scrivi(CHIAVI.impostazioni, r.imp);
+  };
+  return (
+    <form onSubmit={(ev) => { ev.preventDefault(); salva(); }} noValidate className="grid gap-1">
+      <label htmlFor={id} className="text-[0.9rem] font-semibold text-testo-2 numeri">{salvate ? `Pagine di materiale: ${salvate}` : 'Pagine di materiale'}</label>
+      <input id={id} inputMode="numeric" value={testo} onChange={(ev) => { setTesto(ev.target.value.replace(/\D/g, '').slice(0, 6)); setErrore(null); }} onBlur={salva}
+        placeholder="Quante pagine hai?" aria-describedby={`${id}-aiuto`} className={`${CAMPO} selezionabile w-full`} />
+      <p id={`${id}-aiuto`} className="text-dettaglio text-testo-3">Scrivi quante pagine di materiale hai da studiare: rendono più affidabile il calcolo delle ore.</p>
+      {errore && <p role="alert" className="text-dettaglio font-semibold text-recupero">{errore}</p>}
+    </form>
+  );
 }
 
 function Appelli({ e, chiave, oggi, apriSubito = false }) {
@@ -117,6 +142,7 @@ function Appelli({ e, chiave, oggi, apriSubito = false }) {
       </form>
       )}
       <Esito id={idEsito} esito={esito} />
+      {e.stato !== 'passato' && <PagineMateriale e={e} chiave={chiave} />}
     </div>
   );
 }
@@ -526,9 +552,9 @@ function Toast({ testo }) {
   );
 }
 
-// Pannello "Configura esame": appelli e moduli, stima delle ore con studio pregresso, programma. Si salva da solo
+// Pannello "Configura esame": appelli e moduli, stima delle ore con studio pregresso. Si salva da solo
 // a ogni modifica: "Salva modifiche" conferma e chiude. "Ho superato l'esame" apre il voto in cima.
-function ConfiguraEsame({ g, chiave, oggi, focus, onChiudi }) {
+function ConfiguraEsame({ g, chiave, oggi, onChiudi }) {
   const [superato, setSuperato] = useState(false);
   useEffect(() => { if (superato) document.getElementById('configura-superato')?.scrollIntoView({ block: 'nearest' }); }, [superato]);
   const nome = nomeLeggibile(g.esame.nome);
@@ -568,14 +594,8 @@ function ConfiguraEsame({ g, chiave, oggi, focus, onChiudi }) {
         {sezione('ore', 'Stima ore e studio pregresso', partiConData.map((e) => (
           <div key={e.id} className="grid gap-3">
             {g.parti.length > 1 && <h4 className="font-sans text-[0.92rem] font-bold tracking-normal text-testo-2">{titoloParte(g, e)}</h4>}
-            <StimaOre stima={e.stima} studiateMin={e.studiateMin} />
+            <StimaOre stima={e.stima} studiateMin={e.studiateMin} fabbisognoMin={e.fabbisognoMin} pagine={e.pagine} />
             <GiaStudiato e={e} oggi={oggi} />
-          </div>
-        )))}
-        {focus && sezione('programma', 'Programma', partiConData.map((e) => (
-          <div key={e.id} className="grid gap-2">
-            {g.parti.length > 1 && <h4 className="font-sans text-[0.92rem] font-bold tracking-normal text-testo-2">{titoloParte(g, e)}</h4>}
-            <Programma chiave={chiave} esame={e.id} />
           </div>
         )))}
       </div>
@@ -826,7 +846,7 @@ export function Esami({ d, oggi }) {
         Gli esami sono quelli del piano di studi 2025/26 di UniTS. Semestri e moduli sono quelli del piano ufficiale. Le ore consigliate sono una stima per una preparazione solida, non una garanzia: partono da un sondaggio anonimo tra studenti (per gli esami misurati le loro ore, per gli altri un valore per tipo di studio) e non scendono mai sotto lo studio individuale indicato nella scheda ufficiale dell’insegnamento. Tirocini e laboratori contano 3 ore per CFU. Si aggiorneranno con più risposte.
       </p>
 
-      <AnimatePresence>{aperto && <ConfiguraEsame key={`${chiaveP}|${aperto.esame.nome}`} g={aperto} chiave={chiaveP} oggi={oggi} focus={corrente} onChiudi={chiudiPannello} />}</AnimatePresence>
+      <AnimatePresence>{aperto && <ConfiguraEsame key={`${chiaveP}|${aperto.esame.nome}`} g={aperto} chiave={chiaveP} oggi={oggi} onChiudi={chiudiPannello} />}</AnimatePresence>
       <AnimatePresence>
         {libretto && (
           <Drawer titolo="Libretto" sottotitolo="Tutti gli anni del corso" onChiudi={() => setLibretto(false)}>
