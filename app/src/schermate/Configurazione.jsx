@@ -143,7 +143,7 @@ export function PassoOre({ imp, inProfilo = false }) {
       </section>
       <section aria-labelledby="titolo-pasti" className={scheda}>
         <h2 id="titolo-pasti" className="font-sans text-[1rem] font-bold tracking-normal">I tuoi pasti</h2>
-        <p className="text-dettaglio text-testo-3">Conta solo quanto durano: queste ore si tolgono ogni giorno dal tempo libero per studiare, a qualunque ora tu mangi.</p>
+        <p className="text-dettaglio text-testo-3">Conta solo quanto durano: queste ore si tolgono ogni giorno prima di contare quelle di studio, a qualunque ora tu mangi.</p>
         <div className="grid divide-y divide-linea">
           {Object.entries({ pranzo: 'Durata del pranzo', cena: 'Durata della cena' }).map(([fascia, etichetta]) => {
             const p = basePasti(imp)[fascia];

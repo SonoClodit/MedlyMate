@@ -1,6 +1,6 @@
 // Pasti: niente orario nella giornata, conta solo la durata, tolta dal tempo libero di ogni giorno.
 // Dati: imp.pastiAbituali = { pranzo: { daMin, aMin }, cena: { daMin, aMin } } (formato di sempre; vale la differenza).
-export const BASE_PASTI = { pranzo: { daMin: 780, aMin: 825 }, cena: { daMin: 1200, aMin: 1245 } }; // 45 minuti l'uno
+export const BASE_PASTI = { pranzo: { daMin: 780, aMin: 840 }, cena: { daMin: 1200, aMin: 1260 } }; // 1 ora l’uno
 
 export const basePasti = (imp = {}) => ({ ...BASE_PASTI, ...(imp.pastiAbituali ?? {}) });
 

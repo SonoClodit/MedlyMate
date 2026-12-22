@@ -36,10 +36,10 @@ test('il tetto di ore resta un massimo sul tempo che rimane, e non si va sotto z
   assert.equal(calcola({ giornata: { inizioMin: h(20), fineMin: h(21) } }).liberi(oggi), 0);
 });
 
-test('durata dei pasti: predefinita 45 minuti, si cambia senza toccare l’altra fascia', () => {
-  assert.equal(minutiPasti({}), 90);
-  const nuovo = cambiaDurata({}, 'pranzo', 60);
-  assert.equal(minutiPasti(nuovo), 105);
+test('durata dei pasti: predefinita 1 ora, si cambia senza toccare l’altra fascia', () => {
+  assert.equal(minutiPasti({}), 120);
+  const nuovo = cambiaDurata({}, 'pranzo', 90);
+  assert.equal(minutiPasti(nuovo), 150);
   assert.deepEqual(basePasti(nuovo).cena, basePasti({}).cena);
-  assert.equal(minutiPasti(cambiaDurata(nuovo, 'pranzo', 0)), 45);
+  assert.equal(minutiPasti(cambiaDurata(nuovo, 'pranzo', 0)), 60);
 });
