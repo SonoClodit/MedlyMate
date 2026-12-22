@@ -6,7 +6,6 @@ import {
   modelloPasti, registraPasto, domandaPasto, segnaPastoSaltato, cambiaAbituale, occupazioniPasti, storicoPasti,
 } from '../src/core/abitudini.js';
 import { occupazioniDaGiorni } from '../src/core/occupazioni.js';
-import { giornata } from '../src/core/oggi.js';
 import { addDays } from '../src/core/dates.js';
 
 const h = (hh, mm = 0) => hh * 60 + mm;
@@ -77,31 +76,4 @@ test('un pasto fuori fascia (10:00, 16:00) non toglie il pranzo o la cena veri',
   ] } };
   const pasti = occupazioniDaGiorni(perGiorno).filter((o) => o.tipo === 'pasto').map((o) => o.daMin);
   assert.deepEqual(pasti, [h(10), h(13), h(16), h(20)], 'tutti e quattro restano: i due fuori fascia non sono né pranzo né cena');
-});
-
-// --- ritardo: il piano che si trasla è quello che lo studente vede, e niente resta nel passato ---
-const esami = [{ id: 'A', nome: 'A', data: '2027-01-15' }];
-const pianificati = [{ esameId: 'A', data: OGGI, minuti: 180, tipo: 'studio' }];
-const calcola = ({ fatti = {}, ritardo, opzioni = {} } = {}) => giornata({ oggi: OGGI, occupazioni: [], pianificati, esami, fatti, opzioni: { ...opzioni, perGiorno: ritardo ? { [OGGI]: { ritardo } } : {} } });
-
-test('sessione spuntata fuori orario e primo Focus in ritardo: nessuna sessione non fatta resta prima dell’ora reale', () => {
-  // due materie: A (90) e B (90). Il primo Focus parte alle 14:30 invece delle 13:00; la sessione A spuntata copre 14:30–16:00
-  const due = [{ esameId: 'A', data: OGGI, minuti: 90, tipo: 'studio' }, { esameId: 'B', data: OGGI, minuti: 90, tipo: 'studio' }];
-  const conDue = ({ fatti = {}, ritardo } = {}) => giornata({ oggi: OGGI, occupazioni: [], pianificati: due, esami, fatti, opzioni: { perGiorno: ritardo ? { [OGGI]: { ritardo } } : {} } });
-  const prima = conDue().daFare[0];
-  const fatti = { [prima.id]: { daMin: h(14, 30), aMin: h(16), minuti: 90 } };
-  const reale = h(14, 30);
-  const g = conDue({ fatti, ritardo: { da: prima.daMin, a: reale } });
-  const aperte = g.daFare.filter((s) => !s.fatto);
-  assert.ok(aperte.every((s) => s.daMin >= reale), `sessioni non fatte: ${JSON.stringify(aperte.map((s) => [s.daMin, s.aMin]))}`);
-  const totale = g.daFare.reduce((t, s) => t + s.minuti, 0) + (g.avvisi.find((a) => a.tipo === 'senza-spazio') ? 1 : 0);
-  assert.ok(totale >= 180, 'i minuti non spariscono');
-});
-
-test('le pause slittate restano tra due sessioni: nessuna pausa orfana prima dell’ora reale', () => {
-  const g = calcola({ ritardo: { da: calcola().daFare[0].daMin, a: h(14, 30) } });
-  for (const p of g.pause ?? []) {
-    assert.ok(p.daMin >= h(14, 30), `pausa orfana ${p.daMin}`);
-    assert.ok(g.daFare.some((s) => s.aMin === p.daMin) && g.daFare.some((s) => s.daMin >= p.aMin), 'la pausa sta fra due sessioni');
-  }
 });

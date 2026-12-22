@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { impostaCheckin, serveCheckin, intervalloEnergia, oreDaEnergia, energiaDaOre, sessioneDaEnergia, modificaGiorno } from '../src/core/giorno.js';
-import { minutiLiberi, opzioniDel } from '../src/core/occupazioni.js';
-import { collocaStudio } from '../src/core/oggi.js';
+import { impostaCheckin, serveCheckin, intervalloEnergia, oreDaEnergia, energiaDaOre, modificaGiorno } from '../src/core/giorno.js';
+import { minutiLiberi } from '../src/core/occupazioni.js';
 import { costruisciStato } from '../src/core/stato.js';
 
 // Check-in del mattino: quanta energia hai e quante ore vuoi studiare oggi. Il piano si adatta subito.
@@ -49,10 +48,6 @@ test('energiaDaOre: le ore fuori dalla fascia spostano la batteria sul livello g
   for (let o = 0; o <= 16; o += 0.5) { const n = energiaDaOre(o); const [da, a] = intervalloEnergia(n); assert.ok(o >= da && o <= a, String(o)); }
 });
 
-test('sessioneDaEnergia: sessioni più corte con poca energia', () => {
-  assert.deepEqual([1, 2, 3, 4, 5].map(sessioneDaEnergia), [45, 45, 60, 120, 240]);
-});
-
 test('minutiLiberi: le ore del check-in sostituiscono quelle abituali di oggi, solo oggi', () => {
   const perGiorno = modificaGiorno({}, oggi, (g) => impostaCheckin(g, { energia: 2, ore: 2 }).giorno);
   assert.equal(minutiLiberi(oggi, oreStudio, [], { perGiorno }), 120);
@@ -61,13 +56,6 @@ test('minutiLiberi: le ore del check-in sostituiscono quelle abituali di oggi, s
   assert.equal(minutiLiberi(oggi, oreStudio, [], { perGiorno: tanto }), 480, 'si può anche studiare di più');
   const zero = modificaGiorno({}, oggi, (g) => impostaCheckin(g, { energia: 1, ore: 0 }).giorno);
   assert.equal(minutiLiberi(oggi, oreStudio, [], { perGiorno: zero }), 0, 'giornata di riposo');
-});
-
-test('collocaStudio: con poca energia sessioni da 45 minuti', () => {
-  const perGiorno = modificaGiorno({}, oggi, (g) => impostaCheckin(g, { energia: 1, ore: 2 }).giorno);
-  const r = collocaStudio({ occupazioni: [], attivita: [{ id: 's', minuti: 120 }], opzioni: opzioniDel(oggi, { perGiorno }) });
-  assert.deepEqual(r.pezzi.map((p) => p.aMin - p.daMin), [45, 45, 30]); // con poca energia blocchi da 45 al massimo, nessuna pausa programmata
-  assert.equal(r.pause, undefined);
 });
 
 test('piano: meno ore oggi, il resto passa ai giorni dopo; il fabbisogno non cambia', () => {

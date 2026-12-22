@@ -23,6 +23,5 @@ test('il messaggio "inizia il ripasso" compare il primo giorno; i giorni dopo re
   assert.equal(primoGiorno.avvisi.filter((a) => a.tipo === 'ripasso').length, 1);
   const giornoDopo = giornata({ oggi: '2026-11-25', occupazioni: [], pianificati: [{ ...ripasso, data: '2026-11-25' }], esami, rischi: [], ripassiPrecedenti: ['fis'] });
   assert.equal(giornoDopo.avvisi.filter((a) => a.tipo === 'ripasso').length, 0);
-  assert.equal(giornoDopo.daFare.length, 1);
-  assert.equal(giornoDopo.daFare[0].tipo, 'ripasso');
+  assert.match(giornoDopo.frase, /di ripasso/);
 });

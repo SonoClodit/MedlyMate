@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { durataSessione } from '../src/core/testi.js';
-import { giornata, pianificatoMin } from '../src/core/oggi.js';
+import { avanzamentoOggi } from '../src/core/avanzamento.js';
 
 test('sessione chiusa in parte: accreditato di previsto', () => {
   assert.equal(durataSessione({ minuti: 180, registratiMin: 60, fatto: true }), '1 h di 3 h');
@@ -19,33 +19,23 @@ test('sessione completata per intera o non fatta: solo la durata', () => {
 });
 
 const oggi = '2026-11-25';
-const esami = [{ id: 'A', nome: 'A', data: '2027-01-15' }];
-const pianificati = [{ esameId: 'A', data: oggi, minuti: 180, tipo: 'studio' }];
 const blocco = `A|${oggi}|studio`;
+const quote = [{ esameId: 'A', data: oggi, minuti: 180, tipo: 'studio' }];
+const esami = [{ id: 'A', nome: 'A', data: '2027-01-15' }];
+const di = (fatti) => avanzamentoOggi({ quote, fatti, oggi, esami }).materie[0];
+const focus = (minuti) => ({ 'A|focus|s1|0': { esameId: 'A', minuti, data: oggi, bloccoId: blocco } });
 
-test('giornata: un blocco chiuso con 60 minuti reali accredita 60 sulla sessione, il previsto del giorno diventa 60', () => {
-  const fatti = { [blocco]: { esameId: 'A', minuti: 0, data: oggi, chiuso: true }, [`A|focus|s1|0`]: { esameId: 'A', minuti: 60, data: oggi, bloccoId: blocco } };
-  const g = giornata({ oggi, occupazioni: [], pianificati, esami, fatti, opzioni: {} });
-  assert.ok(g.daFare.every((s) => s.fatto));
-  assert.deepEqual(g.daFare.map((s) => s.registratiMin), [60]);
-  assert.equal(pianificatoMin(g.daFare), 60);
-  assert.equal(durataSessione(g.daFare[0]), '1 h di 3 h');
+test('blocco chiuso in parte dalla versione di prima: contano i minuti reali, il resto resta da fare', () => {
+  const m = di({ [blocco]: { esameId: 'A', minuti: 0, data: oggi, chiuso: true }, ...focus(60) });
+  assert.deepEqual([m.quota, m.fatto, m.resta], [180, 60, 120]);
 });
 
-test('giornata: blocco non chiuso o chiuso per intero: nessun registratiMin, previsto invariato', () => {
-  const g = giornata({ oggi, occupazioni: [], pianificati, esami, fatti: {}, opzioni: {} });
-  assert.deepEqual(g.daFare.map((s) => s.registratiMin), [undefined]);
-  assert.equal(pianificatoMin(g.daFare), 180);
-  const intero = giornata({ oggi, occupazioni: [], pianificati, esami, fatti: { [blocco]: { esameId: 'A', minuti: 180, data: oggi } }, opzioni: {} });
-  assert.equal(pianificatoMin(intero.daFare), 180);
+test('niente di registrato o blocco intero: previsto invariato', () => {
+  assert.deepEqual([di({}).quota, di({}).fatto], [180, 0]);
+  assert.equal(di({ [blocco]: { esameId: 'A', minuti: 180, data: oggi } }).resta, 0);
 });
 
-test('giornata: su un blocco di due sessioni i minuti reali si ripartono nell’ordine di orario', () => {
-  const lungo = [{ esameId: 'A', data: oggi, minuti: 300, tipo: 'studio' }];
-  const fatti = { [blocco]: { esameId: 'A', minuti: 0, data: oggi, chiuso: true }, 'A|focus|s1|0': { esameId: 'A', minuti: 250, data: oggi, bloccoId: blocco } };
-  const g = giornata({ oggi, occupazioni: [], pianificati: lungo, esami, fatti, opzioni: {} });
-  assert.equal(g.daFare.length, 2);
-  // 240 + 60 previsti: 250 reali riempiono la prima (240) e 10 la seconda
-  assert.deepEqual(g.daFare.map((s) => s.registratiMin), [240, 10]);
-  assert.equal(pianificatoMin(g.daFare), 250);
+test('minuti oltre la quota: restano contati a parte', () => {
+  const m = di(focus(250));
+  assert.deepEqual([m.fatto, m.resta, m.inPiu], [250, 0, 70]);
 });

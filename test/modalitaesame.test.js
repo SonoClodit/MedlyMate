@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { giornata } from '../src/core/oggi.js';
+import { avanzamentoOggi } from '../src/core/avanzamento.js';
 import { modalitaEsame } from '../src/core/modalitaesame.js';
 
 // Riscritti: la modalità non dura più 7 giorni fissi ma i giorni di ripasso dell'esame (CFU ÷ 2, ripasso.js), e
@@ -19,22 +19,11 @@ test('modalitaEsame: gli esami nei loro giorni di ripasso (il giorno dell\'esame
   assert.deepEqual(modalitaEsame([{ ...esami[1], data: '2026-11-30' }], '2026-11-26'), []); // 6 CFU: solo 3 giorni
 });
 
-test('giornata: il blocco di ripasso si presenta come ripasso finale; lo studio resta "Studio"; id e minuti non cambiano', () => {
-  const pianificati = [
-    { esameId: 'imm', data: '2026-11-26', minuti: 90, tipo: 'ripasso', fatto: false },
-    { esameId: 'mic', data: '2026-11-26', minuti: 60, tipo: 'studio', fatto: false },
+test('oggi: il ripasso si conta a parte dallo studio, senza cambiare i minuti', () => {
+  const quote = [
+    { esameId: 'imm', data: '2026-11-26', minuti: 90, tipo: 'ripasso' },
+    { esameId: 'mic', data: '2026-11-26', minuti: 60, tipo: 'studio' },
   ];
-  const g = giornata({ oggi: '2026-11-26', occupazioni: [], pianificati, esami, rischi: [] });
-  const imm = g.daFare.filter((a) => a.esameId === 'imm');
-  const mic = g.daFare.filter((a) => a.esameId === 'mic');
-  assert.ok(imm.every((a) => a.etichetta === 'Ripasso finale' && a.modalitaEsame === true));
-  assert.ok(imm.every((a) => a.blocco === 'imm|2026-11-26|ripasso'));
-  assert.equal(imm.reduce((t, a) => t + a.minuti, 0), 90);
-  assert.ok(mic.every((a) => a.etichetta === 'Studio' && !a.modalitaEsame));
-});
-
-test('giornata: lo studio non finito resta "Studio", anche negli ultimi giorni', () => {
-  const pianificati = [{ esameId: 'imm', data: '2026-11-26', minuti: 90, tipo: 'studio', fatto: false }];
-  const g = giornata({ oggi: '2026-11-26', occupazioni: [], pianificati, esami, rischi: [{ esameId: 'imm', mancantiMin: 300 }] });
-  assert.ok(g.daFare.every((a) => a.etichetta === 'Studio' && !a.modalitaEsame));
+  const { materie } = avanzamentoOggi({ quote, fatti: {}, oggi: '2026-11-26', esami });
+  assert.deepEqual(materie.map((m) => [m.esameId, m.quota, m.ripasso]).sort(), [['imm', 90, 90], ['mic', 60, 0]]);
 });

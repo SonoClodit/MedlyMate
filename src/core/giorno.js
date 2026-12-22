@@ -84,14 +84,12 @@ export function impostaGiaStudiato(fatti, esameId, ore, oggi) {
 }
 
 // Check-in del mattino: quanta energia ha lo studente (1–5) e quante ore vuole studiare oggi. Le ore
-// sostituiscono quelle abituali di oggi (minutiLiberi), l'energia sceglie la lunghezza delle sessioni
-// (collocaStudio). Si può cambiare durante la giornata; il piano si ricalcola subito.
+// sostituiscono quelle abituali di oggi (minutiLiberi); l'energia serve solo a proporre le ore.
+// Si può cambiare durante la giornata; il piano si ricalcola subito.
 // Batteria: ogni livello ha una fascia di ore e un valore proposto. Scegliendo il livello le ore vanno al valore
 // proposto; cambiando le ore fuori dalla fascia, la batteria passa al livello che le contiene.
 const FASCE_ENERGIA = { 1: [0, 1.5], 2: [2, 3], 3: [3.5, 5], 4: [5.5, 7], 5: [7.5, 16] };
 const ORE_ENERGIA = { 1: 1, 2: 2.5, 3: 4, 4: 6, 5: 8 };
-const SESSIONE_ENERGIA = { 1: 45, 2: 45, 3: 60, 4: 120, 5: 240 }; // blocco massimo per energia: con poca energia blocchi più corti
-export const sessioneDaEnergia = (energia) => SESSIONE_ENERGIA[energia] ?? 240;
 export const intervalloEnergia = (energia) => FASCE_ENERGIA[energia];
 export const oreDaEnergia = (energia) => ORE_ENERGIA[energia];
 export const energiaDaOre = (ore) => Number(Object.keys(FASCE_ENERGIA).find((n) => ore <= FASCE_ENERGIA[n][1]) ?? 5);
@@ -102,28 +100,6 @@ export function impostaCheckin(giorno, { energia, ore }) {
   if (!Number.isFinite(ore) || ore < 0 || ore > 16) return { giorno, errore: 'Le ore vanno da 0 a 16' };
   if (!Number.isInteger(ore * 2)) return { giorno, errore: 'Indica le ore a passi di mezz’ora' };
   return { giorno: { ...giorno, checkin: { energia, ore } }, errore: null };
-}
-
-// Avvio in ritardo: se parte la prima sessione ancora da fare e sono passati almeno 5 minuti dall'orario previsto,
-// il giorno ricorda `ritardo = { da, a }` e il piano trasla le sessioni non iniziate. Solo il primo ritardo del giorno.
-export function registraRitardo(giorno, sessioniAperte, bloccoId, oraMin) {
-  if (giorno.ritardo) return giorno;
-  const prima = [...sessioniAperte].filter((s) => !s.fatto).sort((a, b) => a.daMin - b.daMin)[0];
-  if (!prima || !bloccoId || prima.blocco !== bloccoId || oraMin - prima.daMin < 5) return giorno;
-  return { ...giorno, ritardo: { da: prima.daMin, a: oraMin } };
-}
-
-// Primo avvio del Focus del giorno (qualunque blocco): registra `primoFocus = inizioMin` (l'inizio reale della sessione,
-// non l'ora del render) e, se la prima sessione ancora da fare era prevista almeno 5 minuti prima, `ritardo = { da, a }`:
-// il piano trasla le sessioni non iniziate (traslaPiano), minuti per blocco invariati. Un solo calcolo al giorno:
-// se `primoFocus` esiste, o un Focus è già partito oggi (`giaAvviato`, anche da un altro dispositivo), non cambia nulla.
-export function registraPrimoAvvio(giorno, sessioniAperte, inizioMin, { giaAvviato = false } = {}) {
-  if (giorno.primoFocus != null || giaAvviato || !Number.isFinite(inizioMin)) return giorno;
-  const nuovo = { ...giorno, primoFocus: inizioMin };
-  if (giorno.ritardo) return nuovo;
-  const prima = [...sessioniAperte].filter((s) => !s.fatto).sort((a, b) => a.daMin - b.daMin)[0];
-  if (prima && inizioMin - prima.daMin >= 5) nuovo.ritardo = { da: prima.daMin, a: inizioMin };
-  return nuovo;
 }
 
 // Studio autonomo (fuori da Focus): minuti registrati a mano su un esame. Riducono il carico residuo come ogni
@@ -143,28 +119,4 @@ export function togliStudioAutonomo(fatti, id) {
   if (!eAutonomo(id, fatti[id])) return fatti;
   const { [id]: _via, ...resto } = fatti;
   return resto;
-}
-
-// Ad ogni avvio del Focus (non solo il primo del giorno): il piano di oggi riparte dall'ora reale d'avvio. Sostituisce
-// il ritardo: le sessioni ancora da fare non partono prima, il pranzo e la cena previsti restano fuori (giornata()).
-export function registraRipartenza(giorno, inizioMin) {
-  if (!Number.isFinite(inizioMin)) return giorno;
-  return { ...giorno, ripartenza: inizioMin };
-}
-
-// Estendere la giornata: solo dopo più giorni (nelle ultime 2 settimane) con un avvio di Focus oltre la fine abituale.
-// La fine proposta è l'orario mediano degli avvii tardivi più mezz'ora, arrotondato a 30 minuti, mai oltre mezzanotte.
-export const GIORNI_PER_SUGGERIMENTO = 5;
-const FINESTRA_GIORNI = 14;
-export function suggerisciFineGiornata({ avviiTardivi = {} } = {}, { oggi, fineAttuale }) {
-  const limite = new Date(`${oggi}T00:00:00Z`);
-  limite.setUTCDate(limite.getUTCDate() - FINESTRA_GIORNI);
-  const da = limite.toISOString().slice(0, 10);
-  const tardivi = Object.entries(avviiTardivi)
-    .filter(([data, ora]) => data <= oggi && data > da && Number.isFinite(ora) && ora > fineAttuale)
-    .map(([, ora]) => ora).sort((a, b) => a - b);
-  if (tardivi.length < GIORNI_PER_SUGGERIMENTO) return null;
-  const mediana = tardivi[Math.floor(tardivi.length / 2)];
-  const fine = Math.min(24 * 60 - 1, Math.ceil((mediana + 30) / 30) * 30);
-  return fine > fineAttuale ? { fine } : null;
 }

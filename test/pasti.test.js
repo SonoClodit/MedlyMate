@@ -8,7 +8,6 @@ import {
 } from '../src/core/abitudini.js';
 import { addDays } from '../src/core/dates.js';
 import { calcolaGiornata } from '../src/core/calcolo.js';
-import { giornata, idSessione } from '../src/core/oggi.js';
 import { espandiImpegno, validaImpegno, occupazioniDaGiorni, finestreStudio } from '../src/core/occupazioni.js';
 
 const oggi = '2026-11-25';
@@ -162,12 +161,10 @@ test('piano: i pasti previsti riducono la disponibilità ma non cambiano le quan
   assert.equal(tot(con), tot(senza), 'stesso fabbisogno: ciò che non entra oggi passa ai giorni dopo o diventa rischio dichiarato');
 });
 
-test('uscita improvvisa (impegno senza margini di 3 ore): lo studio si riorganizza fuori da quelle ore', () => {
+test('uscita improvvisa (impegno senza margini di 3 ore): toglie quelle ore dallo spazio di oggi', () => {
   const imp = { ...impBase, impegni: [{ id: 'i1', nome: 'Uscita', ricorrente: false, giorni: [], data: oggi, daMin: h('15'), aMin: h('18'), senzaMargine: true }] };
-  const d = calcola(imp);
-  const g = giornata({ oggi, occupazioni: d.occupazioni, pianificati: d.pianificati, esami: d.esami ?? [], rischi: d.piano.rischi, opzioni: d.opzioni });
-  assert.ok(g.daFare.every((s) => s.aMin <= h('15') || s.daMin >= h('18')), 'nessuna sessione dentro l’uscita');
-  assert.ok(g.impegni.some((o) => o.daMin === h('15') && o.aMin === h('18')));
+  const spazio = (d) => finestreStudio(d.occupazioni.filter((o) => o.data === oggi)).reduce((t, [da, a]) => t + (a - da), 0);
+  assert.equal(spazio(calcola(impBase)) - spazio(calcola(imp)), 180);
 });
 
 test('ricalcolo della giornata: un’uscita di oggi non cambia i giorni dopo', () => {
@@ -177,33 +174,3 @@ test('ricalcolo della giornata: un’uscita di oggi non cambia i giorni dopo', (
   for (const n of [1, 2, 3, 10]) assert.equal(mod.liberi(addDays(oggi, n)), base.liberi(addDays(oggi, n)), `capacità del giorno +${n}`);
   assert.ok(mod.liberi(oggi) < base.liberi(oggi));
 });
-
-test('ricalcolo della giornata: le sessioni già fatte restano dove sono, nessun duplicato', () => {
-  const pianificati = [{ esameId: 'IMMUNOLOGIA', data: oggi, minuti: 240, tipo: 'studio', fatto: false }];
-  const blocco = `IMMUNOLOGIA|${oggi}|studio`;
-  // la prima sessione (09:00–10:30) è già stata fatta e segnata col suo orario
-  const fatti = { [idSessione(blocco, 0)]: { esameId: 'IMMUNOLOGIA', minuti: 90, data: oggi, daMin: h('9'), aMin: h('10:30') } };
-  const prima = giornata({ oggi, occupazioni: [], pianificati, esami, fatti, opzioni: {} });
-  // arriva un impegno imprevisto 14–17: si ricalcola solo ciò che non è stato fatto
-  const occ = [{ data: oggi, daMin: h('14'), aMin: h('17'), tipo: 'impegno', titolo: 'Uscita', margine: 0, viaggio: false }];
-  const dopo = giornata({ oggi, occupazioni: occ, pianificati, esami, fatti, opzioni: {} });
-  const fatta = (g) => g.daFare.filter((s) => s.fatto);
-  assert.deepEqual(fatta(dopo).map((s) => [s.id, s.daMin, s.aMin]), [[idSessione(blocco, 0), h('9'), h('10:30')]], 'la sessione fatta non si sposta');
-  assert.deepEqual(fatta(prima).map((s) => [s.id, s.daMin, s.aMin]), fatta(dopo).map((s) => [s.id, s.daMin, s.aMin]));
-  const ids = dopo.daFare.map((s) => s.id);
-  assert.equal(new Set(ids).size, ids.length, 'nessun id duplicato');
-  assert.equal(dopo.daFare.reduce((t, s) => t + s.minuti, 0) + dopo.avvisi.filter((a) => a.tipo === 'senza-spazio').length * 0, 240, 'le quantità non cambiano: 90 fatti + 150 ancora da fare');
-  assert.ok(dopo.daFare.filter((s) => !s.fatto).every((s) => s.aMin <= h('14') || s.daMin >= h('17')), 'le sessioni non iniziate si riorganizzano attorno all’impegno');
-  // le sessioni nuove non riusano l’id di quella già fatta
-  assert.ok(!dopo.daFare.filter((s) => !s.fatto).some((s) => s.id === idSessione(blocco, 0)));
-});
-
-test('una sessione fatta senza orario (versione precedente o Focus) continua a funzionare come prima', () => {
-  const pianificati = [{ esameId: 'IMMUNOLOGIA', data: oggi, minuti: 120, tipo: 'studio', fatto: false }];
-  const blocco = `IMMUNOLOGIA|${oggi}|studio`;
-  const g = giornata({ oggi, occupazioni: [], pianificati, esami, fatti: { [idSessione(blocco, 0)]: { esameId: 'IMMUNOLOGIA', minuti: 60, data: oggi } }, opzioni: {} });
-  // 120 minuti stanno in un solo blocco (sotto il tetto di 240): spuntato senza orari, il blocco risulta fatto per intero.
-  // Decisione aperta: con 60 minuti registrati i restanti 60 non tornano in piano (vedi rapporto).
-  assert.deepEqual(g.daFare.map((s) => [s.id, s.fatto]), [[idSessione(blocco, 0), true]]);
-});
-

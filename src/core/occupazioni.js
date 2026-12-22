@@ -59,14 +59,10 @@ export function validaSessione({ dal, al }) {
 // Modifiche rapide di un giorno (schermata Oggi): perGiorno = { 'AAAA-MM-GG': { inizioMin, eventi: [{ id, tipo, daMin, aMin }] } }
 const TITOLI_EVENTI = { pausa: 'Pausa', pasto: 'Pasto', uscita: 'Uscita' };
 
-// Energia del check-in → lunghezza massima delle sessioni (stessa tabella di src/core/giorno.js)
-const SESSIONE_ENERGIA = { 1: 45, 2: 45, 3: 60, 4: 120, 5: 240 }; // blocco massimo per energia: con poca energia blocchi più corti
-
 export function opzioniDel(data, opzioni = {}) {
   const giorno = opzioni.perGiorno?.[data];
   const inizio = giorno?.inizioMin;
-  const sessioneMax = SESSIONE_ENERGIA[giorno?.checkin?.energia];
-  return giornataDi({ ...opzioni, ...(Number.isFinite(inizio) ? { inizioMin: inizio } : {}), ...(sessioneMax ? { sessioneMax } : {}) });
+  return giornataDi({ ...opzioni, ...(Number.isFinite(inizio) ? { inizioMin: inizio } : {}) });
 }
 
 // Pause, pasti e uscite: niente margine attorno e niente tempo per prepararsi (non c'è un'aula da raggiungere).

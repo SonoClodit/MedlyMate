@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { avvia, termina } from '../src/core/focus.js';
 import { fattiDaSessione } from '../src/core/focus.js';
 import { recuperiDa } from '../src/core/stato.js';
-import { idSessione, minutiFatti } from '../src/core/oggi.js';
+import { minutiFatti } from '../src/core/oggi.js';
 
 const MIN = 60_000;
 const ieri = '2026-11-24';
@@ -16,8 +16,8 @@ const pianoPrecedente = { data: ieri, blocchi: [
   { esameId: 'A', data: ieri, minuti: 180, tipo: 'studio' },
   { esameId: 'B', data: ieri, minuti: 120, tipo: 'studio' },
 ] };
-// prima sessione di A già fatta (90 min) con il suo orario
-const fattiPrima = { [idSessione(idA, 0)]: { esameId: 'A', minuti: 90, data: ieri, daMin: 540, aMin: 630 } };
+// 90 minuti di A già studiati in Focus, legati al blocco
+const fattiPrima = { 'A|focus|s0|0': { esameId: 'A', minuti: 90, data: ieri, bloccoId: idA } };
 const sessioneFinita = (bloccoId, minuti) => {
   const T0 = Date.parse('2026-11-24T14:00:00Z');
   return termina(avvia({ id: 's1', ora: T0, attivita: { esameId: bloccoId.split('|')[0], bloccoId }, modo: 'libero' }), T0 + minuti * MIN);

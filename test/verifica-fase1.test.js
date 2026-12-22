@@ -1,10 +1,10 @@
-// Verifica conclusiva della Fase 1 (03/12/2026): collisioni di sincronia, scansione dei ritardi, studio autonomo.
+// Verifica conclusiva della Fase 1 (03/12/2026): collisioni di sincronia, quantità di oggi, studio autonomo.
 // Solo test: nessuna modifica al comportamento. I test marcati "LIMITE NOTO" fissano un comportamento che è un limite documentato.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { unisciStati } from '../src/core/sincronia.js';
-import { giornata, idSessione } from '../src/core/oggi.js';
-import { registraRitardo, registraStudioAutonomo, togliStudioAutonomo } from '../src/core/giorno.js';
+import { giornata } from '../src/core/oggi.js';
+import { registraStudioAutonomo, togliStudioAutonomo } from '../src/core/giorno.js';
 import { registraPasto, impostaPasto, togliPasto, pastiDelGiorno } from '../src/core/abitudini.js';
 import { aggiornaImpegno } from '../src/core/occupazioni.js';
 import { punti } from '../src/core/traguardi.js';
@@ -69,13 +69,13 @@ test('A9 LIMITE NOTO: registrazioni scritte dalla versione precedente (senza id)
   const u = unisciStati(imp([], { pastiStorico: { pranzo: [v(1)], cena: [] } }), imp([], { pastiStorico: { pranzo: [v(1), v(2)], cena: [] } }), imp([], { pastiStorico: { pranzo: [v(1), v(3)], cena: [] } }));
   assert.equal(u.impostazioni.pastiStorico.pranzo.length, 2, 'una delle due aggiunte si perde finché le voci non hanno id');
 });
-test('A10 ritardo e pastiNo concorrenti: campi diversi dello stesso giorno si sommano', () => {
+test('A10 check-in e pastiNo concorrenti: campi diversi dello stesso giorno si sommano', () => {
   const g = '2026-12-03';
   const base = imp([], { perGiorno: { [g]: { eventi: [] } } });
-  const l = imp([], { perGiorno: { [g]: { eventi: [], ritardo: { da: 540, a: 570 } } } });
+  const l = imp([], { perGiorno: { [g]: { eventi: [], checkin: { energia: 3, ore: 4 } } } });
   const r = imp([], { perGiorno: { [g]: { eventi: [], pastiNo: ['pranzo'] } } });
   const x = unisciStati(base, l, r).impostazioni.perGiorno[g];
-  assert.deepEqual(x.ritardo, { da: 540, a: 570 });
+  assert.deepEqual(x.checkin, { energia: 3, ore: 4 });
   assert.deepEqual(x.pastiNo, ['pranzo']);
 });
 test('A11 riconciliazione dopo il ritorno online: più modifiche offline su due dispositivi convergono allo stesso stato', () => {
@@ -99,82 +99,21 @@ test('A12 studio autonomo: registrazioni su due dispositivi si sommano; cancella
   assert.deepEqual(Object.keys(v.fatti), ['E|autonomo|a']);
 });
 
-// ---------- B. ritardo ----------
+// ---------- B. quantità di oggi ----------
 const oggi = '2026-11-25';
 const esami = [{ id: 'A', nome: 'A', data: '2027-01-15' }, { id: 'B', nome: 'B', data: '2027-01-20' }];
 const piano = [{ esameId: 'A', data: oggi, minuti: 180, tipo: 'studio' }, { esameId: 'B', data: oggi, minuti: 120, tipo: 'studio' }];
-const occ = (daMin, aMin, tipo = 'impegno', extra = {}) => ({ data: oggi, daMin, aMin, tipo, titolo: tipo, margine: 0, viaggio: false, ...extra });
-const gg = ({ ritardo, fatti = {}, occupazioni = [], blocchi = piano } = {}) => giornata({ oggi, occupazioni, pianificati: blocchi, esami, fatti, opzioni: { perGiorno: ritardo ? { [oggi]: { ritardo } } : {} } });
-const bloccoA = `A|${oggi}|studio`;
-const scenari = {
-  libera: [occ(h('12'), h('13'))],
-  impegno: [occ(h('12'), h('13')), occ(h('17'), h('18'))],
-  pasti: [occ(h('12:30'), h('13:15'), 'pasto', { previsto: true }), occ(h('19'), h('19:45'), 'pasto', { previsto: true })],
-};
-const invarianti = (g, occupazioni, ritardo, quantitaAttesa = 300) => {
-  const aperte = g.daFare.filter((s) => !s.fatto);
-  assert.ok(g.daFare.every((s, i, v) => i === 0 || s.daMin >= v[i - 1].aMin), 'nessuna sovrapposizione');
-  assert.equal(new Set(g.daFare.map((s) => s.id)).size, g.daFare.length, 'nessun id duplicato');
-  for (const o of occupazioni) assert.ok(aperte.every((s) => s.aMin <= o.daMin || s.daMin >= o.aMin), `rispetta ${o.titolo} ${o.daMin}-${o.aMin}`);
-  if (ritardo) assert.ok(aperte.every((s) => s.daMin >= ritardo.a), 'niente di nuovo prima dell’avvio reale');
-  const senza = g.avvisi.filter((a) => a.tipo === 'senza-spazio').length;
-  const tot = g.daFare.reduce((t, s) => t + s.minuti, 0);
-  assert.ok(tot === quantitaAttesa || (senza > 0 && tot < quantitaAttesa), 'quantità conservate o perdita dichiarata');
-};
-test('B1-B12 scansione: ritardi 0/5/30/120/480 min × tre scenari di giornata × (con e senza sessione già fatta)', () => {
-  for (const [nome, occupazioni] of Object.entries(scenari)) {
-    for (const ritardoMin of [0, 5, 30, 120, 480]) {
-      for (const conFatta of [false, true]) {
-        const base = gg({ occupazioni });
-        const prima = base.daFare[0];
-        const ritardo = ritardoMin >= 5 ? { da: prima.daMin, a: prima.daMin + ritardoMin } : null;
-        const fatti = conFatta && ritardo ? { [prima.id]: { esameId: prima.esameId, minuti: prima.minuti, data: oggi, daMin: ritardo.a, aMin: ritardo.a + prima.minuti } } : {};
-        const g = gg({ ritardo, fatti, occupazioni });
-        const et = `${nome} +${ritardoMin} fatta=${conFatta}`;
-        try { invarianti(g, occupazioni, ritardo); } catch (e) { e.message = `${et}: ${e.message}`; throw e; }
-        if (conFatta && ritardo) assert.deepEqual(g.daFare.filter((s) => s.fatto).map((s) => [s.id, s.daMin, s.aMin]), [[prima.id, ritardo.a, ritardo.a + prima.minuti]], `${et}: la fatta non si sposta`);
-        assert.ok(g.daFare.filter((s) => !s.fatto).every((s) => !fatti[s.id]), `${et}: nulla dichiarato fatto in più`);
-        if (!ritardo) assert.deepEqual(g.daFare.map((s) => [s.id, s.daMin, s.aMin]), base.daFare.map((s) => [s.id, s.daMin, s.aMin]), `${et}: puntuale = invariato`);
-      }
-    }
+const occ = (daMin, aMin) => ({ data: oggi, daMin, aMin, tipo: 'impegno', titolo: 'impegno', margine: 0, viaggio: false });
+
+test('B le ore di oggi restano quelle: se lo spazio non basta la differenza è dichiarata; i campi di prima si ignorano', () => {
+  for (const [occupazioni, fuori] of [[[occ(h('12'), h('13'))], 0], [[occ(h('8'), h('18'))], 60], [[occ(h('8'), h('22'))], 300]]) {
+    const g = giornata({ oggi, occupazioni, pianificati: piano, esami });
+    const avviso = g.avvisi.find((a) => a.tipo === 'senza-spazio');
+    assert.equal(g.frase.includes('5 h di studio'), true);
+    assert.equal(avviso?.titolo.startsWith(fuori === 60 ? '1 h non entra' : '5 h non entrano') ?? false, fuori > 0, `fuori ${fuori}`);
+    const vecchio = giornata({ oggi, occupazioni, pianificati: piano, esami, opzioni: { perGiorno: { [oggi]: { ritardo: { da: 540, a: 700 }, ripartenza: 700 } } } });
+    assert.deepEqual(vecchio, g);
   }
-});
-test('B2 registraRitardo: puntuale e 4 minuti non registrano; 5 sì', () => {
-  const ap = [{ id: 'x#0', blocco: 'x', daMin: h('9'), fatto: false }];
-  assert.deepEqual(registraRitardo({}, ap, 'x', h('9')), {});
-  assert.deepEqual(registraRitardo({}, ap, 'x', h('9:04')), {});
-  assert.ok(registraRitardo({}, ap, 'x', h('9:05')).ritardo);
-});
-test('B5 traslazione che entra: stesse durate, stesso ordine, nessuna pausa programmata', () => {
-  const base = gg({ occupazioni: scenari.libera });
-  const g = gg({ occupazioni: scenari.libera, ritardo: { da: base.daFare[0].daMin, a: base.daFare[0].daMin + 30 } });
-  assert.deepEqual(g.daFare.map((s) => [s.id, s.minuti]), base.daFare.map((s) => [s.id, s.minuti]));
-  assert.equal(g.pause, undefined);
-});
-test('B6 traslazione che non entra: fallback senza violare impegni, e con ritardo enorme la perdita è dichiarata', () => {
-  const g = gg({ occupazioni: scenari.impegno, ritardo: { da: h('13'), a: h('13:30') } });
-  assert.ok(g.daFare.filter((s) => !s.fatto).every((s) => s.aMin <= h('17') || s.daMin >= h('18')));
-  const t = gg({ occupazioni: scenari.libera, ritardo: { da: h('13'), a: h('21:30') } });
-  assert.ok(t.avvisi.some((a) => a.tipo === 'senza-spazio'));
-});
-test('B9 recuperi: restano nel piano, stesso totale', () => {
-  const blocchi = [{ esameId: 'A', data: oggi, minuti: 60, tipo: 'recupero', daData: '2026-11-24' }, ...piano];
-  const g = gg({ blocchi, occupazioni: scenari.libera, ritardo: { da: h('13'), a: h('13:30') } });
-  assert.equal(g.daFare.filter((s) => s.tipo === 'recupero').reduce((t, s) => t + s.minuti, 0), 60);
-  assert.equal(g.daFare.reduce((t, s) => t + s.minuti, 0), 360);
-});
-test('B11 Focus in corso: la sessione non ancora conclusa resta "da fare" (non completata) al suo orario reale', () => {
-  const base = gg({ occupazioni: scenari.libera });
-  const g = gg({ occupazioni: scenari.libera, ritardo: { da: base.daFare[0].daMin, a: base.daFare[0].daMin + 30 } });
-  assert.equal(g.daFare[0].fatto, false);
-  assert.equal(g.daFare[0].daMin, base.daFare[0].daMin + 30);
-});
-test('B-sessione parziale: se la sessione fatta dura meno del previsto i minuti restanti non spariscono', () => {
-  const base = gg({ occupazioni: scenari.libera });
-  const p = base.daFare[0];
-  const fatti = { [p.id]: { esameId: p.esameId, minuti: 30, data: oggi, daMin: p.daMin + 30, aMin: p.daMin + 60 } };
-  const g = gg({ occupazioni: scenari.libera, ritardo: { da: p.daMin, a: p.daMin + 30 }, fatti });
-  assert.equal(g.daFare.reduce((t, s) => t + s.minuti, 0) + g.avvisi.filter((a) => a.tipo === 'senza-spazio').length * 0, 300);
 });
 
 // ---------- C. studio autonomo ----------
