@@ -62,8 +62,8 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
   const [pagine, setPagine] = useState({}); // per esame
   const [nota, setNota] = useState('');
   const [annulla, setAnnulla] = useState(false);
-  // Materie: dai tratti di studio, così anche con pochi secondi non esce 0 anche se i minuti per materia sono sotto il minuto
-  const materie = [...new Set([...attivita.map((a) => a.esameId), ...s.segmenti.filter((x) => x.tipo === 'studio').map((x) => x.esameId)].filter(Boolean))];
+  // Materie: solo quelle registrate (almeno un minuto), come le righe qui sotto e i fatti salvati
+  const materie = [...new Set(attivita.map((a) => a.esameId).filter(Boolean))];
   // "Pagine lette": un campo per ogni esame studiato, nella prima attività di quell'esame
   const conPagine = new Map();
   for (const a of attivita) if (!conPagine.has(a.esameId) && d.calcolo.esami.some((e) => e.id === a.esameId)) conPagine.set(a.esameId, a);
