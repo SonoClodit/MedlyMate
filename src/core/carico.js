@@ -9,7 +9,7 @@ export const ORE_PER_CFU_PRATICO = 3;
 // Valore iniziale, da calibrare con dati veri: è l'unico posto in cui è scritto. Il fattore è limitato, così un
 // numero sbagliato non stravolge le ore. Senza pagine vale 1: il calcolo non cambia.
 export const PAGINE_PER_CFU = 25;
-export const FATTORE_PAGINE_MIN = 0.8;
+export const FATTORE_PAGINE_MIN = 1; // le pagine solo aggiungono ore: mai sotto la base dei CFU (studio individuale UniTS)
 export const FATTORE_PAGINE_MAX = 1.3;
 // sotto questo totale un esame non scende per le pagine lette (uguale alla quota minima di quote.js)
 const RESTO_MINIMO_MIN = 60;

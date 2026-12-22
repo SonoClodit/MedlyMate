@@ -20,11 +20,11 @@ const calcola = (imp = impBase, fatti = {}) => calcolaGiornata({ oggi, imp, pian
 const conPagine = (n, altro = {}) => ({ ...impBase, pagine: { [K]: { IMMUNOLOGIA: n } }, ...altro });
 const fabb = (imp, fatti) => calcola(imp, fatti).esami[0].fabbisognoMin;
 
-test('25 pagine per CFU; il fattore sta tra 0,8 e 1,3', () => {
+test('25 pagine per CFU; il fattore sta tra 1 e 1,3', () => {
   assert.equal(PAGINE_PER_CFU, 25);
   assert.equal(fattorePagine(8, 200), 1);
   assert.equal(fattorePagine(8, 220), 1.1);
-  assert.equal(fattorePagine(8, 10), 0.8);
+  assert.equal(fattorePagine(8, 10), 1);
   assert.equal(fattorePagine(8, 5000), 1.3);
   for (const p of [0, undefined, null, '', NaN, -5]) assert.equal(fattorePagine(8, p), 1, String(p));
 });
@@ -45,14 +45,14 @@ test('più pagine = più ore, mai oltre il fattore', () => {
   const base = fabb(impBase);
   const valori = [50, 180, 225, 250, 290, 5000].map((n) => fabb(conPagine(n)));
   for (let i = 1; i < valori.length; i++) assert.ok(valori[i] >= valori[i - 1]);
-  assert.ok(Math.abs(valori[0] - base * 0.8) <= 1);
+  assert.ok(Math.abs(valori[0] - base) <= 1);
   assert.equal(valori[2], base); // 225 = 9 CFU × 25
   assert.ok(Math.abs(valori.at(-1) - base * 1.3) <= 1);
 });
 
 test('esame grande con poche pagine non esplode (e nemmeno crolla)', () => {
   const base = fabbisognoMin({ cfu: 18, tipo: 'misto' });
-  assert.equal(fabbisognoMin({ cfu: 18, tipo: 'misto', pagine: 30 }), base * 0.8);
+  assert.equal(fabbisognoMin({ cfu: 18, tipo: 'misto', pagine: 30 }), base);
   assert.equal(fabbisognoMin({ cfu: 18, tipo: 'misto', pagine: 999999 }), base * 1.3);
 });
 
