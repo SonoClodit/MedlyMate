@@ -405,6 +405,16 @@ function Avvisi({ avvisi }) {
   ));
 }
 
+// L'ultima quota di un esame arrotondata al minimo (quote.js): lo si dice, con le ore che mancavano davvero.
+function Arrotondate({ d, oggi, nomeEsame }) {
+  const quote = d.calcolo.pianificati.filter((b) => b.data === oggi && b.arrotondatoMin > 0 && !b.fatto);
+  return quote.map((b) => (
+    <p key={b.esameId} className="text-[0.9rem] text-testo-2" role="status">
+      Ti mancavano {ore(b.minuti - b.arrotondatoMin)} di {nomeEsame(b.esameId)}: oggi ne proponiamo {ore(b.minuti)}, per non lasciare un pezzo troppo corto.
+    </p>
+  ));
+}
+
 function Vuoto({ lezioniScaricate }) {
   return (
     <Scheda className="grid gap-3">
@@ -446,6 +456,7 @@ export function Oggi({ d, oggi, oraMin, onAvvia, inCorso = false, percorso = nul
         {d.conAppelli && <div className="tablet:hidden"><RigaCheckin d={d} oggi={oggi} onApri={onCheckin} /></div>}
         {!d.conAppelli ? <Vuoto lezioniScaricate={d.lezioniScaricate} /> : a ? <Prossima a={a} esami={d.esami} onAvvia={avvia} inCorso={inCorso} conPunti={conGioco} /> : <SenzaProssima d={d} />}
         {d.conAppelli && <ModalitaEsame d={d} oggi={oggi} />}
+        <Arrotondate d={d} oggi={oggi} nomeEsame={nomeEsame} />
         <Avvisi avvisi={d.g.avvisi} />
         {d.conAppelli && <Metriche d={d} percorso={percorso} />}
         {d.conAppelli && <div className="hidden tablet:block"><Libretto esami={d.esami} percorso={percorso} /></div>}

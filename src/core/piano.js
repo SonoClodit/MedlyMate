@@ -1,31 +1,164 @@
 import { addDays, daysBetween, eachDay } from './dates.js';
 import { FORMA } from './carico.js';
+import { minimoGiorno, MINIMO_ASSOLUTO } from './quote.js';
 
 const ordina = (a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-// Studio ogni giorno: al massimo MATERIE_GIORNO materie diverse, ognuna in una sola sessione. La materia più grande
-// (più minuti residui) parte per prima, purché le altre restino fattibili. Una materia entra nel piano quando, per
-// arrivare al suo appello, servono almeno RITMO_MIN minuti al giorno.
+// Studio ogni giorno: al massimo MATERIE_GIORNO materie diverse, ognuna con una sola quota di almeno minimoGiorno(cfu).
+// Il minimo scende (mai sotto 60 minuti) solo quando serve per non perdere ore.
 export const MATERIE_GIORNO = 3;
-export const RITMO_MIN = 120;
-const STUDIO_MAX_GIORNO = 240;
 // Lo studio finisce questi giorni prima dell'appello (se possibile); il ripasso occupa al massimo le ultime RIPASSO_FINO.
 export const RIPASSO_PRIMA = 7;
 export const RIPASSO_FINO = 14;
 
 // Fattibile: per ogni fine F, i minuti residui delle materie con fine ≤ F stanno nella capacità libera da oggi a F-1.
-// `fine` è per id (giorno dopo l'ultimo in cui si può studiare); `libera(d)` dà la capacità del giorno d.
-function fattibile({ residui, fine, oggi, libera }) {
-  const date = [...new Set([...fine.values()])].sort();
-  for (const F of date) {
+// `fine` è per id (giorno dopo l'ultimo in cui si può studiare); `cap` è Map(giorno → minuti liberi), da oggi in poi.
+// `tolto` minuti del giorno `g` si considerano già occupati.
+function fattibile({ residui, fine, cap, g, tolto = 0 }) {
+  for (const F of new Set(fine.values())) {
     let richiesto = 0;
     for (const [id, r] of residui) if (fine.get(id) <= F) richiesto += r;
     if (richiesto <= 0) continue;
-    let cap = 0;
-    for (const d of eachDay(oggi, addDays(F, -1))) cap += libera(d);
-    if (richiesto > cap) return false;
+    let libera = g < F ? -tolto : 0;
+    for (const [d, c] of cap) if (d < F) libera += c;
+    if (richiesto > libera) return false;
   }
   return true;
+}
+
+// ── Distribuzione dello studio ────────────────────────────────────────────────
+// Ingresso: materie { id, data, cfu, residuo }, giorni = Map(giorno → minuti liberi, solo quelli con almeno 60),
+// minimo(materia) = quota più piccola ammessa. Uscita: quote per materia e minuti che non entrano.
+
+// Giorno per giorno: prima la materia con il ritmo più alto, lasciando fattibile il resto. È il piano normale.
+function equilibrato(materie, giorni, minimo, oggi) {
+  const cap = new Map(giorni);
+  const res = new Map(materie.map((e) => [e.id, e.residuo]));
+  const quote = new Map(materie.map((e) => [e.id, new Map()]));
+  const usate = new Map();
+  const date = [...cap.keys()];
+  // lo studio finisce RIPASSO_PRIMA giorni prima dell'appello; se non c'è modo per tutte, fino all'appello stesso
+  const prima = new Map(materie.map((e) => [e.id, addDays(e.data, -RIPASSO_PRIMA)]));
+  const fine = fattibile({ residui: res, fine: prima, cap }) ? prima : new Map(materie.map((e) => [e.id, e.data]));
+  const metti = (e, d, m) => {
+    if (!quote.get(e.id).has(d)) usate.set(d, (usate.get(d) ?? 0) + 1);
+    quote.get(e.id).set(d, (quote.get(e.id).get(d) ?? 0) + m);
+    cap.set(d, cap.get(d) - m);
+    res.set(e.id, res.get(e.id) - m);
+  };
+
+  for (const d of date) {
+    const ritmo = (e) => res.get(e.id) / Math.max(1, daysBetween(d, fine.get(e.id)));
+    const aperte = materie.filter((e) => d < fine.get(e.id) && res.get(e.id) >= minimo(e))
+      .sort((a, b) => ritmo(b) - ritmo(a) || ordina(a, b));
+    for (const e of aperte) {
+      if ((usate.get(d) ?? 0) >= MATERIE_GIORNO) break;
+      const r = res.get(e.id);
+      if (cap.get(d) < minimo(e)) continue;
+      let m = Math.max(minimo(e), Math.ceil(ritmo(e) / 30) * 30); // mezz'ore
+      if (r - m < MINIMO_ASSOLUTO) m = r; // niente avanzi sotto l'ora
+      m = Math.min(m, r, cap.get(d));
+      // le scadenze vincono: la quota più grande che lascia fattibile il resto (ricerca binaria: è monotona)
+      const ok = (k) => fattibile({ residui: new Map(res).set(e.id, r - k), fine, cap, g: d, tolto: k });
+      if (!ok(m)) {
+        let lo = 0;
+        let hi = m;
+        while (lo < hi) {
+          const k = Math.ceil((lo + hi) / 2);
+          if (ok(k)) lo = k; else hi = k - 1;
+        }
+        m = lo;
+      }
+      if (m >= minimo(e)) metti(e, d, m);
+    }
+  }
+
+  // quello che resta va nei giorni più vicini alla fine dello studio, poi fino all'appello
+  let mancanti = 0;
+  const persi = new Set();
+  for (const e of materie) {
+    const indietro = date.filter((d) => d < e.data).reverse();
+    for (const elenco of [indietro.filter((d) => d < fine.get(e.id)), indietro]) {
+      while (res.get(e.id) > 0) {
+        const d = elenco.find((g) => !quote.get(e.id).has(g) && cap.get(g) >= minimo(e) && (usate.get(g) ?? 0) < MATERIE_GIORNO);
+        if (!d) break;
+        metti(e, d, Math.max(minimo(e), Math.min(res.get(e.id), cap.get(d))));
+      }
+      for (const d of elenco) if (res.get(e.id) > 0 && quote.get(e.id).has(d) && cap.get(d) > 0) metti(e, d, Math.min(res.get(e.id), cap.get(d)));
+    }
+    if (res.get(e.id) > 0) { mancanti += res.get(e.id); persi.add(e.id); }
+  }
+  return { quote, mancanti, persi };
+}
+
+// Una materia alla volta, con quote lunghe: serve quando il tempo è poco.
+// verso: quali giornate riempire per prime (le più vicine all'appello, le più libere, le più strette).
+function riempi(materie, giorni, minimo, verso) {
+  const cap = new Map(giorni);
+  const usate = new Map();
+  const quote = new Map();
+  let mancanti = 0;
+  const persi = new Set();
+  for (const e of materie) {
+    let r = e.residuo;
+    const sue = new Map();
+    quote.set(e.id, sue);
+    const tardi = (a, b) => (a < b ? 1 : -1);
+    const criterio = verso === 'pieni' ? (a, b) => cap.get(b) - cap.get(a) || tardi(a, b)
+      : verso === 'stretti' ? (a, b) => cap.get(a) - cap.get(b) || tardi(a, b) : tardi;
+    while (r > 0) {
+      const liberi = [...cap.keys()].filter((d) => d < e.data && !sue.has(d) && (usate.get(d) ?? 0) < MATERIE_GIORNO && cap.get(d) >= minimo(e));
+      if (!liberi.length) break;
+      const d = liberi.sort(criterio)[0];
+      let m = Math.max(minimo(e), Math.min(r, cap.get(d)));
+      const resto = r - m;
+      if (resto > 0 && resto < minimo(e) && liberi.length > 1 && m - (minimo(e) - resto) >= minimo(e)) m -= minimo(e) - resto;
+      sue.set(d, m);
+      cap.set(d, cap.get(d) - m);
+      usate.set(d, (usate.get(d) ?? 0) + 1);
+      r -= m;
+    }
+    for (const [d, gia] of sue) {
+      const m = Math.min(r, cap.get(d));
+      if (m <= 0) continue;
+      sue.set(d, gia + m);
+      cap.set(d, cap.get(d) - m);
+      r -= m;
+    }
+    if (r > 0) { mancanti += r; persi.add(e.id); }
+  }
+  return { quote, mancanti, persi };
+}
+
+// Pochi ordini fissi delle materie; si ferma al primo che perde al massimo `obiettivo` minuti, altrimenti dà il migliore.
+const ORDINI = [ordina, (a, b) => b.residuo - a.residuo || ordina(a, b), (a, b) => (b.cfu ?? 0) - (a.cfu ?? 0) || ordina(a, b), (a, b) => ordina(b, a)];
+function riempiMeglio(materie, giorni, minimo, obiettivo) {
+  let meglio = null;
+  for (const ordine of ORDINI) {
+    const elenco = [...materie].sort(ordine);
+    for (const verso of ['tardi', 'pieni', 'stretti']) {
+      const r = riempi(elenco, giorni, minimo, verso);
+      if (!meglio || r.mancanti < meglio.mancanti) meglio = r;
+      if (meglio.mancanti <= obiettivo) return meglio;
+    }
+  }
+  return meglio;
+}
+
+// Minimo per CFU intero finché non costa ore; scende a 60 solo per le materie che le perderebbero, poi per tutte.
+function distribuisci(materie, giorni, oggi) {
+  // quello che si perde comunque, anche con 60 minuti per tutti
+  const obiettivo = riempiMeglio(materie, giorni, () => MINIMO_ASSOLUTO, 0).mancanti;
+  const ridotti = new Set();
+  const minimo = (e) => (ridotti.has(e.id) ? MINIMO_ASSOLUTO : minimoGiorno(e.cfu));
+  for (;;) {
+    let p = equilibrato(materie, giorni, minimo, oggi);
+    if (p.mancanti <= obiettivo) return { ...p, minimo };
+    p = riempiMeglio(materie, giorni, minimo, obiettivo);
+    if (p.mancanti <= obiettivo) return { ...p, minimo };
+    const nuovi = [...p.persi].filter((id) => !ridotti.has(id) && minimoGiorno(materie.find((e) => e.id === id).cfu) > MINIMO_ASSOLUTO);
+    for (const id of nuovi.length ? nuovi : materie.map((e) => e.id)) ridotti.add(id);
+  }
 }
 
 // Le ore saltate non sono un debito: restano nel residuo (fabbisogno − fatto) e il piano le ridistribuisce nei giorni
@@ -43,7 +176,6 @@ export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, scelti = [
   const blocchi = [];
   const rischi = [];
   const residui = new Map(attivi.map((e) => [e.id, Math.max(0, e.fabbisognoMin - (fattiMin[e.id] ?? 0))]));
-  const fineAppello = new Map(attivi.map((e) => [e.id, e.data]));
 
   for (const x of scelti) {
     if (!residui.has(x.esameId)) continue;
@@ -55,79 +187,28 @@ export function costruisciPiano({ esami, oggi, liberi, fattiMin = {}, scelti = [
     if (ex) ex.minuti += m; else blocchi.push({ esameId: x.esameId, data: oggi, minuti: m, tipo: 'scelto', fatto: false });
   }
 
-  // Solo lo studio consuma il residuo; ripasso e prova sono blocchi a parte.
-  const aggiungi = (id, data, tipo, m) => {
+  const aggiungi = (id, data, tipo, m, extra = {}) => {
     cap.set(data, capDi(data) - m);
-    if (tipo === 'studio') residui.set(id, residui.get(id) - m);
     const ex = blocchi.find((b) => b.esameId === id && b.data === data && b.tipo === tipo);
-    if (ex) ex.minuti += m; else blocchi.push({ esameId: id, data, minuti: m, tipo, fatto: false });
+    if (ex) ex.minuti += m; else blocchi.push({ esameId: id, data, minuti: m, tipo, fatto: false, ...extra });
   };
 
-  // Lo studio deve finire RIPASSO_PRIMA giorni prima dell'appello; se non c'è modo, fino all'appello stesso.
-  const fineStudio = new Map(attivi.map((e) => [e.id, addDays(e.data, -RIPASSO_PRIMA)]));
-  const fineScelta = [fineStudio, fineAppello].find((f) => fattibile({ residui, fine: f, oggi, libera: capDi })) ?? null;
-
-  // Massimo m minuti di studio di id nel giorno `giorno` che lasciano il resto fattibile (ricerca binaria: è monotona).
-  const maxFattibile = (id, giorno, massimo) => {
-    const ok = (m) => {
-      const r = new Map(residui);
-      r.set(id, residui.get(id) - m);
-      return fattibile({ residui: r, fine: fineScelta, oggi, libera: (d) => capDi(d) - (d === giorno ? m : 0) });
-    };
-    let lo = 0;
-    let hi = massimo;
-    while (lo < hi) {
-      const mid = Math.ceil((lo + hi) / 2);
-      if (ok(mid)) lo = mid; else hi = mid - 1;
-    }
-    return lo;
-  };
-
-  // Una materia entra quando, per arrivare alla fine dello studio, servono almeno RITMO_MIN minuti al giorno.
-  const entra = (e, d) => residui.get(e.id) >= RITMO_MIN * daysBetween(d, fineScelta.get(e.id));
-  const aperta = (e, d) => d < fineScelta.get(e.id) && residui.get(e.id) > 0;
-  // Ogni giorno, le materie aperte per minuti residui, dal più grande, fino a `limite`. Il secondo giro (dalla fine più
-  // lontana verso oggi) mette in fondo quello che resta, così le sessioni più intense cadono vicino alla fine dello studio.
-  const giri = ({ limite, giorni, filtra }) => {
-    for (const d of giorni) {
-      const materie = attivi.filter((e) => aperta(e, d) && (!filtra || entra(e, d)))
-        .sort((a, b) => residui.get(b.id) - residui.get(a.id) || ordina(a, b));
-      let usate = 0;
-      for (const e of materie) {
-        if (usate >= limite) break;
-        const massimo = Math.min(residui.get(e.id), capDi(d), STUDIO_MAX_GIORNO);
-        if (massimo <= 0) break;
-        const m = maxFattibile(e.id, d, massimo);
-        if (m <= 0) continue;
-        aggiungi(e.id, d, 'studio', m);
-        usate++;
+  // Studio: quote per materia, solo nei giorni con almeno un'ora libera. Solo lo studio consuma il residuo.
+  if (attivi.length) {
+    const materie = attivi.map((e) => ({ id: e.id, data: e.data, cfu: e.cfu, residuo: residui.get(e.id) }));
+    const giorni = new Map(eachDay(oggi, addDays(attivi.at(-1).data, -1)).map((d) => [d, capDi(d)]).filter(([, c]) => c >= MINIMO_ASSOLUTO));
+    const { quote, minimo } = distribuisci(materie, giorni, oggi);
+    for (const e of materie) {
+      let r = e.residuo;
+      for (const [data, messi] of [...quote.get(e.id)].sort()) {
+        if (r <= 0) break;
+        // ultimo pezzo sotto il minimo: si arrotonda al minimo, mai oltre, e lo si dichiara in arrotondatoMin
+        const minuti = Math.min(messi, Math.max(r, minimo(e)));
+        const arrotondatoMin = Math.max(0, minuti - r);
+        r -= minuti - arrotondatoMin;
+        aggiungi(e.id, data, 'studio', minuti, { arrotondatoMin, minimoRidotto: minuti < minimoGiorno(e.cfu) });
       }
-    }
-  };
-
-  if (fineScelta && attivi.length) {
-    const ultima = Math.max(...[...fineScelta.values()].map((f) => daysBetween(oggi, f)));
-    const giorniAvanti = eachDay(oggi, addDays(oggi, ultima - 1));
-    giri({ limite: MATERIE_GIORNO, giorni: giorniAvanti, filtra: true });
-    giri({ limite: Infinity, giorni: [...giorniAvanti].reverse(), filtra: false });
-  } else if (attivi.length) {
-    // impossibile in ogni caso: riparto uniforme per esame, come prima, così i minuti mancanti sono dichiarati con i loro giorni
-    for (const e of attivi) {
-      const giorni = eachDay(oggi, addDays(e.data, -1));
-      const forma = FORMA[e.tipo];
-      const assegnati = new Map(giorni.map((d) => [d, 0]));
-      for (const b of blocchi) if (b.esameId === e.id && b.tipo === 'studio') assegnati.set(b.data, (assegnati.get(b.data) ?? 0) + b.minuti);
-      while (residui.get(e.id) > 0) {
-        let scelto = null;
-        for (const d of giorni) {
-          if (capDi(d) <= 0) continue;
-          if (scelto === null || assegnati.get(d) < assegnati.get(scelto)) scelto = d;
-        }
-        if (scelto === null) break;
-        const m = Math.min(forma.bloccoMin, residui.get(e.id), capDi(scelto));
-        aggiungi(e.id, scelto, 'studio', m);
-        assegnati.set(scelto, assegnati.get(scelto) + m);
-      }
+      residui.set(e.id, r);
     }
   }
 

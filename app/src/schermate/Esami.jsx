@@ -460,6 +460,7 @@ function SchedaEsame({ g, onConfigura, focus }) {
             <span>{pct}%</span>
             {t.manc > 0 && <span className="text-recupero">{ore(t.manc)} non pianificate</span>}
           </p>
+          {conDataDi(g).some((e) => e.minimoRidotto) && <p className="text-dettaglio text-testo-2">Sessioni più corte del consigliato, per farci stare tutte le ore.</p>}
         </div>
         <div className="flex items-center gap-2" role="img" aria-label={`Livello di preparazione: ${LIVELLI[liv]}`}>
           <span className="flex gap-1" aria-hidden="true">{LIVELLI.map((l, i) => <span key={l} className={`h-1.5 w-6 rounded-full ${i <= liv ? 'bg-grafica' : 'bg-traccia'}`} />)}</span>

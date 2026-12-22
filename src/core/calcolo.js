@@ -7,6 +7,7 @@ import { minutiLiberi, espandiTirocinio, espandiImpegno, giornataDi, occupazioni
 import { costruisciStato, pianoPrecedente, daSalvare } from './stato.js';
 import { profiloDaImpostazioni } from './mpe/personale.js';
 import { occupazioniPasti } from './abitudini.js';
+import { quoteDiOggi, quoteDiDomani } from './quote.js';
 
 export function calcolaGiornata({ oggi, imp, lezioni = [], piani, appelli = {}, moduli = {}, fatti = {}, pianoSalvato = null, chiave }) {
   const tirocini = (imp.tirocini ?? []).flatMap((t) => espandiTirocinio(t));
@@ -31,5 +32,6 @@ export function calcolaGiornata({ oggi, imp, lezioni = [], piani, appelli = {}, 
   const pianoDaSalvare = daSalvare({ oggi, chiave, blocchi: stato.piano.blocchi.filter((b) => b.data === oggi), precedente });
   // esami che avevano gia il ripasso nel piano di ieri: il messaggio di inizio ripasso non si ripete
   const ripassiPrecedenti = [...new Set((precedente?.blocchi ?? []).filter((b) => b.tipo === 'ripasso').map((b) => b.esameId))];
-  return { ...stato, lezioni, occupazioni, liberi, pianificati, opzioni, simula, pianoDaSalvare, profilo, ripassiPrecedenti };
+  return { ...stato, lezioni, occupazioni, liberi, pianificati, opzioni, simula, pianoDaSalvare, profilo, ripassiPrecedenti,
+    quoteOggi: quoteDiOggi({ piano: stato.piano, oggi }), quoteDomani: quoteDiDomani({ piano: stato.piano, oggi }) };
 }

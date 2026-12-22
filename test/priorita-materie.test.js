@@ -7,17 +7,20 @@ const OGGI = '2026-12-01';
 const liberi = () => 480;
 const studio = (p) => p.blocchi.filter((b) => b.tipo === 'studio');
 const minutiIl = (p, id, d) => p.blocchi.filter((b) => b.esameId === id && b.data === d).reduce((s, b) => s + b.minuti, 0);
-const somma = (p, id) => p.blocchi.filter((b) => b.esameId === id && b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((s, b) => s + b.minuti, 0);
+// i minuti aggiunti per arrivare alla quota minima (arrotondatoMin) non sono ore necessarie
+const somma = (p, id) => p.blocchi.filter((b) => b.esameId === id && b.tipo !== 'ripasso' && b.tipo !== 'prova').reduce((s, b) => s + b.minuti - (b.arrotondatoMin ?? 0), 0);
 const mancanti = (p, id) => p.rischi.find((r) => r.esameId === id)?.mancantiMin ?? 0;
 
+// Con le quote per materia tutte partono da oggi (non c'è più l'attesa RITMO_MIN) e niente tetto di 4 ore: la quota
+// segue il ritmo necessario per arrivare all'appello.
 test('materia grande: studio da oggi, più della piccola che ha la scadenza prima', () => {
   const esami = [
-    { id: 'PICCOLA', tipo: 'misto', data: '2026-12-21', fabbisognoMin: 1500 }, // 1 CFU, 20 giorni: non entra ancora
+    { id: 'PICCOLA', tipo: 'misto', data: '2026-12-21', fabbisognoMin: 1500 },
     { id: 'GRANDE', tipo: 'misto', data: '2027-01-31', fabbisognoMin: 9000 },
   ];
   const p = costruisciPiano({ esami, oggi: OGGI, liberi, fattiMin: {} });
-  assert.ok(minutiIl(p, 'GRANDE', OGGI) >= 240, `oggi GRANDE ${minutiIl(p, 'GRANDE', OGGI)}`);
-  assert.equal(minutiIl(p, 'PICCOLA', OGGI), 0);
+  assert.ok(minutiIl(p, 'GRANDE', OGGI) > minutiIl(p, 'PICCOLA', OGGI), `oggi GRANDE ${minutiIl(p, 'GRANDE', OGGI)}`);
+  assert.ok(minutiIl(p, 'PICCOLA', OGGI) >= 60);
   assert.deepEqual(p.rischi, []);
   assert.equal(somma(p, 'GRANDE'), 9000);
   assert.equal(somma(p, 'PICCOLA'), 1500);
