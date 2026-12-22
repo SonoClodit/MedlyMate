@@ -3,7 +3,7 @@
 // In pausa la luce si abbassa. Il tempo viene sempre dai timestamp (tempi() di src/core/focus.js), ridisegnato ogni secondo.
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { tempi, statoCiclo, pausaInCorsoMs, studioMateriaMs, frazioneLibero } from '@core/focus.js';
+import { tempi, statoCiclo, pausaInCorsoMs, studioCorrenteMs, frazioneLibero } from '@core/focus.js';
 import { formatoDurata } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { useOrologio } from '../../dati/tempo.js';
@@ -30,7 +30,7 @@ export function letturaQuadrante(sessione, ora, materia = null) {
     return { t, obiettivoMs, mancaMs: Math.max(0, obiettivoMs - t.studioMs), quota: Math.min(1, t.studioMs / obiettivoMs), raggiunto: t.studioMs >= obiettivoMs };
   }
   if (materia) {
-    const f = frazioneLibero({ fattoMin: materia.fatto, quotaMin: materia.quota, studioMs: studioMateriaMs(sessione, ora, materia.esameId) });
+    const f = frazioneLibero({ fattoMin: materia.fatto, quotaMin: materia.quota, studioMs: studioCorrenteMs(sessione, ora) });
     if (f) return { t, materia: true, obiettivoMs: f.obiettivoMs, mancaMs: f.mancaMs, quota: f.quota, raggiunto: f.raggiunto };
   }
   const ore = Math.floor(t.studioMs / 3_600_000);
@@ -49,7 +49,8 @@ export function Quadrante({ sessione, materia = null }) {
   const [rimanente, setRimanente] = useState(false);
   const mancaMs = l.ciclo ? Math.max(0, l.ciclo.durataMs - l.ciclo.trascorsoMs) : l.obiettivoMs ? l.mancaMs : null;
   const mostraManca = rimanente && mancaMs !== null;
-  const valore = cronometro(mostraManca ? mancaMs : l.t.studioMs);
+  // in libero il cronometro è della materia in corso: riparte a ogni cambio (la materia lasciata è già nei fatti)
+  const valore = cronometro(mostraManca ? mancaMs : sessione.modo === 'libero' ? studioCorrenteMs(sessione, ora) : l.t.studioMs);
 
   // Una sola volta, quando l'obiettivo (o il tratto del ciclo) si compie: un'onda leggera, senza fermare nulla.
   const prima = useRef(l.raggiunto);

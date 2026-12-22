@@ -218,11 +218,9 @@ test('fattiDaSessione: più attività, segmenti sotto il minuto e sessioni liber
   let s = cambiaAttivita(nuova(), T0 + 20 * MIN, altra);
   s = cambiaAttivita(s, T0 + 50 * MIN, { esameId: null, argomento: 'Libera', bloccoId: null });
   s = termina(s, T0 + 50 * MIN + 30_000);
-  const f = fattiDaSessione({ sessione: s, oggi: '2026-11-24' });
-  assert.deepEqual(f, {
-    'IMMUNOLOGIA|focus|s1|0': { esameId: 'IMMUNOLOGIA', minuti: 20, data: '2026-11-24', bloccoId: att.bloccoId },
-    'MICROBIOLOGIA|focus|s1|1': { esameId: 'MICROBIOLOGIA', minuti: 30, data: '2026-11-24' },
-  });
+  // le materie lasciate ai cambi si registrano al cambio (materieChiuse); a fine sessione resta solo la coda
+  assert.deepEqual(s.chiuse.map((c) => [c.esameId, c.minuti]), [['IMMUNOLOGIA', 20], ['MICROBIOLOGIA', 30]]);
+  assert.deepEqual(fattiDaSessione({ sessione: s, oggi: '2026-11-24' }), {});
 });
 
 test('fattiDaSessione: il piano di domani conta esattamente lo studio reale', () => {

@@ -40,7 +40,35 @@ export function riprendi(s, ora) {
   const nuovaAtt = s.prossima ? { ...attivitaDi(s.prossima) } : attivitaDi(ultimoStudio(s));
   const cambi = s.prossima ? s.cambi + 1 : s.cambi;
   const { prossima, ...resto } = s;
-  return { ...resto, stato: 'attiva', ultimoSegno: ora, cambi, segmenti: [...chiudiUltimo(s.segmenti, ora), { tipo: 'studio', da: ora, a: null, ...nuovaAtt }] };
+  const cambio = s.prossima ? { inizioMateria: ora, chiuse: aggiungiChiusa(s, ora) } : {};
+  return { ...resto, ...cambio, stato: 'attiva', ultimoSegno: ora, cambi, segmenti: [...chiudiUltimo(s.segmenti, ora), { tipo: 'studio', da: ora, a: null, ...nuovaAtt }] };
+}
+
+// Materia lasciata al cambio: lo studio dall'ultimo cambio (le pause non contano). Viene salvata subito nei fatti
+// (vedi `materieChiuse`), così il cronometro può ripartire dalla nuova materia senza perdere quanto fatto prima.
+function aggiungiChiusa(s, ora) {
+  const da = s.inizioMateria ?? s.inizio;
+  const minuti = Math.round(studioDa(s, ora, da) / 60_000);
+  const ultima = ultimoStudio(s);
+  const chiuse = s.chiuse ?? [];
+  if (!ultima?.esameId || minuti <= 0) return chiuse;
+  return [...chiuse, { ...attivitaDi(ultima), id: `${s.id}|m${chiuse.length}`, da, a: ora, minuti }];
+}
+
+function studioDa(s, ora, da) {
+  return s.segmenti
+    .filter((x) => x.tipo === 'studio' && x.da >= da)
+    .reduce((somma, x) => somma + Math.max(0, (x.a ?? ora) - x.da), 0);
+}
+
+// Tempo di studio della materia in corso: dall'ultimo cambio (il cronometro di Focus riparte da lì).
+export function studioCorrenteMs(s, ora) {
+  return studioDa(s, ora, s.inizioMateria ?? s.inizio);
+}
+
+// Le materie chiuse da registrare subito nei fatti: quelle nuove rispetto a `prima`.
+export function materieChiuse(prima, dopo) {
+  return (dopo?.chiuse ?? []).slice(prima?.chiuse?.length ?? 0);
 }
 
 // Cambio di materia: da attiva inizia subito il nuovo tratto di studio; in pausa la materia resta in attesa e
@@ -48,7 +76,7 @@ export function riprendi(s, ora) {
 export function cambiaAttivita(s, ora, attivita) {
   if (s.stato === 'finita') return s;
   if (s.stato === 'pausa') return { ...s, prossima: attivitaDi(attivita) };
-  return { ...s, stato: 'attiva', ultimoSegno: ora, cambi: s.cambi + 1, segmenti: [...chiudiUltimo(s.segmenti, ora), { tipo: 'studio', da: ora, a: null, ...attivita }] };
+  return { ...s, stato: 'attiva', ultimoSegno: ora, cambi: s.cambi + 1, inizioMateria: ora, chiuse: aggiungiChiusa(s, ora), segmenti: [...chiudiUltimo(s.segmenti, ora), { tipo: 'studio', da: ora, a: null, ...attivita }] };
 }
 
 export function scartaProssima(s) {
@@ -238,7 +266,9 @@ export function riepilogo(s, ora = s.fine) {
 export function fattiDaSessione({ sessione, oggi, completati = [], esistenti = {} }) {
   if (sessione.stato !== 'finita') return {};
   const out = {};
-  riepilogo(sessione).perAttivita.forEach((a, i) => {
+  // le materie già chiuse ai cambi sono nei fatti da allora: qui conta solo la coda dall'ultimo cambio
+  const coda = sessione.inizioMateria && sessione.chiuse?.length ? { ...sessione, segmenti: sessione.segmenti.filter((x) => x.da >= sessione.inizioMateria) } : sessione;
+  riepilogo(coda).perAttivita.forEach((a, i) => {
     if (!a.esameId || a.minuti <= 0) return;
     // i minuti restano legati al blocco (bloccoId) così il piano sa quanto manca davvero
     const blocco = a.bloccoId?.replace(/#\d+$/, ''); // le vecchie sessioni aperte portano ancora "blocco#n"

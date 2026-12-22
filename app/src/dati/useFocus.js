@@ -38,10 +38,20 @@ export function useFocus() {
     return () => { document.removeEventListener('visibilitychange', visibile); clearInterval(t); };
   }, []);
 
+  // ogni azione salva la sessione; le materie lasciate ai cambi finiscono subito nei fatti (non a fine sessione)
   const azione = useCallback((fn) => {
     const s = leggi(CHIAVI.focus, null);
     if (!s) return;
-    salva(fn(s, Date.now()));
+    const dopo = fn(s, Date.now());
+    salva(dopo);
+    const nuove = focus.materieChiuse(s, dopo);
+    if (!nuove.length) return;
+    const fatti = { ...leggi(CHIAVI.fatti, {}) };
+    for (const c of nuove) {
+      const blocco = c.bloccoId?.replace(/#\d+$/, '');
+      fatti[`${c.esameId}|focus|${c.id}`] = { esameId: c.esameId, minuti: c.minuti, data: oggiLocale(new Date(c.da)), ...(blocco ? { bloccoId: blocco } : {}) };
+    }
+    scrivi(CHIAVI.fatti, fatti);
   }, []);
 
   return {

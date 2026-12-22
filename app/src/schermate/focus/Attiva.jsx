@@ -2,7 +2,7 @@
 // In pausa l'ambiente si spegne verso il grigio-verde, il tempo di studio resta fermo e si vede quanto dura la pausa.
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { tempi, studioMateriaMs } from '@core/focus.js';
+import { tempi, studioCorrenteMs } from '@core/focus.js';
 import { studioPerEsame, conStudio } from '@core/avanzamento.js';
 import { formatoDurata } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
@@ -32,7 +32,7 @@ function useSchermoAcceso(attivo) {
 // Senza una materia nel piano, quanto della giornata è fatto. Si legge dai timestamp, come il quadrante.
 function barraStudio(sessione, l, d, materia, ora) {
   const fattoMs = materia
-    ? materia.fatto * 60_000 + studioMateriaMs(sessione, ora, materia.esameId)
+    ? materia.fatto * 60_000 + studioCorrenteMs(sessione, ora)
     : d.registratoOggi * 60_000 + l.t.studioMs;
   const traguardoMin = materia ? materia.quota : d.pianificatoOggi;
   if (!traguardoMin) return null;
