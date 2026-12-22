@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { tempi, pausaDovuta, statoCiclo } from '@core/focus.js';
-import { formatoDurata, orario } from '@core/testi.js';
+import { studioPerEsame, conStudio } from '@core/avanzamento.js';
+import { formatoDurata } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { Icona } from '../../componenti/Icona.jsx';
 import { useOrologio } from '../../dati/tempo.js';
@@ -27,24 +28,29 @@ function useSchermoAcceso(attivo) {
   }, [attivo]);
 }
 
-// Barra live: quanto del traguardo è già studiato (obiettivo, ciclo o minuti pianificati della materia).
+// Barra live: quanto della quota di oggi della materia in corso è già studiato (nei cicli, il tratto in corso).
 // Si riempie con il tempo di studio: la lettura viene dai timestamp, come il quadrante.
-// Oggi conta le ore già confermate (registratoOggi) più lo studio della sessione in corso: se la sessione
-// non viene confermata a fine, la parte in corso sparisce e la barra torna a quanto era prima.
-function barraStudio(sessione, l, registratoOggiMs, pianificatoOggiMs) {
+// Conta il già registrato più lo studio della sessione: se la sessione non viene confermata a fine, la parte in
+// corso sparisce e la barra torna a quanto era prima.
+function barraStudio(sessione, l, d, ora) {
   if (l.ciclo) return { quota: l.quota, etichetta: `Ciclo ${l.ciclo.numero}° · ${Math.round(l.quota * 100)}%` };
-  const tot = registratoOggiMs + l.t.studioMs;
-  const traguardoMs = sessione.obiettivoMin ? sessione.obiettivoMin * 60_000 : pianificatoOggiMs;
-  if (!traguardoMs) return null;
-  const quota = Math.min(1, tot / traguardoMs);
-  return { quota, etichetta: `Oggi ${formatoDurata(Math.floor(tot / 60_000))} su ${formatoDurata(Math.round(traguardoMs / 60_000))} · ${Math.round(quota * 100)}%` };
+  const corrente = [...sessione.segmenti].reverse().find((x) => x.tipo === 'studio');
+  const materia = d.avanzamento.materie.find((m) => m.esameId === corrente?.esameId && !corrente?.bloccoId?.endsWith('|richiamo'));
+  const [nome, fattoMs, traguardoMin] = materia
+    ? ['Quota di oggi', materia.fatto * 60_000 + (studioPerEsame(sessione.segmenti, ora)[materia.esameId] ?? 0), materia.quota]
+    : sessione.obiettivoMin
+      ? ['Obiettivo', l.t.studioMs, sessione.obiettivoMin]
+      : ['Oggi', d.registratoOggi * 60_000 + l.t.studioMs, d.pianificatoOggi];
+  if (!traguardoMin) return null;
+  const quota = Math.min(1, fattoMs / (traguardoMin * 60_000));
+  return { quota, etichetta: `${nome} ${formatoDurata(Math.floor(fattoMs / 60_000))} su ${formatoDurata(traguardoMin)} · ${Math.round(quota * 100)}%` };
 }
 
 function Avanzamento({ sessione, d }) {
   const ora = useOrologio(1000);
   const l = letturaQuadrante(sessione, ora);
   const t = tempi(sessione, ora);
-  const barra = barraStudio(sessione, l, d.registratoOggi * 60_000, d.pianificatoOggi * 60_000);
+  const barra = barraStudio(sessione, l, d, ora);
   const pct = barra ? Math.round(barra.quota * 100) : 0;
   const voci = [['Studio', cronometro(t.studioMs)], ['Pausa', cronometro(t.pausaMs + t.interruzioniMs)]];
   if (sessione.obiettivoMin && !l.ciclo) voci.push(['Obiettivo', formatoDurata(sessione.obiettivoMin)]);
@@ -92,16 +98,19 @@ function Segmenti({ sessione, nomeDi }) {
 }
 
 // Oggi: le sessioni già chiuse più il tempo di studio della sessione in corso (si aggiorna con l'orologio).
-function RestoDelGiorno({ d, nomeDi, vivoMin = 0 }) {
-  const aperti = d.g.daFare.filter((a) => !a.fatto).slice(0, 4);
+function RestoDelGiorno({ d, nomeDi, sessione, vivoMin = 0 }) {
+  const vivo = studioPerEsame(sessione.segmenti, Date.now());
+  const aperti = d.avanzamento.materie
+    .map((m) => ({ ...m, resta: conStudio(m, Math.floor((vivo[m.esameId] ?? 0) / 60_000)).resta }))
+    .filter((m) => m.resta > 0).slice(0, 4);
   return (
     <section aria-labelledby="resto" className="focus-scheda grid min-h-[220px] min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-[24px] p-4 opacity-90">
       <h2 id="resto" className="font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2">Oggi</h2>
       <p className="font-display text-[1.5rem] font-light leading-none numeri">{formatoDurata(d.registratoOggi + vivoMin)}<span className="ml-2 font-sans text-[0.8rem] font-semibold text-focus-testo-2">registrate su {formatoDurata(d.pianificatoOggi)}</span></p>
       {aperti.length > 0 && (
         <ul className="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)] list-none gap-2 p-0 text-[0.88rem]">
-          {aperti.map((a) => (
-            <li key={a.id} className="flex min-w-0 items-start justify-between gap-3" title={nomeDi(a.esameId)}><span className="min-w-0 line-clamp-2 leading-snug">{nomeDi(a.esameId)}</span><span className="shrink-0 whitespace-nowrap text-focus-testo-2 numeri">{orario(a.daMin)} · {formatoDurata(a.minuti)}</span></li>
+          {aperti.map((m) => (
+            <li key={m.esameId} className="flex min-w-0 items-start justify-between gap-3" title={nomeDi(m.esameId)}><span className="min-w-0 line-clamp-2 leading-snug">{nomeDi(m.esameId)}</span><span className="shrink-0 whitespace-nowrap text-focus-testo-2 numeri">ancora {formatoDurata(m.resta)}</span></li>
           ))}
         </ul>
       )}
@@ -268,14 +277,14 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
           </div>
         </div>
 
-        {!minima && <div className="hidden min-w-0 desktop:block"><RestoDelGiorno d={d} nomeDi={nomeDi} vivoMin={vivoMin} /></div>}
+        {!minima && <div className="hidden min-w-0 desktop:block"><RestoDelGiorno d={d} nomeDi={nomeDi} sessione={s} vivoMin={vivoMin} /></div>}
       </div>
 
       <AnimatePresence>
         {dettagli && (
           <FoglioScuro titolo="Dettagli della sessione" onChiudi={() => setDettagli(false)}>
             <Segmenti sessione={s} nomeDi={nomeDi} />
-            <RestoDelGiorno d={d} nomeDi={nomeDi} vivoMin={vivoMin} />
+            <RestoDelGiorno d={d} nomeDi={nomeDi} sessione={s} vivoMin={vivoMin} />
           </FoglioScuro>
         )}
         {foglio && (

@@ -6,7 +6,8 @@ import { riepilogoOggi } from '@core/storico.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { Icona } from '../../componenti/Icona.jsx';
 import { useOrologio, oggiLocale } from '../../dati/tempo.js';
-import { prossimaAttivita, perche } from '../Oggi.jsx';
+import { prossimaMateria } from '@core/avanzamento.js';
+import { vociMateria, perche } from '../Oggi.jsx';
 import { FPulsante, MarchioFocus, TastoEsci, oraDi } from './parti.jsx';
 import { SceltaAttivita } from './Attivita.jsx';
 import { ChiStudia } from '../../componenti/Insieme.jsx';
@@ -48,10 +49,8 @@ export function Testata({ d, onEsci, sessione }) {
 
 function OggiInFocus({ d, storico, oggi }) {
   const r = riepilogoOggi(storico, oggi);
-  const sessioni = d.g.daFare.filter((a) => a.tipo !== 'richiamo');
-  const fatti = sessioni.filter((a) => a.fatto).length;
+  const { totale } = d.avanzamento;
   const nome = (id) => d.esami.find((e) => e.id === id)?.nome ?? id;
-  const quota = d.pianificatoOggi > 0 ? Math.min(1, d.registratoOggi / d.pianificatoOggi) : 0;
   return (
     <section aria-labelledby="oggi-focus" className="grid gap-4">
       <h2 id="oggi-focus" className="font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2">Oggi in Focus</h2>
@@ -60,11 +59,11 @@ function OggiInFocus({ d, storico, oggi }) {
         <p className="pb-1 text-[0.85rem] text-focus-testo-2 numeri">di studio registrato{d.pianificatoOggi ? ` su ${formatoDurata(d.pianificatoOggi)}` : ''}</p>
       </div>
       <div className="h-1 overflow-hidden rounded-full bg-[var(--focus-traccia)]" aria-hidden="true">
-        <div className="h-full rounded-full bg-focus-accento" style={{ width: `${quota * 100}%` }} />
+        <div className="h-full rounded-full bg-focus-accento" style={{ width: `${totale.frazione * 100}%` }} />
       </div>
       <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 text-[0.88rem]">
         <div><dt className="text-focus-testo-2">Sessioni</dt><dd className="m-0 font-display text-[1.25rem] font-semibold numeri">{r.sessioni}</dd></div>
-        <div><dt className="text-focus-testo-2">Sessioni completate</dt><dd className="m-0 font-display text-[1.25rem] font-semibold numeri">{fatti}<span className="text-[0.9rem] text-focus-testo-2"> di {sessioni.length}</span></dd></div>
+        <div><dt className="text-focus-testo-2">Ti restano</dt><dd className="m-0 font-display text-[1.25rem] font-semibold numeri">{formatoDurata(totale.resta)}</dd></div>
         <div className="col-span-2"><dt className="text-focus-testo-2">Materie</dt>
           <dd className="m-0 mt-1.5 flex flex-wrap gap-1.5">
             {r.esami.length ? r.esami.map((e) => <span key={e} className="rounded-full px-3 py-1 text-[0.8rem] font-semibold shadow-[inset_0_0_0_1px_var(--focus-linea)]">{nome(e)}</span>)
@@ -80,8 +79,8 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
   const ridotto = useReducedMotion();
   const ora = useOrologio(60_000);
   const oggi = oggiLocale(new Date(ora));
-  const minuti = new Date(ora).getHours() * 60 + new Date(ora).getMinutes();
-  const consigliata = prossimaAttivita(d.g, minuti);
+  const materia = prossimaMateria(d.avanzamento);
+  const consigliata = materia && vociMateria(materia, d); // minuti = quanto resta della quota di oggi
   const [scelta, setScelta] = useState(() => (consigliata ? { esameId: consigliata.esameId, nome: consigliata.esame, argomento: consigliata.etichetta, bloccoId: consigliata.id, minuti: consigliata.minuti, perche: perche(consigliata, d.esami) } : null));
   const formato = d.imp.formatoFocus; // scelto in Profilo › Il tuo studio
   const [modo, setModo] = useState(formato?.startsWith('cicli') ? 'cicli' : formato === 'obiettivo' ? 'programmato' : consigliata?.minuti ? 'programmato' : 'libero');
@@ -116,7 +115,7 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
                 <h2 id="consigliata" className="text-[1.7rem] font-[650] leading-tight">{scelta.nome}</h2>
                 <p className="text-focus-testo-2 numeri">
                   <span className="font-bold text-focus-accento">{scelta.bloccoId ? 'Consigliata' : 'Libera'}</span>
-                  {' · '}{scelta.argomento}{scelta.minuti ? ` · ${formatoDurata(scelta.minuti)} nel piano` : ''}
+                  {' · '}{scelta.argomento}{scelta.minuti ? ` · ancora ${formatoDurata(scelta.minuti)}` : ''}
                 </p>
               </div>
               {scelta.perche && (
@@ -185,7 +184,8 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
         {foglio && (
           <SceltaAttivita titolo="Cosa studi?" d={d} storico={storico} attuale={scelta} onChiudi={() => setFoglio(false)}
             onScegli={(o) => {
-              setScelta({ ...o, perche: o.bloccoId ? perche(d.g.daFare.find((x) => x.id === o.bloccoId) ?? { tipo: 'studio', esameId: o.esameId }, d.esami) : null });
+              const m = o.bloccoId && d.avanzamento.materie.find((x) => x.esameId === o.esameId);
+              setScelta({ ...o, perche: o.bloccoId ? perche(m ? vociMateria(m, d) : { tipo: o.argomento === 'Richiamo' ? 'richiamo' : 'studio', esameId: o.esameId }, d.esami) : null });
               if (o.minuti) { setObiettivo(o.minuti); setModo('programmato'); }
               setFoglio(false);
             }} />

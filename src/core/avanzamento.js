@@ -39,6 +39,22 @@ export function avanzamentoOggi({ quote = [], fatti = {}, oggi, esami = [] }) {
   };
 }
 
+// Studio (ms) di una sessione Focus per materia, dai suoi segmenti; il richiamo non è studio della materia.
+export function studioPerEsame(segmenti, ora) {
+  const out = {};
+  for (const x of segmenti) {
+    if (x.tipo !== 'studio' || !x.esameId || eRichiamo(x.bloccoId ?? '', x)) continue;
+    out[x.esameId] = (out[x.esameId] ?? 0) + Math.max(0, (x.a ?? ora) - x.da);
+  }
+  return out;
+}
+
+// Una materia di oggi con altri minuti di studio non ancora registrati (la sessione in corso o da confermare).
+export function conStudio({ quota, fatto }, minuti) {
+  const tot = fatto + minuti;
+  return { fatto: tot, resta: Math.max(0, quota - tot), inPiu: Math.max(0, tot - quota) };
+}
+
 // La materia da cui ripartire: quota aperta con l'appello più vicino, poi quella a cui manca di più.
 export function prossimaMateria({ materie = [] } = {}) {
   return materie.filter((m) => m.resta > 0).sort((a, b) => (a.data ?? '9999').localeCompare(b.data ?? '9999') || b.resta - a.resta || a.esameId.localeCompare(b.esameId))[0] ?? null;

@@ -3,16 +3,25 @@ import { useMemo, useState } from 'react';
 import { nomeLeggibile, formatoDurata } from '@core/testi.js';
 import { nomeConfrontabile } from '@core/semestri.js';
 import { esamiPerFocus } from '@core/focusesami.js';
+import { idBlocco } from '@core/oggi.js';
 import { pianiDi } from '../../dati/piani.js';
+import { vociMateria } from '../Oggi.jsx';
 import { Icona } from '../../componenti/Icona.jsx';
 import { FoglioScuro } from './parti.jsx';
 
 // Le attività tra cui scegliere, dai dati della giornata e dallo storico delle sessioni.
 export function attivitaDisponibili(d, storico = []) {
   const nome = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id);
-  const pianificate = d.g.daFare.filter((a) => !a.fatto).map((a) => ({
-    chiave: `b:${a.id}`, esameId: a.esameId, nome: a.esame, argomento: a.etichetta, bloccoId: a.id, minuti: a.minuti, quando: `${String(Math.floor(a.daMin / 60)).padStart(2, '0')}:${String(a.daMin % 60).padStart(2, '0')}`,
-  }));
+  // le materie di oggi ancora aperte (quanto resta) e i richiami da fare
+  const pianificate = [
+    ...d.avanzamento.materie.filter((m) => m.resta > 0).map((m) => {
+      const v = vociMateria(m, d);
+      return { chiave: `b:${v.id}`, esameId: m.esameId, nome: v.esame, argomento: v.etichetta, bloccoId: v.id, minuti: m.resta, ancora: true };
+    }),
+    ...d.calcolo.pianificati.filter((b) => b.data === d.oggi && b.tipo === 'richiamo' && !b.fatto).map((b) => (
+      { chiave: `b:${idBlocco(b)}`, esameId: b.esameId, nome: nome(b.esameId), argomento: 'Richiamo', bloccoId: idBlocco(b), minuti: b.minuti }
+    )),
+  ];
   // solo gli esami dell'anno impostato e non ancora superati (impostazioni.superati per corso|anno)
   const imp = d.imp ?? {};
   const esami = esamiPerFocus({ esami: d.calcolo.esami, piani: pianiDi(imp), corso: imp.corso, anno: imp.anno, oggi: d.oggi ?? new Date().toISOString().slice(0, 10),
@@ -43,7 +52,7 @@ function Voce({ o, onScegli, attuale }) {
         <span className="grid min-w-0">
           <span className="truncate font-bold">{o.nome}</span>
           <span className="text-dettaglio text-focus-testo-2 numeri">
-            {[o.quando, o.argomento, o.minuti ? formatoDurata(o.minuti) : null, o.dettaglio].filter(Boolean).join(' · ')}
+            {[o.argomento, o.minuti ? `${o.ancora ? 'ancora ' : ''}${formatoDurata(o.minuti)}` : null, o.dettaglio].filter(Boolean).join(' · ')}
           </span>
         </span>
         {attuale ? <span className="text-dettaglio font-bold text-focus-accento">In corso</span> : <Icona nome="freccia" size={18} className="shrink-0 text-focus-testo-2" />}

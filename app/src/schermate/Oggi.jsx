@@ -34,7 +34,7 @@ export function prossimaAttivita(g, oraMin) {
 }
 
 // Quello che serve a schermo di una materia di oggi: nome, tipo del blocco ancora aperto, dati per Focus.
-function vociMateria(m, d) {
+export function vociMateria(m, d) {
   const aperto = m.blocchi.find((b) => m.registrati[b.id] < b.minuti) ?? m.blocchi[0];
   const e = d.calcolo.esami.find((x) => x.id === m.esameId);
   return {

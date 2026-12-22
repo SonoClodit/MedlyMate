@@ -4,6 +4,8 @@ import { Indicatore } from '../../componenti/Indicatore.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react';
 import { riepilogo } from '@core/focus.js';
+import { conStudio } from '@core/avanzamento.js';
+import { idBlocco, minutiFatti } from '@core/oggi.js';
 import { PUNTI, FOCUS_MINIMO_MIN } from '@core/traguardi.js';
 import { nuovoSistema, puntiSessioneFinita } from '../../dati/economia.js';
 import { formatoDurata } from '@core/testi.js';
@@ -40,13 +42,20 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
   const s = f.finita;
   const r = riepilogo(s);
   const ridotto = useReducedMotion();
-  const pianificati = new Map(d.g.daFare.map((a) => [a.id, a.minuti]));
   const attivita = r.perAttivita.filter((a) => a.minuti > 0);
-  // Proposta iniziale: completata se il tempo studiato copre quasi tutto il blocco, altrimenti in parte.
-  const [esiti, setEsiti] = useState(() => Object.fromEntries(attivita.map((a) => {
-    const p = a.bloccoId ? pianificati.get(a.bloccoId) : null;
-    return [a.bloccoId ?? a.esameId, p && a.minuti >= p * 0.8 ? 'completata' : 'parziale'];
-  })));
+  // Quanto resta della quota di oggi di un'attività, contando questa sessione (non ancora registrata). null: fuori dal piano.
+  const resta = (a) => {
+    if (a.bloccoId?.endsWith('|richiamo')) {
+      const blocco = d.calcolo.pianificati.find((b) => idBlocco(b) === a.bloccoId);
+      return blocco ? Math.max(0, blocco.minuti - minutiFatti(d.fatti, a.bloccoId) - a.minuti) : null;
+    }
+    const m = d.avanzamento.materie.find((x) => x.esameId === a.esameId);
+    return m ? conStudio(m, attivita.filter((x) => x.esameId === a.esameId && !x.bloccoId?.endsWith('|richiamo')).reduce((t, x) => t + x.minuti, 0)).resta : null;
+  };
+  // Proposta iniziale: completata solo se dell'attività del piano non resta niente.
+  const [esiti, setEsiti] = useState(() => Object.fromEntries(attivita.map((a) => (
+    [a.bloccoId ?? a.esameId, a.bloccoId && resta(a) === 0 ? 'completata' : 'parziale']
+  ))));
   const [pagine, setPagine] = useState('');
   const [nota, setNota] = useState('');
   const [ripasso, setRipasso] = useState(false);
@@ -115,11 +124,11 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
               return (
                 <li key={k} className="focus-scheda grid gap-3 rounded-[22px] p-4">
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="grid"><span className="font-bold">{nomeDi(a.esameId)}</span><span className="text-dettaglio text-focus-testo-2">{a.argomento}{a.bloccoId ? ' · blocco del piano' : ''}</span></span>
+                    <span className="grid"><span className="font-bold">{nomeDi(a.esameId)}</span><span className="text-dettaglio text-focus-testo-2">{a.argomento}</span></span>
                     <span className="font-display font-semibold numeri">{formatoDurata(a.minuti)}</span>
                   </div>
                   <Segmentato etichetta={`Esito di ${nomeDi(a.esameId)}`} valore={esiti[k]} onCambia={(v) => setEsiti({ ...esiti, [k]: v })} />
-                  {a.bloccoId && <p className="text-dettaglio text-focus-testo-2">{esiti[k] === 'completata' ? 'Il blocco del piano conta come fatto.' : 'Il blocco resta aperto: i minuti contano comunque e il piano ricalcola il resto.'}</p>}
+                  {resta(a) !== null && <p className="text-dettaglio text-focus-testo-2 numeri">Registrati {formatoDurata(a.minuti)} · {resta(a) > 0 ? `restano ${formatoDurata(resta(a))} di oggi` : 'per oggi è completata'}</p>}
                 </li>
               );
             })}

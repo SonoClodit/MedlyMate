@@ -159,10 +159,11 @@ export function fattiDaSessione({ sessione, oggi, completati = [], esistenti = {
   riepilogo(sessione).perAttivita.forEach((a, i) => {
     if (!a.esameId || a.minuti <= 0) return;
     // i minuti restano legati al blocco (bloccoId) così il piano sa quanto manca davvero
-    out[`${a.esameId}|focus|${sessione.id}|${i}`] = { esameId: a.esameId, minuti: a.minuti, data: oggi, ...(a.bloccoId ? { bloccoId: a.bloccoId } : {}) };
+    const blocco = a.bloccoId?.replace(/#\d+$/, ''); // le vecchie sessioni aperte portano ancora "blocco#n"
+    out[`${a.esameId}|focus|${sessione.id}|${i}`] = { esameId: a.esameId, minuti: a.minuti, data: oggi, ...(blocco ? { bloccoId: blocco } : {}) };
     // blocco confermato completato: si chiude per oggi con i minuti reali; il resto torna nei recuperi
-    if (a.bloccoId && completati.includes(a.bloccoId) && !esistenti[a.bloccoId] && !out[a.bloccoId]) {
-      out[a.bloccoId] = { esameId: a.esameId, minuti: 0, data: oggi, chiuso: true };
+    if (blocco && completati.includes(a.bloccoId) && !esistenti[blocco] && !out[blocco]) {
+      out[blocco] = { esameId: a.esameId, minuti: 0, data: oggi, chiuso: true };
     }
   });
   return out;
