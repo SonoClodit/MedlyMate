@@ -277,7 +277,7 @@ export function Configurazione({ onFinita }) {
           )}
         </main>
         {/* azioni sempre allo stesso posto, in basso */}
-        <div className="vetro sticky bottom-0 z-10 border-t border-linea">
+        <div className="sticky bottom-0 z-10 bg-fondo">
           <div className="gutter mx-auto flex w-full max-w-[600px] items-center justify-between gap-3 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">
             {n > 1 ? <Pulsante variante="testo" className="!px-2" onClick={() => vai(-1)}><Icona nome="indietro" size={18} />Indietro</Pulsante> : <span />}
             <span className="flex items-center gap-1">
