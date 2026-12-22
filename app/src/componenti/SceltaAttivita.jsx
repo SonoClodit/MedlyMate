@@ -1,5 +1,6 @@
 // Attività a scelta del piano: lo studente segna quelle che farà (anche di un altro corso). Le segnate sono esami
 // del piano come gli altri: appelli, ore e Focus (src/core/attivitaScelta.js).
+import { nomeAnno } from '@core/testi.js';
 import { elencoAttivita, sceltaAttivita } from '@core/attivitaScelta.js';
 import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 import { Spunta } from './moduli.jsx';
@@ -28,7 +29,7 @@ export function SceltaAttivita({ imp }) {
       </div>
       {gruppi.map((g) => (
         <div key={`${g.corso}|${g.anno}`} className="grid gap-1">
-          <h3 className="m-0 text-dettaglio font-semibold text-testo-2">{NOME_CORSO[g.corso]} · {g.anno}° anno</h3>
+          <h3 className="m-0 text-dettaglio font-semibold text-testo-2">{NOME_CORSO[g.corso]} · {nomeAnno(g.anno)}</h3>
           {g.voci.map((v) => (
             <Spunta key={v.codice} etichetta={`${v.nome} · ${v.cfu} CFU`}
               checked={scelte.some((s) => s.codice === v.codice)}

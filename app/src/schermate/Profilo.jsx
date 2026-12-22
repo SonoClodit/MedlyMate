@@ -2,7 +2,7 @@
 // Controlli in src/core/occupazioni.js (validaImpegno, validaSessione, validaTirocinio).
 import { useEffect, useState } from 'react';
 import { validaImpegno, validaSessione, validaTirocinio } from '@core/occupazioni.js';
-import { orario, dataLunga, formatoDurata, GIORNI } from '@core/testi.js';
+import { orario, dataLunga, formatoDurata, GIORNI, nomeAnno } from '@core/testi.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
 import { preferenzaFocus } from '@core/formatoFocus.js';
 import { Pulsante } from '../componenti/base.jsx';
@@ -300,7 +300,7 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
     const t = setTimeout(() => document.getElementById('profilo-percorso')?.scrollIntoView({ block: 'start' }), 400); // dopo l'entrata della schermata
     return () => clearTimeout(t);
   }, []);
-  const etichetta = `${imp.corso === 'odontoiatria' ? 'Odontoiatria' : 'Medicina'} · ${imp.anno}° anno`;
+  const etichetta = `${imp.corso === 'odontoiatria' ? 'Odontoiatria' : 'Medicina'} · ${nomeAnno(imp.anno)}`;
   const gruppo = {
     'grp-studio': (
       <Gruppo key="grp-studio" id="grp-studio" icona="planner" titolo={GRUPPI[0][1]} sotto={`${GRUPPI[0][2]} · al massimo ${formatoDurata(ORDINE_GIORNI.reduce((t, g) => t + (imp.oreStudio[g] === 24 ? 0 : imp.oreStudio[g] ?? 0), 0) * 60)} a settimana`}>

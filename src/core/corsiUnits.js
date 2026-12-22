@@ -1,5 +1,6 @@
 // Dai corso e anno scelti dallo studente ai codici di Agenda Web UniTS (orari.units.it).
 // A UniTS ogni corso è diviso in due voci: 1° e 2° anno (ME03A, ME04A) e anni dal 3° al 6° (ME03_OSP, ME04_OSP).
+import { nomeAnno } from './testi.js';
 const NOMI_CORSO = {
   medicina: 'MEDICINA E CHIRURGIA',
   odontoiatria: 'ODONTOIATRIA E PROTESI DENTARIA',
@@ -25,10 +26,10 @@ export function sceltaOrari(corsi, { corso, anno }) {
     const anni = (c.elenco_anni ?? []).filter((a) => String(a.valore ?? '').endsWith(`|${anno}`));
     if (anni.length) {
       const insegnamenti = [...new Set(anni.flatMap((a) => (a.elenco_insegnamenti ?? []).map((i) => i.label)))].sort();
-      return { corso: c.valore, anni: anni.map((a) => a.valore), insegnamenti, etichetta: `${NOMI_LEGGIBILI[corso]}, ${anno}° anno` };
+      return { corso: c.valore, anni: anni.map((a) => a.valore), insegnamenti, etichetta: `${NOMI_LEGGIBILI[corso]}, ${nomeAnno(anno)}` };
     }
   }
-  throw new Error(`per ${NOMI_LEGGIBILI[corso]} ${anno}° anno non ci sono orari pubblicati su orari.units.it`);
+  throw new Error(`per ${NOMI_LEGGIBILI[corso]} ${nomeAnno(anno)} non ci sono orari pubblicati su orari.units.it`);
 }
 
 export function linkOrari({ aa, corso, anni }) {

@@ -28,6 +28,10 @@ export function nomeLeggibile(nome) {
   return (m[1] ? 'C.I. ' : '') + corpo;
 }
 
+// Anni di corso: sempre «1°», con il segno ° del font al suo posto (niente apici o posizioni a mano).
+export const ordinaleAnno = (n) => `${n}°`;
+export const nomeAnno = (n) => `${ordinaleAnno(n)} anno`;
+
 export const dataLunga = (iso) => `${Number(iso.slice(8, 10))} ${MESI[Number(iso.slice(5, 7)) - 1]}`;
 export const giornoSettimana = (iso) => GIORNI[weekdayOf(iso)];
 

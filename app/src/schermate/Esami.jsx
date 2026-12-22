@@ -8,7 +8,7 @@ import { pianiDi } from '../dati/piani.js';
 import { ANNI_CORSO } from '@core/annoCorso.js';
 import { calcolaGiornata } from '@core/calcolo.js';
 import { riepilogoEsami } from '@core/esami.js';
-import { formatoDurata, dataLunga, nomeLeggibile } from '@core/testi.js';
+import { formatoDurata, dataLunga, nomeLeggibile, nomeAnno, ordinaleAnno } from '@core/testi.js';
 import { aggiungiAppello, scegliAppello, togliAppello } from '@core/appelli.js';
 import { gruppiModuli, idGruppo, cfuGruppo, unisciModuli, separaGruppo, appelliDopoUnione } from '@core/moduli.js';
 import { semestreDi, periodiDaCorsi } from '@core/semestri.js';
@@ -289,7 +289,7 @@ function AnnoLibretto({ imp, anno, oggi }) {
     <details open={corrente || undefined} className="group overflow-hidden rounded-scheda bg-superficie shadow-scheda">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 p-4 tablet:p-5">
         <span className="grid min-w-0 flex-1 gap-1">
-          <span className="text-[1.02rem] font-[650] leading-snug">{anno}° anno{corrente && <span className="font-semibold text-testo-3"> · ora</span>}</span>
+          <span className="text-[1.02rem] font-[650] leading-snug">{nomeAnno(anno)}{corrente && <span className="font-semibold text-testo-3"> · ora</span>}</span>
           <span className="text-dettaglio font-semibold text-testo-3 numeri">{n} su {del.length} superati</span>
         </span>
         <span aria-hidden="true" className="hidden h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-traccia tablet:block">
@@ -312,7 +312,7 @@ function AppelliConAmici({ imp, condividi }) {
   return (
     <label className="flex cursor-pointer items-center justify-between gap-4 rounded-riga bg-superficie-2 p-3 pl-4">
       <span className="grid gap-0.5">
-        <span className="font-bold">Appelli con gli amici del {imp.anno}° anno</span>
+        <span className="font-bold">Appelli con gli amici del {nomeAnno(imp.anno)}</span>
         <span className="text-dettaglio text-testo-3">Condividi solo esame e data degli appelli che inserisci; in cambio vedi quelli dei tuoi amici e li aggiungi con un tocco.</span>
       </span>
       <Interruttore role="switch" checked={condividi} onChange={(e) => cambia(e.target.checked)} />
@@ -735,13 +735,12 @@ export function Esami({ d, oggi }) {
         <div role="group" aria-label="Anno del piano esami" className="flex flex-wrap gap-1 rounded-full bg-superficie-2 p-1">
           {ANNI.map((a) => (
             <button key={a} type="button" aria-pressed={annoP === a}
-              aria-label={a === imp.anno ? `${a}° anno, anno che stai studiando` : `${a}° anno`}
+              aria-label={a === imp.anno ? `${nomeAnno(a)}, anno che stai studiando` : nomeAnno(a)}
               onClick={() => { setAnnoP(a); setConfigura(null); setEspansa(false); setFiltro('tutti'); }}
               className={`relative h-11 min-w-11 flex-1 whitespace-nowrap rounded-full px-2 text-[0.85rem] font-bold transition-colors ${annoP === a ? 'text-su-azione' : 'text-testo-2'}`}>
               {annoP === a && <Indicatore attivo gruppo="anno-esami" className="bg-azione" />}
               <span className="numeri relative leading-tight">
-                {a}
-                <span aria-hidden="true" className="absolute left-full top-0 text-[0.62em] font-semibold leading-none">°</span>
+                {ordinaleAnno(a)}
                 {a === imp.anno && <span aria-hidden="true" className="absolute left-1/2 top-full mt-0.5 h-0.5 w-2 -translate-x-1/2 rounded-full bg-current" />}
               </span>
             </button>
@@ -749,7 +748,7 @@ export function Esami({ d, oggi }) {
         </div>
         {!corrente && (
           <p className="m-0 text-dettaglio text-testo-3">
-            Stai guardando il {annoP}° anno: qui puoi mettere le date e vedere le ore. Il piano di studio di oggi resta quello del {imp.anno}° anno.
+            Stai guardando il {nomeAnno(annoP)}: qui puoi mettere le date e vedere le ore. Il piano di studio di oggi resta quello del {nomeAnno(imp.anno)}.
           </p>
         )}
 
@@ -817,7 +816,7 @@ export function Esami({ d, oggi }) {
               <section aria-labelledby="titolo-amici" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
                 <h3 id="titolo-amici" className="text-[1.1rem] font-[650] leading-snug">Appelli degli amici</h3>
                 {!amici.attivo ? (
-                  <p className="m-0 text-[0.92rem] text-testo-2">Con il profilo di gioco vedi le date che i tuoi amici del {imp.anno}° anno hanno scelto e le aggiungi con un tocco.</p>
+                  <p className="m-0 text-[0.92rem] text-testo-2">Con il profilo di gioco vedi le date che i tuoi amici del {nomeAnno(imp.anno)} hanno scelto e le aggiungi con un tocco.</p>
                 ) : (
                   <>
                     <AppelliConAmici imp={imp} condividi={amici.condividi} />

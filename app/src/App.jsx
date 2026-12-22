@@ -3,7 +3,7 @@
 import { impostaTerreno } from './dati/terreno.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { nomeLeggibile } from '@core/testi.js';
+import { nomeLeggibile, nomeAnno } from '@core/testi.js';
 import { tempi } from '@core/focus.js';
 import { schermata, curvaUscita, curvaIos, curvaPagina, pagina, motoAvviso } from '@sistema/movimento.js';
 import { useGiornata } from './dati/useGiornata.js';
@@ -202,7 +202,7 @@ function Planner({ d, oggi }) {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3 pt-2">
         <div className="grid gap-0.5">
-          <p className="text-dettaglio font-semibold text-testo-3">{d.imp.anno}° anno · {NOMI_CORSO[d.imp.corso] ?? 'Il tuo corso'}</p>
+          <p className="text-dettaglio font-semibold text-testo-3">{nomeAnno(d.imp.anno)} · {NOMI_CORSO[d.imp.corso] ?? 'Il tuo corso'}</p>
           <h1 className="text-titolo font-[650]">Piano</h1>
         </div>
         <div role="tablist" aria-label="Sezioni del Piano" className="grid grid-cols-2 gap-1 rounded-full bg-superficie-2 p-1">
