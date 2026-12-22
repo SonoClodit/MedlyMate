@@ -59,3 +59,10 @@ export function conStudio({ quota, fatto }, minuti) {
 export function prossimaMateria({ materie = [] } = {}) {
   return materie.filter((m) => m.resta > 0).sort((a, b) => (a.data ?? '9999').localeCompare(b.data ?? '9999') || b.resta - a.resta || a.esameId.localeCompare(b.esameId))[0] ?? null;
 }
+
+// Minuti registrati oggi per una materia (anche se non è nel piano di oggi): la barra di Focus li mostra.
+export function fattoOggiDi(fatti = {}, oggi, esameId) {
+  return Object.values(fatti)
+    .filter((f) => f?.esameId === esameId && f.data === oggi)
+    .reduce((t, f) => t + (f.minuti ?? 0), 0);
+}

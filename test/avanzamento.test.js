@@ -76,3 +76,15 @@ test('la quota resta ferma: Focus e spunte di oggi non la cambiano', () => {
   assert.deepEqual(dopo.quoteOggi, prima);
   assert.equal(avanzamentoOggi({ quote: dopo.quoteOggi, fatti: focus('ANATOMIA', 120), oggi, esami: dopo.esami }).materie[0].resta, prima[0].minuti - 120);
 });
+
+// La barra di Focus mostra i minuti di oggi della materia in corso anche se non è nel piano di oggi.
+test('fattoOggiDi: minuti registrati oggi per la materia, anche fuori dal piano', async () => {
+  const { fattoOggiDi } = await import('../src/core/avanzamento.js');
+  const fatti = {
+    'A|focus|s1|0': { esameId: 'A', minuti: 20, data: '2026-12-22' },
+    'A|focus|s2|0': { esameId: 'A', minuti: 10, data: '2026-12-21' },
+    'B|focus|s1|0': { esameId: 'B', minuti: 5, data: '2026-12-22' },
+  };
+  assert.equal(fattoOggiDi(fatti, '2026-12-22', 'A'), 20);
+  assert.equal(fattoOggiDi(fatti, '2026-12-22', 'C'), 0);
+});

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { tempi, studioCorrenteMs } from '@core/focus.js';
+import { fattoOggiDi } from '@core/avanzamento.js';
 import { studioPerEsame, conStudio } from '@core/avanzamento.js';
 import { formatoDurata } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
@@ -30,7 +31,12 @@ function useSchermoAcceso(attivo) {
 
 // Barra live: quanto della materia in corso è già fatto oggi (fatto più la sessione), contro la sua quota di oggi.
 // Senza una materia nel piano, quanto della giornata è fatto. Si legge dai timestamp, come il quadrante.
-function barraStudio(sessione, l, d, materia, ora) {
+function barraStudio(sessione, l, d, materia, ora, esameId) {
+  // materia in corso non nel piano di oggi: la barra mostra comunque i suoi minuti, senza quota
+  if (!materia && esameId && sessione.modo === 'libero') {
+    const fattoMs = fattoOggiDi(d.fatti, d.oggi, esameId) * 60_000 + studioCorrenteMs(sessione, ora);
+    return { quota: 0, etichetta: `Oggi ${formatoDurata(Math.floor(fattoMs / 60_000))} di questa materia · non è nel piano di oggi` };
+  }
   const fattoMs = materia
     ? materia.fatto * 60_000 + studioCorrenteMs(sessione, ora)
     : d.registratoOggi * 60_000 + l.t.studioMs;
@@ -41,11 +47,11 @@ function barraStudio(sessione, l, d, materia, ora) {
   return { quota, etichetta: materia ? `Oggi ${fatto} su ${formatoDurata(traguardoMin)} di questa materia` : `Oggi ${fatto} su ${formatoDurata(traguardoMin)}` };
 }
 
-function Avanzamento({ sessione, d, materia }) {
+function Avanzamento({ sessione, d, materia, esameId }) {
   const ora = useOrologio(1000);
   const l = letturaQuadrante(sessione, ora);
   const t = tempi(sessione, ora);
-  const barra = barraStudio(sessione, l, d, materia, ora);
+  const barra = barraStudio(sessione, l, d, materia, ora, esameId);
   const pct = barra ? Math.round(barra.quota * 100) : 0;
   const pausa = t.pausaMs + t.interruzioniMs;
   return (
@@ -214,7 +220,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
             </div>
           </div>
 
-          <Avanzamento sessione={s} d={d} materia={materiaCorrente} />
+          <Avanzamento sessione={s} d={d} materia={materiaCorrente} esameId={corrente?.esameId} />
 
           <div className="grid w-full justify-items-center gap-3">
             {guida && <Proposte proposte={proposte} onPausa={perTutti(f.pausa, 'pausa')} onNonOra={() => proposte.forEach((p) => stanza.lascia(p.user_id))} />}
