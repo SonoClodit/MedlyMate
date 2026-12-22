@@ -2,7 +2,7 @@
 // In pausa l'ambiente si spegne verso il grigio-verde, il tempo di studio resta fermo e si vede quanto dura la pausa.
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { tempi } from '@core/focus.js';
+import { tempi, studioMateriaMs } from '@core/focus.js';
 import { studioPerEsame, conStudio } from '@core/avanzamento.js';
 import { formatoDurata } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
@@ -28,21 +28,24 @@ function useSchermoAcceso(attivo) {
   }, [attivo]);
 }
 
-// Barra live: quanto della giornata di studio è già fatto (registrato oggi più la sessione in corso).
-// Si legge dai timestamp, come il quadrante: se la sessione non viene confermata a fine, la parte in corso sparisce.
-function barraStudio(l, d) {
-  const fattoMs = d.registratoOggi * 60_000 + l.t.studioMs;
-  const traguardoMin = d.pianificatoOggi;
+// Barra live: quanto della materia in corso è già fatto oggi (fatto più la sessione), contro la sua quota di oggi.
+// Senza una materia nel piano, quanto della giornata è fatto. Si legge dai timestamp, come il quadrante.
+function barraStudio(sessione, l, d, materia, ora) {
+  const fattoMs = materia
+    ? materia.fatto * 60_000 + studioMateriaMs(sessione, ora, materia.esameId)
+    : d.registratoOggi * 60_000 + l.t.studioMs;
+  const traguardoMin = materia ? materia.quota : d.pianificatoOggi;
   if (!traguardoMin) return null;
   const quota = Math.min(1, fattoMs / (traguardoMin * 60_000));
-  return { quota, etichetta: `Oggi ${formatoDurata(Math.floor(fattoMs / 60_000))} su ${formatoDurata(traguardoMin)}` };
+  const fatto = formatoDurata(Math.floor(fattoMs / 60_000));
+  return { quota, etichetta: materia ? `Oggi ${fatto} su ${formatoDurata(traguardoMin)} di questa materia` : `Oggi ${fatto} su ${formatoDurata(traguardoMin)}` };
 }
 
-function Avanzamento({ sessione, d }) {
+function Avanzamento({ sessione, d, materia }) {
   const ora = useOrologio(1000);
   const l = letturaQuadrante(sessione, ora);
   const t = tempi(sessione, ora);
-  const barra = barraStudio(l, d);
+  const barra = barraStudio(sessione, l, d, materia, ora);
   const pct = barra ? Math.round(barra.quota * 100) : 0;
   const pausa = t.pausaMs + t.interruzioniMs;
   return (
@@ -211,7 +214,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
             </div>
           </div>
 
-          <Avanzamento sessione={s} d={d} />
+          <Avanzamento sessione={s} d={d} materia={materiaCorrente} />
 
           <div className="grid w-full justify-items-center gap-3">
             {guida && <Proposte proposte={proposte} onPausa={perTutti(f.pausa, 'pausa')} onNonOra={() => proposte.forEach((p) => stanza.lascia(p.user_id))} />}
