@@ -3,6 +3,7 @@
 import { daysBetween } from './dates.js';
 import { fattibilitaAppello } from './appelli.js';
 import { formatoDurata, nomeLeggibile } from './testi.js';
+import { ripassoPrevistoMin } from './ripasso.js';
 
 const elenco = (nomi) => (nomi.length <= 1 ? nomi.join('') : `${nomi.slice(0, -1).join(', ')} e ${nomi.at(-1)}`);
 
@@ -39,6 +40,11 @@ export function riepilogoEsami({ esami, oggi, liberi, fattiMin = {}, piano }) {
       const appelli = verdetti(e);
       // qualche quota di studio sotto il minimo per CFU: la pagina Esami lo dichiara
       const minimoRidotto = piano.blocchi.some((b) => b.esameId === e.id && b.minimoRidotto);
-      return { ...base, minimoRidotto, stato: mancanti > 0 ? 'a-rischio' : 'in-linea', pianificatiMin: pianificati, mancantiMin: mancanti, appelli };
+      // ripasso previsto che non entra: quello nel piano più lo studio già fatto oltre il necessario
+      const previstoMin = ripassoPrevistoMin(e.cfu, e.cfuPratici);
+      const min = piano.blocchi.filter((b) => b.esameId === e.id && b.tipo === 'ripasso').reduce((t, b) => t + b.minuti, 0)
+        + Math.max(0, base.studiateMin - e.fabbisognoMin);
+      const ripassoCorto = mancanti === 0 && min < previstoMin ? { previstoMin, min } : null; // se è a rischio lo dice già il rischio
+      return { ...base, minimoRidotto, ripassoCorto, stato: mancanti > 0 ? 'a-rischio' : 'in-linea', pianificatiMin: pianificati, mancantiMin: mancanti, appelli };
     });
 }

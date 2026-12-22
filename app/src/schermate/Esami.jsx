@@ -403,6 +403,14 @@ const titoloParte = (g, e) => {
   const m = g.moduli?.find((x) => idGruppo(g.esame, x) === e.id);
   return m ? m.join(' + ') : 'Tutti i moduli insieme';
 };
+// il ripasso previsto (1 h per CFU) non entra tutto nei giorni prima dell'appello
+function RipassoCorto({ parti }) {
+  const corte = parti.filter((e) => e.ripassoCorto);
+  if (!corte.length) return null;
+  const min = corte.reduce((t, e) => t + e.ripassoCorto.min, 0);
+  const previsto = corte.reduce((t, e) => t + e.ripassoCorto.previstoMin, 0);
+  return <p className="text-dettaglio text-testo-2">{min > 0 ? `Il ripasso è più corto del consigliato: ${formatoDurata(min)} invece di ${formatoDurata(previsto)}.` : `Non c’è tempo per il ripasso: ne servirebbero ${formatoDurata(previsto)}.`}</p>;
+}
 const sommaGruppo = (g) => g.parti.reduce((t, e) => ({ fatti: t.fatti + e.fattiMin, piano: t.piano + e.pianificatiMin, fabb: t.fabb + e.fabbisognoMin, manc: t.manc + e.mancantiMin }), { fatti: 0, piano: 0, fabb: 0, manc: 0 });
 const conDataDi = (g) => g.parti.filter((e) => e.stato === 'in-linea' || e.stato === 'a-rischio');
 const vicino = (g) => [...conDataDi(g)].sort((a, b) => a.data.localeCompare(b.data))[0];
@@ -461,6 +469,7 @@ function SchedaEsame({ g, onConfigura, focus }) {
             {t.manc > 0 && <span className="text-recupero">{ore(t.manc)} non pianificate</span>}
           </p>
           {conDataDi(g).some((e) => e.minimoRidotto) && <p className="text-dettaglio text-testo-2">Sessioni più corte del consigliato, per farci stare tutte le ore.</p>}
+          <RipassoCorto parti={conDataDi(g)} />
         </div>
         <div className="flex items-center gap-2" role="img" aria-label={`Livello di preparazione: ${LIVELLI[liv]}`}>
           <span className="flex gap-1" aria-hidden="true">{LIVELLI.map((l, i) => <span key={l} className={`h-1.5 w-6 rounded-full ${i <= liv ? 'bg-grafica' : 'bg-traccia'}`} />)}</span>

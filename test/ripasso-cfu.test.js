@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { costruisciPiano } from '../src/core/piano.js';
+import { riepilogoEsami } from '../src/core/esami.js';
 import { ripassoPrevistoMin, giorniRipasso } from '../src/core/ripasso.js';
 import { addDays, daysBetween } from '../src/core/dates.js';
 
@@ -77,4 +78,19 @@ test('400 piani: soloOre dà gli stessi rischi e nessun ripasso', () => {
     assert.deepEqual(ore.rischi, piano.rischi, `piano ${i}`);
     assert.ok(!ore.blocchi.some((b) => b.tipo === 'ripasso'), `piano ${i}`);
   }
+});
+
+// Se il ripasso previsto non entra tutto, il riepilogo degli esami lo dice.
+test('riepilogo esami: ripasso più corto del consigliato', () => {
+  const caso = (cfu, oreGiorno, fatti = 0, fabbisognoMin = 1200) => {
+    const esami = [{ id: 'A', nome: 'A', tipo: 'misto', cfu, fabbisognoMin, data: addDays(oggi, 10), appelli: [] }];
+    const liberi = () => oreGiorno * 60;
+    const fattiMin = { A: fatti };
+    return riepilogoEsami({ esami, oggi, liberi, fattiMin, piano: costruisciPiano({ esami, oggi, liberi, fattiMin }) })[0];
+  };
+  assert.equal(caso(13, 8).ripassoCorto, null); // c'è tempo: nessun avviso
+  const corto = caso(13, 2); // 10 giorni da 2 h: 20 h di studio, niente ripasso
+  assert.equal(corto.stato, 'in-linea');
+  assert.deepEqual(corto.ripassoCorto, { previstoMin: 780, min: 0 });
+  assert.equal(caso(13, 2, 1980).ripassoCorto, null); // 13 h studiate oltre il necessario: il ripasso è già fatto
 });
