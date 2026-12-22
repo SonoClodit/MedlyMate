@@ -205,9 +205,9 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
 
   return (
     <div className="mx-auto grid h-dvh w-full max-w-[1280px] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] gutter">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+      <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 tablet:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] tablet:gap-3">
         <div className="min-w-0"><MarchioFocus piccolo /></div>
-        <span className={`inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[0.8rem] font-bold shadow-[inset_0_0_0_1px_var(--focus-linea)] ${inPausa ? 'text-focus-testo-2' : 'text-focus-accento'}`} role="status">
+        <span className={`inline-flex h-8 items-center gap-2 justify-self-center whitespace-nowrap rounded-full px-3 text-[0.8rem] font-bold shadow-[inset_0_0_0_1px_var(--focus-linea)] ${inPausa ? 'text-focus-testo-2' : 'text-focus-accento'}`} role="status">
           <span className={`h-2 w-2 rounded-full ${inPausa ? 'bg-focus-testo-2' : 'bg-focus-accento focus-respiro'}`} aria-hidden="true" />
           {inPausa ? 'In pausa' : 'Sessione attiva'}
         </span>
@@ -261,7 +261,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
                 : <TastoTondo grande etichetta={guida ? 'Pausa per tutti' : 'Pausa'} sotto="Pausa" onClick={perTutti(f.pausa, 'pausa')}><Icona nome="pausa" size={28} /></TastoTondo>}
               <TastoTondo avviso={pronto} etichetta={pronto ? 'Conferma: termina la sessione' : guida ? 'Termina la sessione per tutti' : inStanza ? 'Termina la tua sessione' : 'Termina sessione'} sotto={pronto ? 'Confermi?' : 'Termina'}
                 onClick={() => {
-                  if (inStanza) { setConferma(true); return; } // in stanza resta la finestra che spiega cosa succede agli altri
+                  if (inStanza) { setConferma(true); return; } // in stanza la finestra spiega cosa succede agli altri; da solo basta il doppio tocco
                   if (pronto) { setPronto(false); perTutti(f.termina, 'termina')(); } else setPronto(true);
                 }}><Icona nome="ferma" size={18} /></TastoTondo>
             </div>
@@ -298,9 +298,9 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
             }} />
         )}
         {conferma && (
-          <Conferma titolo={guida ? 'Terminare la sessione per tutti?' : inStanza ? 'Finire qui la tua sessione?' : 'Terminare la sessione?'} si="Termina e vedi il riepilogo" no="Continua a studiare"
+          <Conferma titolo={guida ? 'Terminare la sessione per tutti?' : 'Finire qui la tua sessione?'} si="Termina e vedi il riepilogo" no="Continua a studiare"
             onNo={() => setConferma(false)} onSi={() => { setConferma(false); perTutti(f.termina, 'termina')(); }}>
-            {guida ? `Finisce anche per chi è nella stanza (${membri.length}). ` : inStanza ? 'Gli altri continuano; tu resti nella stanza per il prossimo turno. ' : ''}Hai studiato {formatoDurata(Math.floor(studioOra / 60_000))}{s.segmenti.length > 1 ? ` in ${s.segmenti.filter((x) => x.tipo === 'studio').length} tratti` : ''}. Nel riepilogo potrai dire cosa hai fatto prima di registrarlo.
+            {guida ? `Finisce anche per chi è nella stanza (${membri.length}). ` : 'Gli altri continuano; tu resti nella stanza per il prossimo turno. '}Hai studiato {formatoDurata(Math.floor(studioOra / 60_000))}{s.segmenti.length > 1 ? ` in ${s.segmenti.filter((x) => x.tipo === 'studio').length} tratti` : ''}. Nel riepilogo potrai dire cosa hai fatto prima di registrarlo.
           </Conferma>
         )}
         {uscita && (

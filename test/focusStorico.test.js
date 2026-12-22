@@ -30,7 +30,7 @@ test('archiviaSessione: tempi, segmenti, attività e risposte dello studente', (
   s = riprendi(s, T0 + 40 * MIN);
   s = cambiaAttivita(s, T0 + 50 * MIN, { esameId: 'MICROBIOLOGIA', argomento: 'Sessione libera', bloccoId: null });
   s = termina(s, T0 + 70 * MIN);
-  const r = archiviaSessione(s, { esiti: { [att.bloccoId]: 'completata' }, pagine: 12, nota: '  capitolo 4 ', ripasso: true });
+  const r = archiviaSessione(s, { esiti: { [att.bloccoId]: 'completata' }, pagine: 12, nota: '  capitolo 4 ' });
   assert.equal(r.id, 's1');
   assert.equal(r.data, '2026-11-25');
   assert.equal(r.studioMin, 60);
@@ -41,7 +41,7 @@ test('archiviaSessione: tempi, segmenti, attività e risposte dello studente', (
   assert.equal(r.obiettivoMin, 60);
   assert.equal(r.pagine, 12);
   assert.equal(r.nota, 'capitolo 4');
-  assert.equal(r.ripasso, true);
+  assert.equal(r.ripasso, undefined);
 });
 
 test('archiviaSessione: niente per una sessione aperta o annullata', () => {

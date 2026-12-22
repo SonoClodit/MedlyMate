@@ -6,8 +6,8 @@ import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react
 import { riepilogo } from '@core/focus.js';
 import { conStudio } from '@core/avanzamento.js';
 import { idBlocco, minutiFatti } from '@core/oggi.js';
-import { PUNTI, FOCUS_MINIMO_MIN } from '@core/traguardi.js';
-import { nuovoSistema, puntiSessioneFinita } from '../../dati/economia.js';
+import { FOCUS_MINIMO_MIN, MINUTI_PER_PUNTO } from '@core/puntifocus.js';
+import { puntiSessioneFinita } from '../../dati/economia.js';
 import { formatoDurata } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { Sigillo } from '../../componenti/base.jsx';
@@ -58,16 +58,16 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
   ))));
   const [pagine, setPagine] = useState('');
   const [nota, setNota] = useState('');
-  const [ripasso, setRipasso] = useState(false);
   const [annulla, setAnnulla] = useState(false);
-  // Materie: dai tratti di studio, così con Segmenti ≥ 1 non esce 0 anche se i minuti per materia sono sotto il minuto
+  // Materie: dai tratti di studio, così anche con pochi secondi non esce 0 anche se i minuti per materia sono sotto il minuto
   const materie = [...new Set([...attivita.map((a) => a.esameId), ...s.segmenti.filter((x) => x.tipo === 'studio').map((x) => x.esameId)].filter(Boolean))];
+  const punti = puntiSessioneFinita({ id: s.id, inizio: s.inizio, fine: s.fine, studioMin: r.studioMin });
   const obiettivo = s.obiettivoMin ? Math.min(100, Math.round((r.studioMin / s.obiettivoMin) * 100)) : null;
   const entra = (i) => (ridotto ? {} : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.32, ease: curvaUscita, delay: 0.05 + i * 0.06 } });
 
   const completa = () => {
     const minuti = r.studioMin;
-    f.completa({ esiti, pagine, nota, ripasso });
+    f.completa({ esiti, pagine, nota });
     onFatto(minuti > 0 ? `Sessione salvata: ${formatoDurata(minuti)} di studio registrati` : 'Sessione chiusa');
   };
 
@@ -82,24 +82,12 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
         <p className="text-focus-testo-2">di studio effettivo</p>
         {d.imp.gamification !== false && (r.studioMin >= FOCUS_MINIMO_MIN
           ? (
-            nuovoSistema()
-              ? (
-                <div className="mt-1 grid justify-items-center gap-1.5">
-                  <p className="inline-flex items-center gap-2 rounded-full bg-focus-elevata py-1.5 pl-1.5 pr-4 font-display text-[1.05rem] font-bold text-moneta numeri" aria-label={`${puntiSessioneFinita({ id: s.id, inizio: s.inizio, fine: s.fine, studioMin: r.studioMin })} MedlyPoints per questa sessione`}>
-                    <Moneta size={28} />+{puntiSessioneFinita({ id: s.id, inizio: s.inizio, fine: s.fine, studioMin: r.studioMin })} MedlyPoints dalla sessione
-                  </p>
-                  <p className="max-w-[34ch] text-[0.82rem] text-focus-testo-2">Un punto ogni 3 minuti di studio effettivo in Focus.</p>
-                </div>
-              )
-              : (
             <div className="mt-1 grid justify-items-center gap-1.5">
-                  <p className="inline-flex items-center gap-2 rounded-full bg-focus-elevata py-1.5 pl-1.5 pr-4 font-display text-[1.05rem] font-bold text-moneta numeri" aria-label={`${PUNTI.focus + (r.studioMin >= 90 ? PUNTI.focusProfondo : 0)} MedlyPoints per questa sessione`}>
-                    <Moneta size={28} />+{PUNTI.focus + (r.studioMin >= 90 ? PUNTI.focusProfondo : 0)} MedlyPoints dalla sessione
-                  </p>
-                  {/* il bonus del giorno è un'altra voce del calcolo (traguardi.js, "Giorni con studio"): vale solo la prima volta in un giorno */}
-                  <p className="max-w-[34ch] text-[0.82rem] text-focus-testo-2">Se è il tuo primo studio di oggi, il giorno con studio vale altri +{PUNTI.giorno}.</p>
-                </div>
-              )
+              <p className="inline-flex items-center gap-2 rounded-full bg-focus-elevata py-1.5 pl-1.5 pr-4 font-display text-[1.05rem] font-bold text-moneta numeri">
+                <Moneta size={28} />+{punti} MedlyPoints dalla sessione
+              </p>
+              <p className="max-w-[34ch] text-[0.82rem] text-focus-testo-2">Un punto ogni {MINUTI_PER_PUNTO} minuti di studio effettivo in Focus.</p>
+            </div>
           )
           : r.studioMin > 0 && <p className="text-[0.85rem] text-focus-testo-2">I MedlyPoints arrivano da {FOCUS_MINIMO_MIN} minuti di studio.</p>)}
       </motion.div>
@@ -107,7 +95,7 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
       <motion.dl className="focus-scheda m-0 grid grid-cols-2 gap-x-4 gap-y-4 rounded-[24px] p-5 text-center tablet:grid-cols-4" {...entra(1)}>
         {[
           ['Pause', formatoDurata(r.pausaMin + r.interruzioniMin)],
-          ['Segmenti', String(s.segmenti.length)],
+          ['Tratti di studio', String(s.segmenti.filter((x) => x.tipo === 'studio').length)],
           ['Materie', String(materie.length)],
           ['Obiettivo', obiettivo !== null ? `${obiettivo}% di ${formatoDurata(s.obiettivoMin)}` : s.ciclo ? `cicli ${s.ciclo.studioMin}+${s.ciclo.pausaMin}` : 'libero'],
         ].map(([k, v]) => (
@@ -141,14 +129,10 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
             </label>
             <label className="grid min-w-0 gap-1.5 text-[0.85rem] font-semibold text-focus-testo-2">
               Nota
-              <textarea value={nota} onChange={(e) => setNota(e.target.value)} rows={2} placeholder="Per esempio: capitolo 4 fino a pagina 120"
+              <textarea value={nota} onChange={(e) => setNota(e.target.value)} rows={2} placeholder="Per esempio: fatto il capitolo 4, da rivedere gli schemi"
                 className="min-h-12 w-full min-w-0 resize-y rounded-[14px] bg-white/[0.05] px-3.5 py-3 text-[1rem] font-normal text-focus-testo shadow-[inset_0_0_0_1.5px_var(--focus-bordo-campo)] outline-none placeholder:text-focus-testo-2/70 focus:shadow-[inset_0_0_0_2px_var(--focus-accento)]" />
             </label>
           </div>
-          <label className="flex min-h-12 cursor-pointer items-center gap-3 text-[0.95rem]">
-            <input type="checkbox" checked={ripasso} onChange={(e) => setRipasso(e.target.checked)} className="h-5 w-5 accent-[var(--focus-accento)]" />
-            Questo argomento va ripassato
-          </label>
         </motion.section>
       )}
 

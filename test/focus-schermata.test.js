@@ -56,3 +56,7 @@ test('Ospedale e avvio rapido partono dalla materia giusta, con quanto resta', (
   assert.match(file('schermate/Ospedale.jsx'), /prossimaDiOggi\(d\)/);
   assert.match(file('schermate/Ospedale.jsx'), /d\.avanzamento\.totale\.frazione/);
 });
+
+test('Riepilogo di Focus: niente «va ripassato», «Segmenti» né punti del vecchio sistema', () => {
+  assert.doesNotMatch(sorgente('Riepilogo.jsx'), /ripasso|va ripassato|Segmenti'|PUNTI|nuovoSistema/);
+});

@@ -86,14 +86,14 @@ export function useFocus() {
     rispondiAssenza: (studiavo) => { azione((s, ora) => focus.rispondiAssenza(s, ora, studiavo)); setAssenza(null); },
     // "Completa sessione": minuti reali nel registro dei blocchi fatti (il blocco conta come fatto solo se
     // lo studente lo dice completato) e la sessione nello storico sincronizzato; poi si torna alla casa di Focus.
-    completa: ({ esiti = {}, pagine, nota, ripasso } = {}) => {
+    completa: ({ esiti = {}, pagine, nota } = {}) => {
       const s = leggi(CHIAVI.focus, null);
       if (!s || s.stato !== 'finita') return;
       const completati = Object.entries(esiti).filter(([, v]) => v === 'completata').map(([k]) => k);
       const esistenti = leggi(CHIAVI.fatti, {});
       const nuovi = focus.fattiDaSessione({ sessione: s, oggi: oggiLocale(new Date(s.fine)), completati, esistenti });
       scrivi(CHIAVI.fatti, { ...esistenti, ...nuovi });
-      const record = archiviaSessione(s, { esiti, pagine, nota, ripasso });
+      const record = archiviaSessione(s, { esiti, pagine, nota });
       if (record) scrivi(CHIAVI.sessioni, unisciSessioni(leggi(CHIAVI.sessioni, []), [record]));
       if (s.stanza) chiudiTurno(s.stanza.id, s.stanza.turno); // il turno della stanza non si riapre da solo
       salva(null);
