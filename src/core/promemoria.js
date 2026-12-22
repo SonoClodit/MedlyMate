@@ -20,7 +20,8 @@ export const ORA_ESAME = '07:30';
 const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 
 // appelli: gli appelli di questo corso e anno ({ id esame: { appelli, scelto } }); nomeDi(id) per i testi
-export function programmaNotifiche({ imp = {}, appelli = {}, chiave, nomeDi = (x) => x, oggi, adesso, giorni = 14, esami = [] }) {
+// pianificati: i blocchi del piano (calcolaGiornata), per dire quante ore almeno quel giorno
+export function programmaNotifiche({ imp = {}, appelli = {}, chiave, nomeDi = (x) => x, oggi, adesso, giorni = 14, esami = [], pianificati = [] }) {
   const out = [];
   const aggiungi = (n) => { if (n.quando > adesso) out.push(n); };
   const superati = new Set(superatiDi(imp, chiave));
@@ -53,8 +54,9 @@ export function programmaNotifiche({ imp = {}, appelli = {}, chiave, nomeDi = (x
     const ore = Number(imp.oreStudio?.[weekdayOf(d)] ?? 0);
     if (ore <= 0 || !scelti.some((e) => e.data >= d)) continue;
     if (imp.perGiorno?.[d]?.checkin) continue; // check-in già fatto: la giornata è partita
+    const quota = pianificati.filter((b) => b.data === d && b.tipo !== 'richiamo').reduce((t, b) => t + b.minuti, 0);
     aggiungi({ chiave: `mattino|${d}`, tipo: 'mattino', quando: `${d}T${hhmm(inizioDi(d))}`,
-      titolo: 'Buongiorno, si comincia', testo: `Oggi circa ${formatoDurata(ore * 60)} di studio. Apri il piano di oggi e inizia dalla prima sessione.`, url: '/?azione=checkin' });
+      titolo: 'Buongiorno, si comincia', testo: `${quota ? `Oggi almeno ${formatoDurata(quota)}.` : `Oggi circa ${formatoDurata(ore * 60)} di studio.`} Apri il piano di oggi.`, url: '/?azione=checkin' });
   }
 
   // Il tono cambia con i richiami: all'inizio una domanda, poi un promemoria breve, alla fine l'uscita onesta

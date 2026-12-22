@@ -1,9 +1,9 @@
 // Check-in del mattino: una batteria per l'energia (1–5) e le ore che vuoi studiare oggi. Il piano si adatta
-// subito (src/core/giorno.js: impostaCheckin; ore e sessioni in occupazioni.js e oggi.js). Si apre da solo al
+// subito (src/core/giorno.js: impostaCheckin; le ore in occupazioni.js). Si apre da solo al
 // primo accesso del giorno e si può cambiare durante la giornata.
 import { useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { impostaCheckin, intervalloEnergia, oreDaEnergia, energiaDaOre, sessioneDaEnergia, modificaGiorno } from '@core/giorno.js';
+import { impostaCheckin, intervalloEnergia, oreDaEnergia, energiaDaOre, modificaGiorno } from '@core/giorno.js';
 import { weekdayOf } from '@core/dates.js';
 import { formatoDurata } from '@core/testi.js';
 import { molle } from '@sistema/movimento.js';
@@ -98,7 +98,7 @@ export function FoglioCheckin({ d, oggi, onChiudi }) {
   };
   return (
     <Foglio titolo={fatto ? 'Com’è la giornata?' : 'Come stai oggi?'} onChiudi={onChiudi}>
-      <p className="text-[0.95rem] text-testo-2">Dimmi quanta energia hai e quanto vuoi studiare: il turno di oggi si adatta subito, il resto passa ai prossimi giorni.</p>
+      <p className="text-[0.95rem] text-testo-2">Dimmi quanta energia hai e quanto vuoi studiare: le ore di oggi si adattano subito, il resto passa ai prossimi giorni.</p>
       <Batteria valore={energia} onCambia={cambiaEnergia} />
       <div className="grid gap-2">
         <span className="text-[0.95rem] font-bold" id="ore-oggi">Ore di studio oggi</span>
@@ -109,7 +109,6 @@ export function FoglioCheckin({ d, oggi, onChiudi }) {
         </div>
         <p className="text-dettaglio text-testo-3">
           Di solito {abituali === 24 ? 'tutto il tempo libero' : formatoDurata(abituali * 60)} il {['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'][weekdayOf(oggi)]}.
-          {' '}Blocchi di studio fino a {sessioneDaEnergia(energia)} minuti: le pause le scegli tu.
         </p>
       </div>
       <Esito esito={esito} />
@@ -118,7 +117,7 @@ export function FoglioCheckin({ d, oggi, onChiudi }) {
   );
 }
 
-// Riga compatta per Turno e Ospedale: energia e ore di oggi, con "Cambia".
+// Riga compatta per Oggi: energia e ore di oggi, con "Cambia".
 export function RigaCheckin({ d, oggi, onApri }) {
   const c = d.imp.perGiorno?.[oggi]?.checkin;
   if (!c) {
@@ -139,7 +138,7 @@ export function RigaCheckin({ d, oggi, onApri }) {
         </span>
         <span className="ml-px h-[8px] w-[3px] rounded-r-[2px] bg-testo-3" />
       </span>
-      <span><b>{l.nome}</b> <span className="text-testo-3">· {c.ore ? formatoDurata(c.ore * 60) : 'riposo'} oggi · <span className="whitespace-nowrap">fascia {fasciaBreve(c.energia)}</span></span></span>
+      <span><b>{l.nome}</b> <span className="text-testo-3">· {c.ore ? formatoDurata(c.ore * 60) : 'riposo'} oggi</span></span>
       <span className="ml-auto text-[0.88rem] font-semibold text-azione">Cambia</span>
     </button>
   );

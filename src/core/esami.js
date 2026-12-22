@@ -45,6 +45,6 @@ export function riepilogoEsami({ esami, oggi, liberi, fattiMin = {}, piano }) {
       const min = piano.blocchi.filter((b) => b.esameId === e.id && b.tipo === 'ripasso').reduce((t, b) => t + b.minuti, 0)
         + Math.max(0, base.studiateMin - e.fabbisognoMin);
       const ripassoCorto = mancanti === 0 && min < previstoMin ? { previstoMin, min } : null; // se è a rischio lo dice già il rischio
-      return { ...base, minimoRidotto, ripassoCorto, stato: mancanti > 0 ? 'a-rischio' : 'in-linea', pianificatiMin: pianificati, mancantiMin: mancanti, appelli };
+      return { ...base, minimoRidotto, ripassoCorto, ripassoPrevistoMin: previstoMin, stato: mancanti > 0 ? 'a-rischio' : 'in-linea', pianificatiMin: pianificati, mancantiMin: mancanti, appelli };
     });
 }

@@ -9,7 +9,7 @@ import { Icona } from './Icona.jsx';
 import { supporto, attive, attiva, permesso } from '../dati/notifiche.js';
 
 const COSA = [
-  ['orologio', 'Ogni mattina', 'all’inizio della tua giornata, per impostare l’energia e partire con la prima sessione.'],
+  ['orologio', 'Ogni mattina', 'all’inizio della tua giornata, per impostare l’energia e vedere quante ore studiare oggi.'],
   ['calendario', 'Gli esami', 'l’inizio del ripasso finale, l’in bocca al lupo il giorno dell’appello e il promemoria per segnare il voto.'],
   ['amici', 'Gli amici', 'richieste di amicizia e inviti a studiare insieme in una stanza.'],
 ];

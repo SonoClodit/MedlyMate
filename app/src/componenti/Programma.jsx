@@ -35,7 +35,7 @@ export function Programma({ chiave, esame }) {
         {editor ? (
           <form onSubmit={salva} noValidate className="grid gap-2">
             <label htmlFor={id} className="text-[0.9rem] font-semibold text-testo-2">Un argomento per riga</label>
-            <p id={`${id}-aiuto`} className="text-dettaglio text-testo-3">Incolla il programma dal sito del corso o dal libro. Il piano resta in ore: gli argomenti ti dicono cosa fare in ogni sessione del turno.</p>
+            <p id={`${id}-aiuto`} className="text-dettaglio text-testo-3">Incolla il programma dal sito del corso o dal libro. Il piano resta in ore: gli argomenti ti dicono cosa fare nelle ore di oggi.</p>
             <textarea id={id} value={testo} onChange={(e) => { setTesto(e.target.value); setErrore(null); }} rows={6} aria-describedby={`${id}-aiuto`}
               placeholder={'Immunità innata\nLinfociti T\nLinfociti B'} className="selezionabile min-h-[140px] campo rounded-campo p-3 text-[0.95rem] outline-none focus:shadow-[inset_0_0_0_2px_var(--grafica)]" />
             {errore && <p role="alert" className="text-dettaglio font-semibold text-recupero">{errore}</p>}

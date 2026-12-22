@@ -1,4 +1,4 @@
-// Andamento: le statistiche dello studio registrato (blocchi spuntati e Focus), terza scheda del Piano.
+// Andamento: le statistiche dello studio registrato (studio segnato a mano e Focus), terza scheda del Piano.
 // Una sola serie per grafico, nel verde della grafica; i valori stanno nel testo, mai nel colore. Toccando o passando
 // sopra una barra o un giorno, la riga di lettura sopra il grafico dice il valore preciso.
 import { useState } from 'react';
@@ -13,7 +13,7 @@ import { PulsanteRiepilogo } from '../componenti/PulsanteRiepilogo.jsx';
 import { PulsanteFocus } from '../componenti/AvvioFocus.jsx';
 
 // Quanti minuti di ogni settimana vengono da sessioni Focus: i `fatti` di Focus hanno `|focus|` nell'id (src/core/focus.js, fattiDaSessione).
-// Solo lettura dei dati già registrati, il motore non cambia: il resto è spunta manuale dei blocchi.
+// Solo lettura dei dati già registrati, il motore non cambia: il resto è studio segnato a mano.
 function conQuotaFocus(sett, fatti) {
   return sett.map((x) => {
     const fine = addDays(x.dal, 6);
@@ -77,7 +77,7 @@ function BarreSettimane({ dati }) {
               <motion.span className={`flex w-full max-w-[44px] flex-col-reverse overflow-hidden rounded-t-[4px] ${sel === i ? '' : 'opacity-75 group-hover:opacity-100'}`}
                 style={{ height: `${x.minuti ? Math.max(3, (x.minuti / (tetto * 60)) * 100) : 0}%`, transformOrigin: 'bottom' }}
                 initial={ridotto ? false : { scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.6, ease: curvaUscita, delay: ridotto ? 0 : i * 0.04 }}>
-                {/* in basso lo studio in Focus (pieno), sopra i blocchi spuntati a mano (tratteggiato) */}
+                {/* in basso lo studio in Focus (pieno), sopra lo studio segnato a mano (tratteggiato) */}
                 <i className="block bg-grafica" style={{ height: `${x.minuti ? (x.focus / x.minuti) * 100 : 0}%` }} />
                 <i className="tratteggio block flex-1 border-t border-grafica bg-tenue" />
               </motion.span>
@@ -92,7 +92,7 @@ function BarreSettimane({ dati }) {
         {dati.some((x) => x.focus > 0) && (
           <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.78rem] font-semibold text-testo-2" aria-hidden="true">
             <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded-sm bg-grafica" />Studio in Focus</span>
-            <span className="inline-flex items-center gap-1.5"><i className="tratteggio h-3 w-3 rounded-sm border border-grafica" />Blocchi spuntati</span>
+            <span className="inline-flex items-center gap-1.5"><i className="tratteggio h-3 w-3 rounded-sm border border-grafica" />Studio segnato a mano</span>
           </p>
         )}
       </div>
@@ -194,7 +194,7 @@ export function Andamento({ d, oggi }) {
         <div className="pt-1"><PulsanteRiepilogo oggi={oggi} /></div>
       </div>
       <div className="grid gap-4 tablet:grid-cols-2 tablet:items-start">
-        <Scheda titolo="Ore per settimana" id="titolo-sett" nota="Le ultime 8 settimane, da lunedì. Contano i blocchi spuntati e il Focus; le ore inserite a mano in Esami no.">
+        <Scheda titolo="Ore per settimana" id="titolo-sett" nota="Le ultime 8 settimane, da lunedì. Contano lo studio segnato a mano e il Focus; le ore inserite a mano in Esami no.">
           <BarreSettimane dati={sett} />
         </Scheda>
         <Scheda titolo="Ultime 4 settimane" id="titolo-cal">

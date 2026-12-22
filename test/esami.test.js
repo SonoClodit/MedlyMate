@@ -74,3 +74,11 @@ test('esame senza data scelta: in fondo, nessun piano, ma verdetto sugli appelli
   assert.equal(c.giorniMancanti, null);
   assert.deepEqual(c.appelli.map((a) => [a.data, a.scelto, a.ok]), [['2026-12-02', false, false], ['2027-02-20', false, true]]);
 });
+
+test('riepilogo: dice il ripasso previsto, anche per un esame a rischio', () => {
+  const e = [{ id: 'C', nome: 'FISIOLOGIA', cfu: 13, data: '2026-12-10', fabbisognoMin: 9000, appelli: ['2026-12-10'] }];
+  const p = costruisciPiano({ esami: e, oggi, liberi, fattiMin: {} });
+  const [r] = riepilogoEsami({ esami: e, oggi, liberi, fattiMin: {}, piano: p });
+  assert.equal(r.stato, 'a-rischio');
+  assert.equal(r.ripassoPrevistoMin, 780);
+});

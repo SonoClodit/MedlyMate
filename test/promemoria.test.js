@@ -110,3 +110,10 @@ test('i richiami dell’esito cambiano tono nel tempo, senza insistere uguale e 
   assert.match(v[v.length - 1].testo, /non sono andato/i, 'l’ultimo richiamo offre l’uscita: segnare "non sono andato"');
   for (const n of v) assert.ok(n.testo.length <= 130, `testo troppo lungo (${n.testo.length}): ${n.testo}`);
 });
+
+test('il buongiorno dice quante ore almeno, dalla quota di quel giorno (senza richiami)', () => {
+  const pianificati = [{ data: oggi, minuti: 200, tipo: 'studio' }, { data: oggi, minuti: 60, tipo: 'ripasso' }, { data: oggi, minuti: 30, tipo: 'richiamo' }];
+  const [m, dopo] = di(programmaNotifiche({ ...base(), pianificati }), 'mattino');
+  assert.equal(m.testo, 'Oggi almeno 4 h 20. Apri il piano di oggi.');
+  assert.doesNotMatch(dopo.testo, /prima sessione/);
+});

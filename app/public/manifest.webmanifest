@@ -58,8 +58,8 @@
       ]
     },
     {
-      "name": "Il turno di oggi",
-      "short_name": "Turno",
+      "name": "Oggi",
+      "short_name": "Oggi",
       "url": "/#oggi",
       "icons": [
         {

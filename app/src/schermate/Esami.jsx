@@ -406,7 +406,10 @@ const titoloParte = (g, e) => {
 // il ripasso previsto (1 h per CFU) non entra tutto nei giorni prima dell'appello
 function RipassoCorto({ parti }) {
   const corte = parti.filter((e) => e.ripassoCorto);
-  if (!corte.length) return null;
+  if (!corte.length) {
+    const tutto = parti.reduce((t, e) => t + (e.ripassoPrevistoMin ?? 0), 0);
+    return tutto > 0 ? <p className="text-dettaglio text-testo-2">Ripasso previsto {formatoDurata(tutto)}.</p> : null;
+  }
   const min = corte.reduce((t, e) => t + e.ripassoCorto.min, 0);
   const previsto = corte.reduce((t, e) => t + e.ripassoCorto.previstoMin, 0);
   return <p className="text-dettaglio text-testo-2">{min > 0 ? `Il ripasso è più corto del consigliato: ${formatoDurata(min)} invece di ${formatoDurata(previsto)}.` : `Non c’è tempo per il ripasso: ne servirebbero ${formatoDurata(previsto)}.`}</p>;
@@ -423,7 +426,15 @@ function PillolaNumero({ valore, etichetta, tono }) {
   );
 }
 
-function SchedaEsame({ g, onConfigura, focus }) {
+// La quota di oggi delle parti di un insegnamento: «Oggi 45 min di 2 h».
+function QuotaOggi({ parti, materie }) {
+  const ids = new Set(parti.map((e) => e.id));
+  const di = materie.filter((m) => ids.has(m.esameId));
+  if (!di.length) return null;
+  return <p className="text-dettaglio font-semibold text-testo-2 numeri">{`Oggi ${formatoDurata(di.reduce((t, m) => t + m.fatto, 0))} di ${formatoDurata(di.reduce((t, m) => t + m.quota, 0))}`}</p>;
+}
+
+function SchedaEsame({ g, onConfigura, focus, materie = [] }) {
   const ridotto = useReducedMotion();
   const p = vicino(g);
   const t = sommaGruppo(g);
@@ -469,6 +480,7 @@ function SchedaEsame({ g, onConfigura, focus }) {
             {t.manc > 0 && <span className="text-recupero">{ore(t.manc)} non pianificate</span>}
           </p>
           {conDataDi(g).some((e) => e.minimoRidotto) && <p className="text-dettaglio text-testo-2">Sessioni più corte del consigliato, per farci stare tutte le ore.</p>}
+          <QuotaOggi parti={conDataDi(g)} materie={materie} />
           <RipassoCorto parti={conDataDi(g)} />
         </div>
         <div className="flex items-center gap-2" role="img" aria-label={`Livello di preparazione: ${LIVELLI[liv]}`}>
@@ -740,7 +752,7 @@ export function Esami({ d, oggi }) {
               {inPrep.length ? (
                 <ul className="m-0 grid list-none gap-4 p-0 desktop:grid-cols-2">
                   <AnimatePresence initial={false} mode="popLayout">
-                    {inPrep.map((g) => <SchedaEsame key={g.esame.nome} g={g} focus={corrente} onConfigura={() => setConfigura(g.esame.nome)} />)}
+                    {inPrep.map((g) => <SchedaEsame key={g.esame.nome} g={g} focus={corrente} materie={corrente ? d.avanzamento.materie : []} onConfigura={() => setConfigura(g.esame.nome)} />)}
                   </AnimatePresence>
                 </ul>
               ) : (
