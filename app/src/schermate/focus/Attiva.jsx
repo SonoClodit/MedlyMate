@@ -159,6 +159,8 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
   const ridotto = useReducedMotion();
   const ora = useOrologio(5_000);
   const corrente = [...s.segmenti].reverse().find((x) => x.tipo === 'studio');
+  // la materia di oggi di chi si studia: il cerchio in studio libero va fino alla sua quota
+  const materiaCorrente = d.avanzamento.materie.find((m) => m.esameId === corrente?.esameId && !corrente?.bloccoId?.endsWith('|richiamo')) ?? null;
   const inPausa = s.stato === 'pausa';
   const vivoMin = Math.floor(tempi(s, ora).studioMs / 60_000);
   const [foglio, setFoglio] = useState(false);
@@ -204,7 +206,7 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
                 <circle cx="200" cy="200" r="196" fill="none" stroke="var(--focus-linea)" strokeWidth="1" strokeDasharray="2 10" />
               </svg>
               <motion.div className="relative h-full w-full" initial={ridotto ? false : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5, ease: curvaUscita, delay: 0.08 }}>
-                <Quadrante sessione={s} />
+                <Quadrante sessione={s} materia={materiaCorrente} />
               </motion.div>
             </div>
           </div>

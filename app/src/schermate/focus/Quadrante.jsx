@@ -3,7 +3,7 @@
 // In pausa la luce si abbassa. Il tempo viene sempre dai timestamp (tempi() di src/core/focus.js), ridisegnato ogni secondo.
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { tempi, statoCiclo, pausaInCorsoMs } from '@core/focus.js';
+import { tempi, statoCiclo, pausaInCorsoMs, studioMateriaMs, frazioneLibero } from '@core/focus.js';
 import { formatoDurata } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { useOrologio } from '../../dati/tempo.js';
@@ -15,30 +15,39 @@ const LAMPADE = 12;
 const R_ARCO = 164;
 const C = 2 * Math.PI * R_ARCO;
 
-// Progresso mostrato dal quadrante: obiettivo, tratto del ciclo, oppure l'ora in corso nello studio libero.
-export function letturaQuadrante(sessione, ora) {
+// Progresso mostrato dal quadrante, secondo la modalità:
+// - cicli: il tratto di studio o di pausa in corso, nei tempi scelti;
+// - obiettivo: il tempo dell'obiettivo;
+// - libero con una materia (`materia` = quota di oggi, da Oggi): fino alla quota della materia, fatto più da fare;
+//   cambiando materia si ricalcola sulla nuova;
+// - libero senza materia nel piano: l'ora in corso.
+export function letturaQuadrante(sessione, ora, materia = null) {
   const t = tempi(sessione, ora);
   const ciclo = statoCiclo(sessione, ora);
   if (ciclo) return { t, ciclo, quota: Math.min(1, ciclo.trascorsoMs / ciclo.durataMs), raggiunto: ciclo.raggiunto };
   if (sessione.obiettivoMin) {
     const obiettivoMs = sessione.obiettivoMin * 60_000;
-    return { t, obiettivoMs, quota: Math.min(1, t.studioMs / obiettivoMs), raggiunto: t.studioMs >= obiettivoMs };
+    return { t, obiettivoMs, mancaMs: Math.max(0, obiettivoMs - t.studioMs), quota: Math.min(1, t.studioMs / obiettivoMs), raggiunto: t.studioMs >= obiettivoMs };
+  }
+  if (materia) {
+    const f = frazioneLibero({ fattoMin: materia.fatto, quotaMin: materia.quota, studioMs: studioMateriaMs(sessione, ora, materia.esameId) });
+    if (f) return { t, materia: true, obiettivoMs: f.obiettivoMs, mancaMs: f.mancaMs, quota: f.quota, raggiunto: f.raggiunto };
   }
   const ore = Math.floor(t.studioMs / 3_600_000);
   return { t, ore, quota: (t.studioMs % 3_600_000) / 3_600_000, raggiunto: false };
 }
 
-export function Quadrante({ sessione }) {
+export function Quadrante({ sessione, materia = null }) {
   const ora = useOrologio(1000);
   const ridotto = useReducedMotion();
-  const l = letturaQuadrante(sessione, ora);
+  const l = letturaQuadrante(sessione, ora, materia);
   const inPausa = sessione.stato === 'pausa';
   const pausaOra = pausaInCorsoMs(sessione, ora);
   const colore = inPausa ? 'var(--focus-testo-2)' : 'var(--focus-accento)';
   const testa = l.quota * 2 * Math.PI - Math.PI / 2;
   // Tocco sul numero: tempo trascorso o tempo che manca alla fine del ciclo / all'obiettivo (solo presentazione).
   const [rimanente, setRimanente] = useState(false);
-  const mancaMs = l.ciclo ? Math.max(0, l.ciclo.durataMs - l.ciclo.trascorsoMs) : l.obiettivoMs ? Math.max(0, l.obiettivoMs - l.t.studioMs) : null;
+  const mancaMs = l.ciclo ? Math.max(0, l.ciclo.durataMs - l.ciclo.trascorsoMs) : l.obiettivoMs ? l.mancaMs : null;
   const mostraManca = rimanente && mancaMs !== null;
   const valore = cronometro(mostraManca ? mancaMs : l.t.studioMs);
 
@@ -53,6 +62,7 @@ export function Quadrante({ sessione }) {
   let sotto;
   if (inPausa) sotto = l.ciclo ? `In pausa da ${cronometro(pausaOra)} · prevista ${cronometro(sessione.ciclo.pausaMin * 60_000)}` : `In pausa da ${cronometro(pausaOra)}`;
   else if (l.ciclo) sotto = `Ciclo ${l.ciclo.numero} · studio ${cronometro(l.ciclo.trascorsoMs)} di ${cronometro(l.ciclo.durataMs)}`;
+  else if (l.obiettivoMs && l.materia) sotto = l.raggiunto ? 'Quota di oggi completata' : `Quota di oggi ${formatoDurata(Math.round(l.obiettivoMs / 60_000))}`;
   else if (l.obiettivoMs) sotto = l.raggiunto ? 'Obiettivo raggiunto · continua quanto vuoi' : `Obiettivo ${formatoDurata(sessione.obiettivoMin)}`;
   else sotto = l.ore ? `Studio libero · ${l.ore}ª ora completata` : 'Studio libero';
 

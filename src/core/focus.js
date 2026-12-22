@@ -299,3 +299,24 @@ export function confermaAvviso(s, ora) {
 export function obiettivoIniziale(residuoMin) {
   return residuoMin > 0 ? Math.min(50, residuoMin) : 50;
 }
+
+// Studio di una sola materia nella sessione (anche nei tratti ancora aperti): serve al cerchio in studio libero.
+export function studioMateriaMs(s, ora, esameId) {
+  return s.segmenti
+    .filter((x) => x.tipo === 'studio' && x.esameId === esameId)
+    .reduce((somma, x) => somma + Math.max(0, (x.a ?? ora) - x.da), 0);
+}
+
+// Studio libero con una materia: il cerchio va fino alla quota di oggi della materia (fatto + da fare).
+// Cambiando materia il calcolo si rifà sulla nuova. Senza quota di oggi non c'è una lettura (null).
+export function frazioneLibero({ fattoMin, quotaMin, studioMs }) {
+  if (!(quotaMin > 0)) return null;
+  const obiettivoMs = quotaMin * 60_000;
+  const fattoMs = fattoMin * 60_000 + studioMs;
+  return {
+    quota: Math.min(1, fattoMs / obiettivoMs),
+    obiettivoMs,
+    mancaMs: Math.max(0, obiettivoMs - fattoMs),
+    raggiunto: fattoMs >= obiettivoMs,
+  };
+}

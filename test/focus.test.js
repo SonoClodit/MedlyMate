@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { avvia, pausa, riprendi, cambiaAttivita, scartaProssima, obiettivoIniziale, termina, tempi, segno, ripristina, rispondiAssenza, riepilogo, SOGLIA_ASSENZA_MS, pausaDovuta, confermaAvviso, pausaInCorsoMs, congelaSospesa } from '../src/core/focus.js';
+import { avvia, pausa, riprendi, cambiaAttivita, scartaProssima, obiettivoIniziale, studioMateriaMs, frazioneLibero, termina, tempi, segno, ripristina, rispondiAssenza, riepilogo, SOGLIA_ASSENZA_MS, pausaDovuta, confermaAvviso, pausaInCorsoMs, congelaSospesa } from '../src/core/focus.js';
 
 const MIN = 60_000;
 const T0 = Date.parse('2026-11-24T10:00:00Z');
@@ -321,4 +321,33 @@ test('obiettivoIniziale: 50 minuti, o meno se ne resta meno nella quota di oggi'
   assert.equal(obiettivoIniziale(35), 35);
   assert.equal(obiettivoIniziale(0), 50);
   assert.equal(obiettivoIniziale(null), 50);
+});
+
+test('studioMateriaMs: somma solo il tempo della materia indicata, anche nei tratti ancora aperti', () => {
+  const altra = { esameId: 'MICROBIOLOGIA', argomento: '', bloccoId: null };
+  let s = nuova();
+  s = cambiaAttivita(s, T0 + 20 * MIN, altra);
+  assert.equal(studioMateriaMs(s, T0 + 30 * MIN, 'IMMUNOLOGIA'), 20 * MIN);
+  assert.equal(studioMateriaMs(s, T0 + 30 * MIN, 'MICROBIOLOGIA'), 10 * MIN);
+  assert.equal(studioMateriaMs(s, T0 + 30 * MIN, 'ALTRO'), 0);
+});
+
+test('frazioneLibero: va fino alla quota di oggi della materia (fatto + da fare)', () => {
+  assert.deepEqual(frazioneLibero({ fattoMin: 0, quotaMin: 120, studioMs: 0 }), { quota: 0, obiettivoMs: 120 * MIN, mancaMs: 120 * MIN, raggiunto: false });
+  assert.deepEqual(frazioneLibero({ fattoMin: 60, quotaMin: 120, studioMs: 30 * MIN }), { quota: 0.75, obiettivoMs: 120 * MIN, mancaMs: 30 * MIN, raggiunto: false });
+});
+
+test('frazioneLibero: cambiando materia si riadatta a quanto resta di quella nuova', () => {
+  // materia già fatta per 100 di 120 minuti: il cerchio parte a circa 83%, non da zero
+  assert.equal(frazioneLibero({ fattoMin: 100, quotaMin: 120, studioMs: 0 }).quota, 100 / 120);
+  assert.equal(frazioneLibero({ fattoMin: 100, quotaMin: 120, studioMs: 0 }).mancaMs, 20 * MIN);
+});
+
+test('frazioneLibero: oltre la quota si ferma a 1 e segna raggiunto; senza quota non c\'è lettura', () => {
+  const r = frazioneLibero({ fattoMin: 130, quotaMin: 120, studioMs: 5 * MIN });
+  assert.equal(r.quota, 1);
+  assert.equal(r.raggiunto, true);
+  assert.equal(r.mancaMs, 0);
+  assert.equal(frazioneLibero({ fattoMin: 0, quotaMin: 0, studioMs: 0 }), null);
+  assert.equal(frazioneLibero({ fattoMin: 0, quotaMin: null, studioMs: 0 }), null);
 });
