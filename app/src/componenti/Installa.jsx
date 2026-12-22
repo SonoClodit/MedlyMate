@@ -1,5 +1,6 @@
 // Aggiungere MedlyMate alla schermata Home: istruzioni per dispositivo, pulsante "Installa" dove il browser lo
 // permette, scheda di promemoria in Oggi. Regole su quando proporlo in src/core/installa.js.
+import { useState } from 'react';
 import { daProporre, dopoRisposta } from '@core/installa.js';
 import { Pulsante, TastoChiudi } from './base.jsx';
 import { Icona, Monogramma } from './Icona.jsx';
@@ -71,21 +72,26 @@ function Istruzioni({ piattaforma, puoInstallare }) {
 
 // Foglio con le istruzioni. conScelte: dalla proposta automatica (più tardi / non chiedermelo più);
 // dal Profilo basta chiudere.
-export function FoglioInstalla({ oggi, onChiudi, conScelte = true }) {
+// perNotifiche: primo passo del primo accesso dal web; chiede di aggiungerla e spiega come solo se richiesto.
+export function FoglioInstalla({ oggi, onChiudi, conScelte = true, perNotifiche = false }) {
   const { piattaforma, puoInstallare, installa } = useInstallazione();
+  const [spiega, setSpiega] = useState(!perNotifiche);
   const chiudiCon = (risposta) => { if (risposta) rispondi(risposta, oggi); onChiudi(); };
   return (
     <Foglio titolo="Aggiungi MedlyMate alla Home" onChiudi={() => chiudiCon(conScelte ? 'piu-tardi' : null)}>
       <div className="flex items-center gap-3">
         <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[14px] bg-[#0B1F18] text-[#34E29C]" aria-hidden="true"><Monogramma size={34} /></span>
-        <p className="text-[0.92rem] text-testo-2">Si apre a tutto schermo come un’app, funziona anche senza rete e tiene Focus a portata di un tocco.</p>
+        <p className="text-[0.92rem] text-testo-2">{perNotifiche
+          ? 'Aggiungila alla schermata Home per attivare le notifiche: il buongiorno, il ripasso e il promemoria dell’appello.'
+          : 'Si apre a tutto schermo come un’app, funziona anche senza rete e tiene Focus a portata di un tocco.'}</p>
       </div>
-      <Istruzioni piattaforma={piattaforma} puoInstallare={puoInstallare} />
+      {spiega ? <Istruzioni piattaforma={piattaforma} puoInstallare={puoInstallare} />
+        : <Pulsante onClick={() => setSpiega(true)}><Icona nome="aggiungiHome" size={18} />Come aggiungerla alla Home</Pulsante>}
       <div className="grid gap-1.5 pt-1">
-        {puoInstallare && piattaforma !== 'ios' && piattaforma !== 'interno' && (
+        {spiega && puoInstallare && piattaforma !== 'ios' && piattaforma !== 'interno' && (
           <Pulsante onClick={async () => { if (await installa()) chiudiCon('fatto'); }}><Icona nome="aggiungiHome" size={18} />Installa</Pulsante>
         )}
-        {piattaforma === 'ios' && <Pulsante onClick={() => chiudiCon('fatto')}>Fatto, l’ho aggiunta</Pulsante>}
+        {spiega && piattaforma === 'ios' && <Pulsante onClick={() => chiudiCon('fatto')}>Fatto, l’ho aggiunta</Pulsante>}
         {conScelte ? (
           <div className="flex flex-wrap justify-between gap-1">
             <Pulsante variante="testo" onClick={() => chiudiCon('piu-tardi')}>Più tardi</Pulsante>

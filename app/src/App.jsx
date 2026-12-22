@@ -26,7 +26,8 @@ import { useStanze, useStanza, useSincroStanza, statoLocale, creaStanza, entraIn
 import { AvvisoStanza } from './componenti/Stanze.jsx';
 import { FoglioNotifiche, useStatoNotifiche } from './componenti/Notifiche.jsx';
 import { StatoRete } from './componenti/StatoRete.jsx';
-import { daChiedereNotifiche, dopoNonOra } from '@core/richiestaNotifiche.js';
+import { dopoNonOra } from '@core/richiestaNotifiche.js';
+import { prossimoFoglio, fogliSospesi } from '@core/sequenzaPopup.js';
 import { useProgrammaNotifiche } from './dati/promemoria.js';
 import { utente } from './dati/supabase.js';
 import { FoglioInvita } from './componenti/Invita.jsx';
@@ -358,7 +359,7 @@ function AppPrincipale({ onEsci }) {
     if (!invito || !giocatore.verificato) return;
     let vivo = true;
     chiInvita(invito).then((n) => { if (vivo) setChiInvitaNome(n); }).catch(() => {});
-    if (!giocatore.profilo) { setFoglioGioco(true); return () => { vivo = false; }; }
+    if (!giocatore.profilo) return () => { vivo = false; };
     usaInvito(invito).then((esito) => {
       if (!vivo) return;
       scrivi(CHIAVI.invito, null);
@@ -388,25 +389,60 @@ function AppPrincipale({ onEsci }) {
     setNonOra(n);
     try { localStorage.setItem('medlymate.notificheNonOra', JSON.stringify(n)); } catch { /* resta per questa apertura */ }
   };
-  const chiediNotifiche = daChiedereNotifiche({ configurato: Boolean(d.imp.configurato), conAppelli: d.conAppelli, stato: notifiche.stato, inFocus: vista === 'focus', oggi, nonOraFinoA: nonOra.nonOraFinoA, senzaNotifiche });
+  // Primo accesso su questo dispositivo: Home, notifiche, check-in, in quest'ordine e una sola volta
+  // (decide src/core/sequenzaPopup.js; lo stato resta solo sul dispositivo).
+  const [seq, setSeq] = useState(() => { try { return JSON.parse(localStorage.getItem('medlymate.sequenzaPopup')) ?? {}; } catch { return {}; } });
+  const segnaSequenza = (cambio) => setSeq((prima) => {
+    const dopo = { ...prima, ...cambio };
+    try { localStorage.setItem('medlymate.sequenzaPopup', JSON.stringify(dopo)); } catch { /* resta per questa apertura */ }
+    return dopo;
+  });
+  const statoSequenza = {
+    modalita: proposta.installata ? 'app' : 'browser',
+    notificheAttive: notifiche.stato === 'attive',
+    notifichePossibili: notifiche.stato === 'da-attivare',
+    homeGia: Boolean(seq.home) || proposta.proposta !== 'primo', // già proposta, aggiunta o rifiutata
+    notificheGia: Boolean(seq.notifiche) || senzaNotifiche || Boolean(nonOra.volte),
+    checkinVisto: seq.checkin ?? null,
+    checkinFattoOggi: !serveCheckin(d.imp.perGiorno, oggi),
+    giorno: oggi,
+  };
+  const sequenzaPronta = Boolean(d.imp.configurato) && notifiche.stato !== null;
+  const passoSequenza = sequenzaPronta && vista !== 'focus' && !foglioHome && !checkin ? prossimoFoglio(statoSequenza) : null;
+  const sospesi = fogliSospesi(statoSequenza);
+  // invito da link senza profilo di gioco: il foglio del nome arriva dopo la sequenza del primo accesso
+  useEffect(() => {
+    if (invito && giocatore.verificato && !giocatore.profilo && !sospesi) setFoglioGioco(true);
+  }, [invito, giocatore.verificato, giocatore.profilo?.nome_utente, sospesi]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [foglioSequenza, setFoglioSequenza] = useState(null);
+  useEffect(() => {
+    if (!passoSequenza) { setFoglioSequenza(null); return undefined; }
+    const t = setTimeout(() => {
+      setFoglioSequenza(passoSequenza);
+      if (passoSequenza !== 'checkin') return;
+      setCheckin(true); setPropostoIl(oggi); segnaSequenza({ checkin: oggi });
+      try { localStorage.setItem('medlymate.checkinProposto', oggi); } catch { /* resta per questa visita */ }
+    }, 600);
+    return () => clearTimeout(t);
+  }, [passoSequenza, oggi]); // eslint-disable-line react-hooks/exhaustive-deps
   useProgrammaNotifiche({ imp: d.imp, chiave: d.chiave, oggi, attivo: Boolean(d.imp.configurato) });
   // si propone una volta al giorno su questo dispositivo: chi lo chiude senza rispondere non lo rivede a ogni pagina
   const [propostoIl, setPropostoIl] = useState(() => { try { return localStorage.getItem('medlymate.checkinProposto'); } catch { return null; } });
   const daChiedere = Boolean(d.imp.configurato) && d.conAppelli && oraMin < 22 * 60 && serveCheckin(d.imp.perGiorno, oggi) && propostoIl !== oggi;
   useEffect(() => {
-    if (!daChiedere || vista === 'focus' || foglioHome || chiediNotifiche || notifiche.stato === null) return undefined;
+    if (!daChiedere || vista === 'focus' || foglioHome || passoSequenza || notifiche.stato === null) return undefined;
     const t = setTimeout(() => {
       setCheckin(true); setPropostoIl(oggi);
       try { localStorage.setItem('medlymate.checkinProposto', oggi); } catch { /* resta per questa visita */ }
     }, 600);
     return () => clearTimeout(t);
-  }, [daChiedere, vista, foglioHome, oggi, chiediNotifiche, notifiche.stato]);
+  }, [daChiedere, vista, foglioHome, oggi, passoSequenza, notifiche.stato]);
   // Estendere la giornata: dopo il check-in di oggi, se avvii di Focus oltre la fine sono ricorrenti (giorno.js). Una volta
   // al giorno su questo dispositivo; "No" la rimanda a domani, "Sì" cambia la fine della giornata.
   const impFine = d.imp;
   const fineAttuale = impFine.giornata?.fineMin ?? FINE_MIN;
   const [fineRifiutata, setFineRifiutata] = useState(() => { try { return localStorage.getItem('medlymate.fineRifiutata'); } catch { return null; } });
-  const propostaFine = !checkin && !foglioHome && impFine.perGiorno?.[oggi]?.checkin && fineRifiutata !== oggi && vista !== 'focus'
+  const propostaFine = !sospesi && !checkin && !foglioHome && impFine.perGiorno?.[oggi]?.checkin && fineRifiutata !== oggi && vista !== 'focus'
     ? suggerisciFineGiornata({ avviiTardivi: impFine.avviiTardivi }, { oggi, fineAttuale }) : null;
   const cambiaFine = (fine) => {
     const imp = leggi(CHIAVI.impostazioni, {});
@@ -421,7 +457,7 @@ function AppPrincipale({ onEsci }) {
   }, [oggi]);
   // Cambio grande di un pasto (es. dalle 12 alle 13 ogni giorno): una domanda dopo il check-in. Chiudendo il foglio, oggi non torna.
   const [pastoVisto, setPastoVisto] = useState(() => { try { return localStorage.getItem('medlymate.cambioPastoVisto'); } catch { return null; } });
-  const cambiPasto = !checkin && !foglioHome && impFine.perGiorno?.[oggi]?.checkin && pastoVisto !== oggi && vista !== 'focus'
+  const cambiPasto = !sospesi && !checkin && !foglioHome && impFine.perGiorno?.[oggi]?.checkin && pastoVisto !== oggi && vista !== 'focus'
     ? cambioDrastico(impFine, oggi) : null;
   const fasciaCambio = cambiPasto ? Object.keys(cambiPasto)[0] : null;
   const chiudiCambioPasto = () => { try { localStorage.setItem('medlymate.cambioPastoVisto', oggi); } catch { /* resta per questa visita */ } setPastoVisto(oggi); };
@@ -430,26 +466,20 @@ function AppPrincipale({ onEsci }) {
   const [riepilogo, setRiepilogo] = useState(null); // lunedì della settimana mostrata
   const riepilogoAuto = riepilogoDaAprire({ oggi, oraMin, configurato: Boolean(d.imp.configurato) });
   useEffect(() => {
-    if (!riepilogoAuto || checkin || daChiedere || foglioHome || foglioGioco || chiediNotifiche || vista === 'focus') return undefined;
+    if (!riepilogoAuto || sospesi || checkin || daChiedere || foglioHome || foglioGioco || vista === 'focus') return undefined;
     const t = setTimeout(() => setRiepilogo(riepilogoAuto), 1200);
     return () => clearTimeout(t);
-  }, [riepilogoAuto, checkin, daChiedere, foglioHome, foglioGioco, vista]);
+  }, [riepilogoAuto, sospesi, checkin, daChiedere, foglioHome, foglioGioco, vista]);
   useEffect(() => {
     const apri = (e) => setRiepilogo(e.detail);
     window.addEventListener('medlymate:riepilogo', apri);
     return () => window.removeEventListener('medlymate:riepilogo', apri);
   }, []);
   useEffect(() => {
-    if (!chiediGioco || checkin || foglioHome || chiediNotifiche || !['ospedale', 'oggi'].includes(vista)) return undefined;
+    if (!chiediGioco || sospesi || checkin || foglioHome || !['ospedale', 'oggi'].includes(vista)) return undefined;
     const t = setTimeout(() => setFoglioGioco(true), 1500);
     return () => clearTimeout(t);
-  }, [chiediGioco, checkin, foglioHome, vista]);
-  useEffect(() => {
-    // Un foglio automatico alla volta: la proposta della Home aspetta che le notifiche siano a posto e il check-in chiuso
-    if (proposta.proposta !== 'primo' || ['focus', 'profilo'].includes(vista) || foglioHome || chiediNotifiche || checkin) return undefined;
-    const t = setTimeout(() => setFoglioHome('proposta'), 1200);
-    return () => clearTimeout(t);
-  }, [proposta.proposta, vista, foglioHome, chiediNotifiche, checkin]); // dal Profilo c'è già il pulsante "Come aggiungerla"
+  }, [chiediGioco, sospesi, checkin, foglioHome, vista]);
 
   // Cambiando pagina il fuoco passa al contenuto (chi usa tastiera o lettore di schermo riparte dall'inizio della pagina nuova)
   const primaVista = useRef(true);
@@ -561,7 +591,7 @@ function AppPrincipale({ onEsci }) {
         </AnimatePresence>
       </div>
       {f.sessione && !inFocus && <PillolaFocus sessione={f.sessione} nomeDi={nomeDi} />}
-      <FestaPercorso p={percorso} nomeDi={nomeDi} />
+      {!passoSequenza && !checkin && <FestaPercorso p={percorso} nomeDi={nomeDi} />}
       <AnimatePresence>{riepilogo && !checkin && <FoglioRiepilogo key={riepilogo} dal={riepilogo} d={d} oggi={oggi} gioco={gioco} onChiudi={() => setRiepilogo(null)} />}</AnimatePresence>
       <AnimatePresence>{checkin && !foglioHome && <FoglioCheckin d={d} oggi={oggi} onChiudi={() => setCheckin(false)} />}</AnimatePresence>
       <AnimatePresence>
@@ -605,11 +635,15 @@ function AppPrincipale({ onEsci }) {
         )}
       </AnimatePresence>
       <AnimatePresence>
-        {chiediNotifiche && !foglioHome && (
-          <FoglioNotifiche stato={notifiche.stato} onNonOra={rimandaNotifiche} onSenza={rinunciaNotifiche}
-            onAttivate={(pronto) => { notifiche.segnaAttive(); pronto?.then((f) => { if (!f.ok) notifiche.rileggi(); }); }}
-            onIstruzioniHome={() => setFoglioHome('profilo')} />
+        {passoSequenza === 'notifiche' && foglioSequenza === 'notifiche' && (
+          <FoglioNotifiche stato={notifiche.stato}
+            onNonOra={() => { rimandaNotifiche(); segnaSequenza({ notifiche: true }); }}
+            onSenza={() => { rinunciaNotifiche(); segnaSequenza({ notifiche: true }); }}
+            onAttivate={(pronto) => { segnaSequenza({ notifiche: true }); notifiche.segnaAttive(); pronto?.then((f) => { if (!f.ok) notifiche.rileggi(); }); }} />
         )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {passoSequenza === 'home' && foglioSequenza === 'home' && <FoglioInstalla key="sequenza" oggi={oggi} perNotifiche onChiudi={() => segnaSequenza({ home: true })} />}
       </AnimatePresence>
       <AnimatePresence>{foglioHome && <FoglioInstalla oggi={oggi} conScelte={foglioHome === 'proposta'} onChiudi={() => setFoglioHome(null)} />}</AnimatePresence>
     </div>
