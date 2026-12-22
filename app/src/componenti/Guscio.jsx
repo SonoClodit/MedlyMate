@@ -148,6 +148,7 @@ export function Intestazione({ vista, gioco = true, saldo = null, focusAttiva = 
       </nav>
       <div className="flex items-center justify-end gap-2">
         <TastoFocusTesta attiva={focusAttiva} />
+        {saldo !== null && <span className="tablet:hidden"><Saldo valore={saldo} compatto /></span>}
         {saldo !== null && <span className="hidden tablet:block"><Saldo valore={saldo} /></span>}
         <span className="hidden desktop:block"><TemaSegmentato /></span>
         <span className="hidden tablet:block desktop:hidden"><TemaCiclico /></span>
