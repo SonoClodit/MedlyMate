@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { settimane, ultimiGiorni, perEsame, fasceFocus, riassunto, lunediDi } from '@core/statistiche.js';
+import { eRichiamo } from '@core/richiamo.js';
 import { addDays } from '@core/dates.js';
 import { formatoDurata, nomeLeggibile, dataLunga, giornoSettimana } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
@@ -17,7 +18,7 @@ function conQuotaFocus(sett, fatti) {
   return sett.map((x) => {
     const fine = addDays(x.dal, 6);
     let focus = 0;
-    for (const [id, f] of Object.entries(fatti)) if (id.includes('|focus|') && !f?.manuale && f?.minuti > 0 && f.data >= x.dal && f.data <= fine) focus += f.minuti;
+    for (const [id, f] of Object.entries(fatti)) if (id.includes('|focus|') && !f?.manuale && !eRichiamo(id, f) && f?.minuti > 0 && f.data >= x.dal && f.data <= fine) focus += f.minuti;
     return { ...x, focus: Math.min(focus, x.minuti) };
   });
 }

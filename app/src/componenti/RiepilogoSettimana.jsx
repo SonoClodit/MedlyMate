@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { riepilogoSettimana, prossimiAppelli, settimanaDaRiepilogare } from '@core/riepilogo.js';
 import { lunediDi } from '@core/statistiche.js';
+import { eRichiamo } from '@core/richiamo.js';
 import { addDays, daysBetween } from '@core/dates.js';
 import { formatoDurata, nomeLeggibile, dataLunga, giornoSettimana } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
@@ -34,7 +35,7 @@ function Giorni({ r }) {
   const giorni = Array.from({ length: 7 }, (_, i) => addDays(r.dal, i));
   const mappa = new Map();
   for (const [id, f] of Object.entries(leggi(CHIAVI.fatti, {}))) {
-    if (f?.manuale || id.startsWith('manuale|') || !(f?.minuti > 0) || f.data < r.dal || f.data > r.al) continue;
+    if (f?.manuale || id.startsWith('manuale|') || eRichiamo(id, f) || !(f?.minuti > 0) || f.data < r.dal || f.data > r.al) continue;
     mappa.set(f.data, (mappa.get(f.data) ?? 0) + f.minuti);
   }
   const max = Math.max(60, ...mappa.values());

@@ -1,9 +1,10 @@
 // Statistiche dello studio, calcolate dai dati: blocchi spuntati e minuti di Focus (fatti) e storico delle sessioni.
-// Le ore inserite a mano in Esami non contano: non sono studio registrato giorno per giorno.
+// Le ore inserite a mano in Esami non contano: non sono studio registrato giorno per giorno. Nemmeno i richiami.
 import { addDays, weekdayOf } from './dates.js';
+import { eRichiamo, sessioniSenzaRichiami } from './richiamo.js';
 
 const manuale = (id, f) => Boolean(f?.manuale) || id.startsWith('manuale|');
-const validi = (fatti = {}) => Object.entries(fatti).filter(([id, f]) => !manuale(id, f) && f?.minuti > 0 && f.data).map(([, f]) => f);
+const validi = (fatti = {}) => Object.entries(fatti).filter(([id, f]) => !manuale(id, f) && !eRichiamo(id, f) && f?.minuti > 0 && f.data).map(([, f]) => f);
 
 export const lunediDi = (iso) => addDays(iso, -((weekdayOf(iso) + 6) % 7));
 
@@ -48,7 +49,7 @@ export const FASCE = [
 // minuti di Focus per fascia del giorno, dall'ora locale di inizio della sessione
 export function fasceFocus(sessioni = []) {
   const tot = FASCE.map((f) => ({ ...f, minuti: 0 }));
-  for (const s of sessioni) {
+  for (const s of sessioniSenzaRichiami(sessioni)) {
     if (!s?.inizio || !(s.studioMin > 0)) continue;
     const h = new Date(s.inizio).getHours();
     const f = tot.find((x) => h >= x.da && h < x.a);
@@ -59,7 +60,7 @@ export function fasceFocus(sessioni = []) {
 
 export function riassunto({ fatti = {}, sessioni = [], oggi }) {
   const [scorsa, settimana] = settimane(fatti, oggi, 2);
-  const conStudio = sessioni.filter((s) => s?.studioMin > 0);
+  const conStudio = sessioniSenzaRichiami(sessioni).filter((s) => s?.studioMin > 0);
   return {
     settimana: settimana.minuti,
     scorsa: scorsa.minuti,

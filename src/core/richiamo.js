@@ -10,6 +10,15 @@ const RICHIAMO = /\|richiamo(#|\||$)/;
 // una voce dei fatti è un richiamo se lo è il suo blocco (spuntato) o il blocco a cui è legata la sessione Focus
 export const eRichiamo = (id, f) => RICHIAMO.test(id) || RICHIAMO.test(f?.bloccoId ?? '');
 
+// Lo storico Focus senza i minuti di richiamo; una sessione di solo richiamo sparisce. Per statistiche e riepilogo.
+export function sessioniSenzaRichiami(sessioni = []) {
+  return sessioni.flatMap((s) => {
+    const via = (s?.perAttivita ?? []).filter((a) => RICHIAMO.test(a.bloccoId ?? '')).reduce((t, a) => t + a.minuti, 0);
+    if (!via) return [s];
+    return s.studioMin > via ? [{ ...s, studioMin: s.studioMin - via }] : [];
+  });
+}
+
 const lunedi = (d) => addDays(d, -((weekdayOf(d) + 6) % 7));
 
 // Quello che serve sapere del passato, esame per esame: primo giorno di studio e giorni dei richiami fatti.
