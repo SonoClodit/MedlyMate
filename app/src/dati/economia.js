@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { puntiFocus, puntiMarginali, puntiPrevisti as previsti } from '@core/puntifocus.js';
 import { livelloStudente } from '@core/traguardi.js';
 import { contoOspedale, attivo, storiciSenzaProfilo } from '@core/economia.js';
+import { OSPEDALE_INIZIALE } from '@core/ospedale.js';
 import { CHIAVI, leggi } from './archivio.js';
 import { cacheGiocatore } from './gioco.js';
 import { provaAttiva, PROVA_PUNTI } from './prova.js';
@@ -18,7 +19,7 @@ export const puntiPrevisti = (minuti, adesso = Date.now()) => previsti(leggi(CHI
 
 export function useEconomia({ percorso, profilo, attivazione, corso, adesso }) {
   const sessioni = leggi(CHIAVI.sessioni, []);
-  const ospedale = leggi(CHIAVI.ospedale, null);
+  const ospedale = leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE); // stesso default della schermata: la cache non deve contenere null
   return useMemo(() => {
     if (!attivo(attivazione, adesso)) return { attivo: false, percorso, conto: null, T: null };
     const T = typeof attivazione === 'number' ? attivazione : Date.parse(attivazione);
