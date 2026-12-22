@@ -746,11 +746,12 @@ export function Esami({ d, oggi }) {
             </button>
           ))}
         </div>
-        {!corrente && (
-          <p className="m-0 text-dettaglio text-testo-3">
-            Stai guardando il {nomeAnno(annoP)}: qui puoi mettere le date e vedere le ore. Il piano di studio di oggi resta quello del {nomeAnno(imp.anno)}.
-          </p>
-        )}
+        {/* Sempre presente, con spazio fisso per tre righe: cambiare anno non spinge più in giù il resto della pagina */}
+        <p aria-live="polite" className="m-0 min-h-[3lh] text-dettaglio text-testo-3">
+          {corrente
+            ? <>Questo è l’anno che stai studiando: qui metti le date e vedi le ore.</>
+            : <>Stai guardando il {nomeAnno(annoP)}: qui puoi mettere le date e vedere le ore. Il piano di studio di oggi resta quello del {nomeAnno(imp.anno)}.</>}
+        </p>
 
         <div className="grid items-start gap-5 tablet:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] tablet:gap-6">
           <div className="grid gap-5 tablet:gap-6">
