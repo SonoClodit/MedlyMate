@@ -8,7 +8,7 @@ import { addDays } from '../src/core/dates.js';
 import { costruisciPiano } from '../src/core/piano.js';
 
 // pagine.js si carica qui: finché non esiste falliscono solo i test che lo usano
-const { pagineDi, impostaPagine, segnaPagineLette, pagineLetteDi } = await import('../src/core/pagine.js').catch(() => ({}));
+const { pagineDi, impostaPagine, segnaPagineLette, pagineLetteDi, segnaPagineSessione } = await import('../src/core/pagine.js').catch(() => ({}));
 const { calcolaGiornata } = await import('../src/core/calcolo.js');
 
 const K = 'medicina|2';
@@ -142,4 +142,18 @@ test('Esami: le pagine si chiedono con gli appelli, il pannello delle ore dice q
   assert.match(file('componenti/StimaOre.jsx'), /Con \{.*pagine/);
   assert.doesNotMatch(esami, /Programma/);
   assert.equal(existsSync(new URL('../app/src/componenti/Programma.jsx', import.meta.url)), false);
+});
+
+test('riepilogo di Focus: pagine lette per esame studiato, con id e giorno della sessione', () => {
+  const sessione = { id: 'f1', segmenti: [{ tipo: 'studio', da: 0, a: 60_000, esameId: 'IMMUNOLOGIA' }, { tipo: 'pausa', da: 60_000, a: 90_000 }, { tipo: 'studio', da: 90_000, a: 150_000, esameId: 'X' }] };
+  const imp = segnaPagineSessione(conPagine(100), K, sessione, { IMMUNOLOGIA: '12', X: '', Y: '30' }, oggi);
+  assert.equal(pagineLetteDi(imp, K, 'IMMUNOLOGIA'), 12);
+  assert.equal(pagineLetteDi(imp, K, 'X'), 0, 'campo vuoto: niente');
+  assert.equal(pagineLetteDi(imp, K, 'Y'), 0, 'esame non studiato in questa sessione');
+  assert.deepEqual(imp.pagineLette[K].IMMUNOLOGIA, { f1: { n: 12, data: oggi } });
+});
+
+test('senza pagine da segnare le impostazioni restano identiche', () => {
+  const imp = conPagine(100);
+  assert.equal(segnaPagineSessione(imp, K, { id: 'f1', segmenti: [] }, undefined, oggi), imp);
 });

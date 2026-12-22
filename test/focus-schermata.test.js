@@ -60,3 +60,11 @@ test('Ospedale e avvio rapido partono dalla materia giusta, con quanto resta', (
 test('Riepilogo di Focus: niente «va ripassato», «Segmenti» né punti del vecchio sistema', () => {
   assert.doesNotMatch(sorgente('Riepilogo.jsx'), /ripasso|va ripassato|Segmenti'|PUNTI|nuovoSistema/);
 });
+
+test('Riepilogo di Focus: «Pagine lette» per esame, e le pagine non diventano minuti di studio', () => {
+  const t = sorgente('Riepilogo.jsx');
+  assert.match(t, /Pagine lette/);
+  assert.match(t, /aiutano a calcolare meglio le ore che restano/);
+  assert.match(t, /href="#esami"/);
+  assert.doesNotMatch(t, /Pagine fatte|argomento va/);
+});

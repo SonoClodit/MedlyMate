@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react';
 import { riepilogo } from '@core/focus.js';
 import { conStudio } from '@core/avanzamento.js';
+import { pagineDi } from '@core/pagine.js';
 import { idBlocco, minutiFatti } from '@core/oggi.js';
 import { FOCUS_MINIMO_MIN, MINUTI_PER_PUNTO } from '@core/puntifocus.js';
 import { puntiSessioneFinita } from '../../dati/economia.js';
@@ -25,6 +26,8 @@ function Cresce({ minuti }) {
   }, [minuti, ridotto]);
   return <span ref={el}>{formatoDurata(minuti)}</span>;
 }
+
+const CAMPO = 'min-w-0 rounded-[14px] bg-white/[0.05] px-3.5 text-[1rem] text-focus-testo shadow-[inset_0_0_0_1.5px_var(--focus-bordo-campo)] outline-none placeholder:text-focus-testo-2/70 focus:shadow-[inset_0_0_0_2px_var(--focus-accento)]';
 
 function Segmentato({ valore, onCambia, etichetta }) {
   return (
@@ -56,18 +59,21 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
   const [esiti, setEsiti] = useState(() => Object.fromEntries(attivita.map((a) => (
     [a.bloccoId ?? a.esameId, a.bloccoId && resta(a) === 0 ? 'completata' : 'parziale']
   ))));
-  const [pagine, setPagine] = useState('');
+  const [pagine, setPagine] = useState({}); // per esame
   const [nota, setNota] = useState('');
   const [annulla, setAnnulla] = useState(false);
   // Materie: dai tratti di studio, così anche con pochi secondi non esce 0 anche se i minuti per materia sono sotto il minuto
   const materie = [...new Set([...attivita.map((a) => a.esameId), ...s.segmenti.filter((x) => x.tipo === 'studio').map((x) => x.esameId)].filter(Boolean))];
+  // "Pagine lette": un campo per ogni esame studiato, nella prima attività di quell'esame
+  const conPagine = new Map();
+  for (const a of attivita) if (!conPagine.has(a.esameId) && d.calcolo.esami.some((e) => e.id === a.esameId)) conPagine.set(a.esameId, a);
   const punti = puntiSessioneFinita({ id: s.id, inizio: s.inizio, fine: s.fine, studioMin: r.studioMin });
   const obiettivo = s.obiettivoMin ? Math.min(100, Math.round((r.studioMin / s.obiettivoMin) * 100)) : null;
   const entra = (i) => (ridotto ? {} : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.32, ease: curvaUscita, delay: 0.05 + i * 0.06 } });
 
   const completa = () => {
     const minuti = r.studioMin;
-    f.completa({ esiti, pagine, nota });
+    f.completa({ esiti, pagine, chiavePiano: d.chiave, nota });
     onFatto(minuti > 0 ? `Sessione salvata: ${formatoDurata(minuti)} di studio registrati` : 'Sessione chiusa');
   };
 
@@ -105,7 +111,10 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
 
       {attivita.length > 0 && (
         <motion.section aria-labelledby="fatto" className="grid gap-4" {...entra(2)}>
-          <h2 id="fatto" className="text-sezione font-[650]">Cosa hai fatto?</h2>
+          <div className="grid gap-1">
+            <h2 id="fatto" className="text-sezione font-[650]">Cosa hai fatto?</h2>
+            {conPagine.size > 0 && <p id="aiuto-pagine" className="text-dettaglio text-focus-testo-2">Le pagine aiutano a calcolare meglio le ore che restano. Il campo è facoltativo.</p>}
+          </div>
           <ul className="m-0 grid list-none gap-3 p-0">
             {attivita.map((a) => {
               const k = a.bloccoId ?? a.esameId;
@@ -117,22 +126,31 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
                   </div>
                   <Segmentato etichetta={`Esito di ${nomeDi(a.esameId)}`} valore={esiti[k]} onCambia={(v) => setEsiti({ ...esiti, [k]: v })} />
                   {resta(a) !== null && <p className="text-dettaglio text-focus-testo-2 numeri">Registrati {formatoDurata(a.minuti)} · {resta(a) > 0 ? `restano ${formatoDurata(resta(a))} di oggi` : 'per oggi è completata'}</p>}
+                  {conPagine.get(a.esameId) === a && (
+                    <div className="grid gap-1.5">
+                      <label className="flex items-center justify-between gap-3 text-[0.9rem] font-semibold">
+                        <span>Pagine lette<span className="sr-only"> di {nomeDi(a.esameId)}</span></span>
+                        <input inputMode="numeric" value={pagine[a.esameId] ?? ''} aria-describedby="aiuto-pagine" placeholder="quante?"
+                          onChange={(e) => setPagine({ ...pagine, [a.esameId]: e.target.value.replace(/[^\d]/g, '').slice(0, 5) })}
+                          className={`${CAMPO} h-12 w-32 numeri`} />
+                      </label>
+                      {!pagineDi(d.imp, d.chiave, a.esameId) && (
+                        <p className="text-dettaglio text-focus-testo-2">
+                          Per questo esame non hai indicato le pagine di materiale.
+                          <a href="#esami" className="flex w-fit min-h-11 items-center font-bold text-focus-accento underline underline-offset-4">Indicale nella pagina Esami</a>
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </li>
               );
             })}
           </ul>
-          <div className="grid gap-4 tablet:grid-cols-[160px_minmax(0,1fr)]">
-            <label className="grid min-w-0 gap-1.5 text-[0.85rem] font-semibold text-focus-testo-2">
-              Pagine fatte
-              <input inputMode="numeric" value={pagine} onChange={(e) => setPagine(e.target.value.replace(/[^\d]/g, '').slice(0, 4))} placeholder="facoltativo"
-                className="h-12 w-full min-w-0 rounded-[14px] bg-white/[0.05] px-3.5 text-[1rem] font-normal text-focus-testo shadow-[inset_0_0_0_1.5px_var(--focus-bordo-campo)] outline-none placeholder:text-focus-testo-2/70 focus:shadow-[inset_0_0_0_2px_var(--focus-accento)] numeri" />
-            </label>
-            <label className="grid min-w-0 gap-1.5 text-[0.85rem] font-semibold text-focus-testo-2">
-              Nota
-              <textarea value={nota} onChange={(e) => setNota(e.target.value)} rows={2} placeholder="Per esempio: fatto il capitolo 4, da rivedere gli schemi"
-                className="min-h-12 w-full min-w-0 resize-y rounded-[14px] bg-white/[0.05] px-3.5 py-3 text-[1rem] font-normal text-focus-testo shadow-[inset_0_0_0_1.5px_var(--focus-bordo-campo)] outline-none placeholder:text-focus-testo-2/70 focus:shadow-[inset_0_0_0_2px_var(--focus-accento)]" />
-            </label>
-          </div>
+          <label className="grid min-w-0 gap-1.5 text-[0.85rem] font-semibold text-focus-testo-2">
+            Nota
+            <textarea value={nota} onChange={(e) => setNota(e.target.value)} rows={2} placeholder="Per esempio: fatto il capitolo 4, da rivedere gli schemi"
+              className={`${CAMPO} min-h-12 w-full resize-y py-3 font-normal`} />
+          </label>
         </motion.section>
       )}
 

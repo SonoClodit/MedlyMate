@@ -13,12 +13,19 @@ export function impostaPagine(imp, chiave, esame, testo) {
   return { imp: { ...imp, pagine: { ...(imp?.pagine ?? {}), [chiave]: { ...pagineDelPiano(imp, chiave), [esame]: n } } } };
 }
 
-// la collegherà il riepilogo di Focus: id = sessione, data = giorno della sessione
+// una voce per esame e per sessione: id = sessione, data = giorno della sessione
 export function segnaPagineLette(imp, chiave, esame, { id, pagine, data }) {
   const n = Math.round(Number(pagine));
   if (!id || !(n > 0) || n > MAX_PAGINE) return imp;
   const delPiano = imp?.pagineLette?.[chiave] ?? {};
   return { ...imp, pagineLette: { ...(imp?.pagineLette ?? {}), [chiave]: { ...delPiano, [esame]: { ...(delPiano[esame] ?? {}), [id]: { n, data } } } } };
+}
+
+// dal riepilogo di Focus: pagine = { esame: numero scritto }; valgono solo gli esami studiati in quella sessione.
+// Non sono minuti di studio e non danno punti.
+export function segnaPagineSessione(imp, chiave, sessione, pagine = {}, data) {
+  const studiati = new Set(sessione.segmenti.filter((x) => x.tipo === 'studio').map((x) => x.esameId));
+  return Object.entries(pagine).reduce((t, [esame, n]) => (studiati.has(esame) ? segnaPagineLette(t, chiave, esame, { id: sessione.id, pagine: n, data }) : t), imp);
 }
 
 // somma delle pagine lette; primaDi: solo i giorni precedenti (la quota di oggi resta ferma)
