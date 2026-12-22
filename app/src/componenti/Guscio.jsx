@@ -131,7 +131,7 @@ export function Intestazione({ vista, gioco = true, saldo = null, focusAttiva = 
   const voci = gioco ? VOCI : VOCI.filter((v) => !SOLO_GIOCO.includes(v.id));
   const pillola = usaPillola(`${vista}|${voci.length}`);
   return (
-    <header className="vetro sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-linea px-4 tablet:grid tablet:grid-cols-[1fr_auto_1fr] tablet:px-6">
+    <header className="barra-alta sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-linea px-4 tablet:grid tablet:grid-cols-[1fr_auto_1fr] tablet:px-6">
       <div className="flex min-w-0 items-center"><Marchio /></div>
       <nav ref={pillola.barra} aria-label="Principale" className="relative hidden items-center gap-0.5 rounded-full bg-superficie-2 p-1 shadow-scheda bordo-sottile tablet:flex">
         <Pillola riquadro={pillola.riquadro} presente={pillola.presente} className="bg-azione" inset={4} />
@@ -160,7 +160,7 @@ export function Intestazione({ vista, gioco = true, saldo = null, focusAttiva = 
   );
 }
 
-// Sotto 744 px le cinque voci stanno nel dock flottante in basso (vetro solo qui e nell'intestazione).
+// Sotto 744 px le cinque voci stanno nel dock flottante in basso (vetro qui; l'intestazione è opaca).
 export function DockMobile({ vista, gioco = true }) {
   const ridotto = useReducedMotion();
   const voci = gioco ? VOCI : VOCI.filter((v) => !SOLO_GIOCO.includes(v.id));

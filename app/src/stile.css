@@ -61,6 +61,8 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 @layer utilities {
   .numeri { font-variant-numeric: tabular-nums; }
   .vetro { background: var(--vetro); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
+  /* barra in alto: sempre opaca (anche con un foglio aperto), dello stesso colore del vetro sopra il fondo */
+  .barra-alta { background: linear-gradient(var(--vetro), var(--vetro)), var(--fondo); }
   /* dock in basso su telefono: più opaco, così le card sotto non sporcano le etichette */
   .vetro-dock { background: var(--vetro-dock); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); }
   /* Con un foglio aperto la barra non sfoca più ciò che c'è sotto: il foglio che entra non scatta. */
