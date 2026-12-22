@@ -697,10 +697,8 @@ export function Esami({ d, oggi }) {
               onClick={() => { setAnnoP(a); setConfigura(null); setEspansa(false); setFiltro('tutti'); }}
               className={`relative h-11 min-w-11 flex-1 whitespace-nowrap rounded-full px-2 text-[0.85rem] font-bold transition-colors ${annoP === a ? 'text-su-azione' : 'text-testo-2'}`}>
               {annoP === a && <Indicatore attivo gruppo="anno-esami" className="bg-azione" />}
-              <span className="relative flex flex-col items-center leading-tight">
-                <span className="numeri">{a}°</span>
-                {a === imp.anno && <span aria-hidden="true" className="mt-0.5 h-0.5 w-4 self-center rounded-full bg-current" />}
-              </span>
+              <span className="numeri relative leading-tight">{a}°</span>
+              {a === imp.anno && <span aria-hidden="true" className="absolute left-1/2 top-[calc(50%+11px)] h-0.5 w-4 -translate-x-1/2 rounded-full bg-current" />}
             </button>
           ))}
         </div>
