@@ -6,9 +6,8 @@ import { costruisciPiano } from '../src/core/piano.js';
 import { fattiPrimaDi } from '../src/core/stato.js';
 import { progressoEsami, punti } from '../src/core/traguardi.js';
 import { minutiStudiati } from '../src/core/mpe/personale.js';
-import { argomentiPerSessioni } from '../src/core/argomenti.js';
 import { giorniRipasso } from '../src/core/ripasso.js';
-import { RICHIAMO_MIN, eRichiamo, storicoRichiami, argomentoDelRichiamo } from '../src/core/richiamo.js';
+import { RICHIAMO_MIN, eRichiamo, storicoRichiami } from '../src/core/richiamo.js';
 import { addDays, weekdayOf } from '../src/core/dates.js';
 import { settimana } from '../src/core/settimana.js';
 
@@ -82,15 +81,6 @@ test('i minuti di richiamo non sono studio, spuntati o in Focus: ore dell’esam
 test('punti: stessa regola di ogni sessione del piano', () => {
   const ripasso = { 'A|2026-11-20|ripasso#0': { esameId: 'A', minuti: 30, data: '2026-11-20' } };
   assert.equal(punti({ fatti: spuntato }).totale, punti({ fatti: ripasso }).totale);
-});
-
-test('argomento: solo quelli già studiati, uno diverso ogni volta, poi si ricomincia; senza argomenti nessuno', () => {
-  const lista = [{ id: 'a', stato: 'studiato' }, { id: 'b', stato: null }, { id: 'c', stato: 'ripassato' }];
-  assert.deepEqual([0, 1, 2].map((n) => argomentoDelRichiamo(lista, n).id), ['a', 'c', 'a']);
-  assert.equal(argomentoDelRichiamo([{ id: 'b', stato: null }], 0), null);
-  assert.equal(argomentoDelRichiamo([], 3), null);
-  const s = { id: 'A|x|richiamo#0', tipo: 'richiamo', esameId: 'A', minuti: 30, fatto: false };
-  assert.equal(argomentiPerSessioni([s], { A: lista }, { A: 600 }).size, 0); // non propone argomenti nuovi
 });
 
 test('totali di Settimana e della barra di oggi senza richiami', () => {

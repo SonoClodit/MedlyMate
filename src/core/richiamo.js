@@ -57,9 +57,3 @@ export function quoteRichiamo({ materie, blocchi, oggi, dal = oggi, resta, stori
   }
   return out;
 }
-
-// Quale argomento: quelli già studiati, in ordine, uno diverso a ogni richiamo; poi si ricomincia. Null: si usa l'esame.
-export function argomentoDelRichiamo(argomenti = [], fatti = 0) {
-  const studiati = argomenti.filter((a) => a.stato === 'studiato' || a.stato === 'ripassato');
-  return studiati.length ? studiati[fatti % studiati.length] : null;
-}

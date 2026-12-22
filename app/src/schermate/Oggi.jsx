@@ -14,11 +14,8 @@ import { useCambiaMateria } from './Ritocchi.jsx';
 import { Timbri } from '../componenti/Percorso.jsx';
 import { RigaCheckin } from '../componenti/Checkin.jsx';
 import { ModalitaEsame } from '../componenti/ModalitaEsame.jsx';
-import { argomentiDi, argomentiPerMaterie } from '@core/argomenti.js';
 import { prossimaMateria } from '@core/avanzamento.js';
 import { idBlocco, minutiFatti } from '@core/oggi.js';
-import { argomentoDelRichiamo, storicoRichiami } from '@core/richiamo.js';
-import { CHIAVI, leggi } from '../dati/archivio.js';
 import { ChiStudia } from '../componenti/Insieme.jsx';
 import { ElencoStanze } from '../componenti/Stanze.jsx';
 
@@ -148,7 +145,7 @@ function Distintivo({ tipo }) {
 }
 
 // Una materia (o un richiamo) di oggi: quanto è fatto, quanto resta, e le azioni. Nessun orario.
-function RigaMateria({ v, m, argomenti, ripeti, onAvvia, onSegna, onCambia }) {
+function RigaMateria({ v, m, onAvvia, onSegna, onCambia }) {
   const ridotto = useReducedMotion();
   const richiamo = v.tipo === 'richiamo';
   const fatta = m.resta === 0;
@@ -170,7 +167,6 @@ function RigaMateria({ v, m, argomenti, ripeti, onAvvia, onSegna, onCambia }) {
       </div>
       {richiamo ? (
         <span className="grid gap-1 text-[0.85rem] text-testo-2">
-          {!fatta && <span><span className="text-testo-3">Da ripetere: </span>{ripeti ?? v.esame}</span>}
           <span>{SPIEGA_RICHIAMO}</span>
         </span>
       ) : (
@@ -180,9 +176,6 @@ function RigaMateria({ v, m, argomenti, ripeti, onAvvia, onSegna, onCambia }) {
             {ore(Math.min(m.fatto, m.quota))} di {ore(m.quota)} · {fatta ? 'fatta' : `ti restano ${ore(m.resta)}`}{m.inPiu > 0 ? ` · ${ore(m.inPiu)} in più` : ''}{m.ripasso > 0 && m.ripasso < m.quota ? ` · di cui ${ore(m.ripasso)} di ripasso` : ''}
           </span>
         </>
-      )}
-      {argomenti?.length > 0 && !fatta && (
-        <span className="text-[0.85rem] text-testo-2"><span className="text-testo-3">Argomenti: </span>{argomenti.map((x) => x.titolo).join(' · ')}</span>
       )}
       <div className="flex flex-wrap gap-2.5">
         {!fatta && (
@@ -233,13 +226,6 @@ function Percorso({ d, oggi, richiami, onAvvia, onCambia, onAutonomo }) {
   const { materie } = d.avanzamento;
   const fatte = materie.filter((m) => m.resta === 0).length;
   const nome = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id);
-  // argomenti del programma (pagina Esami) divisi tra le materie di oggi
-  const imp = leggi(CHIAVI.impostazioni, {});
-  const liste = Object.fromEntries([...materie, ...richiami].map((m) => [m.esameId, argomentiDi(imp, d.chiave, m.esameId)]));
-  const restanti = Object.fromEntries(d.esami.map((e) => [e.id, Math.max(0, (e.fabbisognoMin ?? 0) - (e.fattiMin ?? 0))]));
-  const perMateria = argomentiPerMaterie(materie, liste, restanti);
-  // il richiamo gira tra gli argomenti già studiati: ne avanza uno a ogni richiamo fatto nei giorni prima
-  const storico = storicoRichiami(d.fatti, oggi);
   const segna = (m) => () => cambiaFatto(m, oggi);
   const cambia = (m, v) => () => onCambia({
     id: v.id, blocco: v.id, chiavi: m.segnati, esameId: m.esameId, esame: v.esame, etichetta: v.etichetta, fatto: m.resta === 0,
@@ -258,11 +244,11 @@ function Percorso({ d, oggi, richiami, onAvvia, onCambia, onAutonomo }) {
       <ul className="m-0 grid list-none gap-3 p-0">
         {materie.map((m) => {
           const v = vociMateria(m, d);
-          return <RigaMateria key={m.esameId} v={v} m={m} argomenti={perMateria.get(m.esameId)} onAvvia={() => onAvvia(v)} onSegna={segna(m)} onCambia={cambia(m, v)} />;
+          return <RigaMateria key={m.esameId} v={v} m={m} onAvvia={() => onAvvia(v)} onSegna={segna(m)} onCambia={cambia(m, v)} />;
         })}
         {richiami.map((m) => {
           const v = { id: m.blocchi[0].id, esameId: m.esameId, esame: nome(m.esameId), tipo: 'richiamo', etichetta: 'Richiamo', minuti: m.quota };
-          return <RigaMateria key={v.id} v={v} m={m} ripeti={argomentoDelRichiamo(liste[m.esameId], storico[m.esameId]?.giorni.length ?? 0)?.titolo} onAvvia={() => onAvvia(v)} onSegna={segna(m)} />;
+          return <RigaMateria key={v.id} v={v} m={m} onAvvia={() => onAvvia(v)} onSegna={segna(m)} />;
         })}
       </ul>
       {onAutonomo && <div className="border-t border-linea pt-3"><PulsanteFuoriFocus onClick={onAutonomo} /></div>}

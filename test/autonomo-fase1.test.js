@@ -1,4 +1,4 @@
-// Fase 1: studio autonomo (fuori da Focus). Riduce il carico residuo, non dà MedlyPoints, i capitoli li segna lo studente.
+// Fase 1: studio autonomo (fuori da Focus). Riduce il carico residuo, non dà MedlyPoints
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registraStudioAutonomo, togliStudioAutonomo } from '../src/core/giorno.js';
@@ -6,7 +6,6 @@ import { punti } from '../src/core/traguardi.js';
 import { calcolaGiornata } from '../src/core/calcolo.js';
 import { avanzamentoOggi } from '../src/core/avanzamento.js';
 import { fattiPrimaDi } from '../src/core/stato.js';
-import { impostaArgomenti, segnaArgomento, argomentiDi } from '../src/core/argomenti.js';
 
 const oggi = '2026-11-25';
 const impBase = { corso: 'medicina', anno: 2, oreStudio: { 0: 5, 1: 5, 2: 5, 3: 5, 4: 5, 5: 5, 6: 5 }, seguiti: null, tirocini: [], impegni: [], giornata: {}, sessioni: [], oreSessione: null, perGiorno: {} };
@@ -65,11 +64,3 @@ test('togliere non tocca nulla che non sia studio autonomo', () => {
   assert.deepEqual(togliStudioAutonomo(fatti, 'IMMUNOLOGIA|2026-11-25|studio#0'), fatti);
 });
 
-test('i capitoli restano da studiare finché lo studente non li segna: il tempo non basta a darli per fatti', () => {
-  let imp = impostaArgomenti(impBase, 'medicina|2', 'IMMUNOLOGIA', 'Cellule\nAnticorpi\nCitochine').imp;
-  const { fatti } = registraStudioAutonomo({}, { esameId: 'IMMUNOLOGIA', minuti: 600, oggi, id: 'a' });
-  calcola(fatti, imp);
-  assert.ok(argomentiDi(imp, 'medicina|2', 'IMMUNOLOGIA').every((a) => !a.stato));
-  imp = segnaArgomento(imp, 'medicina|2', 'IMMUNOLOGIA', 'cellule', 'studiato');
-  assert.deepEqual(argomentiDi(imp, 'medicina|2', 'IMMUNOLOGIA').map((a) => a.stato), ['studiato', null, null]);
-});

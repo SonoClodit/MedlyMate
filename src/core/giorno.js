@@ -103,8 +103,7 @@ export function impostaCheckin(giorno, { energia, ore }) {
 }
 
 // Studio autonomo (fuori da Focus): minuti registrati a mano su un esame. Riducono il carico residuo come ogni
-// ora studiata, ma non danno MedlyPoints (`manuale`: i punti vengono solo dal tempo effettivo in Focus). I capitoli
-// li segna lo studente (argomenti.js): dal tempo non si deduce mai che un capitolo sia finito.
+// ora studiata, ma non danno MedlyPoints (`manuale`: i punti vengono solo dal tempo effettivo in Focus).
 const MAX_AUTONOMO_MIN = 12 * 60;
 export const eAutonomo = (id, f) => Boolean(f?.autonomo) && id.includes('|autonomo|');
 export function registraStudioAutonomo(fatti, { esameId, minuti, oggi, id }) {

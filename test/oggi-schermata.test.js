@@ -16,7 +16,7 @@ test('gli orari compaiono solo in «Lezioni e impegni»', () => {
 test('le barre vengono dall’avanzamento per materia, non dalle sessioni', () => {
   assert.match(sorgente, /prossimaMateria\(/);
   assert.match(sorgente, /d\.avanzamento/);
-  assert.match(sorgente, /argomentiPerMaterie\(/);
+  assert.doesNotMatch(sorgente, /argoment(i|o)[A-Z]|Argomenti:/);
   assert.doesNotMatch(fuori, /g\.daFare\.(map|filter)\(\(?a\)? => \(\{ daMin|FoglioPasto|fasciaDi|Adesso|'sessioni'|> ?sessioni<|annullaChiusura/);
 });
 
