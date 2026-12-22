@@ -606,7 +606,8 @@ function AppPrincipale({ onEsci }) {
       </AnimatePresence>
       <AnimatePresence>
         {chiediNotifiche && !foglioHome && (
-          <FoglioNotifiche stato={notifiche.stato} onAttivate={() => notifiche.rileggi()} onNonOra={rimandaNotifiche} onSenza={rinunciaNotifiche}
+          <FoglioNotifiche stato={notifiche.stato} onNonOra={rimandaNotifiche} onSenza={rinunciaNotifiche}
+            onAttivate={(pronto) => { notifiche.segnaAttive(); pronto?.then((f) => { if (!f.ok) notifiche.rileggi(); }); }}
             onIstruzioniHome={() => setFoglioHome('profilo')} />
         )}
       </AnimatePresence>

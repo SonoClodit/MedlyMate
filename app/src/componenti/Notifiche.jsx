@@ -30,7 +30,8 @@ export function useStatoNotifiche() {
     document.addEventListener('visibilitychange', torna);
     return () => document.removeEventListener('visibilitychange', torna);
   }, []);
-  return { stato, rileggi: leggi };
+  // Appena il permesso è concesso il foglio si chiude: la sottoscrizione push si completa in background.
+  return { stato, rileggi: leggi, segnaAttive: () => setStato('attive') };
 }
 
 export function FoglioNotifiche({ stato, onAttivate, onNonOra, onSenza, onIstruzioniHome }) {
@@ -40,7 +41,7 @@ export function FoglioNotifiche({ stato, onAttivate, onNonOra, onSenza, onIstruz
     setErrore(null); setInCorso(true);
     const r = await attiva();
     setInCorso(false);
-    if (r.ok) onAttivate(); else setErrore(r.errore);
+    if (r.ok) onAttivate(r.pronto); else setErrore(r.errore);
   };
   return (
     <Foglio titolo="Attiva le notifiche">
