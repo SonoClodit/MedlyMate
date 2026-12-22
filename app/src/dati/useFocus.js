@@ -93,8 +93,17 @@ export function useFocus() {
       if (s.stanza) chiudiTurno(s.stanza.id, s.stanza.turno); // il turno della stanza non si riapre da solo
       salva(null);
     },
-    // "Non registrare": la sessione è annullata e non lascia traccia.
-    scarta: () => { const s = leggi(CHIAVI.focus, null); if (s?.stanza) chiudiTurno(s.stanza.id, s.stanza.turno); if (s) salva(null); },
+    // "Non registrare": la sessione è annullata e non lascia traccia, anche nei fatti scritti ai cambi di materia.
+    scarta: () => {
+      const s = leggi(CHIAVI.focus, null);
+      if (s?.stanza) chiudiTurno(s.stanza.id, s.stanza.turno);
+      if (s) {
+        const fatti = leggi(CHIAVI.fatti, {});
+        const senza = Object.fromEntries(Object.entries(fatti).filter(([k]) => !k.includes(`|focus|${s.id}|`)));
+        if (Object.keys(senza).length !== Object.keys(fatti).length) scrivi(CHIAVI.fatti, senza);
+      }
+      salva(null);
+    },
     // Stanza: l'host mette in pausa, riprende o termina; nella mia sessione si segna la versione della stanza
     // così la stessa decisione non si applica due volte (src/core/stanza.js).
     versioneStanza: (v) => { const s = leggi(CHIAVI.focus, null); if (s?.stanza && typeof v === 'number') salva({ ...s, stanza: { ...s.stanza, versione: Math.max(v, s.stanza.versione) } }); },
