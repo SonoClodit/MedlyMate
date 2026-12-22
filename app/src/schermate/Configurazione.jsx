@@ -6,6 +6,9 @@ import { migraSeguiti } from '@core/importazione.js';
 import { formatoDurata, nomeLeggibile, GIORNI } from '@core/testi.js';
 import { IMPOSTAZIONI_INIZIALI } from '@core/impostazioni.js';
 import { basePasti, cambiaDurata } from '@core/abitudini.js';
+import { superatiDi, segnaSuperato, togliSuperato } from '@core/superati.js';
+import { pianiDi } from '../dati/piani.js';
+import { oggiLocale } from '../dati/tempo.js';
 import { Pulsante } from '../componenti/base.jsx';
 import { Scelta, Segmenti, Spunta } from '../componenti/moduli.jsx';
 import { Icona, Monogramma } from '../componenti/Icona.jsx';
@@ -13,7 +16,6 @@ import { ProfiloGioco } from '../componenti/ProfiloGioco.jsx';
 import { cacheGiocatore, rimandaProfilo } from '../dati/gioco.js';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from '../dati/archivio.js';
 import { aggiornaOrari, orariValidi, useStatoOrari } from '../dati/orari.js';
-import { oggiLocale } from '../dati/tempo.js';
 import { annoDaCoorte } from '@core/annoCorso.js';
 
 export const CORSI = { medicina: 'Medicina e Chirurgia', odontoiatria: 'Odontoiatria e Protesi Dentaria' };
@@ -23,10 +25,11 @@ const SCELTE_ORE = [...Array.from({ length: 25 }, (_, i) => i / 2), TUTTO];
 const etichettaOre = (h) => (h === 0 ? 'Niente' : h === TUTTO ? 'Tutto il giorno' : formatoDurata(h * 60));
 const orarioOpz = (m) => (m === 1440 ? '24:00' : `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
 const tra = (da, a, passo) => Array.from({ length: Math.floor((a - da) / passo) + 1 }, (_, i) => da + i * passo);
-const TITOLI = { corso: 'Il tuo corso', lezioni: 'Le tue lezioni', ore: 'Quando e quanto studiare', ospedale: 'Il tuo ospedale' };
-const NOMI_PASSI = { corso: 'Corso', lezioni: 'Lezioni', ore: 'Ore', ospedale: 'Ospedale' };
+const TITOLI = { corso: 'Il tuo corso', esami: 'I tuoi esami', lezioni: 'Le tue lezioni', ore: 'Quando e quanto studiare', ospedale: 'Il tuo ospedale' };
+const NOMI_PASSI = { corso: 'Corso', esami: 'Esami', lezioni: 'Lezioni', ore: 'Ore', ospedale: 'Ospedale' };
 const PERCHE = {
   corso: 'Da qui arrivano gli esami e le lezioni. La coorte dice in che anno sei: l’anno passa da solo a settembre.',
+  esami: 'Gli esami del tuo anno. Segna quelli che hai già superato: non entrano più nel piano. Puoi saltare questo passo.',
   lezioni: 'Le scarico da orari.units.it: togli quelle che non segui.',
   ore: 'Il piano mette lo studio solo dentro questi orari.',
   ospedale: 'Studiando guadagni MedlyPoints e costruisci il tuo ospedale. Scegli come ti vedranno gli amici.',
@@ -81,6 +84,25 @@ export function PassoCorso({ imp }) {
         </div>
       </div>
       <p className="text-dettaglio text-testo-3">Gli esami arrivano dal piano di studi 2025/26 di UniTS.</p>
+    </div>
+  );
+}
+
+// Esami dell'anno scelto: spuntati quelli già superati (salvati come nella pagina Esami, con la data di oggi).
+export function PassoEsami({ imp }) {
+  const chiave = `${imp.corso}|${imp.anno}`;
+  const esami = pianiDi(imp).filter((e) => e.corso === imp.corso && e.anno === imp.anno);
+  const superati = superatiDi(imp, chiave);
+  return (
+    <div className="grid gap-1">
+      {esami.length ? esami.map((e) => (
+        <Spunta key={e.nome} etichetta={nomeLeggibile(e.nome)} checked={superati.includes(e.nome)}
+          onChange={(si) => {
+            const attuali = leggi(CHIAVI.impostazioni, {});
+            const nuovo = si ? segnaSuperato(attuali, chiave, e.nome, oggiLocale()) : togliSuperato(attuali, chiave, e.nome);
+            salva({ superati: nuovo.superati, superatiQuando: nuovo.superatiQuando });
+          }} />
+      )) : <p className="text-dettaglio text-testo-3">Nessun esame per questo anno: puoi andare avanti.</p>}
     </div>
   );
 }
@@ -249,7 +271,7 @@ export function Configurazione({ onFinita }) {
           </header>
           {passo === 'ore' ? <PassoOre imp={imp} /> : (
             <section className="rounded-scheda bg-superficie p-5 shadow-scheda">
-              {passo === 'corso' ? <PassoCorso imp={imp} /> : passo === 'lezioni' ? <PassoLezioni imp={imp} />
+              {passo === 'corso' ? <PassoCorso imp={imp} /> : passo === 'esami' ? <PassoEsami imp={imp} /> : passo === 'lezioni' ? <PassoLezioni imp={imp} />
                 : <ProfiloGioco profilo={cacheGiocatore().profilo} onFatto={() => vai(1)} idForm="form-profilo-gioco" senzaPulsanti />}
             </section>
           )}

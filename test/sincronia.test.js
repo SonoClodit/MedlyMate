@@ -98,3 +98,11 @@ test('unisciStati: una modifica fatta su un altro dispositivo arriva comunque', 
   const remoto = { impostazioni: { anno: 2 } };
   assert.deepEqual(unisciStati(base, locale, remoto).impostazioni, { anno: 2 });
 });
+
+// Il setup: corso, esami (saltabile), lezioni, ore, ospedale. Il passo esami viene dopo il corso.
+test('setup: il passo esami viene dopo il corso e prima delle lezioni', async () => {
+  const { PASSI, passoConfigurazione } = await import('../src/core/sincronia.js');
+  assert.deepEqual(PASSI, ['corso', 'esami', 'lezioni', 'ore', 'ospedale']);
+  assert.equal(passoConfigurazione({ passo: 'esami' }), 'esami');
+  assert.equal(passoConfigurazione({ passo: 'passo-che-non-esiste' }), 'corso');
+});
