@@ -67,7 +67,7 @@ test('prossima materia: la quota aperta con la scadenza più stretta', () => {
 
 test('la quota resta ferma: Focus e spunte di oggi non la cambiano', () => {
   const piani = [{ corso: 'M', anno: 1, nome: 'ANATOMIA', cfu: 13, tipo: 'misto' }];
-  const imp = { corso: 'M', anno: 1, oreStudio: { feriali: 8, weekend: 8 } };
+  const imp = { corso: 'M', anno: 1, oreStudio: { 0: 8, 1: 8, 2: 8, 3: 8, 4: 8, 5: 8, 6: 8 } };
   const appelli = { ANATOMIA: { appelli: ['2027-01-18'], scelto: '2027-01-18' } };
   const g = (fatti) => calcolaGiornata({ oggi, imp, piani, appelli, fatti, chiave: 'M|1' });
   const prima = g({}).quoteOggi;
