@@ -2,7 +2,7 @@
 import { useEffect, useMemo } from 'react';
 import { pianiDi } from './piani.js';
 import { calcolaGiornata } from '@core/calcolo.js';
-import { giornata, minutiFatti } from '@core/oggi.js';
+import { giornata } from '@core/oggi.js';
 import { avanzamentoOggi } from '@core/avanzamento.js';
 import { riepilogoEsami } from '@core/esami.js';
 import { opzioniDel } from '@core/occupazioni.js';
@@ -44,27 +44,10 @@ export function useGiornata(oggi) {
   return d;
 }
 
-// «Segna fatta» su una materia di oggi o su un richiamo: la regola sta in segnaSessione (src/core/giorno.js).
-// Riceve l'id della sessione mostrata in Oggi.
-export function cambiaFatto(id, d, oggi) {
-  const fatti = leggi(CHIAVI.fatti, {});
-  const s = d.g.daFare.find((x) => x.id === id);
-  if (!s) return null;
-  const materia = s.tipo === 'richiamo' ? materiaRichiamo(fatti, s) : d.avanzamento.materie.find((m) => m.esameId === s.esameId);
-  if (!materia) return null;
-  const r = segnaSessione({ fatti, materia, oggi });
+// «Segna fatta» su una materia di oggi (o su un richiamo, stessa forma): la regola sta in segnaSessione
+// (src/core/giorno.js). Ripetuta, toglie la spunta.
+export function cambiaFatto(materia, oggi) {
+  const r = segnaSessione({ fatti: leggi(CHIAVI.fatti, {}), materia, oggi });
   scrivi(CHIAVI.fatti, r.fatti);
   return r;
-}
-
-// Il richiamo non è in quota: si spunta e si toglie il suo blocco.
-function materiaRichiamo(fatti, s) {
-  const minuti = s.minuti;
-  const resta = Math.max(0, minuti - minutiFatti(fatti, s.blocco));
-  return { esameId: s.esameId, resta, blocchi: [{ id: s.blocco, minuti }], segnati: fatti[s.blocco] ? [s.blocco] : [] };
-}
-
-// Annulla la chiusura di un blocco parziale: torna lo stato che c'era prima di «Segna fatta».
-export function annullaChiusura(prima) {
-  scrivi(CHIAVI.fatti, prima);
 }
