@@ -2,7 +2,7 @@
 // Sotto il piano esami: si sceglie l'anno, si mettono le date degli appelli e si vedono le ore. Gli esami superati escono
 // dal piano e restano nel libretto. Semestri e moduli vengono dal piano di studi ufficiale: lo studente può solo unire
 // i moduli che si fanno lo stesso giorno (o separarli di nuovo).
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { PulsanteFocus } from '../componenti/AvvioFocus.jsx';
 import { pianiDi } from '../dati/piani.js';
 import { ANNI_CORSO } from '@core/annoCorso.js';
@@ -643,6 +643,15 @@ function LibrettoCard({ imp, onApri }) {
   );
 }
 
+// Computer (dal breakpoint desktop): il blocco degli appelli degli amici va nella colonna di sinistra.
+function useDesktop() {
+  const q = '(min-width: 1180px)';
+  return useSyncExternalStore(
+    (cb) => { const m = window.matchMedia(q); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); },
+    () => window.matchMedia(q).matches,
+  );
+}
+
 export function Esami({ d, oggi }) {
   const { imp, esami } = d;
   const [annoP, setAnnoP] = useState(imp.anno); // anno del piano esami mostrato sotto il libretto
@@ -706,6 +715,33 @@ export function Esami({ d, oggi }) {
     setToast(r.esito.errore ? r.esito.errore : 'Appello aggiunto: l’esame è nel piano');
   };
 
+  const bloccoAmici = corrente ? (
+          <section aria-labelledby="titolo-amici" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+            <h3 id="titolo-amici" className="text-[1.1rem] font-[650] leading-snug">Appelli degli amici</h3>
+            {!amici.attivo ? (
+              <p className="m-0 text-[0.92rem] text-testo-2">Con il profilo di gioco vedi le date che i tuoi amici del {nomeAnno(imp.anno)} hanno scelto e le aggiungi con un tocco.</p>
+            ) : (
+              <>
+                <AppelliConAmici imp={imp} condividi={amici.condividi} />
+                {proposteElenco.length ? (
+                  <ul aria-label="Appelli proposti dagli amici" className="m-0 grid list-none gap-2 p-0">
+                    {proposteElenco.map((x) => (
+                      <li key={`${x.id}${x.data}`} className="flex min-h-12 items-center gap-2 rounded-riga bg-superficie-2 py-1 pl-3 pr-1">
+                        <span className="grid min-w-0 flex-1">
+                          <span className="truncate text-[0.92rem] font-semibold">{nomeParte(x.g, x.e)}</span>
+                          <span className="truncate text-dettaglio text-testo-3 numeri">{dataLunga(x.data)} · {x.nomi.join(', ')}</span>
+                        </span>
+                        <Pulsante variante="secondario" className="!h-11 !bg-superficie !px-3.5 !text-[0.85rem]" aria-label={`Aggiungi l’appello del ${dataLunga(x.data)} di ${nomeParte(x.g, x.e)}, proposto da ${x.nomi.join(', ')}`} onClick={() => aggiungiDaAmici(x)}>Aggiungi</Pulsante>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="m-0 text-[0.92rem] text-testo-2">Nessuna data nuova dai tuoi amici.</p>}
+              </>
+            )}
+          </section>
+  ) : null;
+
+  const desktop = useDesktop();
   return (
     <Proposte.Provider value={proposte}>
     <div className="grid gap-8 pt-2 tablet:gap-10">
@@ -783,6 +819,7 @@ export function Esami({ d, oggi }) {
                 </div>
               )}
             </section>
+            {desktop && bloccoAmici}
           </div>
 
           <div className="grid gap-5 tablet:gap-6">
@@ -813,31 +850,7 @@ export function Esami({ d, oggi }) {
               )}
             </section>
 
-            {corrente && (
-              <section aria-labelledby="titolo-amici" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
-                <h3 id="titolo-amici" className="text-[1.1rem] font-[650] leading-snug">Appelli degli amici</h3>
-                {!amici.attivo ? (
-                  <p className="m-0 text-[0.92rem] text-testo-2">Con il profilo di gioco vedi le date che i tuoi amici del {nomeAnno(imp.anno)} hanno scelto e le aggiungi con un tocco.</p>
-                ) : (
-                  <>
-                    <AppelliConAmici imp={imp} condividi={amici.condividi} />
-                    {proposteElenco.length ? (
-                      <ul aria-label="Appelli proposti dagli amici" className="m-0 grid list-none gap-2 p-0">
-                        {proposteElenco.map((x) => (
-                          <li key={`${x.id}${x.data}`} className="flex min-h-12 items-center gap-2 rounded-riga bg-superficie-2 py-1 pl-3 pr-1">
-                            <span className="grid min-w-0 flex-1">
-                              <span className="truncate text-[0.92rem] font-semibold">{nomeParte(x.g, x.e)}</span>
-                              <span className="truncate text-dettaglio text-testo-3 numeri">{dataLunga(x.data)} · {x.nomi.join(', ')}</span>
-                            </span>
-                            <Pulsante variante="secondario" className="!h-11 !bg-superficie !px-3.5 !text-[0.85rem]" aria-label={`Aggiungi l’appello del ${dataLunga(x.data)} di ${nomeParte(x.g, x.e)}, proposto da ${x.nomi.join(', ')}`} onClick={() => aggiungiDaAmici(x)}>Aggiungi</Pulsante>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : <p className="m-0 text-[0.92rem] text-testo-2">Nessuna data nuova dai tuoi amici.</p>}
-                  </>
-                )}
-              </section>
-            )}
+            {!desktop && bloccoAmici}
           </div>
         </div>
       </section>
