@@ -418,3 +418,8 @@ Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi passwor
 ## A-06 e M-02 (23/12/2026)
 - **A-06 fatto**: tab di Piano, Amici, Novità, Profilo, Configurazione, Esami, Focus (Riepilogo) e radio di moduli, ProfiloGioco, Check-in hanno roving tabindex: una sola voce raggiungibile con Tab per gruppo, le altre con frecce (gestore unico in `componenti/tastiera.js`). Se nel gruppo nessuna voce è scelta, la prima resta raggiungibile. Verificato nel browser sul profilo: ogni gruppo ha 1 voce con `tabIndex 0`, nessun errore in console.
 - **M-02 fatto nel codice, da vedere**: la spunta di «Segna fatta» si disegna con `pathLength` (`schermate/Oggi.jsx`), la moneta fa un salto di 6 px. Con riduci movimento non si muove. Il profilo di prova non ha studio oggi, quindi non l'ho visto animarsi nel browser: da verificare su iPhone.
+
+## Chiusura successiva (23/12/2026)
+- **C-02 già chiuso nel codice**: «Non ora» nel foglio notifiche (`componenti/Notifiche.jsx`, `App.jsx` `rimandaNotifiche`) rimanda di 3 giorni la prima volta e di 7 le volte dopo, ricordato sul dispositivo.
+- **D-05 già chiuso nel codice**: il «+10» di «Segna fatta» in Oggi è sempre in oro (`text-moneta-testo`), anche prima di spuntare.
+- **Restano aperti, con motivo**: A-03, C-01, U-03, U-05 (decisioni di prodotto); C-09, C-12 (serve il tuo permesso per ridistribuire `avvisa-amici`); U-14 (da costruire con test prima); tutti i punti marcati I (verifica su iPhone/iPad); pubblicazione su `main` (solo con il tuo «Pubblica»).
