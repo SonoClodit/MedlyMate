@@ -1,14 +1,25 @@
 // Controlli dei moduli: campi di testo, selettori nativi, scelte a segmenti, spunte. Bersagli ≥ 44 px.
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Indicatore } from './Indicatore.jsx';
 import { Icona } from './Icona.jsx';
 
 export const CAMPO = 'campo h-12 w-full min-w-0 rounded-campo px-3.5 text-[1rem] outline-none transition-shadow focus:shadow-[inset_0_0_0_2px_var(--grafica)]';
 
-export function Campo({ etichetta, aiuto, id, className = '', ...resto }) {
+export function Campo({ etichetta, aiuto, id, className = '', mostrabile = false, ...resto }) {
   const auto = useId();
   const i = id ?? auto;
+  const [vista, setVista] = useState(false);
   if (aiuto) resto['aria-describedby'] = `${i}-aiuto`; // il suggerimento viene letto insieme al campo
+  if (mostrabile) return (
+    <div className={`grid min-w-0 gap-1.5 ${className}`}>
+      <label htmlFor={i} className="text-[0.9rem] font-semibold text-testo-2">{etichetta}</label>
+      <div className="relative min-w-0">
+        <input id={i} className={`${CAMPO} pr-14`} {...resto} type={vista ? 'text' : 'password'} />
+        <button type="button" onClick={() => setVista((v) => !v)} aria-pressed={vista} aria-label={vista ? 'Nascondi password' : 'Mostra password'}
+          className="absolute right-1 top-1/2 h-11 -translate-y-1/2 rounded-full px-3 text-[0.85rem] font-bold text-azione">{vista ? 'Nascondi' : 'Mostra'}</button>
+      </div>
+    </div>
+  );
   return (
     <div className={`grid min-w-0 gap-1.5 ${className}`}>
       <label htmlFor={i} className="text-[0.9rem] font-semibold text-testo-2">{etichetta}</label>

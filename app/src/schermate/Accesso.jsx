@@ -101,7 +101,7 @@ export function Accesso({ esitoIniziale, onEntrato }) {
           <Campo etichetta="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" spellCheck={false}
             value={email} onChange={(e) => setEmail(e.target.value)} required aria-describedby="accesso-esito" />
           {t.password && (
-            <Campo etichetta="Password" type="password" autoComplete={t.password} minLength={modo === 'registrati' ? 8 : undefined}
+            <Campo etichetta="Password" type="password" mostrabile autoComplete={t.password} minLength={modo === 'registrati' ? 8 : undefined}
               value={password} onChange={(e) => setPassword(e.target.value)} required aria-describedby="accesso-esito" />
           )}
           <Esito id="accesso-esito" esito={esito} />
@@ -133,7 +133,7 @@ export function NuovaPassword({ onFatto }) {
       <section aria-labelledby="titolo-nuova" className="grid gap-4 rounded-scheda bg-superficie p-5 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.8),inset_0_0_0_1px_var(--linea)] tablet:p-7">
         <h2 id="titolo-nuova" className="text-sezione font-[650]">Scegli una nuova password</h2>
         <form onSubmit={invia} noValidate className="grid gap-4">
-          <Campo etichetta="Nuova password" type="password" autoComplete="new-password" minLength={8} value={password}
+          <Campo etichetta="Nuova password" type="password" mostrabile autoComplete="new-password" minLength={8} value={password}
             onChange={(e) => setPassword(e.target.value)} required aria-describedby="nuova-esito" />
           <Esito id="nuova-esito" esito={esito} />
           <Pulsante type="submit" disabled={inCorso} className="w-full">{inCorso ? 'Un momento…' : 'Salva la password'}</Pulsante>

@@ -6,11 +6,13 @@ import './dati/installazione.js'; // prima di tutto: il browser offre "Installa"
 import { avvisaNuovaVersione } from './dati/aggiornamento.js';
 import App from './App.jsx';
 import { AvvisoProvider } from './componenti/Avviso.jsx';
+import { gestisciFrecce } from './componenti/tastiera.js';
 import './stile.css';
 
 // Niente zoom con il pizzico (Safari su iPhone e iPad ignora user-scalable=no) né con ctrl + rotella su computer:
 // MedlyMate si usa come un'app. La scena 3D usa il dito per ruotare, non questi eventi.
 for (const tipo of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(tipo, (e) => e.preventDefault(), { passive: false });
+document.addEventListener('keydown', gestisciFrecce); // schede e scelte unica: frecce, Home, Fine
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 // Il respiro della luce in Focus si ferma quando l'app non è visibile: niente animazioni in loop sullo sfondo
