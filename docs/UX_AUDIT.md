@@ -328,3 +328,10 @@ Residuo noto: con il testo al 200% restano 94 px di scorrimento orizzontale nel 
 | A-08, A-09 | suggerimenti dei campi collegati con `aria-describedby`; tolto `autoFocus` dal campo data di Esami | axe 0 violazioni |
 
 Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi password), U-05, U-06, U-07/U-08, U-12, U-14, testi C-10…C-17. Le notifiche degli amici (C-12) sono scritte nella funzione `avvisa-amici` di Supabase: cambiarle vuol dire ridistribuire la funzione, quindi serve la tua autorizzazione.
+
+## Stato del gruppo D (responsive), verificato con dati caricati
+
+- **D-01 Turno a 1280**: risolto. Il percorso di oggi resta sempre nella colonna destra, con un messaggio quando non c'è studio (commit `650cfd8`).
+- **D-02 Esami a 1280**: risolto. Sul computer «Appelli degli amici» va sotto «In preparazione», così le colonne finiscono quasi alla stessa altezza. Sotto 1180 px resta a destra (commit con la sigla D-02 nel messaggio).
+- **D-03 e D-04**: già risolti nel codice (Ospedale a due colonne da 768 px; Profilo a due colonne a 1280 px).
+- **Q-01 overflow a 320/375 px**: nessuna schermata scrolla orizzontalmente. Nel Profilo le schede di sezione scorrono dentro la propria barra (`overflow-x-auto`), come previsto.
