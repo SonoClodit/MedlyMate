@@ -27,7 +27,7 @@ export function CambiaMateria({ a, d, oggi, onChiudi }) {
     return `Attenzione: così ${rischi.map((r) => `${nome.get(r.esameId)} va a rischio di ${formatoDurata(Math.round(r.mancantiMin / 15) * 15 || r.mancantiMin)}`).join(', ')}`;
   };
   const Voce = ({ titolo, sotto, onClick }) => (
-    <li><button type="button" onClick={onClick} className="grid min-h-14 w-full gap-0.5 rounded-2xl px-3 py-2 text-left hover:bg-superficie-2">
+    <li><button type="button" onClick={onClick} className="grid min-h-14 w-full gap-0.5 rounded-riga px-3 py-2 text-left hover:bg-superficie-2">
       <span className="font-bold">{titolo}</span><span className="text-dettaglio text-testo-3">{sotto}</span>
     </button></li>
   );

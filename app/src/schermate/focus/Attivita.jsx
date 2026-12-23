@@ -48,7 +48,7 @@ function Voce({ o, onScegli, attuale }) {
   return (
     <li>
       <button type="button" onClick={() => onScegli(o)} aria-current={attuale ? 'true' : undefined}
-        className={`focus-premi flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl px-3 py-2 text-left transition-colors ${attuale ? 'bg-white/[0.06] shadow-[inset_0_0_0_1px_var(--focus-linea)]' : 'hover:bg-white/5'}`}>
+        className={`focus-premi flex min-h-14 w-full items-center justify-between gap-3 rounded-riga px-3 py-2 text-left transition-colors ${attuale ? 'bg-white/[0.06] shadow-[inset_0_0_0_1px_var(--focus-linea)]' : 'hover:bg-white/5'}`}>
         <span className="grid min-w-0">
           <span className="truncate font-bold">{o.nome}</span>
           <span className="text-dettaglio text-focus-testo-2 numeri">

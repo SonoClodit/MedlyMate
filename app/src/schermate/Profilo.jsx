@@ -145,7 +145,7 @@ function Account({ onEsci }) {
     <Sezione id="sez-account" titolo="Account" descrizione={<>Sei entrato come <b className="text-testo">{io.email}</b>. I dati si salvano anche nel tuo account e passano tra iPhone e iPad.</>}>
       <div><Pulsante variante="secondario" disabled={inCorso} onClick={() => esci(false)}>{inCorso ? 'Esco…' : 'Esci'}</Pulsante></div>
       {inSospeso && (
-        <div role="alert" ref={(e) => e?.scrollIntoView({ block: 'center', behavior: 'smooth' })} className="scroll-mt-24 rounded-2xl border-2 border-recupero p-3 text-dettaglio text-testo">
+        <div role="alert" ref={(e) => e?.scrollIntoView({ block: 'center', behavior: 'smooth' })} className="scroll-mt-24 rounded-riga border-2 border-recupero p-3 text-dettaglio text-testo">
           <p className="font-semibold">Alcune modifiche non sono ancora nel tuo account.</p>
           <p className="mt-1 text-testo-2">Sei senza rete o il salvataggio non è riuscito. Se esci adesso le perdi. Torna online e riprova, oppure esci comunque.</p>
           <div className="mt-2 flex flex-wrap gap-2">

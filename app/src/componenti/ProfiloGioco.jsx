@@ -11,6 +11,7 @@ import { nomeLibero, salvaProfilo, rimandaProfilo } from '../dati/gioco.js';
 import { Pulsante } from './base.jsx';
 import { Campo } from './moduli.jsx';
 import { Icona } from './Icona.jsx';
+import { Interruttore } from './Interruttore.jsx';
 
 const Ospedale3D = lazy(() => import('../ospedale3d/Ospedale3D.jsx'));
 
@@ -112,11 +113,8 @@ export function ProfiloGioco({ profilo, punti = 0, livello = 1, onFatto, testoSa
 
       <SceltaFacciata valore={facciata} onCambia={setFacciata} />
 
-      <label className="flex min-h-12 cursor-pointer items-start gap-3">
-        <input type="checkbox" checked={inClassifica} onChange={(e) => setInClassifica(e.target.checked)} className="peer sr-only" />
-        <span aria-hidden="true" className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-[7px] text-su-azione bordo-sottile peer-checked:bg-grafica transition-colors duration-200 peer-checked:shadow-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-grafica [&>svg]:scale-50 [&>svg]:opacity-0 [&>svg]:transition-[opacity,transform] [&>svg]:duration-200 [&>svg]:ease-[cubic-bezier(0.32,0.72,0,1)] peer-checked:[&>svg]:scale-100 peer-checked:[&>svg]:opacity-100">
-          <Icona nome="spunta" size={16} />
-        </span>
+      <label className="flex min-h-12 items-center gap-3">
+        <Interruttore role="switch" checked={inClassifica} onChange={(e) => setInClassifica(e.target.checked)} />
         <span className="grid gap-0.5">
           <span className="text-[0.95rem] font-semibold">Compari nella classifica di tutti</span>
           <span className="text-dettaglio text-testo-3">Gli amici ti vedono comunque. Gli altri vedono solo nome utente, nome dell’ospedale, punti e livello: mai esami, ore o email.</span>

@@ -156,7 +156,7 @@ export function PannelloNovita({ n, onChiudi }) {
             </>
           ) : (
             <>
-              <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-grafica/15 text-azione"><Icona nome="novita" size={22} /></span>
+              <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-riga bg-grafica/15 text-azione"><Icona nome="novita" size={22} /></span>
               <div className="min-w-0 flex-1">
                 <h2 className="text-[1.15rem] font-[700] leading-tight">Novità & Avvisi</h2>
                 <p role="status" className="mt-0.5 flex items-center gap-1.5 text-dettaglio font-semibold text-testo-3">

@@ -206,7 +206,7 @@ function PulsanteFuoriFocus({ onClick }) {
   const ridotto = useReducedMotion();
   return (
     <motion.button type="button" onClick={onClick} whileTap={ridotto ? undefined : { scale: 0.98 }} transition={molle.tocco}
-      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-grafica/45 bg-superficie-2 px-4 py-2.5 text-[0.95rem] font-medium text-testo hover:border-grafica">
+      className="flex h-11 w-full items-center justify-center gap-2 rounded-riga border border-grafica/45 bg-superficie-2 px-4 text-[0.95rem] font-medium text-testo hover:border-grafica">
       <Icona nome="piu" size={18} className="text-azione" />Ho studiato fuori da Focus
     </motion.button>
   );

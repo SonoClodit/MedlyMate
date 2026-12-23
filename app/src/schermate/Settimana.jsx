@@ -98,8 +98,8 @@ export function Settimana({ d, oggi }) {
             return (
               <li key={g.data}>
                 <button type="button" aria-haspopup="dialog" onClick={() => setAperto(g.data)}
-                  className="grid min-h-14 w-full grid-cols-[52px_minmax(0,1fr)_20px] items-center gap-x-3 rounded-2xl py-2.5 pr-1 text-left transition-colors hover:bg-superficie-2 active:bg-superficie-2">
-                  <span className={`grid h-12 place-content-center justify-items-center rounded-2xl leading-none ${g.oggi ? 'bg-azione text-su-azione' : ''}`}>
+                  className="grid min-h-14 w-full grid-cols-[52px_minmax(0,1fr)_20px] items-center gap-x-3 rounded-riga py-2.5 pr-1 text-left transition-colors hover:bg-superficie-2 active:bg-superficie-2">
+                  <span className={`grid h-12 place-content-center justify-items-center rounded-riga leading-none ${g.oggi ? 'bg-azione text-su-azione' : ''}`}>
                     <span className={`text-[0.75rem] font-bold ${g.oggi ? '' : 'text-testo-3'}`}>{g.breve}</span>
                     <span className="font-display text-[1.15rem] font-semibold numeri">{g.numero}</span>
                   </span>
