@@ -115,7 +115,7 @@ function Meta({ etichetta, valore, serve }) {
   const quota = serve ? Math.min(1, valore / serve) : 1;
   return (
     <div className="grid gap-1">
-      <div className="flex items-baseline justify-between text-[0.88rem]"><span className="font-semibold">{etichetta}</span><span className="font-semibold text-testo-2 numeri">{Math.min(valore, serve)} su {serve}</span></div>
+      <div className="flex items-baseline justify-between text-[0.88rem]"><span className="font-semibold">{etichetta}</span><span className="font-semibold text-testo numeri">{Math.min(valore, serve)} su {serve}</span></div>
       <div className="h-2 overflow-hidden rounded-full bg-traccia" role="progressbar" aria-label={etichetta} aria-valuemin={0} aria-valuemax={serve} aria-valuenow={Math.min(valore, serve)}>
         <div className="h-full rounded-full bg-grafica" style={{ width: `${Math.max(quota ? 3 : 0, quota * 100)}%` }} />
       </div>
@@ -157,7 +157,7 @@ function Percorso({ p, prossima = null }) {
       <div className="flex items-center gap-3">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tenue font-display text-[1.15rem] font-bold text-azione numeri" aria-hidden="true">{p.livello.livello}</span>
         <span className="grid min-w-0 flex-1 gap-1">
-          <span className="font-bold">Livello <span className="sr-only">{p.livello.livello}</span><span className="font-semibold text-testo-3 numeri" aria-hidden="true">· {p.livello.manca} punti al {p.livello.livello + 1}</span><span className="sr-only">, {p.livello.manca} punti al {p.livello.livello + 1}</span></span>
+          <span className="font-bold">Livello <span className="sr-only">{p.livello.livello}</span><span className="font-semibold text-testo-2 numeri" aria-hidden="true">· {p.livello.manca} punti al {p.livello.livello + 1}</span><span className="sr-only">, {p.livello.manca} punti al {p.livello.livello + 1}</span></span>
           <span className="h-1.5 overflow-hidden rounded-full bg-traccia"><span className="block h-full rounded-full bg-grafica" style={{ width: `${Math.max(3, quota * 100)}%` }} /></span>
         </span>
         <Icona nome="freccia" size={16} className="text-testo-3" />
@@ -204,7 +204,7 @@ function Cantieri({ o }) {
     <section aria-labelledby="cantieri" className="grid gap-2 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="cantieri" className="text-[1rem] font-bold">Cantieri</h2>
-        <span className="text-dettaglio font-semibold text-testo-3 numeri">{o.cantieri.length} di {tot} {tot === 1 ? 'costruttore' : 'costruttori'} al lavoro</span>
+        <span className="text-dettaglio font-semibold text-testo-2 numeri">{o.cantieri.length} di {tot} {tot === 1 ? 'costruttore' : 'costruttori'} al lavoro</span>
       </div>
       {o.cantieri.length === 0
         ? <p className="m-0 text-dettaglio text-testo-3">Nessun lavoro in corso: scegli un reparto da costruire.</p>
@@ -478,7 +478,7 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita, onPia
       <section aria-labelledby="grp-speciali" className="grid gap-2">
         <div className="flex items-baseline justify-between gap-3 border-b border-linea pb-1.5">
           <h3 id="grp-speciali" className="font-sans text-[1rem] font-bold tracking-normal">Con gli amici</h3>
-          <span className="text-dettaglio font-semibold text-testo-3 numeri">{sessioniInsieme} {sessioniInsieme === 1 ? 'sessione' : 'sessioni'} insieme</span>
+          <span className="text-dettaglio font-semibold text-testo-2 numeri">{sessioniInsieme} {sessioniInsieme === 1 ? 'sessione' : 'sessioni'} insieme</span>
         </div>
         <p className="flex items-start gap-2 rounded-riga bg-tenue px-3 py-2.5 text-[0.9rem] text-testo">
           <Icona nome="amici" size={18} className="mt-0.5 shrink-0 text-azione" />

@@ -120,8 +120,8 @@ function Metriche({ d, percorso }) {
         <p className="m-0 grid gap-0.5 px-3"><span className="font-display text-[1.45rem] font-bold leading-none numeri">{percorso?.attivo ? percorso.livello.livello : '–'}</span><span className="text-[0.75rem] font-semibold text-testo-3">{percorso?.attivo ? 'livello' : 'gioco spento'}</span></p>
       </div>
       <Barra valore={totale.contato} massimo={totale.quota} etichetta="Studio di oggi" />
-      <p className="m-0 flex justify-between text-dettaglio font-semibold text-testo-3 numeri" aria-hidden="true"><span>Avanzamento di oggi</span><span>{Math.round(totale.frazione * 100)}%</span></p>
-      {totale.inPiu > 0 && <p className="m-0 text-dettaglio font-semibold text-testo-3 numeri">{ore(totale.inPiu)} in più, bene.</p>}
+      <p className="m-0 flex justify-between text-dettaglio font-semibold text-testo numeri" aria-hidden="true"><span>Avanzamento di oggi</span><span>{Math.round(totale.frazione * 100)}%</span></p>
+      {totale.inPiu > 0 && <p className="m-0 text-dettaglio font-semibold text-testo numeri">{ore(totale.inPiu)} in più, bene.</p>}
     </Scheda>
   );
 }
@@ -237,7 +237,7 @@ function Percorso({ d, oggi, richiami, onAvvia, onCambia, onAutonomo }) {
       <div className="flex items-center justify-between gap-4">
         <div className="grid min-w-0 gap-0.5">
           <h2 id="giornata-titolo" className="whitespace-nowrap text-sezione font-[650]">Il percorso di oggi</h2>
-          {materie.length > 0 && <span className="whitespace-nowrap text-dettaglio font-semibold text-testo-3 numeri">{fatte} di {materie.length} {materie.length === 1 ? 'materia' : 'materie'}</span>}
+          {materie.length > 0 && <span className="whitespace-nowrap text-dettaglio font-semibold text-testo numeri">{fatte} di {materie.length} {materie.length === 1 ? 'materia' : 'materie'}</span>}
         </div>
         {materie.length > 0 && fatte === materie.length && <Sigillo size={48} className="shrink-0" />}
       </div>

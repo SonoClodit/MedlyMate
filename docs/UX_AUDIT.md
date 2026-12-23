@@ -365,3 +365,9 @@ Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi passwor
 ## Stato del gruppo C, voce D-07
 
 - **D-07 testo informativo grigio**: parziale. Il pavimento di 12 px è già applicato (`t-etichetta`, classi `text-[0.75rem]`). Nella schermata Esami i dati chiave (CFU dei gruppi, CFU degli esami senza data, conteggi "su N superati" e "su N" del libretto) passano a `text-testo` con peso 600; il testo di contorno resta `text-testo-3`. Le altre schermate (Oggi, Ospedale, Amici, Profilo, Focus) hanno ancora i valori `text-testo-3` e vanno riviste una per una.
+
+## D-07 esteso a Oggi e Ospedale
+
+- **Oggi**: «Avanzamento di oggi» con la percentuale, «N in più» e «N di N materie» passano a `text-testo` con peso 600. Le tre cifre in cima (minuti, materie, livello) erano già in grassetto e restano.
+- **Ospedale**: la percentuale dei reparti «X su Y» passa a `text-testo`; «N punti al N+1», «N di N costruttori al lavoro» e «N sessioni insieme» passano a `text-testo-2` con peso 600.
+- Restano `text-testo-3` le righe di orario e di dettaglio (Oggi, righe del turno) e i testi di spiegazione. Focus, Amici e Profilo non sono ancora stati rivisti.
