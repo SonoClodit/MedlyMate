@@ -156,7 +156,9 @@ function RigaMateria({ v, m, onAvvia, onSegna, onCambia }) {
   const punti = !nuovoSistema() && (
     <span className="relative inline-flex shrink-0 items-center gap-1 font-display text-[0.9rem] font-bold numeri text-moneta-testo"
       aria-label={fatta ? `Guadagnati ${PUNTI.sessione} MedlyPoints` : `Vale ${PUNTI.sessione} MedlyPoints`}>
-      <Moneta size={18} />+{PUNTI.sessione}
+      <motion.span key={volo} className="inline-flex" initial={{ y: 0 }} animate={{ y: volo > 0 && !ridotto ? [0, -6, 0] : 0 }} transition={{ duration: 0.4, ease: curvaUscita }}>
+        <Moneta size={18} />
+      </motion.span>+{PUNTI.sessione}
       <AnimatePresence>
         {volo > 0 && (
           <motion.span key={volo} aria-hidden="true" initial={{ opacity: 1, y: 0 }} animate={{ opacity: 0, y: ridotto ? 0 : -18 }} exit={{ opacity: 0 }}
@@ -197,7 +199,7 @@ function RigaMateria({ v, m, onAvvia, onSegna, onCambia }) {
           <motion.button type="button" whileTap={ridotto ? undefined : { scale: 0.97 }} transition={molle.tocco} onClick={() => { if (!fatta) setVolo((n) => n + 1); onSegna(); }} aria-pressed={fatta}
             aria-label={`${fatta ? 'Fatta, annulla' : 'Segna fatta'}: ${v.esame}`}
             className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[0.88rem] font-bold transition-colors ${fatta ? 'bg-grafica/15 text-grafica bordo-sottile hover:bg-grafica/25' : 'bg-superficie text-testo-2 bordo-sottile hover:text-azione active:bg-tenue'}`}>
-            <motion.span key={String(fatta)} initial={ridotto ? false : { scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={molle.tasto} className="grid place-items-center"><Icona nome="spunta" size={16} /></motion.span>{fatta ? 'Fatta · Annulla' : 'Segna fatta'}
+            <motion.span key={String(fatta)} initial={ridotto ? false : { scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={molle.tasto} className="grid place-items-center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><motion.path d="m5 12.5 4.5 4.5L19 7.5" initial={ridotto || !fatta ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25, ease: curvaUscita }} /></svg></motion.span>{fatta ? 'Fatta · Annulla' : 'Segna fatta'}
           </motion.button>
         )}
         {onCambia && (!fatta || annullabile) && (

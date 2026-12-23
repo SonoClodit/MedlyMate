@@ -180,7 +180,7 @@ export function PannelloNovita({ n, onChiudi }) {
                 {SCHEDE.map(([id, nome, icona, conta, corto]) => {
                   const on = scheda === id;
                   return (
-                    <button key={id} type="button" role="tab" id={`nov-tab-${id}`} aria-selected={on} aria-controls="nov-lista" onClick={() => setScheda(id)}
+                    <button key={id} type="button" role="tab" id={`nov-tab-${id}`} tabIndex={on ? 0 : -1} aria-selected={on} aria-controls="nov-lista" onClick={() => setScheda(id)}
                       className={`relative flex h-11 items-center justify-center gap-1.5 rounded-full px-2 text-[0.88rem] font-bold transition-colors duration-200 ${on ? 'text-su-azione' : 'text-testo-2'}`}>
                       <Indicatore attivo={on} gruppo="tab-novita" className="bg-azione" />
                       <Icona nome={icona} size={16} className="relative shrink-0" />

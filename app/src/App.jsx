@@ -207,7 +207,7 @@ function Planner({ d, oggi }) {
         </div>
         <div role="tablist" aria-label="Sezioni del Piano" className="grid grid-cols-2 gap-1 rounded-full bg-superficie-2 p-1">
           {SCHEDE_PLANNER.map(([v, n]) => (
-            <button key={v} type="button" role="tab" id={`tab-${v}`} aria-selected={scheda === v} aria-controls={`pannello-${v}`} onClick={() => scegli(v)}
+            <button key={v} type="button" role="tab" id={`tab-${v}`} tabIndex={scheda === v ? 0 : -1} aria-selected={scheda === v} aria-controls={`pannello-${v}`} onClick={() => scegli(v)}
               className={`relative h-11 rounded-full px-3.5 text-[0.9rem] font-bold transition-colors duration-200 tablet:px-5 ${scheda === v ? 'text-su-azione' : 'text-testo-2'}`}>
               <Indicatore attivo={scheda === v} gruppo="tab-piano" className="bg-azione" /><span className="relative">{n}</span></button>
           ))}

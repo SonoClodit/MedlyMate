@@ -461,7 +461,7 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
           <div role="tablist" aria-label="Sezioni di Community" className="relative grid grid-cols-3 gap-1 rounded-full bg-superficie-2 p-1 tablet:hidden">
             {sotto && <motion.span aria-hidden="true" initial={false} animate={{ x: sotto.x, width: sotto.w }} transition={ridottoSchede ? { duration: 0 } : molle.indicatore} className="absolute bottom-1 left-0 top-1 rounded-full bg-azione" />}
             {SCHEDE.map(([k, n]) => (
-              <button key={k} ref={(el) => { schedaRef.current[k] = el; }} type="button" role="tab" id={`tab-com-${k}`} aria-selected={scheda === k} aria-controls={`pannello-com-${k}`} onClick={() => scegli(k)}
+              <button key={k} ref={(el) => { schedaRef.current[k] = el; }} type="button" role="tab" id={`tab-com-${k}`} tabIndex={scheda === k ? 0 : -1} aria-selected={scheda === k} aria-controls={`pannello-com-${k}`} onClick={() => scegli(k)}
                 className={`relative inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[0.9rem] font-bold transition-colors duration-200 ${scheda === k ? 'text-su-azione' : 'text-testo-2'}`}>
                 <span className="relative">{n}</span>
                 {k === 'amici' && richieste > 0 && <span className="relative grid h-5 min-w-5 place-items-center rounded-full bg-[#C7343A] px-1 text-[0.75rem] font-bold text-white numeri" aria-label={`${richieste} richieste`}>{richieste}</span>}

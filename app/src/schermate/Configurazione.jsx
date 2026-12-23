@@ -53,10 +53,10 @@ export function PassoCorso({ imp }) {
     <div className="grid gap-6">
       <div role="radiogroup" aria-labelledby="etichetta-corso" className="grid gap-2">
         <span id="etichetta-corso" className="text-[0.9rem] font-semibold text-testo-2">Corso di laurea</span>
-        {Object.entries(CORSI).map(([valore, testo]) => {
+        {Object.entries(CORSI).map(([valore, testo], i) => {
           const scelto = imp.corso === valore;
           return (
-            <button key={valore} type="button" role="radio" aria-checked={scelto} onClick={() => corso(valore)}
+            <button key={valore} type="button" role="radio" tabIndex={scelto || (!CORSI[imp.corso] && i === 0) ? 0 : -1} aria-checked={scelto} onClick={() => corso(valore)}
               className={`flex min-h-[68px] items-center gap-3 rounded-riga px-4 py-3 text-left transition-shadow ${scelto ? 'bg-tenue shadow-[inset_0_0_0_2px_var(--grafica)]' : 'bg-superficie-2'}`}>
               <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${scelto ? 'bg-grafica text-su-azione' : 'bordo-sottile bg-superficie'}`} aria-hidden="true">
                 {scelto && <span className="h-2.5 w-2.5 rounded-full bg-su-azione" />}
@@ -72,7 +72,7 @@ export function PassoCorso({ imp }) {
       <div className="grid gap-2">
         <div role="radiogroup" aria-labelledby="etichetta-coorte" className="grid gap-2">
           <span id="etichetta-coorte" className="text-[0.9rem] font-semibold text-testo-2">Coorte</span>
-          <button type="button" role="radio" aria-checked={coorte === '2025'} onClick={() => salva({ coorte: '2025' })}
+          <button type="button" role="radio" tabIndex={0} aria-checked={coorte === '2025'} onClick={() => salva({ coorte: '2025' })}
             className={`flex min-h-12 items-center rounded-riga px-4 py-3 text-left font-bold transition-shadow ${coorte === '2025' ? 'bg-tenue shadow-[inset_0_0_0_2px_var(--grafica)]' : 'bg-superficie-2'}`}>
             2025/26
           </button>

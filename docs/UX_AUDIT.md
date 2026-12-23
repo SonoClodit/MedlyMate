@@ -414,3 +414,7 @@ Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi passwor
   - *Bloccato nel codice*: U-14 (riga «ho spostato X ore» dopo inattività): la funzione di avvio in ritardo non esiste su questo ramo, va costruita con test prima.
   - *Ancora da fare, codice*: A-06 (frecce e roving tabindex su 11 controlli, da fare con un helper unico), M-02 (moneta che salta e spunta che si disegna), D-05, D-06, D-08, D-10, C-14 (testo di «Ho capito» in `AvvisoTappa.jsx`).
   - *Pubblicazione su main*: solo con il tuo «Pubblica».
+
+## A-06 e M-02 (23/12/2026)
+- **A-06 fatto**: tab di Piano, Amici, Novità, Profilo, Configurazione, Esami, Focus (Riepilogo) e radio di moduli, ProfiloGioco, Check-in hanno roving tabindex: una sola voce raggiungibile con Tab per gruppo, le altre con frecce (gestore unico in `componenti/tastiera.js`). Se nel gruppo nessuna voce è scelta, la prima resta raggiungibile. Verificato nel browser sul profilo: ogni gruppo ha 1 voce con `tabIndex 0`, nessun errore in console.
+- **M-02 fatto nel codice, da vedere**: la spunta di «Segna fatta» si disegna con `pathLength` (`schermate/Oggi.jsx`), la moneta fa un salto di 6 px. Con riduci movimento non si muove. Il profilo di prova non ha studio oggi, quindi non l'ho visto animarsi nel browser: da verificare su iPhone.

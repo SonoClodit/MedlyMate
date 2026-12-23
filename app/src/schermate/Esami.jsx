@@ -213,8 +213,8 @@ function FormEsito({ id, nome, chiave, data, soloSuperato = false, onAnnulla, st
       <p className="text-[0.95rem] font-semibold text-testo">{soloSuperato ? <>Hai superato <b>{nomeLeggibile(nome)}</b>?</> : `Com’è andato l’appello del ${dataLunga(data)}?`}</p>
       {!soloSuperato && (
         <div role="radiogroup" aria-label="Esito" className="flex flex-wrap gap-2">
-          {Object.entries(ESITI_TESTO).map(([valore, testo]) => (
-            <button key={valore} type="button" role="radio" aria-checked={esito === valore} onClick={() => { setEsito(valore); setErrore(null); }}
+          {Object.entries(ESITI_TESTO).map(([valore, testo], i) => (
+            <button key={valore} type="button" role="radio" tabIndex={esito === valore || (!ESITI_TESTO[esito] && i === 0) ? 0 : -1} aria-checked={esito === valore} onClick={() => { setEsito(valore); setErrore(null); }}
               className={`inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-[0.9rem] font-bold transition-colors ${esito === valore ? 'bg-azione text-su-azione' : 'bg-superficie text-testo-2 bordo-sottile'}`}>
               {esito === valore && <Icona nome="spunta" size={16} />}{testo}
             </button>

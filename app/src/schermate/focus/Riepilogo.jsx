@@ -32,8 +32,8 @@ const CAMPO = 'min-w-0 rounded-riga bg-white/[0.05] px-3.5 text-[1rem] text-focu
 function Segmentato({ valore, onCambia, etichetta }) {
   return (
     <div role="radiogroup" aria-label={etichetta} className="grid grid-cols-2 gap-1 rounded-full bg-[var(--focus-tasto)] p-1 shadow-[inset_0_0_0_1px_var(--focus-linea)]">
-      {[['completata', 'Completata'], ['parziale', 'In parte']].map(([v, n]) => (
-        <button key={v} type="button" role="radio" aria-checked={valore === v} onClick={() => onCambia(v)}
+      {[['completata', 'Completata'], ['parziale', 'In parte']].map(([v, n], i) => (
+        <button key={v} type="button" role="radio" tabIndex={valore === v || (valore !== 'completata' && valore !== 'parziale' && i === 0) ? 0 : -1} aria-checked={valore === v} onClick={() => onCambia(v)}
           className={`focus-premi relative h-11 rounded-full text-[0.88rem] font-bold transition-colors duration-200 ${valore === v ? 'text-[#0B1511]' : 'text-focus-testo-2'}`}>
           <Indicatore attivo={valore === v} gruppo={`seg-${etichetta}`} className="bg-focus-accento-2" /><span className="relative">{n}</span></button>
       ))}

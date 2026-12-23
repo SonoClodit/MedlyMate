@@ -98,7 +98,7 @@ function Aspetto() {
     <Sezione id="sez-aspetto" titolo="Aspetto" descrizione="Automatico segue l’impostazione chiaro o scuro dell’iPhone o dell’iPad.">
       <div role="radiogroup" aria-label="Tema" className="grid grid-cols-3 gap-1 rounded-full bg-superficie-2 p-1">
         {TEMI.map(([v, n]) => (
-          <button key={v} type="button" role="radio" aria-checked={tema === v}
+          <button key={v} type="button" role="radio" tabIndex={tema === v ? 0 : -1} aria-checked={tema === v}
             onClick={() => { document.documentElement.dataset.theme = v; scrivi(CHIAVI.tema, v); setTema(v); }}
             className={`relative h-11 rounded-full text-[0.9rem] font-bold transition-colors duration-200 ${tema === v ? 'text-su-azione' : 'text-testo-2'}`}>
             <Indicatore attivo={tema === v} gruppo="seg-tema" className="bg-azione" /><span className="relative">{n}</span>

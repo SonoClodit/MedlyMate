@@ -24,8 +24,8 @@ export function SceltaFacciata({ valore, onCambia }) {
     <div role="radiogroup" aria-labelledby={id} className="grid gap-1.5">
       <span id={id} className="text-[0.9rem] font-semibold text-testo-2">Facciata</span>
       <div className="grid grid-cols-4 gap-2">
-        {FACCIATE.map((f) => (
-          <button key={f} type="button" role="radio" aria-checked={valore === f} onClick={() => onCambia(f)}
+        {FACCIATE.map((f, i) => (
+          <button key={f} type="button" role="radio" tabIndex={valore === f || (!FACCIATE.includes(valore) && i === 0) ? 0 : -1} aria-checked={valore === f} onClick={() => onCambia(f)}
             className={`grid min-h-[76px] place-items-center gap-1 rounded-riga px-1 py-2 text-dettaglio font-semibold transition-shadow ${valore === f ? 'bg-tenue text-azione shadow-[inset_0_0_0_2px_var(--grafica)]' : 'bg-superficie-2 text-testo-2'}`}>
             <span className="h-8 w-8 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)]" style={{ background: COLORI_FACCIATE[f] }} aria-hidden="true" />
             {NOMI_FACCIATE[f]}
