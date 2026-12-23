@@ -241,6 +241,7 @@ function Percorso({ d, oggi, richiami, onAvvia, onCambia, onAutonomo }) {
         </div>
         {materie.length > 0 && fatte === materie.length && <Sigillo size={48} className="shrink-0" />}
       </div>
+      {materie.length === 0 && richiami.length === 0 && <p className="m-0 text-[0.95rem] leading-relaxed text-testo-2">Oggi non c’è studio in programma. Il percorso compare quando una materia ha del lavoro da fare.</p>}
       <ul className="m-0 grid list-none gap-3 p-0">
         {materie.map((m) => {
           const v = vociMateria(m, d);
@@ -380,7 +381,8 @@ export function Oggi({ d, oggi, onAvvia, oraMin, inCorso = false, percorso = nul
   // adesso (check-in, prossimo passo, statistiche), a destra il percorso di oggi (non sticky: stanze e amici possono
   // allungarla); gli esami occupano tutta la larghezza sotto.
   const richiami = d.conAppelli ? richiamiDiOggi(d, oggi) : [];
-  const mostraPercorso = d.conAppelli && (d.avanzamento.materie.length > 0 || richiami.length > 0);
+  // Il percorso resta anche senza studio di oggi (con un messaggio), così la colonna destra non si svuota.
+  const mostraPercorso = d.conAppelli;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 tablet:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] tablet:items-start tablet:gap-5">
       <div className="grid gap-3 tablet:col-span-2"><Testa g={d.g} oraMin={oraMin} /></div>
@@ -397,7 +399,6 @@ export function Oggi({ d, oggi, onAvvia, oraMin, inCorso = false, percorso = nul
       </div>
       <div className="grid min-w-0 content-start gap-4">
         {mostraPercorso && <Percorso d={d} oggi={oggi} richiami={richiami} onAvvia={avvia} onCambia={cambio.apri} onAutonomo={() => setAutonomo(true)} />}
-        {!mostraPercorso && d.conAppelli && <PulsanteFuoriFocus onClick={() => setAutonomo(true)} />}
         {d.g.lezioni.length > 0 && <LezioniImpegni voci={d.g.lezioni} />}
         {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} conNuova={false} />}
         {insieme && <ChiStudia amici={insieme.amici} />}
