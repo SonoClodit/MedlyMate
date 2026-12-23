@@ -530,10 +530,10 @@ function RigaDaPianificare({ g, onData }) {
       initial={ridotto ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: ridotto ? 0 : -12, transition: { duration: 0.14 } }}
       className="m-0 flex min-h-12 list-none items-center gap-2 rounded-riga bg-superficie-2 py-1 pl-3 pr-1">
       <span className="grid min-w-0 flex-1">
-        <span className="truncate text-[0.92rem] font-semibold leading-snug">{nome}</span>
+        <span className="text-[0.92rem] font-semibold leading-snug [text-wrap:balance]">{nome}</span>
         <span className="text-dettaglio text-testo-3 numeri">{cfu(g.esame.cfu)} CFU · {g.semestre === 'annuale' ? 'annuale' : `${g.semestre}° semestre`}</span>
       </span>
-      <Pulsante variante="secondario" className="!h-11 !bg-superficie !px-3.5 !text-[0.85rem]" onClick={onData} aria-label={`Aggiungi una data per ${nome}`}><Icona nome="piu" size={16} />Data</Pulsante>
+      <Pulsante variante="secondario" className="!h-11 !shrink-0 !bg-superficie !px-3.5 !text-[0.85rem]" onClick={onData} aria-label={`Aggiungi una data per ${nome}`}><Icona nome="piu" size={16} />Data</Pulsante>
     </motion.li>
   );
 }
