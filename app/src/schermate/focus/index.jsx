@@ -33,11 +33,8 @@ export function Focus({ f, d, nomeDi, onEsci, insieme = null, stanza = null, avv
 
   return (
     <main className="focus-ambiente fixed inset-0 z-30 overflow-y-auto overflow-x-hidden text-focus-testo" aria-label="MedlyMate Focus">
-      {/* Profondità: due anelli geometrici molto lenti, quasi invisibili. Niente decorazioni sopra il contenuto. */}
+      {/* Profondità: un anello fermo, senza animazioni in loop (consumavano batteria su iPhone e iPad). */}
       <svg aria-hidden="true" viewBox="0 0 800 800" className="pointer-events-none fixed left-1/2 top-[38%] -z-0 w-[min(150vw,1200px)] -translate-x-1/2 -translate-y-1/2 opacity-40">
-        <g className="focus-orbita-inversa" style={{ transformOrigin: '400px 400px' }}>
-          <circle cx="400" cy="400" r="380" fill="none" stroke="var(--focus-linea)" strokeWidth="1" strokeDasharray="1 14" />
-        </g>
         <circle cx="400" cy="400" r="300" fill="none" stroke="var(--focus-linea)" strokeWidth="1" opacity="0.6" />
       </svg>
       <AnimatePresence mode="wait" initial={!ridotto}>

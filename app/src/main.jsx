@@ -12,6 +12,8 @@ import './stile.css';
 for (const tipo of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(tipo, (e) => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+// Il respiro della luce in Focus si ferma quando l'app non è visibile: niente animazioni in loop sullo sfondo
+document.addEventListener('visibilitychange', () => document.documentElement.toggleAttribute('data-nascosta', document.hidden));
 
 createRoot(document.getElementById('radice')).render(
   <StrictMode>

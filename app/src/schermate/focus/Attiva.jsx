@@ -211,9 +211,6 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
             <div className="relative aspect-square" style={{ width: 'min(100%, 520px, calc(100dvh - 390px))', minWidth: 220 }}>
               {/* Luce ambientale: respira piano in sessione, si spegne in pausa. */}
               <div aria-hidden="true" data-stato={inPausa ? 'pausa' : 'attiva'} className={`focus-luce absolute inset-[-18%] rounded-full ${inPausa || ridotto ? '' : 'focus-respiro'}`} />
-              <svg aria-hidden="true" viewBox="0 0 400 400" className={`absolute inset-[-8%] h-[116%] w-[116%] opacity-60 ${inPausa ? '' : 'focus-orbita'}`}>
-                <circle cx="200" cy="200" r="196" fill="none" stroke="var(--focus-linea)" strokeWidth="1" strokeDasharray="2 10" />
-              </svg>
               <motion.div className="relative h-full w-full" initial={ridotto ? false : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5, ease: curvaUscita, delay: 0.08 }}>
                 <Quadrante sessione={s} materia={materiaCorrente} />
               </motion.div>
