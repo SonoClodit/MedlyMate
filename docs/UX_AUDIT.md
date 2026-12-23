@@ -371,3 +371,10 @@ Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi passwor
 - **Oggi**: «Avanzamento di oggi» con la percentuale, «N in più» e «N di N materie» passano a `text-testo` con peso 600. Le tre cifre in cima (minuti, materie, livello) erano già in grassetto e restano.
 - **Ospedale**: la percentuale dei reparti «X su Y» passa a `text-testo`; «N punti al N+1», «N di N costruttori al lavoro» e «N sessioni insieme» passano a `text-testo-2` con peso 600.
 - Restano `text-testo-3` le righe di orario e di dettaglio (Oggi, righe del turno) e i testi di spiegazione. Focus, Amici e Profilo non sono ancora stati rivisti.
+
+## D-07 esteso a Focus, Amici e Profilo
+
+- **Amici**: «livello N» di ogni amico e l'ospedale di un amico (reparti, livello) passano a `text-testo-2` con peso 600.
+- **Profilo, Percorso**: «N punti» e «N punti al livello successivo» passano a `text-testo-2` con peso 600; «N di N traguardi» a `text-testo` con peso 600. Le cifre dei progressi (ore, giorni, media Focus) erano già in grassetto.
+- **Focus**: il totale di studio sotto «di studio su N pianificate» (Casa) e «di studio registrato» passano a `text-focus-testo` con peso 600; l'etichetta del quadrante in Attiva segue lo stesso schema. Gli orari delle sessioni e le righe per attività restano `text-focus-testo-2`.
+- Le cifre sono state controllate a 390 px su Profilo, Amici e Focus: nessun errore JS. Il confronto di peso va confermato a vista su dispositivo.

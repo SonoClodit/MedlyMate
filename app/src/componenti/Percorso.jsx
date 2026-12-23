@@ -43,7 +43,7 @@ export function LivelloEsame({ x }) {
   return (
     <span className="text-dettaglio font-semibold text-testo-2">
       Livello <b className="font-bold text-azione">{nome}</b>
-      {prossimo && <span className="text-testo-3 numeri"> · {ore(prossimo.mancaMin)} a {prossimo.nome}</span>}
+      {prossimo && <span className="font-semibold text-testo-2 numeri"> · {ore(prossimo.mancaMin)} a {prossimo.nome}</span>}
     </span>
   );
 }
@@ -110,12 +110,12 @@ export function SezionePercorso({ p, oggi, onAttiva }) {
               <span className="font-display text-[1.7rem] font-bold leading-none numeri">{livello.livello}</span>
             </span>
             <div className="grid gap-1.5">
-              <p className="font-bold">Livello<span className="sr-only"> {livello.livello}</span> <span className="font-semibold text-testo-3 numeri">· {livello.punti} punti</span></p>
+              <p className="font-bold">Livello<span className="sr-only"> {livello.livello}</span> <span className="font-semibold text-testo-2 numeri">· {livello.punti} punti</span></p>
               <div className="h-2 overflow-hidden rounded-full bg-[var(--traccia)]" role="progressbar" aria-label={`Verso il livello ${livello.livello + 1}`}
                 aria-valuemin={0} aria-valuemax={200} aria-valuenow={Math.round(quota * 200)}>
                 <div className="h-full rounded-full bg-grafica" style={{ width: `${Math.max(2, quota * 100)}%` }} />
               </div>
-              <p className="text-dettaglio text-testo-3 numeri">{livello.manca} punti al livello {livello.livello + 1}</p>
+              <p className="text-dettaglio font-semibold text-testo-2 numeri">{livello.manca} punti al livello {livello.livello + 1}</p>
             </div>
           </div>
 
@@ -140,7 +140,7 @@ export function SezionePercorso({ p, oggi, onAttiva }) {
           </details>
 
           <div className="grid gap-2">
-            <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Traguardi <span className="font-semibold text-testo-3 numeri">{p.traguardi.filter((t) => t.ottenuto).length} di {p.traguardi.length}</span></h3>
+            <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Traguardi <span className="font-semibold text-testo numeri">{p.traguardi.filter((t) => t.ottenuto).length} di {p.traguardi.length}</span></h3>
             <ul className="m-0 grid list-none gap-2 p-0 tablet:grid-cols-2">
               {p.traguardi.map((t) => (
                 <li key={t.id} className={`flex items-start gap-3 rounded-riga p-3 ${t.ottenuto ? 'bg-tenue' : 'bordo-sottile'}`}>

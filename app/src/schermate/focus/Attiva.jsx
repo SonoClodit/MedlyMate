@@ -62,7 +62,7 @@ function Avanzamento({ sessione, d, materia, esameId }) {
             className="h-2 w-full overflow-hidden rounded-full" style={{ background: 'var(--focus-linea)' }}>
             <div className="h-full rounded-full bg-focus-accento transition-[width] duration-1000 ease-linear motion-reduce:transition-none" style={{ width: `${pct}%` }} />
           </div>
-          <p className="m-0 text-center text-dettaglio text-focus-testo-2 numeri">{barra.etichetta}</p>
+          <p className="m-0 text-center text-dettaglio font-semibold text-focus-testo numeri">{barra.etichetta}</p>
         </div>
       )}
       {pausa > 0 && (

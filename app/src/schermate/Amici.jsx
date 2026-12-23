@@ -104,7 +104,7 @@ function Classifica({ amiciIds, onVedi, onSegnala, versione }) {
               </span>
               <span className="grid shrink-0 justify-items-end">
                 <span className="inline-flex items-center gap-1 font-display font-bold text-moneta-testo numeri" aria-label={`${r.punti} MedlyPoints`}><Moneta size={18} />{r.punti.toLocaleString('it-IT')}</span>
-                <span className="text-dettaglio text-testo-3 numeri">livello {r.livello}</span>
+                <span className="text-dettaglio font-semibold text-testo-2 numeri">livello {r.livello}</span>
               </span>
               {!r.sono_io && (amico
                 ? <button type="button" onClick={() => onVedi(r.user_id)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-superficie text-azione bordo-sottile transition-colors hover:bg-tenue active:bg-tenue" aria-label={`Vedi l’ospedale di ${r.nome_utente ?? 'questo amico'}`}><Icona nome="ospedale" size={20} /></button>
@@ -237,7 +237,7 @@ function OspedaleAmico({ id, onChiudi, onTolto }) {
           </div>
           <div className="grid gap-1">
             <p className="font-display text-[1.3rem] font-bold leading-tight">{stato.nome}</p>
-            <p className="text-dettaglio text-testo-3 numeri">{STADI[stato.indiceStadio].nome} · {stato.reparti.length} {stato.reparti.length === 1 ? 'reparto' : 'reparti'} · livello {p.dati.livello} · {p.dati.punti.toLocaleString('it-IT')} MedlyPoints</p>
+            <p className="text-dettaglio font-semibold text-testo-2 numeri">{STADI[stato.indiceStadio].nome} · {stato.reparti.length} {stato.reparti.length === 1 ? 'reparto' : 'reparti'} · livello {p.dati.livello} · {p.dati.punti.toLocaleString('it-IT')} MedlyPoints</p>
           </div>
           <div className="flex flex-wrap gap-2 border-t border-linea pt-3">
             {!togliere

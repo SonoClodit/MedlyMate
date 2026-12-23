@@ -42,7 +42,7 @@ export function Testata({ d, onEsci, sessione }) {
       <div className="min-w-0"><MarchioFocus /></div>
       <div className="hidden text-center tablet:grid">
         <span className="text-[0.82rem] font-semibold text-focus-testo numeri">{GIORNI[g.getDay()]} {dataLunga(oggi)} · {oraDi(ora)}</span>
-        <span className="text-[0.75rem] text-focus-testo-2 numeri">{formatoDurata(d.registratoOggi)} di studio su {formatoDurata(d.pianificatoOggi)} pianificate</span>
+        <span className="text-[0.75rem] font-semibold text-focus-testo numeri">{formatoDurata(d.registratoOggi)} di studio su {formatoDurata(d.pianificatoOggi)} pianificate</span>
       </div>
       <div className="col-start-3 flex justify-end"><TastoEsci onClick={onEsci} sessione={Boolean(sessione)} /></div>
     </header>
@@ -58,7 +58,7 @@ function OggiInFocus({ d, storico, oggi }) {
       <h2 id="oggi-focus" className="font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2">Oggi in Focus</h2>
       <div className="flex items-end gap-5">
         <p className="font-display text-[2.6rem] font-light leading-none tracking-[-0.03em] numeri">{formatoDurata(d.registratoOggi)}</p>
-        <p className="pb-1 text-[0.85rem] text-focus-testo-2 numeri">di studio registrato{d.pianificatoOggi ? ` su ${formatoDurata(d.pianificatoOggi)}` : ''}</p>
+        <p className="pb-1 text-[0.85rem] font-semibold text-focus-testo numeri">di studio registrato{d.pianificatoOggi ? ` su ${formatoDurata(d.pianificatoOggi)}` : ''}</p>
       </div>
       <div className="h-1 overflow-hidden rounded-full bg-[var(--focus-traccia)]" aria-hidden="true">
         <div className="h-full rounded-full bg-focus-accento" style={{ width: `${totale.frazione * 100}%` }} />
