@@ -66,6 +66,11 @@ export async function registrati(email, password) {
   return false;
 }
 
+// Rimanda l'email di conferma dell'iscrizione (C-10): endpoint pubblico, si usa solo la chiave pubblica
+export async function rimandaConferma(email) {
+  await chiama(`/auth/v1/resend?redirect_to=${encodeURIComponent(URL_APP)}`, { metodo: 'POST', corpo: { type: 'signup', email: email.trim() } });
+}
+
 export async function recuperaPassword(email) {
   await chiama(`/auth/v1/recover?redirect_to=${encodeURIComponent(URL_APP)}`, { metodo: 'POST', corpo: { email: email.trim() } });
 }

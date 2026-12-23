@@ -66,6 +66,7 @@ export function Accesso({ esitoIniziale, onEntrato }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [esito, setEsito] = useState(esitoIniziale ?? null);
+  const [daConfermare, setDaConfermare] = useState(null); // email appena registrata, in attesa di conferma (C-10)
   const [inCorso, setInCorso] = useState(false);
   const t = TESTI[modo];
 
@@ -81,6 +82,7 @@ export function Accesso({ esitoIniziale, onEntrato }) {
         if (await account.registrati(email, password)) { onEntrato(); return; }
         setModo('accedi'); setPassword('');
         setEsito({ ok: `Ti abbiamo mandato un’email a ${email.trim()}: apri il link per confermare l’indirizzo, poi accedi` });
+        setDaConfermare(email.trim());
       } else {
         await account.recuperaPassword(email);
         setEsito({ ok: 'Se l’email è registrata ti arriva un link per scegliere una nuova password' });
@@ -105,6 +107,14 @@ export function Accesso({ esitoIniziale, onEntrato }) {
               value={password} onChange={(e) => setPassword(e.target.value)} required aria-describedby="accesso-esito" />
           )}
           <Esito id="accesso-esito" esito={esito} />
+          {daConfermare && (
+            <div className="grid gap-1 text-[0.9rem] text-testo-2">
+              <span>Non ti è arrivata? Controlla anche la posta indesiderata.</span>
+              <button type="button" className="justify-self-start rounded-full px-1 font-semibold text-azione underline-offset-4 hover:underline" onClick={async () => {
+                try { await account.rimandaConferma(daConfermare); setEsito({ ok: 'Ti ho rimandato l’email di conferma' }); } catch (err) { setEsito({ errore: err.message }); }
+              }}>Rimandala</button>
+            </div>
+          )}
           <Pulsante type="submit" disabled={inCorso} className="w-full">{inCorso ? 'Un momento…' : t.invio}</Pulsante>
         </form>
         <div className="grid justify-items-start gap-0 border-t border-linea pt-1">

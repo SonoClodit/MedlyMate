@@ -125,7 +125,7 @@ export function PassoLezioni({ imp }) {
       {orari?.lezioni?.length ? (
         <section aria-labelledby="titolo-seguiti" className="grid gap-1">
           <h2 id="titolo-seguiti" className="font-sans text-[1rem] font-bold tracking-normal">Insegnamenti seguiti</h2>
-          <p className="max-w-[68ch] pb-1 text-dettaglio text-testo-3">Togli la spunta a quelli che non segui: le loro lezioni non occuperanno la giornata. Qui ci sono le lezioni già pubblicate su orari.units.it: quelle del semestre dopo arrivano quando escono, e sono seguite da sole.</p>
+          <p className="max-w-[68ch] pb-1 text-dettaglio text-testo-3">Togli la spunta ai corsi che non segui: le loro lezioni non occupano la giornata. I corsi del semestre dopo arrivano da soli quando escono.</p>
           {insegnamenti.map((n) => (
             <Spunta key={n} etichetta={nomeLeggibile(n)} checked={segue(n)}
               onChange={(si) => {
@@ -280,7 +280,7 @@ export function Configurazione({ onFinita }) {
           <div className="gutter mx-auto flex w-full max-w-[600px] items-center justify-between gap-3 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">
             {n > 1 ? <Pulsante variante="testo" className="!px-2" onClick={() => vai(-1)}><Icona nome="indietro" size={18} />Indietro</Pulsante> : <span />}
             <span className="flex items-center gap-1">
-              {ultimo && <Pulsante variante="testo" onClick={() => { rimandaProfilo(); vai(1); }}>Salta</Pulsante>}
+              {ultimo && <Pulsante variante="testo" onClick={() => { rimandaProfilo(); vai(1); }}>Salta questo passo</Pulsante>}
               {/* gli esami si salvano appena spuntati: Salta va avanti senza toccare nulla */}
               {passo === 'esami' && <Pulsante variante="testo" onClick={() => vai(1)}>Salta</Pulsante>}
               {ultimo

@@ -56,7 +56,7 @@ export function programmaNotifiche({ imp = {}, appelli = {}, chiave, nomeDi = (x
     if (imp.perGiorno?.[d]?.checkin) continue; // check-in già fatto: la giornata è partita
     const quota = pianificati.filter((b) => b.data === d && b.tipo !== 'richiamo').reduce((t, b) => t + b.minuti, 0);
     aggiungi({ chiave: `mattino|${d}`, tipo: 'mattino', quando: `${d}T${hhmm(inizioDi(d))}`,
-      titolo: 'Buongiorno, si comincia', testo: `${quota ? `Oggi almeno ${formatoDurata(quota)}.` : `Oggi circa ${formatoDurata(ore * 60)} di studio.`} Apri il piano di oggi.`, url: '/?azione=checkin' });
+      titolo: `Buongiorno: oggi ${quota ? `almeno ${formatoDurata(quota)}` : `circa ${formatoDurata(ore * 60)}`} di studio`, testo: `${quota ? `Oggi almeno ${formatoDurata(quota)}.` : `Oggi circa ${formatoDurata(ore * 60)} di studio.`} Apri il piano di oggi.`, url: '/?azione=checkin' });
   }
 
   // Il tono cambia con i richiami: all'inizio una domanda, poi un promemoria breve, alla fine l'uscita onesta

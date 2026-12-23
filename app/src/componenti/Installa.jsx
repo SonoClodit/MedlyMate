@@ -35,7 +35,7 @@ function Istruzioni({ piattaforma, puoInstallare }) {
     return (
       <p className="text-[0.95rem] text-testo-2">
         Stai guardando MedlyMate dentro un’altra app (Instagram, Facebook…), che non permette di aggiungerla alla Home.
-        Tocca <b className="text-testo">⋯</b> o <b className="text-testo">Apri nel browser</b>, poi segui le istruzioni da Safari (iPhone e iPad) o Chrome (Android).
+        Tocca <b role="img" aria-label="menu con i tre puntini" className="text-testo">⋯</b> o <b className="text-testo">Apri nel browser</b>, poi segui le istruzioni da Safari (iPhone e iPad) o Chrome (Android).
       </p>
     );
   }
@@ -45,7 +45,7 @@ function Istruzioni({ piattaforma, puoInstallare }) {
         <Passo n="1" icona="condividi">Tocca il pulsante Condividi del browser. Su iPhone è in basso, su iPad in alto; se non lo vedi, tocca prima i tre puntini</Passo>
         <Passo n="2" icona="aggiungiHome">Scorri e tocca “Aggiungi alla schermata Home”</Passo>
         <Passo n="3">Tocca “Aggiungi” in alto a destra</Passo>
-        <Passo n="4" icona="telefono">Apri MedlyMate dall’icona e accedi: su iPhone e iPad l’app sulla Home ha una memoria separata dal browser, i tuoi dati arrivano dall’account</Passo>
+        <Passo n="4" icona="telefono">Apri MedlyMate dall’icona e accedi di nuovo: su iPhone e iPad la Home non condivide i dati con Safari</Passo>
       </ol>
     );
   }

@@ -117,3 +117,11 @@ test('il buongiorno dice quante ore almeno, dalla quota di quel giorno (senza ri
   assert.equal(m.testo, 'Oggi almeno 4 h 20. Apri il piano di oggi.');
   assert.doesNotMatch(dopo.testo, /prima sessione/);
 });
+
+test('il buongiorno dice nel titolo quanto studiare oggi, non solo "si comincia" (C-06)', () => {
+  const pianificati = [{ data: oggi, minuti: 200, tipo: 'studio' }];
+  const [m] = di(programmaNotifiche({ ...base(), pianificati }), 'mattino');
+  assert.equal(m.titolo, 'Buongiorno: oggi almeno 3 h 20 di studio');
+  const senzaQuota = di(programmaNotifiche({ ...base() }), 'mattino')[0];
+  assert.match(senzaQuota.titolo, /^Buongiorno: oggi circa \d/);
+});
