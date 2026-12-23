@@ -38,7 +38,7 @@ export function Pulsante({ variante = 'principale', className = '', children, ..
   }[variante];
   return (
     <motion.button type="button" whileTap={ridotto ? undefined : { scale: pressione.scale }} transition={pressione.transition}
-      className={`inline-flex h-12 min-w-11 items-center justify-center gap-2 rounded-full text-[0.95rem] whitespace-nowrap disabled:opacity-50 ${stili} ${className}`} {...resto}>
+      className={`inline-flex ${variante === 'principale' ? 'h-12' : 'h-11'} min-w-11 items-center justify-center gap-2 rounded-full text-[0.95rem] whitespace-nowrap disabled:opacity-50 ${stili} ${className}`} {...resto}>
       {children}
     </motion.button>
   );

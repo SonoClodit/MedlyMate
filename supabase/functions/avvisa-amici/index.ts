@@ -72,7 +72,7 @@ async function avvisoStanza(io: string, c: { tipo: string; stanza?: string; a?: 
     if (!inv || (inv.avvisato && Date.parse(inv.avvisato) > Date.parse(prima))) return { inviati: 0 };
     await admin.from('stanza_inviti').update({ avvisato: new Date().toISOString() }).eq('stanza', s.id).eq('a', c.a);
     const n = await nomeDi(io);
-    const r = await manda([c.a], { titolo: `${n} ti invita a studiare`, testo: 'Entra nella sua stanza: il Focus lo guida lui, voi studiate insieme.', url, tag: `stanza-${s.id}` }, 'stanze');
+    const r = await manda([c.a], { titolo: `${n} ti invita a studiare`, testo: 'Entra nella stanza: il Focus lo guida lui, poi studi con lui.', url, tag: `stanza-${s.id}` }, 'stanze');
     return { inviati: r.size };
   }
   if (c.tipo === 'stanza-richiesta') {
@@ -109,13 +109,13 @@ async function avvisoAmicizia(io: string, c: { tipo: string; a?: string }) {
   if (c.tipo === 'amicizia') {
     const { data: r } = await admin.from('amicizie').select('a, creata').eq('da', io).eq('stato', 'attesa').gt('creata', prima).order('creata', { ascending: false }).limit(1).maybeSingle();
     if (!r) return { inviati: 0 };
-    const s = await manda([r.a], { titolo: `${n} vuole essere tuo amico`, testo: 'Accetta da Classifica e amici: vedrete i vostri ospedali e potrete studiare insieme.', url: '/#amici', tag: `amicizia-${io}` }, 'amicizie');
+    const s = await manda([r.a], { titolo: `${n} vuole essere tuo amico`, testo: 'Accetta da Classifica e amici: così vedi il suo ospedale e puoi studiare insieme.', url: '/#amici', tag: `amicizia-${io}` }, 'amicizie');
     return { inviati: s.size };
   }
   if (!c.a || !UUID.test(c.a)) return { inviati: 0 };
   const { data: r } = await admin.from('amicizie').select('da').eq('da', c.a).eq('a', io).eq('stato', 'accettata').maybeSingle();
   if (!r) return { inviati: 0 };
-  const s = await manda([c.a], { titolo: `${n} ha accettato la tua amicizia`, testo: 'Ora vedete i vostri ospedali e potete studiare insieme in una stanza.', url: '/#amici', tag: `amicizia-${io}` }, 'amicizie');
+  const s = await manda([c.a], { titolo: `${n} ha accettato la tua amicizia`, testo: 'Ora vedi il suo ospedale e puoi studiare insieme in una stanza.', url: '/#amici', tag: `amicizia-${io}` }, 'amicizie');
   return { inviati: s.size };
 }
 
@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
 
     const { data: iscrizioni } = await admin.from('push_iscrizioni').select('endpoint, p256dh, auth, user_id').in('user_id', destinatari);
     webpush.setVapidDetails('https://medlymate.vercel.app', k.pubblica, k.privata);
-    const testo = JSON.stringify({ titolo: `${g.nome_utente} sta studiando`, testo: 'Apri Focus e studiate insieme: +10% di punti dopo 25 minuti.', url: '/#focus' });
+    const testo = JSON.stringify({ titolo: `${g.nome_utente} sta studiando`, testo: 'Apri Focus: insieme per almeno 25 minuti vale il 10% in più dei punti della sessione.', url: '/#focus' });
     const avvisati = new Set<string>();
     for (const s of iscrizioni ?? []) {
       try {

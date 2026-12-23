@@ -24,7 +24,7 @@ function Passo({ n, icona, children }) {
       <span className="grid h-9 w-9 place-items-center rounded-full bg-tenue font-display font-semibold text-azione numeri" aria-hidden="true">{n}</span>
       <p className="pt-1.5 text-[0.95rem] text-testo">
         {children}
-        {icona && <span className="ml-1.5 inline-grid h-7 w-7 translate-y-1.5 place-items-center rounded-lg bordo-sottile text-azione" aria-hidden="true"><Icona nome={icona} size={18} /></span>}
+        {icona && <span className="ml-1.5 inline-grid h-7 w-7 translate-y-1.5 place-items-center rounded-campo bordo-sottile text-azione" aria-hidden="true"><Icona nome={icona} size={18} /></span>}
       </p>
     </li>
   );

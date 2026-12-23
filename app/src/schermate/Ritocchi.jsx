@@ -1,5 +1,6 @@
 // Cambio di materia sulle ore di oggi ("oggi preferisco studiare…", "ho studiato altro"). Ogni modifica
 // ricalcola il piano con lo stesso motore.
+import { effettoSceltaOggi } from '@core/effettoScelta.js';
 import { useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { modificaGiorno, togliScelta, aggiungiScelta, studiatoAltro } from '@core/giorno.js';
@@ -21,10 +22,16 @@ export function CambiaMateria({ a, d, oggi, onChiudi }) {
   const candidati = d.calcolo.conData.filter((e) => e.data > oggi && e.id !== a.esameId).map((e) => ({ esameId: e.id, nome: nome.get(e.id) }));
   // "Oggi preferisco studiare…" vale per tutto il blocco; "ho studiato altro" per i minuti della materia.
   const minutiBlocco = d.calcolo.piano.blocchi.filter((b) => idBlocco(b) === a.blocco).reduce((t, b) => t + b.minuti, 0) || a.minuti;
+  // U-14: prima dice cosa cambia oggi (sostituisce o aggiunge), poi il rischio sugli esami
   const effetto = (esameId) => {
-    const rischi = nuoviRischi(d.calcolo.piano, d.calcolo.simula({ esameId, minuti: minutiBlocco }));
-    if (!rischi.length) return 'Nessun esame va a rischio';
-    return `Attenzione: così ${rischi.map((r) => `${nome.get(r.esameId)} va a rischio di ${formatoDurata(Math.round(r.mancantiMin / 15) * 15 || r.mancantiMin)}`).join(', ')}`;
+    const dopo = d.calcolo.simula({ esameId, minuti: minutiBlocco });
+    const cambio = effettoSceltaOggi({ prima: d.calcolo.piano, dopo, oggi, daEsame: a.esameId, aEsame: esameId });
+    const oggiTesto = cambio?.tipo === 'sostituisce' ? `Oggi al posto di ${nome.get(a.esameId) ?? a.esame}`
+      : cambio ? `Oggi in più: ${nome.get(a.esameId) ?? a.esame} resta con ${formatoDurata(cambio.daMin)}` : '';
+    const rischi = nuoviRischi(d.calcolo.piano, dopo);
+    const rischioTesto = !rischi.length ? 'Nessun esame va a rischio'
+      : `Attenzione: così ${rischi.map((r) => `${nome.get(r.esameId)} va a rischio di ${formatoDurata(Math.round(r.mancantiMin / 15) * 15 || r.mancantiMin)}`).join(', ')}`;
+    return [oggiTesto, rischioTesto].filter(Boolean).join(' · ');
   };
   const Voce = ({ titolo, sotto, onClick }) => (
     <li><button type="button" onClick={onClick} className="grid min-h-14 w-full gap-0.5 rounded-riga px-3 py-2 text-left hover:bg-superficie-2">

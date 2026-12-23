@@ -436,3 +436,10 @@ Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi passwor
 - **D-08 (raggi fuori dai token)**: **decisione: quattro token** (scheda, riga, campo, foglio), come da proposta di audit; da applicare in un giro dedicato.
 - **P-01 (MPE e piani nel pacchetto principale)**: **resta**. I dati sono già sotto i 70 KB; decisione: caricarli solo in Piano › Esami quando si supera la soglia di peso.
 - **Punti marcati I** (iPhone/iPad) e **pubblicazione su main**: restano come da te, con «Pubblica» per la pubblicazione.
+
+## Applicazione delle decisioni (23/12/2026)
+- **U-14 (costruito)**: lo studente sceglie una materia diversa dal suggerimento (foglio «Cambia materia»). Ora ogni voce dice cosa cambia oggi: «Oggi al posto di X» se la materia di partenza non ha più ore oggi, «Oggi in più» se ne resta una parte, poi il rischio sugli esami. Logica in `src/core/effettoScelta.js` (4 test in `test/effettoScelta.test.js`, scritti prima). Il piano non si ricalcola da solo: cambia solo per una scelta dello studente.
+- **C-09 e C-12 (applicati)**: funzione `avvisa-amici` ridistribuita su Supabase (versione 9, `verify_jwt` attivo, stesso nome). Testi in «tu»: invito a stanza, «sta studiando» con la regola vera (10% dei punti della sessione, almeno 25 minuti sovrapposti), amicizia. Nota: in questo rapporto C-12 è la frase sui semestri (già accorciata); le notifiche amici erano C-09. Le ho cambiate entrambe come da tua risposta.
+- **D-08 (applicato)**: i quattro token restano per schede, righe, campi e fogli. Resta il valore a pixel dei dettagli minuscoli (quadrati di spunta, legenda, celle del calendario da 2 a 8 px): a 10 px diventerebbero quasi tondi. Icona di Installa su `rounded-campo`.
+- **D-10 (applicato)**: pulsanti principali 48 px, secondari e di testo 44 px (`componenti/base.jsx`). La versione a 36 px resta per le righe dense, da applicare dove serve.
+- **D-06 (in parte)**: i pulsanti di testo ora sono alti 44 px. Restano i link di testo in linea («Togli», «Cambia», «Tutta la giornata») che non sono pulsanti: l'area di tocco va estesa con un elemento invisibile, e va misurata su telefono.
