@@ -404,3 +404,13 @@ Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi passwor
 - **M-12 scena 3D**: il ciclo di disegno si ferma mentre un foglio copre la pagina (`fogliAperti` e `ascoltaFogli` in `componenti/bloccoScorrimento.js`, usati in `ospedale3d/scena.js`) e riparte alla chiusura. Le anteprime dentro i fogli (`vicino`) restano vive. Verificato nel browser: foglio «Costruisci» aperto e chiuso senza errori, canvas presente. Il limite a 30 fps per la scena pesante era già in `saltaFotogramma`.
 - **D-18 legenda**: la modifica di D-18 aveva lasciato la legenda con pillole alte 12 px, mentre la barra è alta 14 px e i segmenti non sono più arrotondati uno per uno. Ora la legenda usa `h-3.5`, la stessa altezza della barra; confronto visivo in una barra di prova nel browser.
 - **Ancora aperti nel gruppo E**: M-14 (transizione «apri Focus») e il resto di M-02 (moneta che salta e spunta che si disegna).
+
+## Chiusura dei punti rimasti (23/12/2026): stato onesto
+- **A-12 fatto**: i due avvisi non urgenti passano da `role="alert"` a `role="status"`: il banner di Stanze (invito, «X è entrato») e la proposta di pausa in Focus (`Attiva.jsx`). Gli errori restano `alert`. Build verificato.
+- **Non chiusi da qui, con motivo**:
+  - *Da misurare su iPhone/iPad (I)*: M-09 e M-12 (batteria e fps), M-14 («apri Focus»), U-10, A-09 (selettore data su iOS), D-16, D-21, trascinamento del foglio.
+  - *Serve una tua decisione di prodotto*: A-03 e C-01 (il foglio notifiche obbligatorio: chiederlo dopo il primo appello, o con «Più tardi»), C-02 (rinvio salvato 7 giorni), U-03 (ordine di Esami), U-05 (domanda «hai già studiato?»).
+  - *Richiede il tuo permesso per Supabase*: C-09 e C-12 (testi delle notifiche amici) stanno nella funzione `avvisa-amici`: va ridistribuita, e non lo faccio senza un tuo sì.
+  - *Bloccato nel codice*: U-14 (riga «ho spostato X ore» dopo inattività): la funzione di avvio in ritardo non esiste su questo ramo, va costruita con test prima.
+  - *Ancora da fare, codice*: A-06 (frecce e roving tabindex su 11 controlli, da fare con un helper unico), M-02 (moneta che salta e spunta che si disegna), D-05, D-06, D-08, D-10, C-14 (testo di «Ho capito» in `AvvisoTappa.jsx`).
+  - *Pubblicazione su main*: solo con il tuo «Pubblica».

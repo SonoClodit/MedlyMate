@@ -130,7 +130,7 @@ function Proposte({ proposte, onPausa, onNonOra }) {
   return (
     <AnimatePresence>
       {proposte.length > 0 && (
-        <motion.div role="alert" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: curvaUscita }}
+        <motion.div role="status" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: curvaUscita }}
           className="focus-scheda flex w-full max-w-[440px] flex-wrap items-center gap-x-3 gap-y-2 rounded-scheda p-2.5 pl-4">
           <span className="min-w-0 flex-1 text-[0.92rem]"><b>{proposte.map((p) => p.nome_utente).join(', ')}</b> {proposte.length === 1 ? 'propone' : 'propongono'} una pausa</span>
           <span className="flex gap-1.5">

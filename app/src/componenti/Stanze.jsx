@@ -54,7 +54,7 @@ export function AvvisoStanza({ avviso, onEntra, onChiudi }) {
   return (
     <AnimatePresence>
       {avviso && (
-        <motion.div key={avviso.quando} role="alert" {...motoAvviso(ridotto, -1)}
+        <motion.div key={avviso.quando} role="status" {...motoAvviso(ridotto, -1)}
           className="fixed inset-x-3 top-[max(10px,env(safe-area-inset-top))] z-[60] mx-auto flex max-w-[480px] items-center gap-3 rounded-scheda bg-azione p-2.5 pl-4 text-su-azione shadow-scheda">
           <Icona nome="stanza" size={22} className="shrink-0" />
           <span className="grid min-w-0 flex-1 leading-tight">
