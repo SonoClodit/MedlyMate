@@ -710,7 +710,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
         {avvisoSin && !piazza && (
           <motion.p role="status" {...motoAvviso(ridotto)}
             className="fixed inset-x-4 bottom-[calc(152px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[420px] items-center gap-3 rounded-full bg-superficie px-4 py-3 font-bold shadow-scheda desktop:bottom-24">
-            <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full bg-moneta shadow-[0_0_0_4px_rgba(240,185,74,0.28)]" />{avvisoSin}
+            <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full bg-moneta" />{avvisoSin}
           </motion.p>
         )}
       </AnimatePresence>
