@@ -340,3 +340,8 @@ Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi passwor
 
 - **D-11 Costruisci**: risolto. La riga in anteprima ha un fondo tenue, il contorno e una pillola piena con «In anteprima».
 - **D-22 lime del check-in**: risolto. «Così così» passa da `#C3CC4B` (1,7:1 sul bianco) a `#7F8A0E` (3,8:1), sopra la soglia di 3:1 per gli elementi grafici.
+
+## Stato del gruppo C, voci D-12 e D-13
+
+- **D-12 scena 3D tagliata**: risolto con un margine del 30% sulla distanza della camera (`inquadra` in `ospedale3d/scena.js`). Il piano circolare sotto l'ospedale ora sta intero a 390 px; a 1280 px l'inquadratura è più larga, quindi non taglia più.
+- **D-13 etichetta "Pausa" in Focus**: risolto. Ogni tasto di `TastoTondo` (`schermate/focus/parti.jsx`) sta ora in uno slot alto 84 px, così i tasti piccoli e quello grande hanno lo stesso centro e le etichette cadono alla stessa altezza. Non ho misurato la schermata di Focus con una sessione attiva: la correzione è strutturale e va confermata a vista su un dispositivo.

@@ -668,7 +668,8 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     const chiave = raggio * forma;
     if (Math.abs(chiave - raggioPrima) < 0.2) return;
     raggioPrima = chiave;
-    const distanza = vicino ? Math.min(40, Math.max(13, raggio * 1.9 + 7) * Math.min(forma, 1.3)) : Math.min(ultimoStato?.terreno ? 92 : 52, Math.max(24, raggio * 2.2 + 16) * forma);
+    // margine del 30%: il piano circolare sotto l'ospedale esce dalla sfera degli oggetti e non deve tagliarsi ai bordi
+    const distanza = 1.3 * (vicino ? Math.min(40, Math.max(13, raggio * 1.9 + 7) * Math.min(forma, 1.3)) : Math.min(ultimoStato?.terreno ? 92 : 52, Math.max(24, raggio * 2.2 + 16) * forma));
     controlli.minDistance = distanza * 0.7;
     controlli.maxDistance = distanza * 1.3;
     controlli.target.set(0, Math.min(3.2, sfera.center.y * 0.8 + 0.6), 0);
