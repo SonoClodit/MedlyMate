@@ -112,7 +112,6 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
         <div className="grid gap-6">
           {scelta ? (
             <motion.section aria-labelledby="consigliata" className="focus-scheda relative grid gap-4 overflow-hidden rounded-[28px] p-5 tablet:p-6" {...entra(1)}>
-              <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[radial-gradient(closest-side,rgba(54,217,149,0.16),transparent)]" />
               <div className="grid gap-1">
                 <h2 id="consigliata" className="text-[1.7rem] font-[650] leading-tight">{scelta.nome}</h2>
                 <p className="text-focus-testo-2 numeri">
