@@ -290,7 +290,7 @@ function AnnoLibretto({ imp, anno, oggi }) {
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 p-4 tablet:p-5">
         <span className="grid min-w-0 flex-1 gap-1">
           <span className="text-[1.02rem] font-[650] leading-snug">{nomeAnno(anno)}{corrente && <span className="font-semibold text-testo-3"> · ora</span>}</span>
-          <span className="text-dettaglio font-semibold text-testo-3 numeri">{n} su {del.length} superati</span>
+          <span className="text-dettaglio font-semibold text-testo numeri">{n} su {del.length} superati</span>
         </span>
         <span aria-hidden="true" className="hidden h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-traccia tablet:block">
           <span className="block h-full rounded-full bg-grafica" style={{ width: `${pct}%` }} />
@@ -331,7 +331,7 @@ function CoronaEsami({ imp }) {
       <div className="flex items-center gap-4 tablet:gap-6">
         <Corona totale={c.totale} superati={n} size={112}>
           <span className="font-display text-[1.8rem] font-semibold leading-none numeri">{n}</span>
-          <span className="text-dettaglio font-semibold text-testo-3 numeri">su {c.totale}</span>
+          <span className="text-dettaglio font-semibold text-testo numeri">su {c.totale}</span>
         </Corona>
         <div className="grid min-w-0 flex-1 gap-1">
           <h3 id="titolo-corona" className="text-[1.05rem] font-[650] leading-snug">La tua corona d’alloro</h3>
@@ -398,7 +398,7 @@ function UnisciModuli({ esame, gruppi, chiave }) {
                     {on && <Icona nome="spunta" size={14} />}
                   </span>
                   <span className="min-w-0 flex-1">{nome}</span>
-                  <span className="shrink-0 text-dettaglio font-semibold text-testo-3 numeri">{cfu(cfuGruppo(esame, g))} CFU</span>
+                  <span className="shrink-0 text-dettaglio font-semibold text-testo numeri">{cfu(cfuGruppo(esame, g))} CFU</span>
                 </button>
                 {g.length > 1 && <Pulsante variante="testo" className="!h-11 !px-3 !text-[0.85rem]" aria-label={`Separa ${nome}`} onClick={() => separa(i)}>Separa</Pulsante>}
               </li>
@@ -477,7 +477,7 @@ function SchedaEsame({ g, onConfigura, focus, materie = [] }) {
         <div className="flex items-start justify-between gap-3">
           <div className="grid min-w-0 gap-0.5">
             <h3 className="font-display text-[1.15rem] font-[650] leading-snug">{nome}</h3>
-            <p className="text-dettaglio font-semibold text-testo-3 numeri">{cfu(g.esame.cfu)} CFU{g.parti.length > 1 ? ` · ${g.parti.length} esami` : ''}</p>
+            <p className="text-dettaglio font-semibold text-testo numeri">{cfu(g.esame.cfu)} CFU{g.parti.length > 1 ? ` · ${g.parti.length} esami` : ''}</p>
           </div>
           {aRischio && <Badge tono="recupero">A rischio</Badge>}
         </div>
@@ -531,7 +531,7 @@ function RigaDaPianificare({ g, onData }) {
       className="m-0 flex min-h-12 list-none items-center gap-2 rounded-riga bg-superficie-2 py-1 pl-3 pr-1">
       <span className="grid min-w-0 flex-1">
         <span className="text-[0.92rem] font-semibold leading-snug [text-wrap:balance]">{nome}</span>
-        <span className="text-dettaglio text-testo-3 numeri">{cfu(g.esame.cfu)} CFU · {g.semestre === 'annuale' ? 'annuale' : `${g.semestre}° semestre`}</span>
+        <span className="text-dettaglio font-semibold text-testo-2 numeri">{cfu(g.esame.cfu)} CFU · {g.semestre === 'annuale' ? 'annuale' : `${g.semestre}° semestre`}</span>
       </span>
       <Pulsante variante="secondario" className="!h-11 !shrink-0 !bg-superficie !px-3.5 !text-[0.85rem]" onClick={onData} aria-label={`Aggiungi una data per ${nome}`}><Icona nome="piu" size={16} />Data</Pulsante>
     </motion.li>
@@ -630,7 +630,7 @@ function LibrettoCard({ imp, onApri }) {
     <section aria-labelledby="titolo-libretto" className="flex items-center gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
       <Corona totale={c.totale} superati={c.superati.length} size={96}>
         <span className="font-display text-[1.4rem] font-semibold leading-none numeri">{c.superati.length}</span>
-        <span className="text-[0.75rem] font-semibold text-testo-3 numeri">su {c.totale}</span>
+        <span className="text-[0.75rem] font-semibold text-testo numeri">su {c.totale}</span>
       </Corona>
       <div className="grid min-w-0 flex-1 gap-1">
         <h2 id="titolo-libretto" className="text-[1.05rem] font-[650] leading-snug">Libretto</h2>

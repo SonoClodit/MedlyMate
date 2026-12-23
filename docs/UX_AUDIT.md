@@ -361,3 +361,7 @@ Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi passwor
 
 - **D-20 Accesso, vuoti e link bassi**: in parte risolto. I tre link secondari sotto il form (Crea un account, Accedi, Password dimenticata) sono ora alti 44 px invece di 48, e il blocco ha meno spazio sopra. Misurato a 390 e 1280 px: la pagina non ha più il vuoto di prima. Il vuoto in fondo resta perché la pagina è centrata verticalmente; non è stato eliminato.
 - **D-21 avatar sovrapposti in Focus**: non riprodotto nel codice attuale. La striscia dei membri della stanza (`schermate/focus/Stanza.jsx`) usa `gap-2` senza sovrapposizioni, e il puntino di presenza misura 12 px (`h-3`), non 8. Nessuna modifica. Per chiuderlo serve una stanza con quattro o più membri, vista su un dispositivo.
+
+## Stato del gruppo C, voce D-07
+
+- **D-07 testo informativo grigio**: parziale. Il pavimento di 12 px è già applicato (`t-etichetta`, classi `text-[0.75rem]`). Nella schermata Esami i dati chiave (CFU dei gruppi, CFU degli esami senza data, conteggi "su N superati" e "su N" del libretto) passano a `text-testo` con peso 600; il testo di contorno resta `text-testo-3`. Le altre schermate (Oggi, Ospedale, Amici, Profilo, Focus) hanno ancora i valori `text-testo-3` e vanno riviste una per una.
