@@ -187,7 +187,7 @@ function RigaMateria({ v, m, onAvvia, onSegna, onCambia }) {
           <motion.button type="button" whileTap={ridotto ? undefined : { scale: 0.97 }} transition={molle.tocco} onClick={onSegna} aria-pressed={fatta}
             aria-label={`${fatta ? 'Fatta, annulla' : 'Segna fatta'}: ${v.esame}`}
             className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[0.88rem] font-bold transition-colors ${fatta ? 'bg-grafica/15 text-grafica bordo-sottile hover:bg-grafica/25' : 'bg-superficie text-testo-2 bordo-sottile hover:text-azione active:bg-tenue'}`}>
-            <Icona nome="spunta" size={16} />{fatta ? 'Fatta · Annulla' : 'Segna fatta'}
+            <motion.span key={String(fatta)} initial={ridotto ? false : { scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={molle.tasto} className="grid place-items-center"><Icona nome="spunta" size={16} /></motion.span>{fatta ? 'Fatta · Annulla' : 'Segna fatta'}
           </motion.button>
         )}
         {onCambia && (!fatta || annullabile) && (

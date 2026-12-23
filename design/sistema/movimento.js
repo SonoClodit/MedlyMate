@@ -51,8 +51,8 @@ export const schermata = {
 export const curvaPagina = [0.22, 1, 0.36, 1];
 export const pagina = {
   scarto: 14,
-  entra: 0.21,
-  esce: 0.1,
+  entra: 0.16,
+  esce: 0.06,
   focusEntra: 0.24,
   focusEsce: 0.16,
   profiloEntra: 0.2,
