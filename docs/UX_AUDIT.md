@@ -351,3 +351,8 @@ Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi passwor
 - **D-14 tre nomi per la stessa azione**: risolto. Il pulsante che invita un amico nella propria stanza si chiama ora «Invita a studiare» (`schermate/Amici.jsx`, come già dice la sua etichetta accessibile). «Apri una stanza» e «Studia con gli amici» restano per la creazione della stanza e per la sua sezione.
 - **D-14 «luca.b» ripetuto**: non cambiato. Il riepilogo «chi studia» è il bersaglio del collegamento `#chi-studia` in Amici, quindi resta; lo stato di ogni amico compare anche nella sua riga.
 - **D-16 filtri di Amici alti circa 190 px**: non confermato con i dati di prova. Il gruppo dei due filtri della Classifica misura 104 px (etichetta più controllo) e sta già affiancato da telefono in su. La Classifica non compare senza un profilo di gioco, che il seme non crea, quindi il blocco intero non è stato misurato.
+
+## Stato del gruppo C, voci D-17 e D-18
+
+- **D-17 "Il tuo percorso" senza l'intestazione delle altre sezioni**: risolto. `Percorso.jsx` ha ora il riquadro con l'icona (`spunta`) e il titolo accanto, come i gruppi del Profilo. Il componente compare anche in Oggi e in Ospedale, dove il titolo è lo stesso.
+- **D-18 blocchi brevi illeggibili e legenda a capo**: in parte risolto. I segmenti della barra settimanale (`MiniBarra` in `Settimana.jsx`) non sono più arrotondati uno per uno: così i tratti corti restano rettangoli e non diventano pallini. La legenda non va più a capo dentro ogni voce. Con il seme di prova non ci sono sessioni di studio, quindi il caso dei blocchi brevi non è stato visto a schermo: va controllato con dati reali.

@@ -96,9 +96,12 @@ export function SezionePercorso({ p, oggi, onAttiva }) {
   const quota = (livello.punti - (livello.livello - 1) * 200) / 200;
   return (
     <section aria-labelledby="profilo-percorso" className="grid scroll-mt-20 gap-5 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
-      <div className="grid gap-1">
-        <h2 id="profilo-percorso" tabIndex={-1} className="text-sezione font-[650] outline-none">Il tuo percorso</h2>
-        <p className="text-dettaglio text-testo-3">Punti e traguardi premiano costanza e impegno, non le ore passate nell’app. Le pause non tolgono niente.</p>
+      <div className="flex items-center gap-4">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-riga bg-tenue text-azione" aria-hidden="true"><Icona nome="spunta" size={22} /></span>
+        <div className="grid min-w-0 gap-0.5">
+          <h2 id="profilo-percorso" tabIndex={-1} className="text-sezione font-[650] leading-tight outline-none">Il tuo percorso</h2>
+          <p className="m-0 text-dettaglio leading-snug text-testo-3">Punti e traguardi premiano costanza e impegno, non le ore passate nell’app. Le pause non tolgono niente.</p>
+        </div>
       </div>
       {p.attivo ? (
         <>

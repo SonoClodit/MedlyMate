@@ -15,9 +15,9 @@ import { PulsanteRiepilogo } from '../componenti/PulsanteRiepilogo.jsx';
 // Una barra per giorno, divisa per materia: stessa scala di ore tutti i giorni. Il fatto è pieno, il resto tratteggiato.
 function MiniBarra({ materie, massimo, etichetta, passato = false }) { // passato: solo la barra si attenua, il testo resta leggibile
   return (
-    <div className={`flex h-3.5 gap-0.5 rounded-full bg-traccia ${passato ? 'opacity-60' : ''}`} role="img" aria-label={etichetta}>
+    <div className={`flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-traccia ${passato ? 'opacity-60' : ''}`} role="img" aria-label={etichetta}>
       {materie.map((m) => (
-        <span key={m.esameId} className="flex h-full overflow-hidden rounded-full" style={{ width: `${(m.minuti / massimo) * 100}%` }}>
+        <span key={m.esameId} className="flex h-full overflow-hidden" style={{ width: `${(m.minuti / massimo) * 100}%` }}>
           {m.fatto > 0 && <i className="block h-full bg-grafica" style={{ width: `${(m.fatto / m.minuti) * 100}%` }} />}
           {m.resta > 0 && <i className="tratteggio block h-full flex-1 opacity-75" />}
         </span>
@@ -116,7 +116,7 @@ export function Settimana({ d, oggi }) {
         </div>
         <p className="flex flex-wrap gap-x-3 gap-y-1 text-[0.78rem] font-semibold text-testo-2" aria-hidden="true">
           {[['tratteggio', 'Studio da fare'], ['bg-grafica', 'Studio fatto']].map(([c, n]) => (
-            <span key={n} className="inline-flex items-center gap-1.5"><i className={`h-3 w-5 rounded-full ${c} ${c === 'tratteggio' ? 'opacity-75' : ''}`} />{n}</span>
+            <span key={n} className="inline-flex items-center gap-1.5 whitespace-nowrap"><i className={`h-3 w-5 rounded-full ${c} ${c === 'tratteggio' ? 'opacity-75' : ''}`} />{n}</span>
           ))}
         </p>
       </section>
