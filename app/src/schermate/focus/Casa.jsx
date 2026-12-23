@@ -111,7 +111,7 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
         <div className="grid content-start gap-6 desktop:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] desktop:items-start desktop:gap-14">
         <div className="grid gap-6">
           {scelta ? (
-            <motion.section aria-labelledby="consigliata" className="focus-scheda relative grid gap-4 overflow-hidden rounded-[28px] p-5 tablet:p-6" {...entra(1)}>
+            <motion.section aria-labelledby="consigliata" className="focus-scheda relative grid gap-4 overflow-hidden rounded-foglio p-5 tablet:p-6" {...entra(1)}>
               <div className="grid gap-1">
                 <h2 id="consigliata" className="text-[1.7rem] font-[650] leading-tight">{scelta.nome}</h2>
                 <p className="text-focus-testo-2 numeri">
@@ -158,7 +158,7 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
               </div>
             </motion.section>
           ) : (
-            <motion.section className="focus-scheda grid gap-3 rounded-[28px] p-6" {...entra(1)}>
+            <motion.section className="focus-scheda grid gap-3 rounded-foglio p-6" {...entra(1)}>
               <h2 className="text-sezione font-[650]">Niente in programma, per ora</h2>
               <p className="text-focus-testo-2">Puoi comunque studiare un esame del tuo anno in una sessione libera.</p>
               <div><FPulsante onClick={() => setFoglio(true)}><Icona nome="avvia" size={18} />Scegli cosa studiare</FPulsante></div>
@@ -174,7 +174,7 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
               {insieme && <ChiStudia amici={insieme.amici} scuro conBonus={false} />}
             </motion.div>
           )}
-          <motion.div className="focus-scheda rounded-[28px] p-5 tablet:p-6" {...entra(3)}>
+          <motion.div className="focus-scheda rounded-foglio p-5 tablet:p-6" {...entra(3)}>
             <OggiInFocus d={d} storico={storico} oggi={oggi} />
           </motion.div>
         </div>

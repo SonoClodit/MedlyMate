@@ -39,7 +39,7 @@ function Palco({ membri, scelto, onScegli, nuovo }) {
   const stato = statoDaProfilo(m, { terreno: terrenoAttivo() });
   return (
     <section aria-label="Gli ospedali della stanza" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
-      <div className="focus-scheda relative h-[min(46dvh,460px)] min-h-[260px] overflow-hidden rounded-[28px] desktop:h-[min(58dvh,560px)]">
+      <div className="focus-scheda relative h-[min(46dvh,460px)] min-h-[260px] overflow-hidden rounded-foglio desktop:h-[min(58dvh,560px)]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-2/3 bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,0.10),transparent_70%)]" />
         <Suspense fallback={null}>
           <Ospedale3D key={m.user_id} stato={stato} etichetta={`${stato.nome}, l’ospedale di ${m.nome_utente}: ${STADI[stato.indiceStadio].nome.toLowerCase()} con ${stato.reparti.length} reparti`} />
@@ -100,7 +100,7 @@ function Richieste({ richieste, onRispondi }) {
       <h2 id="richieste-stanza" className="font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2">Vogliono entrare</h2>
       <ul className="m-0 grid list-none gap-2 p-0">
         {richieste.map((r) => (
-          <li key={r.user_id} className="flex items-center gap-3 rounded-[20px] bg-white/[0.05] p-2 pl-3">
+          <li key={r.user_id} className="flex items-center gap-3 rounded-scheda bg-white/[0.05] p-2 pl-3">
             <Volto m={{ ...r, collegato: true }} size={36} />
             <span className="min-w-0 flex-1 truncate font-bold">{r.nome_utente}</span>
             <FPulsante variante="testo" className="!h-11 !px-3" onClick={() => onRispondi(r.user_id, false)} aria-label={`Non far entrare ${r.nome_utente}`}>No</FPulsante>
@@ -153,7 +153,7 @@ function Notifiche() {
   useEffect(() => { attive().then(setAccese); }, []);
   if (accese) return null;
   return (
-    <div className="grid gap-2 rounded-[20px] bg-white/[0.05] p-4">
+    <div className="grid gap-2 rounded-scheda bg-white/[0.05] p-4">
       <p className="flex gap-2 text-[0.88rem] text-focus-testo-2"><Icona nome="info" size={16} className="mt-0.5 shrink-0 text-focus-accento-2" />
         <span>{s === 'aggiungi-home' ? 'Su iPhone e iPad gli avvisi arrivano solo con MedlyMate aggiunta alla schermata Home: aprila da lì e attivali.'
           : s === 'no' ? 'Questo browser non riceve avvisi: tieni aperta l’app per sapere quando si parte.'
@@ -246,7 +246,7 @@ export function Stanza({ stanza, d, storico, nomeDi, io, attivita, onAttivita, o
             <div className="pt-2"><FPulsante variante="secondario" className="h-11" onClick={() => setUscita(true)}><Icona nome="esci" size={16} />Esci dalla stanza</FPulsante></div>
           </motion.div>
 
-          <motion.section {...entra(2)} aria-labelledby="cosa-studi" className="focus-scheda grid gap-3 rounded-[28px] p-5">
+          <motion.section {...entra(2)} aria-labelledby="cosa-studi" className="focus-scheda grid gap-3 rounded-foglio p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="grid min-w-0 gap-0.5">
                 <h2 id="cosa-studi" className="font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2">Tu studi</h2>
@@ -263,7 +263,7 @@ export function Stanza({ stanza, d, storico, nomeDi, io, attivita, onAttivita, o
               </FPulsante>
             )}
             {!sonoHost && !inStudio && (
-              <p className="flex items-center gap-2.5 rounded-[18px] bg-white/[0.05] px-4 py-3 text-[0.92rem]">
+              <p className="flex items-center gap-2.5 rounded-scheda bg-white/[0.05] px-4 py-3 text-[0.92rem]">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-focus-accento focus-respiro" aria-hidden="true" />
                 <span>Si parte quando {host?.nome_utente} avvia la sessione: inizierete tutti insieme.</span>
               </p>
@@ -281,7 +281,7 @@ export function Stanza({ stanza, d, storico, nomeDi, io, attivita, onAttivita, o
           </motion.section>
 
           {sonoHost && (
-            <motion.div {...entra(3)} className="focus-scheda grid gap-6 rounded-[28px] p-5">
+            <motion.div {...entra(3)} className="focus-scheda grid gap-6 rounded-foglio p-5">
               <Richieste richieste={s.richieste ?? []} onRispondi={(u, si) => comanda(() => stanza.rispondi(u, si))} />
               <Accesso valore={s.accesso} onCambia={(v) => comanda(() => stanza.accesso(v))} />
               <Invita dentro={new Set(membri.map((m) => m.user_id))} invitati={s.invitati ?? []} onInvita={stanza.invita} />

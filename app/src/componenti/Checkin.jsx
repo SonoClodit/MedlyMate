@@ -42,7 +42,7 @@ function Batteria({ valore, onCambia }) {
       <p className="text-[0.88rem] font-semibold text-testo-2">Tocca una tacca o trascina il dito</p>
       <div className="relative">
         <div ref={box} role="radiogroup" aria-label="Energia di oggi" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); trascina(e); }} onPointerMove={trascina}
-          className="grid h-24 w-[min(78vw,300px)] touch-none select-none grid-cols-5 gap-1.5 rounded-[22px] p-2 shadow-[inset_0_0_0_3px_var(--testo-3)]">
+          className="grid h-24 w-[min(78vw,300px)] touch-none select-none grid-cols-5 gap-1.5 rounded-scheda p-2 shadow-[inset_0_0_0_3px_var(--testo-3)]">
           {LIVELLI_ENERGIA.map((l) => {
             const pieno = l.n <= valore;
             return (
@@ -51,8 +51,8 @@ function Batteria({ valore, onCambia }) {
                   if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); onCambia(Math.min(5, valore + 1)); }
                   if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); onCambia(Math.max(1, valore - 1)); }
                 }}
-                className={`relative overflow-hidden rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grafica ${pieno ? 'bg-traccia' : 'border-2 border-dashed border-testo-3/50 hover:border-testo-2'}`}>
-                <motion.span aria-hidden="true" className="absolute inset-0 rounded-[12px]"
+                className={`relative overflow-hidden rounded-riga focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grafica ${pieno ? 'bg-traccia' : 'border-2 border-dashed border-testo-3/50 hover:border-testo-2'}`}>
+                <motion.span aria-hidden="true" className="absolute inset-0 rounded-riga"
                   initial={false} animate={{ opacity: pieno ? 1 : 0, scaleY: pieno ? 1 : 0.3, backgroundColor: livello.colore }}
                   transition={ridotto ? { duration: 0 } : { ...molle.tasto, delay: pieno ? (l.n - 1) * 0.04 : 0 }} style={{ originY: 1 }} />
               </button>
@@ -61,7 +61,7 @@ function Batteria({ valore, onCambia }) {
         </div>
         <span aria-hidden="true" className="absolute left-full top-1/2 ml-1.5 h-9 w-2.5 -translate-y-1/2 rounded-r-md bg-testo-3" />
       </div>
-      <div aria-hidden="true" className="grid w-[min(78vw,300px)] grid-cols-5 gap-1.5 px-2 text-center text-[0.72rem] font-bold text-testo-3 numeri">
+      <div aria-hidden="true" className="grid w-[min(78vw,300px)] grid-cols-5 gap-1.5 px-2 text-center text-[0.75rem] font-bold text-testo-3 numeri">
         {LIVELLI_ENERGIA.map((l) => <span key={l.n} className={l.n === valore ? 'text-testo' : ''}>{fasciaBreve(l.n)}</span>)}
       </div>
       <motion.p key={valore} initial={ridotto ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="grid justify-items-center">

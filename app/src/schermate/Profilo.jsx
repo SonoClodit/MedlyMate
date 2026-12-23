@@ -235,7 +235,7 @@ function Gruppo({ id, titolo, sotto, icona, children }) {
   return (
     <details id={id} className="group scroll-mt-20 overflow-hidden rounded-scheda bg-superficie shadow-[0_1px_2px_rgba(13,36,36,0.06),0_14px_32px_-18px_rgba(13,52,50,0.35),inset_0_0_0_1px_var(--linea)]">
       <summary className="flex min-h-[76px] cursor-pointer list-none items-center gap-4 px-5 py-4 tablet:px-6">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-tenue text-azione" aria-hidden="true"><Icona nome={icona} size={22} /></span>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-riga bg-tenue text-azione" aria-hidden="true"><Icona nome={icona} size={22} /></span>
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="text-sezione font-[650] leading-tight">{titolo}</span>
           <span className="text-dettaglio leading-snug text-testo-3">{sotto}</span>

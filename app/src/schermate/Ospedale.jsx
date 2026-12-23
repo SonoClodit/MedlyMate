@@ -249,7 +249,7 @@ function BarraPiazzamento({ p, saldo, onAnnulla, onConferma, onRuota, onSposta, 
         </div>
       )}
       <div className="flex items-center gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px]" style={{ background: p.colore }} aria-hidden="true">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-campo" style={{ background: p.colore }} aria-hidden="true">
           {PITTOGRAMMI[p.id] && <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={inchiostro(p.colore)} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={PITTOGRAMMI[p.id]} /></svg>}
         </span>
         <div className="grid min-w-0 flex-1">
@@ -390,8 +390,8 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita, onPia
       <li className={`flex items-center gap-3 rounded-riga p-2 ${x.stato === 'fatto' ? 'bg-tenue' : 'bordo-sottile'} ${selezionabile && scelto === x.id ? 'shadow-[inset_0_0_0_2px_var(--grafica)]' : ''}`}>
         <button type="button" disabled={!selezionabile} onClick={() => { setScelto(x.id); setDaConfermare(null); }} aria-pressed={selezionabile ? scelto === x.id : undefined}
           aria-label={selezionabile ? `Guarda ${x.nome} in 3D` : undefined}
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-[12px] p-1 text-left disabled:cursor-default">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px]" style={{ background: x.colore ?? 'var(--camice)' }} aria-hidden="true">
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-riga p-1 text-left disabled:cursor-default">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-campo" style={{ background: x.colore ?? 'var(--camice)' }} aria-hidden="true">
             {x.tipo === 'reparto' && PITTOGRAMMI[x.id]
               ? <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={inchiostro(x.colore)} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={PITTOGRAMMI[x.id]} /></svg>
               : <Icona nome={x.tipo === 'speciale' ? 'amici' : 'ospedale'} size={22} className={x.tipo === 'speciale' ? 'text-[#0B2223]' : 'text-white'} />}
@@ -401,7 +401,7 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita, onPia
             <span className={`text-dettaglio ${x.stato === 'fatto' ? 'inline-flex items-center gap-1 font-semibold text-azione' : 'text-testo-3'}`}>
               {x.stato === 'fatto' ? <><Icona nome="spunta" size={14} />Nel tuo ospedale</> : x.stato === 'incorso' ? 'In costruzione' : x.stato === 'pronto' ? (x.descrizione ?? 'Puoi costruirlo') : x.motivo}
             </span>
-            {selezionabile && scelto === x.id && <span className="text-[0.72rem] font-bold text-grafica">In anteprima</span>}
+            {selezionabile && scelto === x.id && <span className="text-[0.75rem] font-bold text-grafica">In anteprima</span>}
           </span>
         </button>
         {x.stato !== 'fatto' && x.tipo === 'speciale' && (

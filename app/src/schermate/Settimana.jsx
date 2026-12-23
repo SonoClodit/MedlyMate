@@ -77,7 +77,7 @@ export function Settimana({ d, oggi }) {
         </div>
         <div className="grid grid-cols-[52px_minmax(0,1fr)_20px] gap-x-3 pr-1">
           <span />
-          <div className="relative h-4 whitespace-nowrap text-[0.66rem] font-semibold text-testo-3 numeri" aria-hidden="true">
+          <div className="relative h-4 whitespace-nowrap text-[0.75rem] font-semibold text-testo-3 numeri" aria-hidden="true">
             {tacche.map((h) => { const q = h / scala; return <span key={h} className="absolute" style={{ left: `${q * 100}%`, transform: `translateX(-${Math.round(q * 100)}%)` }}>{h / 60} h</span>; })}
           </div>
         </div>
@@ -100,7 +100,7 @@ export function Settimana({ d, oggi }) {
                 <button type="button" aria-haspopup="dialog" onClick={() => setAperto(g.data)}
                   className="grid min-h-14 w-full grid-cols-[52px_minmax(0,1fr)_20px] items-center gap-x-3 rounded-2xl py-2.5 pr-1 text-left transition-colors hover:bg-superficie-2 active:bg-superficie-2">
                   <span className={`grid h-12 place-content-center justify-items-center rounded-2xl leading-none ${g.oggi ? 'bg-azione text-su-azione' : ''}`}>
-                    <span className={`text-[0.7rem] font-bold ${g.oggi ? '' : 'text-testo-3'}`}>{g.breve}</span>
+                    <span className={`text-[0.75rem] font-bold ${g.oggi ? '' : 'text-testo-3'}`}>{g.breve}</span>
                     <span className="font-display text-[1.15rem] font-semibold numeri">{g.numero}</span>
                   </span>
                   <span className="grid min-w-0 gap-1.5">

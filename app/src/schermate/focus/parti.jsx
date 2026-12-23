@@ -51,7 +51,7 @@ export function TastoTondo({ etichetta, onClick, grande = false, attivo = false,
           : avviso ? 'h-14 w-14 bg-[#EE9677] text-[#0B1511]' : 'h-14 w-14 bg-[var(--focus-tasto)] text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)] hover:bg-white/10'}`}>
         {children}
       </button>
-      {sotto && <span aria-live="polite" className={`text-[0.72rem] font-semibold ${avviso ? 'text-[#EE9677]' : 'text-focus-testo-2'}`}>{sotto}</span>}
+      {sotto && <span aria-live="polite" className={`text-[0.75rem] font-semibold ${avviso ? 'text-[#EE9677]' : 'text-focus-testo-2'}`}>{sotto}</span>}
     </div>
   );
 }
@@ -76,7 +76,7 @@ export function FoglioScuro({ titolo, onChiudi, children, largo = false }) {
       <motion.div ref={pannello} tabIndex={-1} role="dialog" aria-modal="true" aria-label={titolo} onClick={(e) => e.stopPropagation()}
         initial={ridotto ? { opacity: 0 } : { y: '100%' }} animate={ridotto ? { opacity: 1 } : { y: 0 }}
         exit={ridotto ? { opacity: 0 } : { y: '100%', transition: { duration: 0.22, ease: curvaUscita } }} transition={molle.foglio}
-        className={`mx-auto grid max-h-[86dvh] w-full ${largo ? 'max-w-[640px]' : 'max-w-[520px]'} content-start touch-pan-y gap-4 overflow-y-auto overscroll-contain rounded-t-[28px] bg-focus-superficie p-5 pb-[max(20px,env(safe-area-inset-bottom))] text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)] outline-none tablet:rounded-[28px]`}>
+        className={`mx-auto grid max-h-[86dvh] w-full ${largo ? 'max-w-[640px]' : 'max-w-[520px]'} content-start touch-pan-y gap-4 overflow-y-auto overscroll-contain rounded-t-[28px] bg-focus-superficie p-5 pb-[max(20px,env(safe-area-inset-bottom))] text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)] outline-none tablet:rounded-foglio`}>
         <div className="mx-auto h-1 w-10 rounded-full bg-white/15 tablet:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sezione font-[650]">{titolo}</h2>
@@ -107,7 +107,7 @@ export function Conferma({ titolo, children, onSi, onNo, onEsc = onNo ?? onSi, s
       <motion.div ref={pannello} role="alertdialog" aria-modal="true" aria-labelledby="conferma-titolo"
         initial={ridotto ? { opacity: 0 } : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: ridotto ? 1 : 0.98 }}
         transition={{ duration: 0.22, ease: curvaUscita }}
-        className="focus-scheda grid w-full max-w-[420px] gap-4 rounded-[28px] p-6 text-focus-testo">
+        className="focus-scheda grid w-full max-w-[420px] gap-4 rounded-foglio p-6 text-focus-testo">
         <h2 id="conferma-titolo" className="text-sezione font-[650]">{titolo}</h2>
         <div className="text-[0.95rem] text-focus-testo-2">{children}</div>
         <div className="grid gap-2" data-azioni>

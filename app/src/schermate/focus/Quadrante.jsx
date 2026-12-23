@@ -109,10 +109,10 @@ export function Quadrante({ sessione, materia = null }) {
         {mancaMs !== null ? (
           <button type="button" onClick={() => setRimanente((v) => !v)} aria-pressed={rimanente}
             aria-label={mostraManca ? `Tempo rimanente ${valore}. Tocca per vedere il tempo trascorso` : `Tempo trascorso ${valore}. Tocca per vedere il tempo rimanente`}
-            className="focus-premi grid min-h-11 min-w-11 justify-items-center gap-1 rounded-[28px] px-3 py-1">
+            className="focus-premi grid min-h-11 min-w-11 justify-items-center gap-1 rounded-foglio px-3 py-1">
             <span role="timer" aria-live="off" className={`font-display font-light leading-none tracking-[-0.035em] numeri [transform:translateZ(0)] [backface-visibility:hidden] [font-variation-settings:'opsz'_96] ${inPausa ? 'opacity-55' : ''}`}
               style={{ fontSize: valore.length > 5 ? '13cqw' : '17cqw' }}>{valore}</span>
-            <span className="inline-flex items-center gap-1 text-[0.72rem] font-semibold text-focus-testo-2"><Icona nome="scambia" size={12} />{mostraManca ? 'rimanente' : 'trascorso'}</span>
+            <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-focus-testo-2"><Icona nome="scambia" size={12} />{mostraManca ? 'rimanente' : 'trascorso'}</span>
           </button>
         ) : (
           <span role="timer" aria-live="off" aria-label={`Studio ${valore}`}

@@ -74,7 +74,7 @@
   --t-sezione: 1.25rem;   /* 20, peso 650 */
   --t-testo: 1rem;        /* 16 */
   --t-dettaglio: 0.8125rem; /* 13 */
-  --t-etichetta: 0.6875rem; /* 11, maiuscolo, spaziatura 0,08em */
+  --t-etichetta: 0.75rem; /* 12 (pavimento), maiuscolo, spaziatura 0,08em */
 
   /* Spaziatura su base 4 */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 72px;
@@ -83,6 +83,7 @@
   --r-campo: 10px;
   --r-riga: 16px;
   --r-scheda: 22px;
+  --r-foglio: 28px;
   --r-pillola: 999px;
   --r-focus: 40px;
 

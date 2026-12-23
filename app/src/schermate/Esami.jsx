@@ -630,7 +630,7 @@ function LibrettoCard({ imp, onApri }) {
     <section aria-labelledby="titolo-libretto" className="flex items-center gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
       <Corona totale={c.totale} superati={c.superati.length} size={96}>
         <span className="font-display text-[1.4rem] font-semibold leading-none numeri">{c.superati.length}</span>
-        <span className="text-[0.7rem] font-semibold text-testo-3 numeri">su {c.totale}</span>
+        <span className="text-[0.75rem] font-semibold text-testo-3 numeri">su {c.totale}</span>
       </Corona>
       <div className="grid min-w-0 flex-1 gap-1">
         <h2 id="titolo-libretto" className="text-[1.05rem] font-[650] leading-snug">Libretto</h2>

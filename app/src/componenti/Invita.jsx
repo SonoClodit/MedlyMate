@@ -24,7 +24,7 @@ function QR({ testo }) {
     return () => { vivo = false; };
   }, [testo]);
   return (
-    <div className="mx-auto grid aspect-square w-[min(62vw,220px)] place-items-center rounded-[20px] bg-white p-3 shadow-[inset_0_0_0_1px_var(--linea)]">
+    <div className="mx-auto grid aspect-square w-[min(62vw,220px)] place-items-center rounded-scheda bg-white p-3 shadow-[inset_0_0_0_1px_var(--linea)]">
       {svg
         ? <svg viewBox={`-1 -1 ${svg.n + 2} ${svg.n + 2}`} className="h-full w-full" role="img" aria-label="QR code del tuo invito" shapeRendering="crispEdges"><path d={svg.d} fill="#0B2223" /></svg>
         : <span className="text-dettaglio text-[#4A5E5C]">Preparo il QR code…</span>}

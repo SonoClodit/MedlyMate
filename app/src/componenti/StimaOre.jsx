@@ -45,7 +45,7 @@ export function StimaOre({ stima, studiateMin = 0, fabbisognoMin = null, pagine 
         )}
         <dl className="grid grid-cols-3 gap-2 text-center">
           {[['Consigliate', stima.ore.consigliate], ['Già studiate', studiate], [restano > 0 ? 'Rimangono' : 'Fatte tutte', restano]].map(([t, v]) => (
-            <div key={t} className="grid gap-0.5 rounded-[12px] bg-superficie-2 px-1 py-2">
+            <div key={t} className="grid gap-0.5 rounded-riga bg-superficie-2 px-1 py-2">
               <dt className="text-[0.78rem] font-semibold text-testo-3">{t}</dt>
               <dd className="font-display text-[1.25rem] font-semibold numeri">{h(v)}</dd>
             </div>

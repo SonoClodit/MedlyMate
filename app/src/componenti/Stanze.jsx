@@ -16,7 +16,7 @@ export function ElencoStanze({ elenco = [], io = null, onEntra, onNuova, scuro =
     : (principale ? 'bg-azione text-su-azione' : 'text-azione bordo-sottile')}`;
   const secondario = scuro ? 'text-focus-testo-2' : 'text-testo-3';
   return (
-    <section aria-labelledby="stanze-titolo" className={`grid gap-3 rounded-scheda p-4 tablet:p-5 ${scuro ? 'focus-scheda rounded-[28px] text-focus-testo' : 'bg-superficie shadow-scheda'}`}>
+    <section aria-labelledby="stanze-titolo" className={`grid gap-3 rounded-scheda p-4 tablet:p-5 ${scuro ? 'focus-scheda rounded-foglio text-focus-testo' : 'bg-superficie shadow-scheda'}`}>
       <div className="grid gap-0.5">
         <h2 id="stanze-titolo" className={scuro ? 'font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2' : 'text-sezione font-[650]'}>{titolo}</h2>
         {nota && <p className={`flex items-start gap-1.5 text-dettaglio font-semibold ${scuro ? 'text-focus-testo' : 'text-moneta-testo'}`}><Icona nome="stanza" size={14} className="mt-0.5 shrink-0" />{nota}</p>}
@@ -27,7 +27,7 @@ export function ElencoStanze({ elenco = [], io = null, onEntra, onNuova, scuro =
           {[...(mia ? [mia] : []), ...altre].map((s) => {
             const v = voceStanza(s);
             return (
-              <li key={s.id} className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[20px] p-2.5 pl-3.5 ${scuro ? 'bg-white/[0.05]' : 'bg-tenue'}`}>
+              <li key={s.id} className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-scheda p-2.5 pl-3.5 ${scuro ? 'bg-white/[0.05]' : 'bg-tenue'}`}>
                 <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${s.fase !== 'attesa' ? (scuro ? 'bg-focus-accento text-[#0B1511]' : 'bg-grafica text-su-azione') : (scuro ? 'bg-white/[0.08]' : 'bg-superficie')}`} aria-hidden="true">
                   <Icona nome="stanza" size={20} />
                 </span>
@@ -55,7 +55,7 @@ export function AvvisoStanza({ avviso, onEntra, onChiudi }) {
     <AnimatePresence>
       {avviso && (
         <motion.div key={avviso.quando} role="alert" {...motoAvviso(ridotto, -1)}
-          className="fixed inset-x-3 top-[max(10px,env(safe-area-inset-top))] z-[60] mx-auto flex max-w-[480px] items-center gap-3 rounded-[22px] bg-azione p-2.5 pl-4 text-su-azione shadow-scheda">
+          className="fixed inset-x-3 top-[max(10px,env(safe-area-inset-top))] z-[60] mx-auto flex max-w-[480px] items-center gap-3 rounded-scheda bg-azione p-2.5 pl-4 text-su-azione shadow-scheda">
           <Icona nome="stanza" size={22} className="shrink-0" />
           <span className="grid min-w-0 flex-1 leading-tight">
             <span className="truncate font-bold">{avviso.tipo === 'accolto' ? `Sei nella stanza di ${avviso.voce.nome_host}` : `${avviso.voce.nome_host} ti invita a studiare`}</span>

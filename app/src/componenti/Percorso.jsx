@@ -82,7 +82,7 @@ function Settimana({ p, oggi }) {
               className={`grid h-8 w-8 place-items-center rounded-full ${fatto ? 'bg-grafica text-su-azione' : data === oggi ? 'shadow-[inset_0_0_0_2px_var(--grafica)]' : futuro ? 'bordo-sottile opacity-50' : 'bordo-sottile'}`}>
               {fatto && <Icona nome="spunta" size={14} />}
             </span>
-            <span className="text-[0.7rem] font-semibold text-testo-3" aria-hidden="true">{g}</span>
+            <span className="text-[0.75rem] font-semibold text-testo-3" aria-hidden="true">{g}</span>
           </li>
         );
       })}

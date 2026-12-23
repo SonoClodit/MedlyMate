@@ -80,7 +80,7 @@ export function FoglioInstalla({ oggi, onChiudi, conScelte = true, perNotifiche 
   return (
     <Foglio titolo="Aggiungi MedlyMate alla Home" onChiudi={() => chiudiCon(conScelte ? 'piu-tardi' : null)}>
       <div className="flex items-center gap-3">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[14px] bg-[#0B1F18] text-[#34E29C]" aria-hidden="true"><Monogramma size={34} /></span>
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-riga bg-[#0B1F18] text-[#34E29C]" aria-hidden="true"><Monogramma size={34} /></span>
         <p className="text-[0.92rem] text-testo-2">{perNotifiche
           ? 'Aggiungila alla schermata Home per attivare le notifiche: il buongiorno, il ripasso e il promemoria dell’appello.'
           : 'Si apre a tutto schermo come un’app, funziona anche senza rete e tiene Focus a portata di un tocco.'}</p>
@@ -107,7 +107,7 @@ export function FoglioInstalla({ oggi, onChiudi, conScelte = true, perNotifiche 
 export function PromemoriaInstalla({ oggi, onApri }) {
   return (
     <section aria-labelledby="titolo-promemoria-home" className="flex items-start gap-3 rounded-scheda bg-superficie p-3 pl-4 pb-1 shadow-scheda">
-      <span className="mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-[12px] bg-[#0B1F18] text-[#34E29C]" aria-hidden="true"><Monogramma size={26} /></span>
+      <span className="mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-riga bg-[#0B1F18] text-[#34E29C]" aria-hidden="true"><Monogramma size={26} /></span>
       <div className="grid min-w-0 flex-1 justify-items-start">
         <h2 id="titolo-promemoria-home" className="font-sans text-[0.95rem] font-bold tracking-normal">MedlyMate sta meglio sulla Home</h2>
         <p className="text-dettaglio text-testo-3">A tutto schermo e anche senza rete.</p>

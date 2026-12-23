@@ -72,7 +72,7 @@ function Prossima({ a, esami, onAvvia, inCorso, conPunti }) {
   const pillola = 'rounded-full bg-superficie-2 px-3 py-1 text-testo-2 bordo-sottile';
   const bottone = 'mt-1 inline-flex h-14 items-center justify-center gap-2 rounded-full bg-azione px-6 text-[1.05rem] font-bold text-su-azione shadow-[0_10px_24px_-12px_var(--ombra-azione)] transition-transform active:scale-[0.98] tablet:w-fit';
   return (
-    <section aria-labelledby="prossima-titolo" className="grid gap-3 rounded-[28px] border border-azione/50 bg-superficie p-5 shadow-scheda tablet:p-6">
+    <section aria-labelledby="prossima-titolo" className="grid gap-3 rounded-foglio border border-azione/50 bg-superficie p-5 shadow-scheda tablet:p-6">
       <p className="text-[0.9rem] font-bold text-azione">{inCorso ? 'Sessione in corso' : 'Prossimo passo'}</p>
       <div className="grid gap-0.5">
         <h2 id="prossima-titolo" className="font-display text-[clamp(1.45rem,4.6vw,1.9rem)] font-bold leading-[1.12] [text-wrap:balance] line-clamp-2">{titolo} · ancora {ore(a.minuti)}</h2>
@@ -138,7 +138,7 @@ function Barra({ valore, massimo, etichetta }) {
 function Distintivo({ tipo }) {
   const ripasso = tipo === 'ripasso';
   return (
-    <span className={`inline-flex w-fit shrink-0 items-center rounded-full bordo-sottile bg-superficie px-2 py-0.5 text-[0.7rem] font-semibold ${ripasso ? 'text-azione [border-style:dashed] border-azione' : 'text-testo-2'}`}>
+    <span className={`inline-flex w-fit shrink-0 items-center rounded-full bordo-sottile bg-superficie px-2 py-0.5 text-[0.75rem] font-semibold ${ripasso ? 'text-azione [border-style:dashed] border-azione' : 'text-testo-2'}`}>
       {tipo === 'richiamo' ? 'Richiamo' : ripasso ? 'Ripasso' : 'Studio'}
     </span>
   );
@@ -293,7 +293,7 @@ export function Libretto({ esami, compatto = false, percorso = null, larga = fal
       </div>
       {/* A.2: con due colonne (tablet largo e più di un esame) le etichette stanno sotto i valori; un solo esame occupa tutta la riga */}
       {!dueColonne && (
-        <div className="grid grid-cols-[minmax(0,1fr)_40px_60px] gap-2 border-b border-linea pb-2 text-[0.72rem] font-semibold text-testo-3">
+        <div className="grid grid-cols-[minmax(0,1fr)_40px_60px] gap-2 border-b border-linea pb-2 text-[0.75rem] font-semibold text-testo-3">
           <span>Esame</span><span className="text-right">CFU</span><span className="text-right">Appello</span>
         </div>
       )}
@@ -306,9 +306,9 @@ export function Libretto({ esami, compatto = false, percorso = null, larga = fal
               {e.nome}
               <span className="mt-0.5 block text-dettaglio font-semibold text-testo-3">{dataLunga(e.data)}</span>
             </h3>
-            <span className="text-right font-display text-[1rem] font-semibold numeri">{e.cfu}{dueColonne && <small className="block font-sans text-[0.66rem] font-semibold text-testo-3">CFU</small>}</span>
+            <span className="text-right font-display text-[1rem] font-semibold numeri">{e.cfu}{dueColonne && <small className="block font-sans text-[0.75rem] font-semibold text-testo-3">CFU</small>}</span>
             <span className="text-right font-display text-[1rem] font-semibold numeri">
-              {e.giorniMancanti}<small className="block font-sans text-[0.66rem] font-semibold text-testo-3">{e.giorniMancanti === 1 ? 'giorno' : 'giorni'}</small>
+              {e.giorniMancanti}<small className="block font-sans text-[0.75rem] font-semibold text-testo-3">{e.giorniMancanti === 1 ? 'giorno' : 'giorni'}</small>
             </span>
             <div className="col-span-3">
               <BarraTreParti fatto={e.fattiMin} pianificato={e.pianificatiMin} fabbisogno={e.fabbisognoMin}

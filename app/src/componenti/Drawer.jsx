@@ -67,7 +67,7 @@ export function Modale({ titolo, onChiudi, children }) {
       <motion.div ref={pannello} tabIndex={-1} role="dialog" aria-modal="true" aria-label={titolo} onClick={(e) => e.stopPropagation()}
         initial={ridotto ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={ridotto ? { opacity: 0 } : { opacity: 0, scale: 0.98, transition: { duration: 0.16, ease: curvaUscita } }} transition={molle.foglio}
-        className="grid max-h-[88dvh] w-full max-w-[480px] content-start gap-4 overflow-y-auto overscroll-contain rounded-[28px] bg-superficie p-5 text-testo shadow-scheda outline-none">
+        className="grid max-h-[88dvh] w-full max-w-[480px] content-start gap-4 overflow-y-auto overscroll-contain rounded-foglio bg-superficie p-5 text-testo shadow-scheda outline-none">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sezione font-[650]">{titolo}</h2>
           <TastoChiudi onClick={onChiudi} />

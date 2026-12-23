@@ -54,7 +54,7 @@ function Giorni({ r }) {
           );
         })}
       </div>
-      <div className="flex gap-[2px] text-center text-[0.72rem] text-testo-3" aria-hidden="true">
+      <div className="flex gap-[2px] text-center text-[0.75rem] text-testo-3" aria-hidden="true">
         {giorni.map((d) => <span key={d} className={`flex-1 ${r.migliore?.data === d ? 'font-bold text-testo' : ''}`}>{giornoSettimana(d).slice(0, 3)}</span>)}
       </div>
     </div>

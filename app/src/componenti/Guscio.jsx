@@ -166,14 +166,14 @@ export function DockMobile({ vista, gioco = true }) {
   const voci = gioco ? VOCI : VOCI.filter((v) => !SOLO_GIOCO.includes(v.id));
   const pillola = usaPillola(`${vista}|${voci.length}`);
   return (
-    <nav ref={pillola.barra} aria-label="Principale" className="vetro-dock bordo-sottile fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-[68px] max-w-[460px] items-center rounded-[28px] px-1.5 shadow-scheda tablet:hidden"
+    <nav ref={pillola.barra} aria-label="Principale" className="vetro-dock bordo-sottile fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20 mx-auto grid h-[68px] max-w-[460px] items-center rounded-foglio px-1.5 shadow-scheda tablet:hidden"
       style={{ gridTemplateColumns: `repeat(${voci.length}, minmax(0, 1fr))` }}>
       <Pillola riquadro={pillola.riquadro} presente={pillola.presente} className="bg-superficie-2" raggio={20} inset={6} />
       {voci.map((v) => (
         <motion.a key={v.id} href={`#${v.id}`} aria-current={vista === v.id ? 'page' : undefined} whileTap={ridotto ? undefined : { scale: 0.94 }} transition={molle.tocco}
-          className={`relative mx-0.5 flex h-14 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[0.7rem] font-bold leading-[1.2] no-underline transition-colors ${vista === v.id ? 'text-azione' : 'text-testo-3'}`}>
+          className={`relative mx-0.5 flex h-14 flex-col items-center justify-center gap-0.5 rounded-scheda text-[0.75rem] font-bold leading-[1.2] no-underline transition-colors ${vista === v.id ? 'text-azione' : 'text-testo-3'}`}>
           <Icona nome={v.icona} size={22} className="relative shrink-0" />
-          <span className={`relative block ${v.nome.length > 8 ? 'text-[0.66rem] tracking-[-0.005em] max-[340px]:text-[0.6rem]' : ''}`}>{v.nome}</span>
+          <span className={`relative block ${v.nome.length > 8 ? 'text-[0.75rem] tracking-[-0.005em] max-[340px]:text-[0.75rem]' : ''}`}>{v.nome}</span>
         </motion.a>
       ))}
     </nav>

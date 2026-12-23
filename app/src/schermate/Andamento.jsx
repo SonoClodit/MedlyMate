@@ -67,10 +67,10 @@ function BarreSettimane({ dati }) {
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
           {[[0, `${tetto} h`], [50, `${Number.isInteger(tetto / 2) ? tetto / 2 : (tetto / 2).toFixed(1).replace(".", ",")} h`]].map(([top, et]) => (
             <div key={top} className="absolute inset-x-0 border-t border-dashed border-linea" style={{ top: `${top}%` }}>
-              <span className="absolute right-0 -translate-y-1/2 bg-superficie pl-1 text-[0.72rem] text-testo-3 numeri max-tablet:left-4 max-tablet:right-auto max-tablet:translate-y-0">{et}</span>
+              <span className="absolute right-0 -translate-y-1/2 bg-superficie pl-1 text-[0.75rem] text-testo-3 numeri max-tablet:left-4 max-tablet:right-auto max-tablet:translate-y-0">{et}</span>
             </div>
           ))}
-          <span className="absolute bottom-0 right-0 translate-y-1/2 bg-superficie pl-1 text-[0.72rem] text-testo-3 numeri max-tablet:bottom-[3px] max-tablet:left-4 max-tablet:right-auto max-tablet:translate-y-0">0 h</span>
+          <span className="absolute bottom-0 right-0 translate-y-1/2 bg-superficie pl-1 text-[0.75rem] text-testo-3 numeri max-tablet:bottom-[3px] max-tablet:left-4 max-tablet:right-auto max-tablet:translate-y-0">0 h</span>
         </div>
         <div role="group" aria-label="Ore di studio per settimana" className="absolute inset-y-0 left-0 right-9 flex items-end border-b-2 border-testo-3/50 max-tablet:right-0" onMouseLeave={() => setSel(dati.length - 1)}>
           {dati.map((x, i) => (
@@ -91,7 +91,7 @@ function BarreSettimane({ dati }) {
         </div>
         </div>
         <div className="mr-9 max-tablet:mr-0 mt-1 flex" aria-hidden="true">
-          {dati.map((x, i) => <span key={x.dal} className={`min-w-0 flex-1 text-center text-[0.72rem] numeri ${i === sel ? 'font-bold text-testo' : 'text-testo-3'}`}>{x.inCorso ? 'ora' : breve(x.dal)}</span>)}
+          {dati.map((x, i) => <span key={x.dal} className={`min-w-0 flex-1 text-center text-[0.75rem] numeri ${i === sel ? 'font-bold text-testo' : 'text-testo-3'}`}>{x.inCorso ? 'ora' : breve(x.dal)}</span>)}
         </div>
         {dati.some((x) => x.focus > 0) && (
           <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.78rem] font-semibold text-testo-2" aria-hidden="true">
@@ -117,7 +117,7 @@ function Calendario({ giorni, oggi }) {
   return (
     <div className="mx-auto grid w-full max-w-[340px] gap-2">
       <Lettura><b className="text-testo">{sel === oggi ? 'Oggi' : `${giornoSettimana(sel)} ${dataLunga(sel)}`}</b>: {ore(mappa.get(sel) ?? 0)}</Lettura>
-      <div className="grid grid-cols-7 text-center text-[0.72rem] text-testo-3" aria-hidden="true">{['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((g, i) => <span key={i}>{g}</span>)}</div>
+      <div className="grid grid-cols-7 text-center text-[0.75rem] text-testo-3" aria-hidden="true">{['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((g, i) => <span key={i}>{g}</span>)}</div>
       <div role="group" aria-label="Studio negli ultimi 28 giorni" className="grid">
         {ultime.map((r) => (
           <div key={r[0]} className="grid grid-cols-7">
@@ -137,7 +137,7 @@ function Calendario({ giorni, oggi }) {
           </div>
         ))}
       </div>
-      <div className="flex items-center justify-end gap-1.5 text-[0.72rem] text-testo-3" aria-hidden="true">
+      <div className="flex items-center justify-end gap-1.5 text-[0.75rem] text-testo-3" aria-hidden="true">
         Meno {LIVELLI.map((_, l) => <span key={l} className="h-3 w-3 rounded-[3px]" style={{ background: tinta(l) }} />)} Più
         <span className="ml-1">(da 0 a 3 h e oltre)</span>
       </div>

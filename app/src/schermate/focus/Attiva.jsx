@@ -75,7 +75,7 @@ function Avanzamento({ sessione, d, materia, esameId }) {
 function Segmenti({ sessione, nomeDi }) {
   const ora = useOrologio(15_000);
   return (
-    <section aria-labelledby="segmenti" className="focus-scheda grid min-h-[220px] min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-[24px] p-4 opacity-90">
+    <section aria-labelledby="segmenti" className="focus-scheda grid min-h-[220px] min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-scheda p-4 opacity-90">
       <h2 id="segmenti" className="font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2">Questa sessione</h2>
       <ol className="m-0 grid list-none gap-2.5 p-0">
         {sessione.segmenti.length > 4 && <li className="text-dettaglio text-focus-testo-2">+ {sessione.segmenti.length - 4} tratti precedenti</li>}
@@ -98,7 +98,7 @@ function RestoDelGiorno({ d, nomeDi, sessione, vivoMin = 0 }) {
     .map((m) => ({ ...m, resta: conStudio(m, Math.floor((vivo[m.esameId] ?? 0) / 60_000)).resta }))
     .filter((m) => m.resta > 0).slice(0, 4);
   return (
-    <section aria-labelledby="resto" className="focus-scheda grid min-h-[220px] min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-[24px] p-4 opacity-90">
+    <section aria-labelledby="resto" className="focus-scheda grid min-h-[220px] min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-scheda p-4 opacity-90">
       <h2 id="resto" className="font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2">Oggi</h2>
       <p className="font-display text-[1.5rem] font-light leading-none numeri">{formatoDurata(d.registratoOggi + vivoMin)}<span className="ml-2 font-sans text-[0.8rem] font-semibold text-focus-testo-2">registrate su {formatoDurata(d.pianificatoOggi)}</span></p>
       {aperti.length > 0 && (
@@ -131,7 +131,7 @@ function Proposte({ proposte, onPausa, onNonOra }) {
     <AnimatePresence>
       {proposte.length > 0 && (
         <motion.div role="alert" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: curvaUscita }}
-          className="focus-scheda flex w-full max-w-[440px] flex-wrap items-center gap-x-3 gap-y-2 rounded-[22px] p-2.5 pl-4">
+          className="focus-scheda flex w-full max-w-[440px] flex-wrap items-center gap-x-3 gap-y-2 rounded-scheda p-2.5 pl-4">
           <span className="min-w-0 flex-1 text-[0.92rem]"><b>{proposte.map((p) => p.nome_utente).join(', ')}</b> {proposte.length === 1 ? 'propone' : 'propongono'} una pausa</span>
           <span className="flex gap-1.5">
             <button type="button" onClick={onNonOra} className="focus-premi h-11 rounded-full px-3.5 text-[0.88rem] font-semibold text-focus-testo-2 hover:text-focus-testo">Non ora</button>

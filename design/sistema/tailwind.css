@@ -52,6 +52,7 @@
   --radius-campo: var(--r-campo);
   --radius-riga: var(--r-riga);
   --radius-scheda: var(--r-scheda);
+  --radius-foglio: var(--r-foglio);
   --radius-focus: var(--r-focus);
 
   --shadow-scheda: var(--ombra);

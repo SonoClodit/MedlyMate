@@ -27,7 +27,7 @@ function Cresce({ minuti }) {
   return <span ref={el}>{formatoDurata(minuti)}</span>;
 }
 
-const CAMPO = 'min-w-0 rounded-[14px] bg-white/[0.05] px-3.5 text-[1rem] text-focus-testo shadow-[inset_0_0_0_1.5px_var(--focus-bordo-campo)] outline-none placeholder:text-focus-testo-2/70 focus:shadow-[inset_0_0_0_2px_var(--focus-accento)]';
+const CAMPO = 'min-w-0 rounded-riga bg-white/[0.05] px-3.5 text-[1rem] text-focus-testo shadow-[inset_0_0_0_1.5px_var(--focus-bordo-campo)] outline-none placeholder:text-focus-testo-2/70 focus:shadow-[inset_0_0_0_2px_var(--focus-accento)]';
 
 function Segmentato({ valore, onCambia, etichetta }) {
   return (
@@ -98,7 +98,7 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
           : r.studioMin > 0 && <p className="text-[0.85rem] text-focus-testo-2">I MedlyPoints arrivano da {FOCUS_MINIMO_MIN} minuti di studio.</p>)}
       </motion.div>
 
-      <motion.dl className="focus-scheda m-0 grid grid-cols-2 gap-x-4 gap-y-4 rounded-[24px] p-5 text-center tablet:grid-cols-4" {...entra(1)}>
+      <motion.dl className="focus-scheda m-0 grid grid-cols-2 gap-x-4 gap-y-4 rounded-scheda p-5 text-center tablet:grid-cols-4" {...entra(1)}>
         {[
           ['Pause', formatoDurata(r.pausaMin + r.interruzioniMin)],
           ['Tratti di studio', String(s.segmenti.filter((x) => x.tipo === 'studio').length)],
@@ -119,7 +119,7 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
             {attivita.map((a) => {
               const k = a.bloccoId ?? a.esameId;
               return (
-                <li key={k} className="focus-scheda grid gap-3 rounded-[22px] p-4">
+                <li key={k} className="focus-scheda grid gap-3 rounded-scheda p-4">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="grid"><span className="font-bold">{nomeDi(a.esameId)}</span><span className="text-dettaglio text-focus-testo-2">{a.argomento}</span></span>
                     <span className="font-display font-semibold numeri">{formatoDurata(a.minuti)}</span>

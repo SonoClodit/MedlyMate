@@ -17,7 +17,7 @@ export function ModalitaEsame({ d, oggi }) {
         <Anello valore={e.giorni} totale={e.totale} size={76} spessore={8} colore={e.stato === 'a-rischio' ? 'var(--recupero)' : 'var(--grafica)'}
           etichetta={`${e.giorni === 1 ? 'Manca 1 giorno' : `Mancano ${e.giorni} giorni`} all’esame`}>
           <span className="font-display text-[1.7rem] font-semibold numeri">{e.giorni}</span>
-          <span className="text-[0.68rem] font-semibold text-testo-3">{e.giorni === 1 ? 'giorno' : 'giorni'}</span>
+          <span className="text-[0.75rem] font-semibold text-testo-3">{e.giorni === 1 ? 'giorno' : 'giorni'}</span>
         </Anello>
         <div className="grid min-w-0 gap-0.5">
           <p className="text-dettaglio font-bold text-azione">Modalità esame</p>

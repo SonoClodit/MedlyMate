@@ -36,7 +36,7 @@ export function CampanellaNovita({ nonLette, onClick, aperta }) {
       <AnimatePresence>
         {nonLette > 0 && (
           <motion.span key="segno" aria-hidden="true" initial={ridotto ? { opacity: 0 } : { scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} transition={molle.tocco}
-            className="absolute -right-0.5 -top-0.5 grid h-[19px] min-w-[19px] place-items-center rounded-full bg-azione px-1 text-[0.68rem] font-extrabold leading-none text-su-azione shadow-[0_0_0_2px_var(--fondo)] numeri">
+            className="absolute -right-0.5 -top-0.5 grid h-[19px] min-w-[19px] place-items-center rounded-full bg-azione px-1 text-[0.75rem] font-extrabold leading-none text-su-azione shadow-[0_0_0_2px_var(--fondo)] numeri">
             {nonLette > 9 ? '9+' : nonLette}
           </motion.span>
         )}
@@ -52,7 +52,7 @@ function Scheda({ v, letta, onLetta }) {
   return (
     <article className="grid gap-3 rounded-scheda bg-superficie-2 p-4">
       <div className="flex items-center justify-between gap-2">
-        <span className={`rounded-full px-2.5 py-1 text-[0.72rem] font-extrabold leading-none tracking-wide ${avviso ? 'bg-recupero/15 text-recupero' : 'bg-grafica/15 text-azione'}`}>{etichettaScheda(v)}</span>
+        <span className={`rounded-full px-2.5 py-1 text-[0.75rem] font-extrabold leading-none tracking-wide ${avviso ? 'bg-recupero/15 text-recupero' : 'bg-grafica/15 text-azione'}`}>{etichettaScheda(v)}</span>
         <span className="flex items-center gap-2 text-dettaglio text-testo-3 numeri">
           {!letta && <span role="img" aria-label="Da leggere" className="h-2 w-2 rounded-full bg-azione" />}
           {dataBreve(v.creata)}
@@ -147,7 +147,7 @@ export function PannelloNovita({ n, onChiudi }) {
       exit={{ opacity: 0, transition: { duration: 0.18 } }} transition={{ duration: 0.22 }} onClick={onChiudi}>
       <motion.section ref={pannello} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Novità e avvisi" onClick={(e) => e.stopPropagation()}
         initial={ingresso} animate={aperto} exit={uscita} transition={molle.foglio} style={{ transformOrigin: 'top right' }}
-        className="absolute inset-y-0 right-0 flex w-full flex-col bg-superficie text-testo outline-none tablet:inset-y-auto tablet:right-4 tablet:top-[64px] tablet:max-h-[min(740px,calc(100dvh-80px))] tablet:w-[440px] tablet:rounded-[28px] tablet:shadow-scheda tablet:bordo-sottile">
+        className="absolute inset-y-0 right-0 flex w-full flex-col bg-superficie text-testo outline-none tablet:inset-y-auto tablet:right-4 tablet:top-[64px] tablet:max-h-[min(740px,calc(100dvh-80px))] tablet:w-[440px] tablet:rounded-foglio tablet:shadow-scheda tablet:bordo-sottile">
         <header className="flex shrink-0 items-center gap-3 border-b border-linea px-5 pb-4 pt-[max(16px,env(safe-area-inset-top))] tablet:pt-4">
           {compon ? (
             <>
@@ -185,7 +185,7 @@ export function PannelloNovita({ n, onChiudi }) {
                       <Indicatore attivo={on} gruppo="tab-novita" className="bg-azione" />
                       <Icona nome={icona} size={16} className="relative shrink-0" />
                       <span className="relative truncate"><span className="tablet:hidden">{corto}</span><span className="hidden tablet:inline">{nome}</span></span>
-                      {conta > 0 && <span aria-label={`${conta} da leggere`} className={`relative grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[0.7rem] font-extrabold leading-none numeri ${on ? 'bg-su-azione text-azione' : 'bg-azione text-su-azione'}`}>{conta}</span>}
+                      {conta > 0 && <span aria-label={`${conta} da leggere`} className={`relative grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[0.75rem] font-extrabold leading-none numeri ${on ? 'bg-su-azione text-azione' : 'bg-azione text-su-azione'}`}>{conta}</span>}
                     </button>
                   );
                 })}
