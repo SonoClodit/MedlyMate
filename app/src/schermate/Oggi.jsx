@@ -72,7 +72,7 @@ function Prossima({ a, esami, onAvvia, inCorso, conPunti }) {
   const pillola = 'rounded-full bg-superficie-2 px-3 py-1 text-testo-2 bordo-sottile';
   const bottone = 'mt-1 inline-flex h-14 items-center justify-center gap-2 rounded-full bg-azione px-6 text-[1.05rem] font-bold text-su-azione shadow-[0_10px_24px_-12px_var(--ombra-azione)] transition-transform active:scale-[0.98] tablet:w-fit';
   return (
-    <section aria-labelledby="prossima-titolo" className="grid gap-3 rounded-[28px] border border-azione/50 bg-superficie bg-[radial-gradient(120%_70%_at_50%_-25%,var(--tenue),transparent_70%)] p-5 shadow-scheda tablet:p-6">
+    <section aria-labelledby="prossima-titolo" className="grid gap-3 rounded-[28px] border border-azione/50 bg-superficie p-5 shadow-scheda tablet:p-6">
       <p className="text-[0.9rem] font-bold text-azione">{inCorso ? 'Sessione in corso' : 'Prossimo passo'}</p>
       <div className="grid gap-0.5">
         <h2 id="prossima-titolo" className="font-display text-[clamp(1.45rem,4.6vw,1.9rem)] font-bold leading-[1.12] [text-wrap:balance] line-clamp-2">{titolo} · ancora {ore(a.minuti)}</h2>
