@@ -5,6 +5,7 @@ import { attivaAnimazioneDetails } from './componenti/animaDetails.js';
 import './dati/installazione.js'; // prima di tutto: il browser offre "Installa" una sola volta, subito
 import { avvisaNuovaVersione } from './dati/aggiornamento.js';
 import App from './App.jsx';
+import { AvvisoProvider } from './componenti/Avviso.jsx';
 import './stile.css';
 
 // Niente zoom con il pizzico (Safari su iPhone e iPad ignora user-scalable=no) né con ctrl + rotella su computer:
@@ -19,7 +20,9 @@ createRoot(document.getElementById('radice')).render(
   <StrictMode>
     {/* "Riduci movimento" del sistema vale per tutte le animazioni di Motion */}
     <MotionConfig reducedMotion="user">
-      <App />
+      <AvvisoProvider>
+        <App />
+      </AvvisoProvider>
     </MotionConfig>
   </StrictMode>,
 );

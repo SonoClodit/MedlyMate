@@ -390,3 +390,10 @@ Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi passwor
 - **M-10 saturate**: tolto il filtro `saturate` dalla transizione della luce in pausa (`stile.css`).
 - **M-13 contatore del saldo**: da 1,1 s a 0,65 s (`Moneta.jsx`).
 - **Ancora aperti**: M-05 e M-06 (un solo toast globale, acquisto in un momento solo), M-09 e M-12 (filtri SVG, orbite e fps in Focus e nella scena 3D: vanno misurati su iPhone), M-11 (cascata di 0,7 s in Amici), M-14 (transizione "apri Focus", da misurare su dispositivo).
+
+## Stato di M-05 e M-06 (un solo canale di esito)
+
+- **M-05 acquisto in due momenti**: il foglio di Costruisci ora si chiude subito e il messaggio «X costruito» compare nello stesso momento in cui il pezzo comincia a scendere sull'ospedale (420 ms dopo), non prima (`Ospedale.jsx`, `compra`).
+- **M-06 messaggi di esito**: un solo canale, `componenti/Avviso.jsx` (`AvvisoProvider` in `main.jsx`, `useAvviso()`). Dura 3 s, si sostituisce se ne arriva un altro, in basso sopra la barra, con `role="status"` (errore `role="alert"`). Passano da lì: esito di Ospedale (acquisto, nome, sinergie), Esami (appello aggiunto, esame superato, ore già studiate) e Amici (amicizia accettata, richiesta rifiutata, errore). Tolti il toast locale di Esami e il messaggio separato di Ospedale.
+- **Verifica**: `npm test` 953 verdi, build riuscito. Nel browser non verificato: il profilo di prova ha 0 MedlyPoints, quindi non si può comprare un reparto; il messaggio va provato su dispositivo.
+- **Lasciato com'è**: l'errore sotto il campo del nome e l'esito dentro i fogli restano vicino al controllo, come da regola «errore vicino al campo».

@@ -28,6 +28,7 @@ import { molle } from '@sistema/movimento.js';
 import { Drawer, Modale } from '../componenti/Drawer.jsx';
 import { Indicatore } from '../componenti/Indicatore.jsx';
 import { Icona } from '../componenti/Icona.jsx';
+import { useAvviso } from '../componenti/Avviso.jsx';
 import { Interruttore } from '../componenti/Interruttore.jsx';
 import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 
@@ -538,20 +539,6 @@ function RigaDaPianificare({ g, onData }) {
   );
 }
 
-function Toast({ testo }) {
-  const ridotto = useReducedMotion();
-  return (
-    <AnimatePresence>
-      {testo && (
-        <motion.p key={testo} role="status" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.16 } }} transition={molle.foglio}
-          className="fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-[45] mx-auto flex max-w-[360px] items-center gap-2 rounded-full bg-testo px-4 py-3 text-[0.92rem] font-bold text-fondo shadow-scheda tablet:bottom-8">
-          <Icona nome="spunta" size={18} className="shrink-0" />{testo}
-        </motion.p>
-      )}
-    </AnimatePresence>
-  );
-}
-
 // Pannello "Configura esame": appelli e moduli, stima delle ore con studio pregresso. Si salva da solo
 // a ogni modifica: "Salva modifiche" conferma e chiude. "Ho superato l'esame" apre il voto in cima.
 function ConfiguraEsame({ g, chiave, oggi, onChiudi }) {
@@ -681,8 +668,7 @@ export function Esami({ d, oggi }) {
   const [libretto, setLibretto] = useState(false); // il libretto (tutti gli anni) si apre a parte
   const [filtro, setFiltro] = useState('tutti');
   const [espansa, setEspansa] = useState(false);
-  const [toast, setToast] = useState(null);
-  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(null), 2600); return () => clearTimeout(t); }, [toast]);
+  const setToast = useAvviso(); // esiti in basso, uguali in tutta l'app
 
   // Un gruppo per insegnamento (esame unico o moduli), ordinato per prima data. Gli esami superati non ci sono più.
   const gruppi = pianiDi(imp).filter((e) => e.corso === imp.corso && e.anno === annoP).map((esame) => {
@@ -874,7 +860,6 @@ export function Esami({ d, oggi }) {
         )}
       </AnimatePresence>
       <AnimatePresence>{modale && <ModaleAppello key="modale-appello" gruppi={gruppi} inizialeId={modale.id} chiave={chiaveP} oggi={oggi} onChiudi={(m) => { setModale(null); if (m) setToast(m); }} />}</AnimatePresence>
-      <Toast testo={toast} />
     </div>
     </Proposte.Provider>
   );

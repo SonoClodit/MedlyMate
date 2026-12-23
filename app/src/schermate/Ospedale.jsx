@@ -19,6 +19,7 @@ import { Pulsante, PulsanteSalva } from '../componenti/base.jsx';
 import { Esito } from '../componenti/moduli.jsx';
 import { Icona } from '../componenti/Icona.jsx';
 import { Foglio } from '../componenti/Foglio.jsx';
+import { useAvviso } from '../componenti/Avviso.jsx';
 import { Moneta } from '../componenti/Moneta.jsx';
 import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 import { PITTOGRAMMI, inchiostro } from '../componenti/pittogrammi.js';
@@ -349,12 +350,11 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita, onPia
       ? acquistaFocus(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), x.id, o.conto, adesso, `cantiere:${x.id}:${adesso}`)
       : acquista(leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE), { tipo: x.tipo, id: x.id }, o.conto, new Date(adesso).toISOString());
     if (r.errore) { setEsito({ errore: r.errore }); return; }
-    // prima si chiude il negozio, poi il pezzo arriva sull'ospedale (così si vede scendere e attaccarsi)
-    setTimeout(() => scrivi(CHIAVI.ospedale, r.ospedale), 420);
-    // se con questo reparto arriva lo stadio nuovo, lo si dice
-    if (o.focus) { onFatto(`${x.nome}: i lavori sono iniziati`); onChiudi(); return; }
+    // il foglio si chiude subito; il pezzo e il messaggio arrivano insieme, quando il pezzo comincia a scendere
     const dopo = statoOspedale(r.ospedale, o.conto.livello);
-    onFatto(dopo.indiceStadio > o.stato.indiceStadio ? `${x.nome} costruito: ora è ${STADI[dopo.indiceStadio].conArticolo}` : `${x.nome} costruito`);
+    const testo = o.focus ? `${x.nome}: i lavori sono iniziati`
+      : dopo.indiceStadio > o.stato.indiceStadio ? `${x.nome} costruito: ora è ${STADI[dopo.indiceStadio].conArticolo}` : `${x.nome} costruito`;
+    setTimeout(() => { scrivi(CHIAVI.ospedale, r.ospedale); onFatto(testo); }, 420);
     onChiudi();
   };
   const cambia = (campi) => {
@@ -553,7 +553,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
   const ridotto = useReducedMotion();
   const o = useOspedale(percorso, eco, adesso);
   const [negozio, setNegozio] = useState(() => location.hash === '#ospedale-costruisci');
-  const [avviso, setAvviso] = useState(null);
+  const mostra = useAvviso();
   const [reparto, setReparto] = useState(null); // il reparto aperto (potenziamenti, spostamento)
   const [piazza, setPiazza] = useState(null); // il reparto che si sta mettendo o spostando sulla mappa
   const comando = useRef(null);
@@ -563,7 +563,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
   const pronti = o.negozio.filter((x) => x.stato === 'pronto').length;
   const apri = () => setNegozio(true);
   const chiudi = () => { setNegozio(false); if (location.hash === '#ospedale-costruisci') history.replaceState(null, '', '#ospedale'); };
-  const fatto = (testo) => { setAvviso(testo); setTimeout(() => setAvviso(null), 3200); };
+  const fatto = (testo) => mostra(testo);
 
   // Dopo una sincronizzazione una posizione in conflitto passa al posto valido più vicino: si scrive, così posizione mostrata e salvata coincidono
   const firmaMappa = JSON.stringify(o.dati.mappa ?? null);
@@ -574,17 +574,15 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
   const progresso = useMemo(() => (o.focus ? progressiCantieri(o.dati.progetti, o.adesso) : null), [chiaveScena, o.focus]); // eslint-disable-line react-hooks/exhaustive-deps
   const oScena = o.focus ? { ...oBase, stato: { ...oBase.stato, sinergie } } : oBase;
   // Una sinergia che nasce (reparto finito, spostato o sincronizzato da un altro dispositivo) si dice a voce, oltre a vedersi nella scena
-  const sinPrima = useRef(null); const sinTimer = useRef(null); const [avvisoSin, setAvvisoSin] = useState(null);
+  const sinPrima = useRef(null);
   useEffect(() => {
     if (!o.focus) return;
     const nuove = sinPrima.current ? coppieNuove(sinPrima.current, sinergie) : [];
     sinPrima.current = sinergie;
     if (!nuove.length) return;
     const nomeR = (id) => REPARTI.find((r) => r.id === id)?.nome ?? SPECIALI.find((r) => r.id === id)?.nome ?? id;
-    setAvvisoSin(nuove.length === 1 ? `Sinergia attivata: ${nomeR(nuove[0][0])} e ${nomeR(nuove[0][1])}` : `${nuove.length} nuove sinergie attive`);
-    clearTimeout(sinTimer.current); sinTimer.current = setTimeout(() => setAvvisoSin(null), 4600);
+    mostra(nuove.length === 1 ? `Sinergia attivata: ${nomeR(nuove[0][0])} e ${nomeR(nuove[0][1])}` : `${nuove.length} nuove sinergie attive`);
   }, [sinergie, o.focus]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => clearTimeout(sinTimer.current), []);
   useEffect(() => {
     if (!o.focus) return;
     const dati = leggi(CHIAVI.ospedale, OSPEDALE_INIZIALE);
@@ -706,22 +704,6 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
       </div>
       <AnimatePresence>{reparto && <FoglioReparto o={o} x={reparto} onChiudi={() => setReparto(null)} onFatto={fatto} onPiazza={inizia} />}</AnimatePresence>
       <AnimatePresence>{negozio && <Costruisci o={o} onChiudi={chiudi} onPiazza={inizia} onFatto={fatto} sessioniInsieme={insieme?.sessioni ?? 0} onInvita={onInvita ? () => { chiudi(); onInvita(); } : undefined} />}</AnimatePresence>
-      <AnimatePresence>
-        {avvisoSin && !piazza && (
-          <motion.p role="status" {...motoAvviso(ridotto)}
-            className="fixed inset-x-4 bottom-[calc(152px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[420px] items-center gap-3 rounded-full bg-superficie px-4 py-3 font-bold shadow-scheda desktop:bottom-24">
-            <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full bg-moneta" />{avvisoSin}
-          </motion.p>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {avviso && (
-          <motion.p role="status" {...motoAvviso(ridotto)}
-            className="fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[420px] items-center gap-3 rounded-full bg-superficie px-4 py-3 font-bold shadow-scheda desktop:bottom-8">
-            <Icona nome="costruisci" size={20} className="text-grafica" />{avviso}
-          </motion.p>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

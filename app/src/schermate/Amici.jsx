@@ -20,6 +20,7 @@ import { Pulsante } from '../componenti/base.jsx';
 import { Campo, Segmenti } from '../componenti/moduli.jsx';
 import { Foglio } from '../componenti/Foglio.jsx';
 import { Icona } from '../componenti/Icona.jsx';
+import { useAvviso } from '../componenti/Avviso.jsx';
 import { Moneta } from '../componenti/Moneta.jsx';
 import { ProfiloGioco } from '../componenti/ProfiloGioco.jsx';
 import { Interruttore } from '../componenti/Interruttore.jsx';
@@ -166,7 +167,8 @@ function Amicizie({ a, onVedi, onCambia, presenze = [], onStudia }) {
   const ricevute = righe.filter((r) => r.stato === 'attesa' && r.verso === 'ricevuta');
   const inviate = righe.filter((r) => r.stato === 'attesa' && r.verso === 'inviata');
   const amici = righe.filter((r) => r.stato === 'accettata');
-  const azione = (p) => p.then(onCambia).catch(() => onCambia());
+  const mostra = useAvviso();
+  const azione = (p, testo) => p.then(() => { mostra(testo); onCambia(); }).catch(() => { mostra('Non è andata: riprova', 'errore'); onCambia(); });
   return (
     <section aria-labelledby="titolo-amici" className={SCHEDA}>
       <h2 id="titolo-amici" className="text-sezione font-[650]">Amici</h2>
@@ -179,8 +181,8 @@ function Amicizie({ a, onVedi, onCambia, presenze = [], onStudia }) {
             <div key={r.user_id} className="grid gap-2 rounded-riga bg-superficie-2 p-3 tablet:flex tablet:items-center">
               <span className="flex min-w-0 flex-1 items-center gap-3"><Iniziale nome={r.nome_utente} /><span className="truncate font-bold">{r.nome_utente ?? 'Nome in revisione'}</span></span>
               <span className="grid grid-cols-2 gap-2">
-                <Pulsante variante="secondario" onClick={() => azione(rispondiAmicizia(r.user_id, false))}>Rifiuta</Pulsante>
-                <Pulsante onClick={() => azione(rispondiAmicizia(r.user_id, true))}>Accetta</Pulsante>
+                <Pulsante variante="secondario" onClick={() => azione(rispondiAmicizia(r.user_id, false), 'Richiesta rifiutata')}>Rifiuta</Pulsante>
+                <Pulsante onClick={() => azione(rispondiAmicizia(r.user_id, true), 'Amicizia accettata')}>Accetta</Pulsante>
               </span>
             </div>
           ))}
