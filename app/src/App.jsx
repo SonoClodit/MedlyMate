@@ -408,7 +408,7 @@ function AppPrincipale({ onEsci }) {
     giorno: oggi,
   };
   const sequenzaPronta = Boolean(d.imp.configurato) && notifiche.stato !== null;
-  const passoSequenza = sequenzaPronta && vista !== 'focus' && !foglioHome && !checkin ? prossimoFoglio(statoSequenza) : null;
+  const passoSequenza = sequenzaPronta && vista !== 'focus' && !foglioHome && !checkin && (vista === 'oggi' || prossimoFoglio(statoSequenza) !== 'checkin') ? prossimoFoglio(statoSequenza) : null; // il check-in si apre solo in Oggi
   const sospesi = fogliSospesi(statoSequenza);
   // invito da link senza profilo di gioco: il foglio del nome arriva dopo la sequenza del primo accesso
   useEffect(() => {
@@ -430,7 +430,7 @@ function AppPrincipale({ onEsci }) {
   const [propostoIl, setPropostoIl] = useState(() => { try { return localStorage.getItem('medlymate.checkinProposto'); } catch { return null; } });
   const daChiedere = Boolean(d.imp.configurato) && d.conAppelli && oraMin < 22 * 60 && serveCheckin(d.imp.perGiorno, oggi) && propostoIl !== oggi;
   useEffect(() => {
-    if (!daChiedere || vista === 'focus' || foglioHome || passoSequenza || notifiche.stato === null) return undefined;
+    if (!daChiedere || vista !== 'oggi' || foglioHome || passoSequenza || notifiche.stato === null) return undefined;
     const t = setTimeout(() => {
       setCheckin(true); setPropostoIl(oggi);
       try { localStorage.setItem('medlymate.checkinProposto', oggi); } catch { /* resta per questa visita */ }
@@ -531,7 +531,7 @@ function AppPrincipale({ onEsci }) {
       {f.sessione && !inFocus && <PillolaFocus sessione={f.sessione} nomeDi={nomeDi} />}
       {!passoSequenza && !checkin && <FestaPercorso p={percorso} nomeDi={nomeDi} />}
       <AnimatePresence>{riepilogo && !checkin && <FoglioRiepilogo key={riepilogo} dal={riepilogo} d={d} oggi={oggi} gioco={gioco} onChiudi={() => setRiepilogo(null)} />}</AnimatePresence>
-      <AnimatePresence>{checkin && !foglioHome && <FoglioCheckin d={d} oggi={oggi} onChiudi={() => setCheckin(false)} />}</AnimatePresence>
+      <AnimatePresence>{checkin && !foglioHome && vista === 'oggi' && <FoglioCheckin d={d} oggi={oggi} onChiudi={() => setCheckin(false)} />}</AnimatePresence>
       <AnimatePresence>
         {foglioGioco && !checkin && (
           <Foglio titolo="Il tuo ospedale" onChiudi={() => { setFoglioGioco(false); }}>
