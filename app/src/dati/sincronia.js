@@ -38,9 +38,14 @@ async function carica(dati) {
 }
 
 let inCorso = null;
+// U-11: l'ultimo giro è fallito con la rete accesa (per esempio sessione scaduta): l'app lo dice invece di tacere
+let guasta = false; const ascoltatori = new Set();
+function segnaSincro(v) { if (guasta !== v) { guasta = v; ascoltatori.forEach((f) => f()); } }
+export const sincroGuasta = () => guasta;
+export function ascoltaSincro(f) { ascoltatori.add(f); return () => ascoltatori.delete(f); }
 // Ritorna true se sul dispositivo sono arrivati dati nuovi dall'account.
 export function sincronizza() {
-  if (!inCorso) inCorso = passo().finally(() => { inCorso = null; });
+  if (!inCorso) inCorso = passo().then((r) => { segnaSincro(false); return r; }, (e) => { if (navigator.onLine !== false) segnaSincro(true); throw e; }).finally(() => { inCorso = null; });
   return inCorso;
 }
 
