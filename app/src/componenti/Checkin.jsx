@@ -40,7 +40,7 @@ function Batteria({ valore, onCambia }) {
   return (
     <div className="grid justify-items-center gap-2">
       <p className="text-[0.88rem] font-semibold text-testo-2">Tocca una tacca o trascina il dito</p>
-      <div className="flex items-center gap-1.5">
+      <div className="relative">
         <div ref={box} role="radiogroup" aria-label="Energia di oggi" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); trascina(e); }} onPointerMove={trascina}
           className="grid h-24 w-[min(78vw,300px)] touch-none select-none grid-cols-5 gap-1.5 rounded-[22px] p-2 shadow-[inset_0_0_0_3px_var(--testo-3)]">
           {LIVELLI_ENERGIA.map((l) => {
@@ -59,9 +59,9 @@ function Batteria({ valore, onCambia }) {
             );
           })}
         </div>
-        <span aria-hidden="true" className="h-9 w-2.5 rounded-r-md bg-testo-3" />
+        <span aria-hidden="true" className="absolute left-full top-1/2 ml-1.5 h-9 w-2.5 -translate-y-1/2 rounded-r-md bg-testo-3" />
       </div>
-      <div aria-hidden="true" className="grid w-[min(78vw,300px)] grid-cols-5 gap-1.5 pr-4 text-center text-[0.72rem] font-bold text-testo-3 numeri">
+      <div aria-hidden="true" className="grid w-[min(78vw,300px)] grid-cols-5 gap-1.5 px-2 text-center text-[0.72rem] font-bold text-testo-3 numeri">
         {LIVELLI_ENERGIA.map((l) => <span key={l.n} className={l.n === valore ? 'text-testo' : ''}>{fasciaBreve(l.n)}</span>)}
       </div>
       <motion.p key={valore} initial={ridotto ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="grid justify-items-center">
