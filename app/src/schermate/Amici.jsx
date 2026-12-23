@@ -148,14 +148,14 @@ function AggiungiAmico({ onFatto }) {
   );
 }
 
-// Pulsante "Studia con me": apre la mia stanza (o usa quella che guido già) e invita l'amico; poi si va nella sala d'attesa
+// Pulsante "Invita a studiare": apre la mia stanza (o usa quella che guido già) e invita l'amico; poi si va nella sala d'attesa
 function StudiaCon({ amico, nome, onStudia }) {
   const [invio, setInvio] = useState(false);
   if (!onStudia) return null;
   return (
     <Pulsante variante="secondario" disabled={invio} onClick={() => { setInvio(true); Promise.resolve(onStudia(amico)).finally(() => setInvio(false)); }}
       className="!h-11 shrink-0 !px-3.5" aria-label={`Invita ${nome} nella tua stanza a studiare insieme`}>
-      <Icona nome="stanza" size={16} />Studia con me
+      <Icona nome="stanza" size={16} />Invita a studiare
     </Pulsante>
   );
 }

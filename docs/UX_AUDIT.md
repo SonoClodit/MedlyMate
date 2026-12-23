@@ -345,3 +345,9 @@ Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi passwor
 
 - **D-12 scena 3D tagliata**: risolto con un margine del 30% sulla distanza della camera (`inquadra` in `ospedale3d/scena.js`). Il piano circolare sotto l'ospedale ora sta intero a 390 px; a 1280 px l'inquadratura è più larga, quindi non taglia più.
 - **D-13 etichetta "Pausa" in Focus**: risolto. Ogni tasto di `TastoTondo` (`schermate/focus/parti.jsx`) sta ora in uno slot alto 84 px, così i tasti piccoli e quello grande hanno lo stesso centro e le etichette cadono alla stessa altezza. Non ho misurato la schermata di Focus con una sessione attiva: la correzione è strutturale e va confermata a vista su un dispositivo.
+
+## Stato del gruppo C, voci D-14 e D-16
+
+- **D-14 tre nomi per la stessa azione**: risolto. Il pulsante che invita un amico nella propria stanza si chiama ora «Invita a studiare» (`schermate/Amici.jsx`, come già dice la sua etichetta accessibile). «Apri una stanza» e «Studia con gli amici» restano per la creazione della stanza e per la sua sezione.
+- **D-14 «luca.b» ripetuto**: non cambiato. Il riepilogo «chi studia» è il bersaglio del collegamento `#chi-studia` in Amici, quindi resta; lo stato di ogni amico compare anche nella sua riga.
+- **D-16 filtri di Amici alti circa 190 px**: non confermato con i dati di prova. Il gruppo dei due filtri della Classifica misura 104 px (etichetta più controllo) e sta già affiancato da telefono in su. La Classifica non compare senza un profilo di gioco, che il seme non crea, quindi il blocco intero non è stato misurato.
