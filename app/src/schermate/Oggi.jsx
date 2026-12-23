@@ -151,9 +151,9 @@ function RigaMateria({ v, m, onAvvia, onSegna, onCambia }) {
   const fatta = m.resta === 0;
   const annullabile = fatta && m.segnati.length > 0;
   const punti = !nuovoSistema() && (
-    <span className={`inline-flex shrink-0 items-center gap-1 font-display text-[0.9rem] font-bold numeri ${fatta ? 'text-moneta-testo' : 'text-testo-3'}`}
+    <span className="inline-flex shrink-0 items-center gap-1 font-display text-[0.9rem] font-bold numeri text-moneta-testo"
       aria-label={fatta ? `Guadagnati ${PUNTI.sessione} MedlyPoints` : `Vale ${PUNTI.sessione} MedlyPoints`}>
-      <Moneta size={18} className={fatta ? '' : 'opacity-60 grayscale'} />+{PUNTI.sessione}
+      <Moneta size={18} />+{PUNTI.sessione}
     </span>
   );
   return (

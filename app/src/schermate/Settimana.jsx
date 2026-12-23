@@ -69,7 +69,9 @@ export function Settimana({ d, oggi }) {
           </div>
           <nav aria-label="Cambia settimana" className="flex items-center gap-1">
             <button type="button" onClick={() => setScarto(scarto - 1)} className="grid h-11 w-11 place-items-center rounded-full text-testo-2 bordo-sottile" aria-label="Settimana precedente"><Icona nome="indietro" size={18} /></button>
-            <Pulsante variante="testo" className="!h-11" disabled={scarto === 0} onClick={() => setScarto(0)}>Questa settimana</Pulsante>
+            {scarto === 0
+              ? <span aria-current="date" className="inline-flex h-11 items-center px-3 text-[0.9rem] font-semibold text-testo-2">Questa settimana</span>
+              : <Pulsante variante="testo" className="!h-11" onClick={() => setScarto(0)}>Questa settimana</Pulsante>}
             <button type="button" onClick={() => setScarto(scarto + 1)} className="grid h-11 w-11 place-items-center rounded-full text-testo-2 bordo-sottile" aria-label="Settimana successiva"><Icona nome="freccia" size={18} /></button>
           </nav>
         </div>
