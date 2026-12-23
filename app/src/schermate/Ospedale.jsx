@@ -387,7 +387,7 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita, onPia
     const pronta = x.stato === 'pronto';
     const selezionabile = x.tipo === 'reparto' || x.tipo === 'speciale';
     return (
-      <li className={`flex items-center gap-3 rounded-riga p-2 ${x.stato === 'fatto' ? 'bg-tenue' : 'bordo-sottile'} ${selezionabile && scelto === x.id ? 'shadow-[inset_0_0_0_2px_var(--grafica)]' : ''}`}>
+      <li className={`flex items-center gap-3 rounded-riga p-2 ${selezionabile && scelto === x.id ? 'bg-tenue shadow-[inset_0_0_0_2px_var(--grafica)]' : x.stato === 'fatto' ? 'bg-tenue' : 'bordo-sottile'}`}>
         <button type="button" disabled={!selezionabile} onClick={() => { setScelto(x.id); setDaConfermare(null); }} aria-pressed={selezionabile ? scelto === x.id : undefined}
           aria-label={selezionabile ? `Guarda ${x.nome} in 3D` : undefined}
           className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-riga p-1 text-left disabled:cursor-default">
@@ -401,7 +401,7 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita, onPia
             <span className={`text-dettaglio ${x.stato === 'fatto' ? 'inline-flex items-center gap-1 font-semibold text-azione' : 'text-testo-3'}`}>
               {x.stato === 'fatto' ? <><Icona nome="spunta" size={14} />Nel tuo ospedale</> : x.stato === 'incorso' ? 'In costruzione' : x.stato === 'pronto' ? (x.descrizione ?? 'Puoi costruirlo') : x.motivo}
             </span>
-            {selezionabile && scelto === x.id && <span className="text-[0.75rem] font-bold text-grafica">In anteprima</span>}
+            {selezionabile && scelto === x.id && <span className="inline-flex w-fit items-center rounded-full bg-grafica px-2 py-0.5 text-[0.75rem] font-bold text-su-azione">In anteprima</span>}
           </span>
         </button>
         {x.stato !== 'fatto' && x.tipo === 'speciale' && (

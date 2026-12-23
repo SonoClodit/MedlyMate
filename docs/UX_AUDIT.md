@@ -335,3 +335,8 @@ Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi passwor
 - **D-02 Esami a 1280**: risolto. Sul computer «Appelli degli amici» va sotto «In preparazione», così le colonne finiscono quasi alla stessa altezza. Sotto 1180 px resta a destra (commit con la sigla D-02 nel messaggio).
 - **D-03 e D-04**: già risolti nel codice (Ospedale a due colonne da 768 px; Profilo a due colonne a 1280 px).
 - **Q-01 overflow a 320/375 px**: nessuna schermata scrolla orizzontalmente. Nel Profilo le schede di sezione scorrono dentro la propria barra (`overflow-x-auto`), come previsto.
+
+## Stato del gruppo C, voci D-11 e D-22
+
+- **D-11 Costruisci**: risolto. La riga in anteprima ha un fondo tenue, il contorno e una pillola piena con «In anteprima».
+- **D-22 lime del check-in**: risolto. «Così così» passa da `#C3CC4B` (1,7:1 sul bianco) a `#7F8A0E` (3,8:1), sopra la soglia di 3:1 per gli elementi grafici.

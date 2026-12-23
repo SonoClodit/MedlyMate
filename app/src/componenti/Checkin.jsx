@@ -16,7 +16,7 @@ import { CHIAVI, leggi, scrivi } from '../dati/archivio.js';
 export const LIVELLI_ENERGIA = [
   { n: 1, nome: 'Scarico', colore: '#E5484D' },
   { n: 2, nome: 'Stanco', colore: '#F2953D' },
-  { n: 3, nome: 'Così così', colore: '#C3CC4B' }, // giallo-verde: l'oro resta solo ai MedlyPoints
+  { n: 3, nome: 'Così così', colore: '#7F8A0E' }, // giallo-verde scuro: 3,8:1 sul bianco; l'oro resta solo ai MedlyPoints
   { n: 4, nome: 'Carico', colore: '#6FCF7F' },
   { n: 5, nome: 'Al massimo', colore: '#36D995' },
 ];
