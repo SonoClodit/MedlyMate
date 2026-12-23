@@ -27,9 +27,12 @@ Deno.serve(async (req) => {
   try {
     // Due modi di entrare: un amministratore con il suo login, oppure la chiave AVVISI_CHIAVE nell'intestazione
     // x-avvisi-token (usata da Claude, con la chiave inserita dall'utente). La chiave deve avere almeno 32 caratteri.
+    // Fail closed: senza chiave giusta e senza un login valido si risponde 401 prima di toccare il database.
     if (!chiaveGiusta(req.headers.get('x-avvisi-token') ?? '')) {
       const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
-      const { data: { user } } = await admin.auth.getUser(jwt);
+      if (!jwt) return json({ errore: 'non autenticato' }, 401);
+      const { data, error } = await admin.auth.getUser(jwt);
+      const user = error ? null : (data?.user ?? null);
       if (!user) return json({ errore: 'non autenticato' }, 401);
       const { data: lui } = await admin.from('admin_novita').select('user_id').eq('user_id', user.id).maybeSingle();
       if (!lui) return json({ errore: 'non autorizzato' }, 403);
