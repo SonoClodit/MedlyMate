@@ -356,3 +356,8 @@ Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi passwor
 
 - **D-17 "Il tuo percorso" senza l'intestazione delle altre sezioni**: risolto. `Percorso.jsx` ha ora il riquadro con l'icona (`spunta`) e il titolo accanto, come i gruppi del Profilo. Il componente compare anche in Oggi e in Ospedale, dove il titolo è lo stesso.
 - **D-18 blocchi brevi illeggibili e legenda a capo**: in parte risolto. I segmenti della barra settimanale (`MiniBarra` in `Settimana.jsx`) non sono più arrotondati uno per uno: così i tratti corti restano rettangoli e non diventano pallini. La legenda non va più a capo dentro ogni voce. Con il seme di prova non ci sono sessioni di studio, quindi il caso dei blocchi brevi non è stato visto a schermo: va controllato con dati reali.
+
+## Stato del gruppo C, voci D-20 e D-21
+
+- **D-20 Accesso, vuoti e link bassi**: in parte risolto. I tre link secondari sotto il form (Crea un account, Accedi, Password dimenticata) sono ora alti 44 px invece di 48, e il blocco ha meno spazio sopra. Misurato a 390 e 1280 px: la pagina non ha più il vuoto di prima. Il vuoto in fondo resta perché la pagina è centrata verticalmente; non è stato eliminato.
+- **D-21 avatar sovrapposti in Focus**: non riprodotto nel codice attuale. La striscia dei membri della stanza (`schermate/focus/Stanza.jsx`) usa `gap-2` senza sovrapposizioni, e il puntino di presenza misura 12 px (`h-3`), non 8. Nessuna modifica. Per chiuderlo serve una stanza con quattro o più membri, vista su un dispositivo.

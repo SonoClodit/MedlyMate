@@ -107,10 +107,10 @@ export function Accesso({ esitoIniziale, onEntrato }) {
           <Esito id="accesso-esito" esito={esito} />
           <Pulsante type="submit" disabled={inCorso} className="w-full">{inCorso ? 'Un momento…' : t.invio}</Pulsante>
         </form>
-        <div className="grid justify-items-start gap-0.5 border-t border-linea pt-3">
-          {modo !== 'accedi' && <Pulsante variante="testo" className="!px-0" onClick={() => vai('accedi')}>Hai già un account? Accedi</Pulsante>}
-          {modo !== 'registrati' && <Pulsante variante="testo" className="!px-0" onClick={() => vai('registrati')}>Non hai un account? Crealo</Pulsante>}
-          {modo === 'accedi' && <Pulsante variante="testo" className="!px-0" onClick={() => vai('recupera')}>Password dimenticata</Pulsante>}
+        <div className="grid justify-items-start gap-0 border-t border-linea pt-1">
+          {modo !== 'accedi' && <Pulsante variante="testo" className="!h-11 !px-0" onClick={() => vai('accedi')}>Hai già un account? Accedi</Pulsante>}
+          {modo !== 'registrati' && <Pulsante variante="testo" className="!h-11 !px-0" onClick={() => vai('registrati')}>Non hai un account? Crealo</Pulsante>}
+          {modo === 'accedi' && <Pulsante variante="testo" className="!h-11 !px-0" onClick={() => vai('recupera')}>Password dimenticata</Pulsante>}
         </div>
       </section>
     </Guscio>
