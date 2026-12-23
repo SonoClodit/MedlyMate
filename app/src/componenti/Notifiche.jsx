@@ -8,9 +8,10 @@ import { Pulsante } from './base.jsx';
 import { Icona } from './Icona.jsx';
 import { supporto, attive, attiva, permesso } from '../dati/notifiche.js';
 
-const COSA = [
+// Senza un appello scelto la riga "Gli esami" non promette l'in bocca al lupo né il ripasso finale (C-01)
+const COSA = (conAppelli) => [
   ['orologio', 'Ogni mattina', 'all’inizio della tua giornata, per impostare l’energia e vedere quante ore studiare oggi.'],
-  ['calendario', 'Gli esami', 'l’inizio del ripasso finale, l’in bocca al lupo il giorno dell’appello e il promemoria per segnare il voto.'],
+  ['calendario', 'Gli esami', conAppelli ? 'l’inizio del ripasso finale, l’in bocca al lupo il giorno dell’appello e il promemoria per segnare il voto.' : 'appena scegli un appello: il ripasso finale, l’in bocca al lupo il giorno dell’esame e il promemoria per segnare il voto.'],
   ['amici', 'Gli amici', 'richieste di amicizia e inviti a studiare insieme in una stanza.'],
 ];
 
@@ -34,7 +35,7 @@ export function useStatoNotifiche() {
   return { stato, rileggi: leggi, segnaAttive: () => setStato('attive') };
 }
 
-export function FoglioNotifiche({ stato, onAttivate, onNonOra, onSenza, onIstruzioniHome }) {
+export function FoglioNotifiche({ stato, onAttivate, onNonOra, onSenza, onIstruzioniHome, conAppelli = true }) {
   const [inCorso, setInCorso] = useState(false);
   const [errore, setErrore] = useState(null);
   const [fatto, setFatto] = useState(null); // { pronto } appena il permesso è concesso: il foglio lo conferma prima di chiudersi
@@ -58,7 +59,7 @@ export function FoglioNotifiche({ stato, onAttivate, onNonOra, onSenza, onIstruz
     <Foglio titolo="Attiva le notifiche">
       <p className="text-[0.95rem] text-testo-2">Ti avviso solo per queste cose, e le scegli tu: puoi spegnerne qualcuna quando vuoi da Profilo › Notifiche. Se preferisci, MedlyMate funziona anche senza.</p>
       <ul className="m-0 grid list-none gap-3 p-0">
-        {COSA.map(([icona, titolo, testo]) => (
+        {COSA(conAppelli).map(([icona, titolo, testo]) => (
           <li key={titolo} className="flex gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-tenue text-azione" aria-hidden="true"><Icona nome={icona} size={20} /></span>
             <p className="text-[0.92rem]"><b>{titolo}</b>: {testo}</p>

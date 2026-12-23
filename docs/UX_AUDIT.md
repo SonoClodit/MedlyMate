@@ -423,3 +423,16 @@ Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi passwor
 - **C-02 già chiuso nel codice**: «Non ora» nel foglio notifiche (`componenti/Notifiche.jsx`, `App.jsx` `rimandaNotifiche`) rimanda di 3 giorni la prima volta e di 7 le volte dopo, ricordato sul dispositivo.
 - **D-05 già chiuso nel codice**: il «+10» di «Segna fatta» in Oggi è sempre in oro (`text-moneta-testo`), anche prima di spuntare.
 - **Restano aperti, con motivo**: A-03, C-01, U-03, U-05 (decisioni di prodotto); C-09, C-12 (serve il tuo permesso per ridistribuire `avvisa-amici`); U-14 (da costruire con test prima); tutti i punti marcati I (verifica su iPhone/iPad); pubblicazione su `main` (solo con il tuo «Pubblica»).
+
+## Decisioni sui punti aperti (23/12/2026), coerenti con quanto deciso prima
+- **A-03 (foglio notifiche obbligatorio, non chiudibile)**: **resta**. È una tua scelta del 30/11 (CLAUDE.md: il foglio compare a ogni apertura finché le notifiche non sono attive, si esce attivandole). Il «Non ora» per 3 e 7 giorni (C-02) è già la via d'uscita.
+- **C-01 (promessa «Gli esami» a chi non ha appelli)**: **chiuso**. Il foglio riceve `conAppelli` da `App.jsx`; senza un appello scelto la riga dice «appena scegli un appello…», non promette ciò che ancora non c'è.
+- **U-03 (corona e amici sopra gli esami)**: **resta**. La corona d'alloro in cima a Esami è una tua scelta (CLAUDE.md, «Esami in alto ha la corona»).
+- **U-05 («ho già studiato N ore» a 4 tocchi)**: **resta com'è**. Le ore già studiate a mano per esame sono una tua funzione (#18); la domanda dopo la scelta dell'appello la lasciamo in attesa di un tuo sì, perché aggiunge un passo al primo ingresso.
+- **U-14 (riga «ho spostato X ore» dopo inattività)**: **decisione: va costruita**, come da tua Fase 1c (CLAUDE.md: «le sessioni non iniziate slittano se entrano»), con test prima. Il motore non è su questo ramo: resta aperto come lavoro da fare, non chiuso.
+- **C-09 e C-12 (testi delle notifiche amici)**: **restano aperti**. Cambiano una funzione Supabase già distribuita: la ridistribuzione richiede un tuo sì esplicito.
+- **C-14 («Ho capito» nei richiami di Focus)**: **resta**. È un avviso, non una scelta: «Ho capito» è la risposta giusta.
+- **D-06 (bersagli sotto 44 px)** e **D-10 (altezze dei pulsanti)**: **decisione: 44 px minimo** (regola del progetto sui bersagli). Da applicare in un giro dedicato, non in questo.
+- **D-08 (raggi fuori dai token)**: **decisione: quattro token** (scheda, riga, campo, foglio), come da proposta di audit; da applicare in un giro dedicato.
+- **P-01 (MPE e piani nel pacchetto principale)**: **resta**. I dati sono già sotto i 70 KB; decisione: caricarli solo in Piano › Esami quando si supera la soglia di peso.
+- **Punti marcati I** (iPhone/iPad) e **pubblicazione su main**: restano come da te, con «Pubblica» per la pubblicazione.

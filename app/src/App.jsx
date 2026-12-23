@@ -556,6 +556,7 @@ function AppPrincipale({ onEsci }) {
       <AnimatePresence>
         {passoSequenza === 'notifiche' && foglioSequenza === 'notifiche' && (
           <FoglioNotifiche stato={notifiche.stato}
+            conAppelli={Object.values(leggi(CHIAVI.appelli, {})).some((corso) => Object.values(corso ?? {}).some((e) => e?.scelto))}
             onNonOra={() => { rimandaNotifiche(); segnaSequenza({ notifiche: true }); }}
             onSenza={() => { rinunciaNotifiche(); segnaSequenza({ notifiche: true }); }}
             onAttivate={(pronto) => { segnaSequenza({ notifiche: true }); notifiche.segnaAttive(); pronto?.then((f) => { if (!f.ok) notifiche.rileggi(); }); }} />
