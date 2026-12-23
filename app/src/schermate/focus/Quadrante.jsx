@@ -70,10 +70,6 @@ export function Quadrante({ sessione, materia = null }) {
   return (
     <div className="focus-quadrante relative grid aspect-square w-full place-items-center [container-type:inline-size]" data-stato={inPausa ? 'pausa' : 'attiva'}>
       <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
-        <defs>
-          <filter id="bagliore" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" /></filter>
-        </defs>
-        <filter id="luce-lampada" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5" /></filter>
         {Array.from({ length: LAMPADE }, (_, i) => {
           const a = (i / LAMPADE) * 2 * Math.PI - Math.PI / 2;
           const x = 200 + R_LAMPADE * Math.cos(a);
@@ -84,7 +80,9 @@ export function Quadrante({ sessione, materia = null }) {
             <g key={i}>
               <circle cx={x} cy={y} r="12" fill="var(--focus-elevata)" stroke="var(--focus-testo-2)" strokeOpacity="0.6" strokeWidth="2" />
               <circle cx={x} cy={y} r="3" fill="var(--focus-testo-2)" opacity="0.4" />
-              <circle cx={x} cy={y} r="18" fill={inPausa ? 'var(--focus-testo-2)' : '#E9FFF7'} filter="url(#luce-lampada)" style={{ opacity: forza * 0.55, transition: 'opacity 900ms ease' }} />
+              {/* alone di luce senza filtro SVG (più leggero su iPhone): due cerchi concentrici */}
+              <circle cx={x} cy={y} r="18" fill={inPausa ? 'var(--focus-testo-2)' : '#E9FFF7'} style={{ opacity: forza * 0.22, transition: 'opacity 900ms ease' }} />
+              <circle cx={x} cy={y} r="13" fill={inPausa ? 'var(--focus-testo-2)' : '#E9FFF7'} style={{ opacity: forza * 0.33, transition: 'opacity 900ms ease' }} />
               <circle cx={x} cy={y} r="9" fill={inPausa ? 'var(--focus-testo-2)' : '#F4FBF8'} style={{ opacity: forza, transition: 'opacity 900ms ease, fill 500ms ease' }} />
               <circle cx={x} cy={y} r="4" fill={inPausa ? 'var(--focus-testo-2)' : 'var(--focus-accento-2)'} style={{ opacity: forza, transition: 'opacity 900ms ease' }} />
             </g>
@@ -96,7 +94,8 @@ export function Quadrante({ sessione, materia = null }) {
           style={{ opacity: inPausa ? 0.45 : 1, transition: `stroke-dashoffset ${ridotto ? 0 : 1000}ms linear, stroke 500ms ease, opacity 500ms ease` }} />
         {l.quota > 0.005 && (
           <g style={{ opacity: inPausa ? 0.35 : 1, transition: 'opacity 500ms ease' }}>
-            <circle cx={200 + R_ARCO * Math.cos(testa)} cy={200 + R_ARCO * Math.sin(testa)} r="9" fill={colore} filter="url(#bagliore)" opacity="0.8" />
+            <circle cx={200 + R_ARCO * Math.cos(testa)} cy={200 + R_ARCO * Math.sin(testa)} r="13" fill={colore} opacity="0.2" />
+            <circle cx={200 + R_ARCO * Math.cos(testa)} cy={200 + R_ARCO * Math.sin(testa)} r="9" fill={colore} opacity="0.45" />
             <circle cx={200 + R_ARCO * Math.cos(testa)} cy={200 + R_ARCO * Math.sin(testa)} r="4.5" fill={colore} />
           </g>
         )}

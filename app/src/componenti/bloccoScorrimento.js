@@ -4,14 +4,21 @@
 // Senza React, così si prova con `node --test`. Con più fogli aperti si sblocca all'ultimo.
 let aperti = 0;
 let sblocca = null;
+// chi anima la scena di sotto (l'ospedale 3D) si ferma mentre un foglio copre la pagina e riparte alla chiusura
+const ascoltatori = new Set();
+export const fogliAperti = () => aperti;
+export function ascoltaFogli(f) { ascoltatori.add(f); return () => ascoltatori.delete(f); }
+const avvisa = () => ascoltatori.forEach((f) => f());
 
 export function bloccaPagina(win = window) {
   if (aperti++ === 0) sblocca = blocca(win);
+  avvisa();
   let chiuso = false;
   return () => {
     if (chiuso) return;
     chiuso = true;
     if (--aperti === 0) { sblocca(); sblocca = null; }
+    avvisa();
   };
 }
 

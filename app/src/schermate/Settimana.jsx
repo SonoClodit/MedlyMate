@@ -116,7 +116,7 @@ export function Settimana({ d, oggi }) {
         </div>
         <p className="flex flex-wrap gap-x-3 gap-y-1 text-[0.78rem] font-semibold text-testo-2" aria-hidden="true">
           {[['tratteggio', 'Studio da fare'], ['bg-grafica', 'Studio fatto']].map(([c, n]) => (
-            <span key={n} className="inline-flex items-center gap-1.5 whitespace-nowrap"><i className={`h-3 w-5 rounded-full ${c} ${c === 'tratteggio' ? 'opacity-75' : ''}`} />{n}</span>
+            <span key={n} className="inline-flex items-center gap-1.5 whitespace-nowrap"><i className={`h-3.5 w-5 rounded-full ${c} ${c === 'tratteggio' ? 'opacity-75' : ''}`} />{n}</span>
           ))}
         </p>
       </section>

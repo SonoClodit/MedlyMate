@@ -11,6 +11,7 @@ import { modelloSpeciale } from './speciali.js';
 import { modelloReparto, modelloGiardino, modelloEliporto, modelloPerAnteprima, animaAcqua } from './reparti.js';
 import { zoccolo, parapetto, impianti, pensilina, insegna, vialetti } from './dettagli.js';
 import { caricaAmbiente, alberiGiardino, arredi } from './ambiente.js';
+import { fogliAperti, ascoltaFogli } from '../componenti/bloccoScorrimento.js';
 import { PRESET, luceAllOra, mescola, prestazioniLimitate } from './luce.js';
 import { deveSollevare, coppieNuove, pianiCantiere, scenaPesante, saltaFotogramma, LONG_PRESS_MS } from '@core/scenaLogica.js';
 
@@ -1114,6 +1115,8 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   // alla stessa velocità perché con il ritmo ridotto si passa il tempo trascorso a OrbitControls.
   let pesante = false; let ultimoDisegno = 0;
   function giro(ora) {
+    // con un foglio aperto la scena è coperta: niente disegno (M-12); con modifica in corso si continua
+    if (!vicino && fogliAperti() > 0 && !modifica_) { renderer.setAnimationLoop(null); return; } // le anteprime dentro i fogli restano vive
     const t = ora ?? performance.now();
     const crescita = anima(t) || animaLuce(t);
     const animando = Boolean(crescita || animaMod_ || modifica_);
@@ -1135,6 +1138,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
     else renderer.setAnimationLoop(null);
   }
   const disegna = () => { if (attivo) renderer.setAnimationLoop(giro); };
+  const smettiFogli = ascoltaFogli(() => { if (!vicino && fogliAperti() === 0) disegna(); });
   controlli.addEventListener('change', disegna);
   controlli.addEventListener('start', disegna);
 
@@ -1174,6 +1178,7 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
       scena.position.y = 0;
       renderer.setAnimationLoop(null);
       clearTimeout(ripresa);
+      smettiFogli();
       ro.disconnect(); io.disconnect();
       document.removeEventListener('visibilitychange', visibile);
       controlli.dispose();

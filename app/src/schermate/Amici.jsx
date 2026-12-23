@@ -45,7 +45,7 @@ function Riga({ i, className, children, as = 'li' }) {
   const M = as === 'div' ? motion.div : motion.li;
   return (
     <M className={className} initial={ridotto ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.36, ease: curvaUscita, delay: Math.min(i, 8) * 0.045 }}>
+      transition={{ duration: 0.3, ease: curvaUscita, delay: Math.min(i, 5) * 0.03 }}>
       {children}
     </M>
   );
