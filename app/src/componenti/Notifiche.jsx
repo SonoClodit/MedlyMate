@@ -37,12 +37,23 @@ export function useStatoNotifiche() {
 export function FoglioNotifiche({ stato, onAttivate, onNonOra, onSenza, onIstruzioniHome }) {
   const [inCorso, setInCorso] = useState(false);
   const [errore, setErrore] = useState(null);
+  const [fatto, setFatto] = useState(null); // { pronto } appena il permesso è concesso: il foglio lo conferma prima di chiudersi
   const accendi = async () => {
     setErrore(null); setInCorso(true);
     const r = await attiva();
     setInCorso(false);
-    if (r.ok) onAttivate(r.pronto); else setErrore(r.errore);
+    if (r.ok) setFatto({ pronto: r.pronto }); else setErrore(r.errore);
   };
+  useEffect(() => {
+    if (!fatto) return undefined;
+    const t = setTimeout(() => onAttivate(fatto.pronto), 1100);
+    return () => clearTimeout(t);
+  }, [fatto]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (fatto) return (
+    <Foglio titolo="Notifiche attive">
+      <p role="status" className="m-0 flex items-center gap-2 rounded-riga bg-tenue p-3 text-[0.95rem] font-semibold text-grafica"><Icona nome="spunta" size={18} />Notifiche attive su questo dispositivo</p>
+    </Foglio>
+  );
   return (
     <Foglio titolo="Attiva le notifiche">
       <p className="text-[0.95rem] text-testo-2">Ti avviso solo per queste cose, e le scegli tu: puoi spegnerne qualcuna quando vuoi da Profilo › Notifiche. Se preferisci, MedlyMate funziona anche senza.</p>

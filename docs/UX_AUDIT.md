@@ -378,3 +378,15 @@ Da fare nel gruppo B: A-06 (frecce tra le schede), A-11 (mostra/nascondi passwor
 - **Profilo, Percorso**: «N punti» e «N punti al livello successivo» passano a `text-testo-2` con peso 600; «N di N traguardi» a `text-testo` con peso 600. Le cifre dei progressi (ore, giorni, media Focus) erano già in grassetto.
 - **Focus**: il totale di studio sotto «di studio su N pianificate» (Casa) e «di studio registrato» passano a `text-focus-testo` con peso 600; l'etichetta del quadrante in Attiva segue lo stesso schema. Gli orari delle sessioni e le righe per attività restano `text-focus-testo-2`.
 - Le cifre sono state controllate a 390 px su Profilo, Amici e Focus: nessun errore JS. Il confronto di peso va confermato a vista su dispositivo.
+
+## Stato del gruppo E (movimento)
+
+- **M-01 cambio di scheda**: già risolto nel codice attuale. Uscita 0,06 s ed entrata 0,16 s (`pagina` in `movimento.js`), circa 0,22 s in tutto, non 0,55 s. Resta `mode="wait"`, che a questa durata è accettabile.
+- **M-02 "Segna fatta"**: aggiunto il "+10" che sale 18 px e svanisce in 0,9 s, ad ogni "Segna fatta" (`RigaMateria` in `Oggi.jsx`). Con riduci movimento sale di 0 px e svanisce in 0,5 s. Restano da fare la moneta che salta e la spunta che si disegna.
+- **M-03 barra di navigazione**: già risolto. I link hanno `whileTap` a 0,94 e lo stato `:active` globale.
+- **M-04 foglio**: aggiunto il trascinamento verso il basso dall'intestazione (`Foglio.jsx`): chiude oltre 100 px o con velocità sopra 500 px/s. Provato nel browser: il foglio «Costruisci» si chiude e si riapre. Il contenuto continua a scorrere. Il foglio duplicato in `focus/parti.jsx` non è stato toccato.
+- **M-07 notifiche**: il foglio «Attiva le notifiche» ora resta aperto con «Notifiche attive su questo dispositivo» per 1,1 s, poi si chiude (`Notifiche.jsx`).
+- **M-08 barre**: già risolto. Nessun `animate={{ width }}`; le barre usano una transizione CSS.
+- **M-10 saturate**: tolto il filtro `saturate` dalla transizione della luce in pausa (`stile.css`).
+- **M-13 contatore del saldo**: da 1,1 s a 0,65 s (`Moneta.jsx`).
+- **Ancora aperti**: M-05 e M-06 (un solo toast globale, acquisto in un momento solo), M-09 e M-12 (filtri SVG, orbite e fps in Focus e nella scena 3D: vanno misurati su iPhone), M-11 (cascata di 0,7 s in Amici), M-14 (transizione "apri Focus", da misurare su dispositivo).
