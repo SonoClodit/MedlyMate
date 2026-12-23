@@ -601,6 +601,7 @@ function ModaleAppello({ gruppi, inizialeId, chiave, oggi, onChiudi }) {
         <>
           <Scelta etichetta="Esame" valore={id} onCambia={setId} opzioni={opzioni} />
           {parte && <Appelli key={parte.id} e={parte} chiave={chiave} oggi={oggi} apriSubito />}
+          {parte && <GiaStudiato key={`gia-${parte.id}`} e={parte} oggi={oggi} />}{/* subito dopo la scelta dell'appello (U-05) */}
           <div className="flex justify-end"><Pulsante onClick={() => onChiudi(parte?.stato === 'in-linea' || parte?.stato === 'a-rischio' ? 'Esame nel piano' : undefined)}>Fatto</Pulsante></div>
         </>
       ) : <p className="text-[0.95rem] text-testo-2">Non ci sono esami a cui aggiungere un appello.</p>}

@@ -17,6 +17,8 @@ import { ModalitaEsame } from '../componenti/ModalitaEsame.jsx';
 import { prossimaMateria } from '@core/avanzamento.js';
 import { idBlocco, minutiFatti } from '@core/oggi.js';
 import { ChiStudia } from '../componenti/Insieme.jsx';
+import { esitoDi } from '@core/esiti.js';
+import { CHIAVI, leggi } from '../dati/archivio.js';
 import { ElencoStanze } from '../componenti/Stanze.jsx';
 
 const saluto = (min) => (min < 13 * 60 ? 'Buongiorno' : min < 18 * 60 ? 'Buon pomeriggio' : 'Buonasera');
@@ -342,6 +344,26 @@ export function Libretto({ esami, compatto = false, percorso = null, larga = fal
   );
 }
 
+// U-12: un appello già passato senza esito si segna da Oggi, non solo da Piano › Esami o dalla notifica
+function InvitoEsiti({ oggi }) {
+  const imp = leggi(CHIAVI.impostazioni, {});
+  const chiave = `${imp.corso}|${imp.anno}`;
+  const scelti = Object.entries(leggi(CHIAVI.appelli, {})[chiave] ?? {})
+    .filter(([id, a]) => a.scelto && a.scelto < oggi && !esitoDi(imp, chiave, id, a.scelto));
+  if (!scelti.length) return null;
+  const [id, a] = scelti[0];
+  const altri = scelti.length - 1;
+  return (
+    <a href="#planner-esami" className="flex items-center justify-between gap-3 rounded-riga bg-superficie p-4 text-testo no-underline shadow-scheda">
+      <span className="grid min-w-0 gap-0.5">
+        <b className="text-[0.98rem] font-semibold">Com’è andato l’appello di {id.split(' › ')[0]}?</b>
+        <span className="text-dettaglio text-testo-3">{altri ? `Ci sono altri ${altri} appelli senza esito. ` : ''}Segnalo l’esito e il piano si aggiorna.</span>
+      </span>
+      <span className="shrink-0 text-[0.88rem] font-semibold text-azione">Segna</span>
+    </a>
+  );
+}
+
 function Avvisi({ avvisi }) {
   if (!avvisi.length) return null;
   return avvisi.map((a, i) => (
@@ -401,6 +423,7 @@ export function Oggi({ d, oggi, onAvvia, oraMin, inCorso = false, percorso = nul
         {!d.conAppelli ? <Vuoto lezioniScaricate={d.lezioniScaricate} /> : a ? <Prossima a={a} esami={d.esami} onAvvia={avvia} inCorso={inCorso} conPunti={conGioco} /> : <SenzaProssima d={d} oggi={oggi} />}
         {d.conAppelli && <ModalitaEsame d={d} oggi={oggi} />}
         <Arrotondate d={d} oggi={oggi} nomeEsame={nomeEsame} />
+        <InvitoEsiti oggi={oggi} />
         <Avvisi avvisi={d.g.avvisi} />
         {d.conAppelli && <Metriche d={d} percorso={percorso} />}
         {d.conAppelli && <div className="hidden tablet:block"><Libretto esami={d.esami} percorso={percorso} /></div>}

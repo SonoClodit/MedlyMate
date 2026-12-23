@@ -138,7 +138,7 @@ export function RigaCheckin({ d, oggi, onApri }) {
         </span>
         <span className="ml-px h-[8px] w-[3px] rounded-r-[2px] bg-testo-3" />
       </span>
-      <span><b>{l.nome}</b> <span className="text-testo-3">· {c.ore ? formatoDurata(c.ore * 60) : 'riposo'} oggi</span></span>
+      <span>Energia: <b>{l.nome.toLowerCase()}</b> <span className="text-testo-3">· {c.ore ? formatoDurata(c.ore * 60) : 'riposo'} oggi</span></span>
       <span className="ml-auto text-[0.88rem] font-semibold text-azione">Cambia</span>
     </button>
   );
