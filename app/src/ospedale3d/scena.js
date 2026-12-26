@@ -1115,8 +1115,10 @@ export function creaScena(contenitore, { ridotto = false, vicino = false, luceDi
   // alla stessa velocità perché con il ritmo ridotto si passa il tempo trascorso a OrbitControls.
   let pesante = false; let ultimoDisegno = 0;
   function giro(ora) {
-    // con un foglio aperto la scena è coperta: niente disegno (M-12); con modifica in corso si continua
-    if (!vicino && fogliAperti() > 0 && !modifica_) { renderer.setAnimationLoop(null); return; } // le anteprime dentro i fogli restano vive
+    // con un foglio aperto che copre la scena: niente disegno (M-12); con modifica in corso si continua.
+    // Se la scena sta dentro il foglio (l'ospedale di un amico) è visibile e deve disegnare, altrimenti resta vuota.
+    const dentroFoglio = Boolean(renderer.domElement.closest('[role="dialog"]'));
+    if (!vicino && fogliAperti() > 0 && !dentroFoglio && !modifica_) { renderer.setAnimationLoop(null); return; }
     const t = ora ?? performance.now();
     const crescita = anima(t) || animaLuce(t);
     const animando = Boolean(crescita || animaMod_ || modifica_);
