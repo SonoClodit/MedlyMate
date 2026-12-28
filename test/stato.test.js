@@ -76,7 +76,7 @@ test('costruisciStato: le ore saltate restano nel conto, non diventano un blocco
   assert.equal(s.piano.blocchi.some((b) => b.tipo === 'recupero'), false);
   assert.equal(s.saltatiMin, 0); // il blocco di ieri è stato saltato in parte: il residuo lo contiene già
   // il richiamo (30 min) è fuori dalle ore dell'esame: non si somma come studio
-  const pianificati = s.piano.blocchi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova' && b.tipo !== 'richiamo').reduce((t, b) => t + b.minuti, 0);
+  const pianificati = s.piano.blocchi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova' && b.tipo !== 'richiamo').reduce((t, b) => t + b.minuti - (b.arrotondatoMin ?? 0), 0);
   assert.equal(pianificati + 180, fabb);
 });
 
@@ -106,11 +106,11 @@ const FISIO = fabbMpe('medicina', 2, 'C.I. FISIOLOGIA', 12);
 test('scelte del giorno: passano al piano; nuoviRischi dice chi va a rischio per colpa della scelta', () => {
   const appelli = { 'C.I. FISIOLOGIA': { appelli: ['2026-12-10'], scelto: '2026-12-10' }, IMMUNOLOGIA: { appelli: ['2027-01-15'], scelto: '2027-01-15' } };
   const stretto = () => 240;
-  const base = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi: stretto, fatti: { x: { esameId: 'C.I. FISIOLOGIA', minuti: FISIO - 3700, data: '2026-11-01' } } });
-  const scelta = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi: stretto, fatti: { x: { esameId: 'C.I. FISIOLOGIA', minuti: FISIO - 3700, data: '2026-11-01' } }, scelti: [{ esameId: 'IMMUNOLOGIA', minuti: 240 }] });
+  const base = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi: stretto, fatti: { x: { esameId: 'C.I. FISIOLOGIA', minuti: FISIO - 3300, data: '2026-11-01' } } });
+  const scelta = costruisciStato({ oggi, piani, corso: 'medicina', anno: 2, appelli, liberi: stretto, fatti: { x: { esameId: 'C.I. FISIOLOGIA', minuti: FISIO - 3300, data: '2026-11-01' } }, scelti: [{ esameId: 'IMMUNOLOGIA', minuti: 240 }] });
   assert.ok(scelta.piano.blocchi.some((b) => b.tipo === 'scelto' && b.esameId === 'IMMUNOLOGIA' && b.data === oggi));
   assert.deepEqual(base.piano.rischi, []);
-  assert.deepEqual(nuoviRischi(base.piano, scelta.piano), [{ esameId: 'C.I. FISIOLOGIA', mancantiMin: 100 }]);
+  assert.deepEqual(nuoviRischi(base.piano, scelta.piano), [{ esameId: 'C.I. FISIOLOGIA', mancantiMin: 60 }]);
   assert.deepEqual(nuoviRischi(base.piano, base.piano), []);
 });
 
@@ -123,7 +123,7 @@ test('ho studiato altro: le ore vanno all’esame studiato, l’altro non perde 
   assert.deepEqual(s.fattiMin, { IMMUNOLOGIA: 90 });
   assert.deepEqual(s.recuperi, []);
   // pianificato + mancante (se non c'è tempo) = quanto resta da fare
-  const somma = (id) => s.piano.blocchi.filter((b) => b.esameId === id).reduce((t, b) => t + b.minuti, 0)
+  const somma = (id) => s.piano.blocchi.filter((b) => b.esameId === id && b.tipo === 'studio').reduce((t, b) => t + b.minuti - b.arrotondatoMin, 0)
     + s.piano.rischi.filter((r) => r.esameId === id).reduce((t, r) => t + r.mancantiMin, 0);
   assert.equal(somma('C.I. FISIOLOGIA'), fabbMpe('medicina', 2, 'C.I. FISIOLOGIA', 12));
   assert.equal(somma('IMMUNOLOGIA') + 90, fabbMpe('medicina', 2, 'IMMUNOLOGIA', 5));

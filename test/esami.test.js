@@ -33,7 +33,7 @@ test('riepilogo: a rischio quando il piano non basta', () => {
   const p = costruisciPiano({ esami: stretti, oggi, liberi, fattiMin: {} });
   const [b] = riepilogoEsami({ esami: stretti, oggi, liberi, fattiMin: {}, piano: p });
   assert.equal(b.stato, 'a-rischio');
-  assert.equal(b.mancantiMin, 1920);
+  assert.equal(b.mancantiMin, 1980); // un’ora in più di prima: è il ripasso protetto
   assert.equal(b.fattiMin + b.pianificatiMin + b.mancantiMin, 3600);
 });
 

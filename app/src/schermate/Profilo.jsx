@@ -296,6 +296,12 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
   };
   // #profilo-percorso (dal link in Oggi e dall'Ospedale): si apre direttamente sulla sezione del percorso
   useEffect(() => {
+    if (location.hash === '#profilo-ore') { // da Esami, quando le ore non bastano
+      const gruppo = document.getElementById('grp-studio');
+      if (gruppo) gruppo.open = true;
+      const t = setTimeout(() => document.getElementById('sez-giornata')?.scrollIntoView({ block: 'start' }), 400);
+      return () => clearTimeout(t);
+    }
     if (location.hash !== '#profilo-percorso') return undefined;
     const t = setTimeout(() => document.getElementById('profilo-percorso')?.scrollIntoView({ block: 'start' }), 400); // dopo l'entrata della schermata
     return () => clearTimeout(t);

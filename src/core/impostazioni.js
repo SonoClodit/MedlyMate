@@ -12,6 +12,8 @@ export const IMPOSTAZIONI_INIZIALI = {
   sessioni: [], // periodi di sessione: { id, dal, al }
   oreSessione: null, // massimo in sessione; null = tutto il tempo libero
   perGiorno: {}, // modifiche rapide di un giorno: { data: { inizioMin, eventi: [{ id, tipo, daMin, aMin }] } }
+  difficolta: {}, // { "corso|anno": { esame: 'leggero' | 'normale' | 'pesante' } } (src/core/preferenzeEsame.js)
+  priorita: {}, // { "corso|anno": esame da coprire per primo se le ore non bastano, o null }
   pagine: {}, // pagine di materiale: { "corso|anno": { esame: numero } }, 0 = non indicato (src/core/pagine.js)
   pagineLette: {}, // pagine già lette: { "corso|anno": { esame: { idSessione: { n, data } } } }
 };

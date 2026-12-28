@@ -58,7 +58,8 @@ test('giornata: lezioni del giorno, frase e avvisi; lo studio non ha orari', () 
   assert.deepEqual(g.avvisi, [{
     tipo: 'ritardo',
     titolo: 'C.I. Fisiologia è in ritardo',
-    testo: 'Al 14 dicembre mancano 2 h 10 anche usando tutto il tempo libero. Aumenta le ore di studio in Profilo o valuta un appello successivo.',
+    testo: 'Al 14 dicembre mancano 2 h 10 anche usando tutto il tempo libero. Puoi dare la priorità a un esame, cambiare appello o aumentare le ore.',
+    azione: { testo: 'Scegli cosa fare', href: '#esami' },
   }]);
 });
 

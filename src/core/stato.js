@@ -7,6 +7,7 @@ import { costruisciPiano, SALTATI_ALLARME_MIN } from './piano.js';
 export { SALTATI_ALLARME_MIN };
 import { idBlocco, minutiFatti } from './oggi.js';
 import { eRichiamo, storicoRichiami } from './richiamo.js';
+import { fattoreDifficolta } from './preferenzeEsame.js';
 import { SEP_MODULO, gruppiModuli, idGruppo, nomeGruppo, cfuGruppo, cfuPraticiGruppo, moduliDaId } from './moduli.js';
 
 // Moduli dal piano di studi ufficiale, uniti dallo studente quando si fanno lo stesso giorno (src/core/moduli.js).
@@ -20,7 +21,15 @@ function stimaConPagine(stima, f) {
   return { ...stima, ore, fattorePagine: f, oreSenzaPagine: stima.ore.consigliate };
 }
 
-function conAppelli(base, appelli, pagine) {
+// esame pesante: più ore, nel piano e nella stima mostrata (leggero cambia solo la precedenza, in distribuzione.js)
+function conDifficolta(base, d) {
+  const f = fattoreDifficolta(d);
+  if (f === 1) return { ...base, difficolta: d ?? 'normale' };
+  return { ...base, difficolta: d, orePerCfu: base.orePerCfu * f, stima: { ...base.stima, ore: Object.fromEntries(Object.entries(base.stima.ore).map(([k, v]) => [k, v * f])) } };
+}
+
+function conAppelli(grezzo, appelli, pagine, difficolta) {
+  const base = conDifficolta(grezzo, difficolta[grezzo.id]);
   const mie = appelli[base.id] ?? {};
   const date = [...new Set(mie.appelli ?? [])].sort();
   const data = date.includes(mie.scelto) ? mie.scelto : null;
@@ -33,7 +42,7 @@ function conAppelli(base, appelli, pagine) {
 // moduli: { [nome esame]: [[nome modulo, …], …] } (scelte non valide: moduli separati, vedi gruppiModuli)
 // fattore: profilo personale del MPE (src/core/mpe/profilo.js), moltiplica tutte le ore dell'esame
 // pagine: { [id esame o gruppo]: pagine di materiale }
-export function esamiDelPiano({ piani, corso, anno, appelli = {}, moduli = {}, fattore = 1, pagine = {} }) {
+export function esamiDelPiano({ piani, corso, anno, appelli = {}, moduli = {}, fattore = 1, pagine = {}, difficolta = {} }) {
   return piani
     .filter((e) => e.corso === corso && e.anno === anno)
     .flatMap((e) => {
@@ -42,12 +51,12 @@ export function esamiDelPiano({ piani, corso, anno, appelli = {}, moduli = {}, f
       const stima = (cfu, cfuPratici) => stimaMpe({ corso, anno, nome: e.nome, cfu, cfuPratici }, { fattore });
       if (!gruppi || gruppi.length === 1) {
         const st = stima(e.cfu, cfuPraticiGruppo(e));
-        return [conAppelli({ id: e.nome, nome: e.nome, cfu: e.cfu, cfuPratici: cfuPraticiGruppo(e), tipo: e.tipo, orePerCfu: st.orePerCfu, fattore, stima: st, gruppo: null }, appelli, pagine)];
+        return [conAppelli({ id: e.nome, nome: e.nome, cfu: e.cfu, cfuPratici: cfuPraticiGruppo(e), tipo: e.tipo, orePerCfu: st.orePerCfu, fattore, stima: st, gruppo: null }, appelli, pagine, difficolta)];
       }
       return gruppi.map((g) => {
         const st = stima(cfuGruppo(e, g), cfuPraticiGruppo(e, g));
         return conAppelli({ id: idGruppo(e, g), nome: nomeGruppo(e, g), cfu: cfuGruppo(e, g), cfuPratici: cfuPraticiGruppo(e, g), tipo: e.tipo, orePerCfu: st.orePerCfu, fattore, stima: st, gruppo: e.nome, moduli: g,
-          cfuModuli: Object.fromEntries(e.moduli.filter((m) => g.includes(m.nome)).map((m) => [m.nome, m.cfu])) }, appelli, pagine);
+          cfuModuli: Object.fromEntries(e.moduli.filter((m) => g.includes(m.nome)).map((m) => [m.nome, m.cfu])) }, appelli, pagine, difficolta);
       });
     });
 }
@@ -99,6 +108,17 @@ export function fattiPrimaDi(fatti, oggi) {
   return somme;
 }
 
+// Ultimo giorno di studio di ogni esame, fino a ieri. esami (facoltativo): lo studio registrato con i moduli
+// raggruppati in un altro modo vale per i gruppi di oggi dello stesso insegnamento.
+export function ultimoStudioPrimaDi(fatti, oggi, esami = []) {
+  const out = {};
+  for (const [id, f] of Object.entries(fatti)) {
+    if (!(f?.minuti > 0) || f.data >= oggi || eRichiamo(id, f)) continue;
+    for (const x of Object.keys(ripartisciFatti({ [f.esameId]: f.minuti }, esami))) if (!out[x] || f.data > out[x]) out[x] = f.data;
+  }
+  return out;
+}
+
 // pianoPrecedente: { data, blocchi } salvato l'ultimo giorno in cui l'app è stata aperta
 export function recuperiDa({ pianoPrecedente, fatti, oggi }) {
   if (!pianoPrecedente || pianoPrecedente.data >= oggi) return [];
@@ -112,9 +132,9 @@ export function recuperiDa({ pianoPrecedente, fatti, oggi }) {
 }
 
 // superati: nomi degli insegnamenti superati (src/core/superati.js): escono dal piano con tutti i loro moduli
-export function costruisciStato({ oggi, piani, corso, anno, appelli, moduli = {}, liberi, fatti = {}, pianoPrecedente = null, scelti = [], superati = [], fattore = 1, pagine = {}, pagineLette = {} }) {
+export function costruisciStato({ oggi, piani, corso, anno, appelli, moduli = {}, liberi, fatti = {}, pianoPrecedente = null, scelti = [], superati = [], fattore = 1, pagine = {}, pagineLette = {}, difficolta = {}, priorita = null }) {
   const via = new Set(superati);
-  const tutti = esamiDelPiano({ piani, corso, anno, appelli, moduli, fattore, pagine });
+  const tutti = esamiDelPiano({ piani, corso, anno, appelli, moduli, fattore, pagine, difficolta });
   const fuori = (e) => via.has(e.gruppo ?? e.id) || via.has(e.id);
   const inPiano = tutti.filter((e) => !fuori(e));
   // gli esami superati escono dal piano ma tengono lo studio fatto: i premi guadagnati (timbri, sigillo) restano
@@ -130,11 +150,11 @@ export function costruisciStato({ oggi, piani, corso, anno, appelli, moduli = {}
     const praticaMin = Math.round(Math.min(e.cfu, e.cfuPratici) * ORE_PER_CFU_PRATICO * 60 * (e.fattore ?? 1) * fattorePagine(e.cfu, e.pagine));
     return { ...e, fabbisognoMin: fabbisognoConPagineLette({ fabbisognoMin: e.fabbisognoMin, praticaMin, pagine: e.pagine, lette, fattiMin: fattiMin[e.id] ?? 0 }) };
   });
-  const conData = esami.filter((e) => e.data);
+  const conData = esami.filter((e) => e.data).map((e) => (e.id === priorita ? { ...e, prioritario: true } : e));
   // solo lo studio saltato conta: ripasso e prova non sono ore di studio da recuperare
   const daStudio = pianoPrecedente && { ...pianoPrecedente, blocchi: pianoPrecedente.blocchi.filter((b) => b.tipo !== 'ripasso' && b.tipo !== 'prova' && b.tipo !== 'richiamo') };
   const recuperi = recuperiDa({ pianoPrecedente: daStudio, fatti, oggi }).filter((r) => !via.has(r.esameId) && esami.some((e) => e.id === r.esameId));
-  const piano = costruisciPiano({ esami: conData, oggi, liberi, fattiMin, scelti, richiami: storicoRichiami(fatti, oggi) });
+  const piano = costruisciPiano({ esami: conData, oggi, liberi, fattiMin, scelti, richiami: storicoRichiami(fatti, oggi), ultimoStudio: ultimoStudioPrimaDi(fatti, oggi, conData) });
   const saltatiMin = recuperi.reduce((t, r) => t + r.minuti, 0);
   return { esami, conData, fattiMin, recuperi, saltatiMin, piano, superatiStudiati };
 }

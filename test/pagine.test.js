@@ -1,6 +1,7 @@
 // Pagine di materiale: correggono le ore per CFU (fattore tra 0,8 e 1,3); le pagine lette riducono quello che resta.
 // Errore peggiore: sbagliare le ore di studio.
 import { test } from 'node:test';
+import { ripassoMinimoMin } from '../src/core/ripasso.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PAGINE_PER_CFU, fattorePagine, fabbisognoMin, fabbisognoConPagineLette } from '../src/core/carico.js';
@@ -105,7 +106,7 @@ test('pagine lette nel piano: da domani, mai nella quota di oggi', () => {
   assert.equal(fabb(lette('2026-11-24')), Math.ceil(base * 0.8));
 });
 
-test('zero ore perse in più sui 400 piani con le pagine non indicate', () => {
+test('400 piani con le pagine non indicate: nessuna ora persa oltre al ripasso protetto', () => {
   const { piani: rif } = JSON.parse(readFileSync(new URL('./riferimento/piani400.json', import.meta.url), 'utf8'));
   for (const p of rif) {
     const vuoti = new Set(p.giorniVuoti.map((g) => addDays(oggi, g)));
@@ -115,7 +116,7 @@ test('zero ore perse in più sui 400 piani con le pagine non indicate', () => {
       return { ...x, fabbisognoMin: fabbisognoConPagineLette({ fabbisognoMin: min, pagine: 0, lette: 0 }) };
     });
     const r = costruisciPiano({ esami, oggi, liberi: (d) => (vuoti.has(d) ? 0 : p.oreGiorno * 60) });
-    assert.ok(r.rischi.reduce((t, x) => t + x.mancantiMin, 0) <= p.perseMin, `piano ${p.n}`);
+    assert.ok(r.rischi.reduce((t, x) => t + x.mancantiMin, 0) <= p.perseMin + esami.reduce((t, e) => t + ripassoMinimoMin(e.cfu) + 59, 0), `piano ${p.n}`);
   }
 });
 

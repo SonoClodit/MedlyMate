@@ -374,6 +374,7 @@ function Avvisi({ avvisi }) {
       <div className="grid gap-1">
         <h2 className="font-sans text-[0.95rem] font-bold tracking-normal">{a.titolo}</h2>
         <p className="text-testo-2">{a.testo}</p>
+        {a.azione && <a href={a.azione.href} className="inline-flex min-h-11 items-center gap-1 justify-self-start font-semibold text-azione no-underline">{a.azione.testo}<Icona nome="freccia" size={16} /></a>}
       </div>
     </section>
   ));

@@ -10,3 +10,5 @@ const peso = (cfu = 0, cfuPratici = 0) => {
 
 export const ripassoPrevistoMin = (cfu, cfuPratici) => Math.max(60, Math.round(RIPASSO_MIN_PER_CFU * peso(cfu, cfuPratici)));
 export const giorniRipasso = (cfu, cfuPratici) => Math.min(10, Math.max(1, Math.ceil(peso(cfu, cfuPratici) / 2)));
+// Il minimo sempre protetto, anche quando le ore di studio non bastano: metà del previsto, almeno un'ora.
+export const ripassoMinimoMin = (cfu, cfuPratici) => Math.max(60, Math.round(ripassoPrevistoMin(cfu, cfuPratici) / 2));

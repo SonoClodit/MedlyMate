@@ -2,11 +2,9 @@
 import { addDays } from './dates.js';
 
 export const MINIMO_ASSOLUTO = 60;
-export const MINUTI_PER_CFU = 20; // coefficiente da tarare
-
-// Minimo del giorno per una materia: max(60 min, 20 min × CFU). Il piano (piano.js) lo abbassa, mai sotto 60 minuti,
-// solo quando serve per non perdere ore.
-export const minimoGiorno = (cfu) => Math.max(MINIMO_ASSOLUTO, Math.round(MINUTI_PER_CFU * (cfu ?? 0)));
+// Una quota di studio è almeno una sessione piena. Scende, mai sotto 60 minuti, solo nelle giornate più corte o per
+// l'ultimo avanzo di una materia quando arrotondarlo toglierebbe ore a un'altra.
+export const QUOTA_MINIMA = 90;
 
 const quoteDi = (piano, giorno) => piano.blocchi.filter((b) => b.data === giorno && b.tipo !== 'richiamo')
   .map(({ esameId, tipo, minuti, arrotondatoMin = 0, minimoRidotto = false }) => ({ esameId, tipo, minuti, arrotondatoMin, minimoRidotto }));

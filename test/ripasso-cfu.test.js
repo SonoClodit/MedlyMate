@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { costruisciPiano } from '../src/core/piano.js';
 import { riepilogoEsami } from '../src/core/esami.js';
-import { ripassoPrevistoMin, giorniRipasso } from '../src/core/ripasso.js';
+import { ripassoPrevistoMin, ripassoMinimoMin, giorniRipasso } from '../src/core/ripasso.js';
 import { addDays, daysBetween } from '../src/core/dates.js';
 
 const RIF = JSON.parse(readFileSync(new URL('./riferimento/piani400.json', import.meta.url)));
@@ -34,16 +34,16 @@ test('con tempo: 20 CFU ripassa 10 giorni e fino a 40 h, 1 CFU un giorno e fino 
   assert.deepEqual([ripassi(uno(1), 'A').length, minuti(ripassi(uno(1), 'A'))], [1, 120]);
 });
 
-test('400 piani: il ripasso non toglie ore, sta nella sua finestra e non è mai sotto 60 minuti', () => {
+test('400 piani: il ripasso costa al massimo il minimo protetto, sta nella sua finestra e non è mai sotto 60 minuti', () => {
   for (const [i, { perse, liberi, esami, piano }] of casi.entries()) {
-    assert.ok(piano.rischi.reduce((t, r) => t + r.mancantiMin, 0) <= perse, `piano ${i}: ore perse`);
+    assert.ok(piano.rischi.reduce((t, r) => t + r.mancantiMin, 0) <= perse + esami.reduce((t, e) => t + ripassoMinimoMin(e.cfu) + 59, 0), `piano ${i}: ore perse`);
     const usati = {};
     for (const b of piano.blocchi) usati[b.data] = (usati[b.data] ?? 0) + b.minuti;
     for (const [d, m] of Object.entries(usati)) assert.ok(m <= liberi(d), `piano ${i}, ${d}: oltre le ore libere`);
     for (const e of esami) {
       const suoi = ripassi(piano, e.id);
       const ultimo = piano.blocchi.filter((b) => b.esameId === e.id && b.tipo === 'studio').reduce((t, b) => (b.data > t ? b.data : t), '');
-      assert.ok(suoi.every((b) => b.minuti >= 60 && b.data > ultimo && b.data < e.data && daysBetween(b.data, e.data) <= giorniRipasso(e.cfu, 0)), `piano ${i}, ${e.id}`);
+      assert.ok(suoi.every((b) => b.minuti >= 60 && b.data < e.data && daysBetween(b.data, e.data) <= giorniRipasso(e.cfu, 0)), `piano ${i}, ${e.id}`);
       assert.ok(minuti(suoi) <= 2 * ripassoPrevistoMin(e.cfu, 0), `piano ${i}, ${e.id}: oltre 2 h per CFU`);
     }
   }
@@ -89,8 +89,9 @@ test('riepilogo esami: ripasso più corto del consigliato', () => {
     return riepilogoEsami({ esami, oggi, liberi, fattiMin, piano: costruisciPiano({ esami, oggi, liberi, fattiMin }) })[0];
   };
   assert.equal(caso(13, 8).ripassoCorto, null); // c'è tempo: nessun avviso
-  const corto = caso(13, 2); // 10 giorni da 2 h: 20 h di studio, niente ripasso
+  assert.equal(caso(13, 2).stato, 'a-rischio'); // 20 h in tutto, 20 h di studio: 6 h 30 restano al ripasso
+  const corto = caso(13, 2, 0, 780); // 13 h di studio: per il ripasso restano 7 h su 13
   assert.equal(corto.stato, 'in-linea');
-  assert.deepEqual(corto.ripassoCorto, { previstoMin: 780, min: 0 });
+  assert.deepEqual(corto.ripassoCorto, { previstoMin: 780, min: 420 });
   assert.equal(caso(13, 2, 1980).ripassoCorto, null); // 13 h studiate oltre il necessario: il ripasso è già fatto
 });

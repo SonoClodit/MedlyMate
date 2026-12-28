@@ -7,7 +7,8 @@ import { PulsanteFocus } from '../componenti/AvvioFocus.jsx';
 import { pianiDi } from '../dati/piani.js';
 import { ANNI_CORSO } from '@core/annoCorso.js';
 import { calcolaGiornata } from '@core/calcolo.js';
-import { riepilogoEsami } from '@core/esami.js';
+import { riepilogoEsami, rischiConPriorita } from '@core/esami.js';
+import { impostaDifficolta, impostaPriorita, prioritaDi } from '@core/preferenzeEsame.js';
 import { formatoDurata, dataLunga, nomeLeggibile, nomeAnno, ordinaleAnno } from '@core/testi.js';
 import { aggiungiAppello, scegliAppello, togliAppello } from '@core/appelli.js';
 import { gruppiModuli, idGruppo, cfuGruppo, unisciModuli, separaGruppo, appelliDopoUnione } from '@core/moduli.js';
@@ -21,7 +22,7 @@ import { StimaOre } from '../componenti/StimaOre.jsx';
 import { useAppelliAmici } from '../dati/appelliamici.js';
 import { proposteAmici } from '@core/appelliamici.js';
 import { Pulsante, BarraTreParti, Badge } from '../componenti/base.jsx';
-import { Esito, Scelta } from '../componenti/moduli.jsx';
+import { Esito, Scelta, Segmenti } from '../componenti/moduli.jsx';
 import { SceltaAttivita } from '../componenti/SceltaAttivita.jsx';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { molle } from '@sistema/movimento.js';
@@ -69,6 +70,71 @@ function PagineMateriale({ e, chiave }) {
       <p id={`${id}-aiuto`} className="text-dettaglio text-testo-3">Scrivi quante pagine di materiale hai da studiare: rendono più affidabile il calcolo delle ore.</p>
       {errore && <p role="alert" className="text-dettaglio font-semibold text-recupero">{errore}</p>}
     </form>
+  );
+}
+
+// Quanto pesa l'esame per lo studente: decide quale materia passa davanti e, se pesante, aggiunge ore.
+const DIFFICOLTA_VOCI = [{ valore: 'leggero', testo: 'Leggero' }, { valore: 'normale', testo: 'Normale' }, { valore: 'pesante', testo: 'Pesante' }];
+const DIFFICOLTA_FRASI = {
+  leggero: 'Stesse ore, ma nel piano le altre materie passano prima.',
+  normale: 'Ore e precedenza dalla stima.',
+  pesante: 'Passa davanti alle altre materie e ha il 20% di ore in più.',
+};
+function Difficolta({ e, chiave }) {
+  return (
+    <div className="grid gap-1.5">
+      <Segmenti etichetta="Quanto è pesante per te" valore={e.difficolta} opzioni={DIFFICOLTA_VOCI}
+        onCambia={(v) => scrivi(CHIAVI.impostazioni, impostaDifficolta(leggi(CHIAVI.impostazioni, {}), chiave, e.id, v))} />
+      <p aria-live="polite" className="m-0 text-dettaglio text-testo-3">{DIFFICOLTA_FRASI[e.difficolta]}</p>
+    </div>
+  );
+}
+
+// Le ore non bastano per tutti gli appelli scelti: quanto manca e a chi, e tre strade. Finché lo studente non sceglie,
+// il piano copre prima l'appello più vicino.
+function OreNonBastano({ gruppi, calcolo, chiave, oggi, onAppello }) {
+  const parti = gruppi.flatMap((g) => conDataDi(g).map((e) => ({ g, e, nome: nomeParte(g, e) })));
+  const scoperti = parti.filter((x) => x.e.mancantiMin > 0);
+  const scelta = parti.find((x) => x.e.id === prioritaDi(leggi(CHIAVI.impostazioni, {}), chiave)) ?? null;
+  if (!scoperti.length) return null;
+  const nomi = new Map(parti.map((x) => [x.e.id, x.nome]));
+  const dai = (id) => scrivi(CHIAVI.impostazioni, impostaPriorita(leggi(CHIAVI.impostazioni, {}), chiave, id));
+  // la priorità si propone solo se a quell'esame servono davvero meno ore scoperte
+  const proposte = scoperti.filter((x) => x !== scelta).map((x) => {
+    const rischi = rischiConPriorita({ esami: calcolo.conData, id: x.e.id, oggi, liberi: calcolo.liberi, fattiMin: calcolo.fattiMin });
+    return { ...x, suoi: rischi.find((r) => r.esameId === x.e.id)?.mancantiMin ?? 0, altri: rischi.filter((r) => r.esameId !== x.e.id) };
+  }).filter((x) => x.suoi < x.e.mancantiMin);
+  return (
+    <section aria-labelledby="titolo-ore-mancanti" className="grid gap-3 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+      <div className="flex gap-3">
+        <Icona nome="avviso" size={20} className="mt-0.5 shrink-0 text-recupero" />
+        <div className="grid gap-1">
+          <h3 id="titolo-ore-mancanti" className="text-[1.1rem] font-[650] leading-snug">Le ore non bastano per tutti</h3>
+          <ul className="m-0 grid list-none gap-0.5 p-0 text-[0.92rem] text-testo-2 numeri">
+            {scoperti.map((x) => <li key={x.e.id}><b className="text-testo">{x.nome}</b>: mancano {ore(x.e.mancantiMin)} entro il {dataLunga(x.e.data)}</li>)}
+          </ul>
+          <p className="m-0 text-dettaglio text-testo-3">
+            {scelta ? `Il piano copre prima ${scelta.nome}, come hai scelto.` : 'Finché non scegli, il piano copre prima l’appello più vicino.'}
+          </p>
+        </div>
+      </div>
+      {proposte.map((x) => (
+        <div key={x.e.id} className="flex flex-wrap items-center justify-between gap-2 rounded-riga bg-superficie-2 py-2 pl-3 pr-2">
+          <p className="m-0 min-w-0 flex-1 basis-52 text-[0.9rem] text-testo-2 numeri">
+            Con la priorità a <b className="text-testo">{x.nome}</b>{x.suoi > 0 ? ` ne mancano ${ore(x.suoi)}` : ' le sue ore entrano tutte'}
+            {x.altri.length > 0 && `, ma mancano ${x.altri.map((r) => `${ore(r.mancantiMin)} a ${nomi.get(r.esameId)}`).join(' e ')}`}.
+          </p>
+          <Pulsante variante="secondario" className="!h-11 !bg-superficie !px-4 !text-[0.88rem]" aria-label={`Dai la priorità a ${x.nome}`} onClick={() => dai(x.e.id)}>Dai priorità</Pulsante>
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-2">
+        {scoperti.map((x) => (
+          <Pulsante key={x.e.id} variante="secondario" className="!h-auto min-h-11 !whitespace-normal !px-4 !py-2 !text-[0.88rem]" onClick={() => onAppello(x.g)}>Cambia appello di {x.nome}</Pulsante>
+        ))}
+        <a href="#profilo-ore" className="inline-flex min-h-11 items-center rounded-full bg-superficie-2 px-4 text-[0.88rem] font-semibold text-testo no-underline">Aumenta le ore</a>
+        {scelta && <Pulsante variante="secondario" className="!h-11 !px-4 !text-[0.88rem]" onClick={() => dai(null)}>Togli la priorità</Pulsante>}
+      </div>
+    </section>
   );
 }
 
@@ -581,6 +647,7 @@ function ConfiguraEsame({ g, chiave, oggi, onChiudi }) {
         {sezione('ore', 'Stima ore e studio pregresso', partiConData.map((e) => (
           <div key={e.id} className="grid gap-3">
             {g.parti.length > 1 && <h4 className="font-sans text-[0.92rem] font-bold tracking-normal text-testo-2">{titoloParte(g, e)}</h4>}
+            <Difficolta e={e} chiave={chiave} />
             <StimaOre stima={e.stima} studiateMin={e.studiateMin} fabbisognoMin={e.fabbisognoMin} pagine={e.pagine} />
             <GiaStudiato e={e} oggi={oggi} />
           </div>
@@ -790,6 +857,7 @@ export function Esami({ d, oggi }) {
                 ))}
               </section>
             )}
+            <OreNonBastano gruppi={inPrep} calcolo={calcoloP} chiave={chiaveP} oggi={oggi} onAppello={(g) => setConfigura(g.esame.nome)} />
             <section aria-labelledby="titolo-prep" className="grid gap-3">
               <h3 id="titolo-prep" className="text-[1.1rem] font-[650] leading-snug">In preparazione</h3>
               {inPrep.length ? (

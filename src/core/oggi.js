@@ -65,7 +65,8 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
     avvisi.push({
       tipo: 'ritardo',
       titolo: `${nomeEsame(r.esameId)} è in ritardo`,
-      testo: `Al ${dataLunga(e.data)} mancano ${formatoDurata(r.mancantiMin)} anche usando tutto il tempo libero. Aumenta le ore di studio in Profilo o valuta un appello successivo.`,
+      testo: `Al ${dataLunga(e.data)} mancano ${formatoDurata(r.mancantiMin)} anche usando tutto il tempo libero. Puoi dare la priorità a un esame, cambiare appello o aumentare le ore.`,
+      azione: { testo: 'Scegli cosa fare', href: '#esami' },
     });
   }
   // Primo giorno del ripasso di un esame (non c'era ieri): lo studente ne viene avvisato una sola volta
@@ -75,7 +76,7 @@ export function giornata({ oggi, occupazioni, pianificati, esami, rischi = [], o
     avvisi.push({
       tipo: 'ripasso',
       titolo: `Adesso è il momento del ripasso di ${nomeEsame(id)}`,
-      testo: 'Hai completato le ore di studio previste. Le ore di ripasso sono solo per ripassare, non contano nelle ore di studio.',
+      testo: `${rischi.some((r) => r.esameId === id) ? 'Non tutte le ore di studio sono entrate nel piano, ma gli ultimi giorni restano per ripassare.' : 'Gli ultimi giorni prima dell’appello servono a ripassare.'} Le ore di ripasso non contano nelle ore di studio.`,
     });
   }
   // rete di sicurezza: lo studio di oggi contro il tempo libero tra lezioni, impegni e pasti (il richiamo non conta)

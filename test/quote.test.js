@@ -1,5 +1,5 @@
-// Minimo di studio per materia: max(60 min, 20 min × CFU). Può scendere, mai sotto 60, solo quando serve per non
-// perdere ore rispetto al motore di prima (test/riferimento/piano-prima.js), sui 400 piani di riferimento/piani400.json.
+// Quota minima di studio: 90 minuti per tutti (28/12/2026, prima 20 min × CFU). Scende, mai sotto 60, solo per l'ultimo
+// avanzo o nelle giornate corte. Ore perse contro il motore di prima (test/riferimento/piano-prima.js) sui 400 piani.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,10 +8,11 @@ import { costruisciPiano } from '../src/core/piano.js';
 import { costruisciPiano as pianoPrima } from './riferimento/piano-prima.js';
 
 // quote.js si carica qui: finché non esiste falliscono solo i test che lo usano, ognuno con il suo nome
-const { minimoGiorno, quoteDiOggi, quoteDiDomani } = await import('../src/core/quote.js').catch(() => ({}));
+const { QUOTA_MINIMA, quoteDiOggi, quoteDiDomani } = await import('../src/core/quote.js').catch(() => ({}));
+import { ripassoMinimoMin } from '../src/core/ripasso.js';
 
 const OGGI = '2026-12-22';
-const minimo = (cfu) => Math.max(60, 20 * cfu); // la regola, scritta anche qui: non dipende dal codice che si prova
+const minimo = () => 90; // la regola, scritta anche qui: non dipende dal codice che si prova
 const studio = (p, id) => p.blocchi.filter((b) => b.tipo === 'studio' && (!id || b.esameId === id));
 const perse = (p) => p.rischi.reduce((t, r) => t + r.mancantiMin, 0);
 const esame = (id, cfu, ore, giorni) => ({ id, cfu, tipo: 'misto', fabbisognoMin: Math.round(ore * 60), data: addDays(OGGI, giorni) });
@@ -27,15 +28,10 @@ const tutti = () => (calcolati ??= piani.map((p) => { const x = ingresso(p); ret
 const nessuno = (elenco, cosa) => assert.equal(elenco.length, 0, `${cosa}: ${elenco.length} casi, i primi: ${elenco.slice(0, 5).join(' | ')}`);
 
 // ── La regola ─────────────────────────────────────────────────────────────────
-test('M1 minimo del giorno per CFU: tabella', () => {
-  for (const [cfu, min] of [[1, 60], [3, 60], [4, 80], [6, 120], [9, 180], [12, 240], [13, 260], [18, 360]]) assert.equal(minimoGiorno(cfu), min, `${cfu} CFU`);
-});
-test('M2 il minimo cresce con i CFU e non è mai sotto 60', () => {
-  for (let c = 1; c <= 20; c++) { assert.ok(minimoGiorno(c) >= 60); if (c > 1) assert.ok(minimoGiorno(c) >= minimoGiorno(c - 1)); }
-});
-test('6 CFU, 4 h residue: 2 h oggi e 2 h domani; con 4 h 30 domani diventano 2 h 30', () => {
-  assert.deepEqual(studio(piano([esame('A', 6, 4, 12)], 4)).map((b) => [b.data, b.minuti]), [[OGGI, 120], [addDays(OGGI, 1), 120]]);
-  assert.deepEqual(studio(piano([esame('A', 6, 4.5, 12)], 4)).map((b) => b.minuti), [120, 150]);
+test('M1 la quota minima è una sessione piena, uguale per tutti gli esami', () => assert.equal(QUOTA_MINIMA, 90));
+test('un esame solo: usa la giornata, e l’avanzo non resta mai sotto i 90 minuti', () => {
+  assert.deepEqual(studio(piano([esame('A', 6, 4, 12)], 4)).map((b) => [b.data, b.minuti]), [[OGGI, 240]]);
+  assert.deepEqual(studio(piano([esame('A', 6, 4.5, 12)], 4)).map((b) => b.minuti), [180, 90]);
 });
 test('nessun massimo per materia: se il ritmo lo chiede si va oltre le 4 h', () => {
   const p = piano([esame('A', 13, 100, 27)], 8);
@@ -44,20 +40,20 @@ test('nessun massimo per materia: se il ritmo lo chiede si va oltre le 4 h', () 
 });
 
 // ── Residuo sotto il minimo ───────────────────────────────────────────────────
-test('M5 residuo sotto il minimo: oggi niente, slitta', () => {
+test('M5 residuo sotto il minimo: si arrotonda a 90 minuti e lo si dichiara', () => {
   const p = piano([esame('A', 6, 40 / 60, 5)], 4);
-  assert.equal(studio(p).filter((b) => b.data === OGGI).length, 0);
-  assert.equal(studio(p).length, 1);
+  assert.deepEqual(studio(p).map((b) => [b.data, b.minuti, b.arrotondatoMin]), [[OGGI, 90, 50]]);
   assert.equal(perse(p), 0);
 });
-test('M6 ultimo giorno utile: si arrotonda al minimo e lo si dichiara', () => {
-  const [b, ...altri] = studio(piano([esame('A', 6, 40 / 60, 1)], 4)); // appello domani
-  assert.deepEqual([b.data, b.minuti, b.arrotondatoMin, altri.length], [OGGI, 120, 80, 0]);
+test('M6 appello domani: 3 h di ripasso protetto e il resto allo studio, arrotondato solo fin dove c’è posto', () => {
+  const p = piano([esame('A', 6, 40 / 60, 1)], 4);
+  assert.deepEqual(studio(p).map((b) => [b.data, b.minuti, b.arrotondatoMin, b.minimoRidotto]), [[OGGI, 60, 20, true]]);
+  assert.equal(p.blocchi.find((b) => b.tipo === 'ripasso').minuti, 180);
 });
-test('M8 giornata più corta del minimo: 13 CFU con 4 h libere, quote da 4 h e nessuna ora persa', () => {
-  const p = piano([esame('A', 13, 40, 27)], 4);
+test('M8 giornate da un’ora: quote da 60 minuti, dichiarate, e nessuna ora persa', () => {
+  const p = piano([esame('A', 2, 10, 27)], 1);
   assert.equal(perse(p), 0);
-  assert.ok(studio(p).every((b) => b.minuti <= 240 && b.minuti >= 60 && b.minimoRidotto === true));
+  assert.ok(studio(p).length === 10 && studio(p).every((b) => b.minuti === 60 && b.minimoRidotto === true));
 });
 test('M8 meno di un’ora libera: nessuna quota, e le ore mancanti sono dichiarate', () => {
   const p = piano([esame('A', 13, 40, 27)], 50 / 60);
@@ -70,17 +66,17 @@ test('riferimento: il motore congelato dà ancora le ore perse salvate', () => {
   assert.equal(piani.length, 400);
   nessuno(piani.filter((p) => perse(pianoPrima(ingresso(p))) !== p.perseMin).map((p) => p.n), 'riferimento cambiato');
 });
-test('M9 ore perse: mai più del motore di prima, in nessuno dei 400 piani', () => {
+test('M9 ore perse: mai più del motore di prima oltre al ripasso protetto (meno di un’ora di arrotondamento a esame)', () => {
   const k = new Map(piani.map((p) => [p.n, p.perseMin]));
-  nessuno(tutti().filter((t) => perse(t.nuovo) > k.get(t.n)).map((t) => `piano ${t.n}: ${perse(t.nuovo)} min invece di ${k.get(t.n)}`), 'ore perse in più');
+  nessuno(tutti().filter((t) => perse(t.nuovo) > k.get(t.n) + t.x.esami.reduce((s, e) => s + ripassoMinimoMin(e.cfu) + 59, 0)).map((t) => `piano ${t.n}: ${perse(t.nuovo)} min invece di ${k.get(t.n)}`), 'ore perse in più');
 });
 test('M4 nessuna quota di studio sotto 60 minuti, in nessun caso', () => {
   nessuno(tutti().flatMap((t) => studio(t.nuovo).filter((b) => b.minuti < 60).map((b) => `piano ${t.n} ${b.esameId} ${b.data} ${b.minuti}`)), 'sotto 60 min');
 });
-test('M3 sotto il minimo per CFU solo se dichiarato, e il minimo resta intero in almeno 235 piani su 400', () => {
+test('M3 sotto i 90 minuti solo se dichiarato, e mai in almeno 235 piani su 400', () => {
   const sotto = (t) => studio(t.nuovo).filter((b) => b.minuti < minimo(t.x.esami.find((e) => e.id === b.esameId).cfu));
   nessuno(tutti().flatMap((t) => sotto(t).filter((b) => b.minimoRidotto !== true).map((b) => `piano ${t.n} ${b.esameId} ${b.data} ${b.minuti}`)), 'minimo sceso senza dirlo');
-  assert.ok(tutti().filter((t) => !sotto(t).length).length >= 235); // col minimo intero l'ottimo esatto è 247
+  assert.ok(tutti().filter((t) => !sotto(t).length).length >= 235);
 });
 test('M7 conti: pianificato − arrotondato + mancante = ore necessarie, per ogni esame', () => {
   nessuno(tutti().flatMap((t) => t.x.esami.filter((e) => {
@@ -100,7 +96,7 @@ test('ogni giorno: mai oltre le ore libere, al massimo 3 materie, una quota per 
       || bl.some((b) => d >= t.x.esami.find((e) => e.id === b.esameId).data)).map(([d]) => `piano ${t.n} ${d}`);
   }), 'giornate non valide');
 });
-test('M10 i due piani limite: zero ore perse', () => {
+test('M10 i due piani limite: si perde al massimo il ripasso protetto', () => {
   const due = [
     [8, [[17, 42, 28], [7, 73, 22], [7, 76, 24], [15, 94, 56]], 244],
     [4, [[10, 87, 70], [7, 86, 65], [7, 70, 25]], 395],
@@ -108,7 +104,8 @@ test('M10 i due piani limite: zero ore perse', () => {
   for (const [ore, esami, n] of due) {
     const p = piani.find((x) => x.n === n);
     assert.deepEqual([p.oreGiorno, p.esami.map((e) => [e.cfu, e.ore, e.giorni])], [ore, esami]);
-    assert.equal(perse(costruisciPiano(ingresso(p))), 0, `piano ${n}`);
+    const limite = p.esami.reduce((s, e) => s + ripassoMinimoMin(e.cfu) + 59, 0);
+    assert.ok(perse(costruisciPiano(ingresso(p))) <= limite, `piano ${n}`);
   }
 });
 test('M11 stesso ingresso, stesso piano', () => {
