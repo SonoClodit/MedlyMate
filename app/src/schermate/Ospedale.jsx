@@ -77,11 +77,11 @@ function Scena({ o, luce, oraMin, percorso, onCostruisci, pronti, piazza = null,
       <Suspense fallback={<CaricamentoScena />}>
         <Ospedale3D stato={o.stato} etichetta={descrizione} luce={oraMin} modifica={modifica} comando={comando} sulTocco={onTocco} sulSollevamento={onSollevamento} progresso={progresso} />
       </Suspense>
-      {!piazza && <a href="#profilo-percorso" aria-label={`Livello ${lv.livello}, ${lv.manca} punti al ${lv.livello + 1}: apri il tuo percorso`}
+      {!piazza && <a href="#profilo-percorso"
         className="focus-premi absolute left-3 top-3 flex min-h-11 items-center gap-2.5 rounded-full bg-[rgba(7,23,23,0.78)] py-1.5 pl-1.5 pr-4 text-luce no-underline shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)]">
         <span className="grid h-8 w-8 place-items-center rounded-full bg-moneta font-display text-[1rem] font-bold text-[#3A2600] numeri" aria-hidden="true">{lv.livello}</span>
         <span className="grid gap-1">
-          <span className="text-[0.8rem] font-bold leading-none">Livello</span>
+          <span className="text-[0.8rem] font-bold leading-none">Livello<span className="sr-only"> {lv.livello}, {lv.manca} punti al {lv.livello + 1}: apri il tuo percorso</span></span>
           <span className="h-1 w-20 overflow-hidden rounded-full bg-white/20" aria-hidden="true"><span className="block h-full rounded-full bg-moneta" style={{ width: `${Math.max(4, quota * 100)}%` }} /></span>
         </span>
       </a>}
@@ -89,11 +89,11 @@ function Scena({ o, luce, oraMin, percorso, onCostruisci, pronti, piazza = null,
         <div className="grid min-w-0">
           <h2 id="nome-ospedale" className="line-clamp-2 font-display text-[1.3rem] font-bold leading-tight text-luce [text-wrap:balance]">{o.stato.nome}</h2>
           <p className="text-dettaglio font-semibold text-[#B6CEC7]">{s.nome} · {o.stato.reparti.length} {o.stato.reparti.length === 1 ? 'reparto' : 'reparti'}</p>
+          {pronti > 0 && <p className="text-dettaglio font-bold text-moneta">{pronti === 1 ? 'Puoi costruirne 1 nuovo' : `Puoi costruirne ${pronti} nuovi`}</p>}
         </div>
         <button type="button" onClick={onCostruisci}
           className="pointer-events-auto relative inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-moneta px-4 font-bold text-[#3A2600] shadow-[0_10px_24px_-12px_rgba(240,185,74,0.8)] transition-transform active:scale-[0.97]">
           <Icona nome="costruisci" size={20} />Costruisci
-          {pronti > 0 && <span className="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-[#C7343A] px-1.5 text-[0.75rem] font-bold text-white numeri" aria-label={`${pronti} da costruire`}>{pronti}</span>}
         </button>
       </div>}
     </section>
@@ -133,7 +133,7 @@ function Crescita({ o }) {
       <div className="flex items-center justify-between gap-3">
         <div className="grid min-w-0">
           <h2 id="crescita-titolo" className="text-sezione font-[650]">{s.nome}</h2>
-          <p className="text-dettaglio font-semibold text-testo-3">{prossimo ? `Verso ${prossimo.nome.toLowerCase()}` : 'Hai raggiunto lo stadio più alto'}</p>
+          <p className="text-dettaglio font-semibold text-testo-3">{prossimo ? `Prossimo stadio: ${prossimo.nome}` : 'Hai raggiunto lo stadio più alto'}</p>
         </div>
       </div>
       {p && (
@@ -420,7 +420,7 @@ function Costruisci({ o, onChiudi, onFatto, sessioniInsieme = 0, onInvita, onPia
   };
   return (
     <Foglio titolo="Costruisci" onChiudi={onChiudi}>
-      <p className="flex items-center gap-2 text-[0.95rem] text-testo-2">Hai <Moneta size={22} /><b className="font-display text-[1.1rem] text-moneta-testo numeri">{o.saldo.toLocaleString('it-IT')}</b> MedlyPoints da spendere: si guadagnano studiando in Focus.</p>
+      <p className="text-[0.95rem] leading-relaxed text-testo-2">Hai <span className="inline-block align-[-5px]"><Moneta size={20} /></span> <b className="font-display text-[1.1rem] text-moneta-testo numeri">{o.saldo.toLocaleString('it-IT')}</b> MedlyPoints da spendere: si guadagnano studiando in Focus.</p>
       {o.focus && <p className="m-0 text-dettaglio text-testo-3">Si spendono i punti guadagnati in Focus. Quelli di prima restano nel tuo livello e in classifica. Ogni reparto richiede un costruttore libero e un po’ di tempo: {o.conto.costruttoriLiberi} {o.conto.costruttoriLiberi === 1 ? 'libero' : 'liberi'} adesso.</p>}
       {(inVista || scelto === TUTTO) && (
         <div className="sticky -top-5 z-10 -mx-5 bg-superficie px-5 pb-2 pt-5">
@@ -691,7 +691,7 @@ export function Ospedale({ d, oraMin, percorso, giocatore, insieme, onInvita, ec
         {o.focus && <Cantieri o={o} />}
         <Crescita o={o} />
         {percorso.attivo && <Percorso p={percorso} prossima={prossimaDiOggi(d)} />}
-        <div className="grid overflow-hidden rounded-scheda bg-superficie shadow-scheda">
+        <div className="grid overflow-hidden rounded-scheda bg-superficie shadow-scheda tablet:col-span-2 tablet:landscape:col-span-1 desktop:col-span-1">
           <a href="#amici" className="flex items-center gap-3 p-4 text-testo no-underline tablet:p-5">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tenue text-azione" aria-hidden="true"><Icona nome="classifica" size={22} /></span>
             <span className="grid min-w-0 flex-1 gap-0.5">

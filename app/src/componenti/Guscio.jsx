@@ -60,22 +60,20 @@ export function Marchio() {
   return (
     <span className="inline-flex items-center gap-2 text-testo">
       <Monogramma size={26} className="text-grafica" />
-      {/* Su telefono resta solo il monogramma; la scritta c'è per chi usa lo schermo con la voce. */}
-      <span className="sr-only font-sans text-[0.95rem] font-semibold tracking-[0.08em] tablet:not-sr-only">MEDLY<span className="text-marchio">MATE</span></span>
+      {/* Su telefono e iPad resta solo il monogramma (sull'iPad il posto serve ai nomi delle voci); la scritta c'è per chi usa lo schermo con la voce. */}
+      <span className="sr-only font-sans text-[0.95rem] font-semibold tracking-[0.08em] desktop:not-sr-only">MEDLY<span className="text-marchio">MATE</span></span>
     </span>
   );
 }
 
-const TEMI = ['auto', 'light', 'dark'];
-const NOMI_TEMA = { auto: 'automatico', light: 'chiaro', dark: 'scuro' };
 function useTema() {
   const [tema, setTema] = useState(() => document.documentElement.dataset.theme ?? 'auto');
   const imposta = (v) => { document.documentElement.dataset.theme = v; scrivi(CHIAVI.tema, v); setTema(v); };
   const scuro = tema === 'dark' || (tema === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-  return { tema, imposta, scuro };
+  return { imposta, scuro };
 }
 
-// Interruttore Chiaro / Scuro (computer e iPad orizzontale): due bersagli da 44 px, la pillola scivola da una all'altra.
+// Interruttore Chiaro / Scuro (solo computer: su telefono e iPad il tema si sceglie nel Profilo): due bersagli da 44 px, la pillola scivola da una all'altra.
 function TemaSegmentato() {
   const { imposta, scuro } = useTema();
   const ridotto = useReducedMotion();
@@ -90,16 +88,6 @@ function TemaSegmentato() {
         </motion.button>
       ))}
     </div>
-  );
-}
-
-// Su iPad verticale non c'è posto per due bersagli: un solo tasto che passa da automatico a chiaro a scuro.
-function TemaCiclico() {
-  const { tema, imposta } = useTema();
-  const prossimo = TEMI[(TEMI.indexOf(tema) + 1) % TEMI.length];
-  return (
-    <button type="button" onClick={() => imposta(prossimo)} aria-label={`Tema ${NOMI_TEMA[tema]}: passa a ${NOMI_TEMA[prossimo]}`}
-      className="grid h-11 w-11 place-items-center rounded-full bg-superficie-2 text-testo-2 hover:text-azione"><Icona nome="tema" /></button>
   );
 }
 
@@ -131,18 +119,17 @@ export function Intestazione({ vista, gioco = true, saldo = null, focusAttiva = 
   const voci = gioco ? VOCI : VOCI.filter((v) => !SOLO_GIOCO.includes(v.id));
   const pillola = usaPillola(`${vista}|${voci.length}`);
   return (
-    <header className="barra-alta sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-linea px-4 tablet:grid tablet:grid-cols-[1fr_auto_1fr] tablet:px-6">
+    <header className="barra-alta sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-linea px-4 tablet:px-6 desktop:grid desktop:grid-cols-[1fr_auto_1fr]">
       <div className="flex min-w-0 items-center"><Marchio /></div>
       <nav ref={pillola.barra} aria-label="Principale" className="relative hidden items-center gap-0.5 rounded-full bg-superficie-2 p-1 shadow-scheda bordo-sottile tablet:flex">
         <Pillola riquadro={pillola.riquadro} presente={pillola.presente} className="bg-azione" inset={4} />
         {voci.map((v) => {
           const on = vista === v.id;
           return (
-            <motion.a key={v.id} href={`#${v.id}`} aria-current={on ? 'page' : undefined} aria-label={v.nome}
+            <motion.a key={v.id} href={`#${v.id}`} aria-current={on ? 'page' : undefined}
               whileTap={ridotto ? undefined : { scale: 0.97 }} transition={molle.tocco}
-              className={`relative flex h-11 items-center gap-2 rounded-full px-3 text-[0.92rem] font-bold no-underline transition-colors desktop:px-4 ${on ? 'text-su-azione' : 'text-testo-2 hover:text-testo'}`}>
-              <Icona nome={v.icona} size={18} className="relative shrink-0 desktop:hidden" />
-              <span className={`relative ${on ? '' : 'sr-only desktop:not-sr-only'}`} aria-hidden={on ? undefined : 'true'}>{v.nome}</span>
+              className={`relative flex h-11 items-center rounded-full px-2.5 text-[0.88rem] font-bold no-underline transition-colors min-[800px]:px-3 desktop:px-4 desktop:text-[0.92rem] ${on ? 'text-su-azione' : 'text-testo-2 hover:text-testo'}`}>
+              <span className="relative">{v.nome}</span>
             </motion.a>
           );
         })}
@@ -150,9 +137,8 @@ export function Intestazione({ vista, gioco = true, saldo = null, focusAttiva = 
       <div className="flex items-center justify-end gap-2">
         <TastoFocusTesta attiva={focusAttiva} />
         {saldo !== null && <span className="tablet:hidden"><Saldo valore={saldo} compatto /></span>}
-        {saldo !== null && <span className="hidden tablet:block"><Saldo valore={saldo} /></span>}
+        {saldo !== null && <span className={`hidden ${focusAttiva ? 'desktop:block' : 'min-[800px]:block'}`}><Saldo valore={saldo} /></span>}
         <span className="hidden desktop:block"><TemaSegmentato /></span>
-        <span className="hidden tablet:block desktop:hidden"><TemaCiclico /></span>
         {novita && <CampanellaNovita nonLette={novita.nonLette} aperta={novita.aperta} onClick={novita.onApri} />}
         <Avatar iniziale={iniziale} attivo={vista === 'profilo'} />
       </div>

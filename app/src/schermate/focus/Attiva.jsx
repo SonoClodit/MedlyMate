@@ -12,9 +12,9 @@ import { useOrologio } from '../../dati/tempo.js';
 import { Quadrante, letturaQuadrante } from './Quadrante.jsx';
 import { SceltaAttivita } from './Attivita.jsx';
 import { CHIAVI, leggi } from '../../dati/archivio.js';
-import { Conferma, FPulsante, FoglioScuro, MarchioFocus, TastoEsci, TastoTondo, cronometro, oraDi } from './parti.jsx';
+import { Conferma, FPulsante, FoglioScuro, MarchioFocus, TastoComando, TastoEsci, cronometro, oraDi } from './parti.jsx';
 import { vistaMembri, proposteVisibili } from '@core/stanza.js';
-import { Volto } from './Stanza.jsx';
+import { BarraStanza, FoglioStanza, Richieste, UscitaStanza } from './InStanza.jsx';
 
 // Lo schermo resta acceso durante la sessione, dove il browser lo permette.
 function useSchermoAcceso(attivo) {
@@ -47,28 +47,29 @@ function barraStudio(sessione, l, d, materia, ora, esameId) {
   return { quota, etichetta: materia ? `Oggi ${fatto} su ${formatoDurata(traguardoMin)} di questa materia` : `Oggi ${fatto} su ${formatoDurata(traguardoMin)}` };
 }
 
-function Avanzamento({ sessione, d, materia, esameId }) {
+function Avanzamento({ sessione, d, materia, esameId, onDettagli }) {
   const ora = useOrologio(1000);
   const l = letturaQuadrante(sessione, ora);
   const t = tempi(sessione, ora);
   const barra = barraStudio(sessione, l, d, materia, ora, esameId);
   const pct = barra ? Math.round(barra.quota * 100) : 0;
   const pausa = t.pausaMs + t.interruzioniMs;
+  // tutta la scheda è il pulsante dei dettagli: barra e numeri di oggi, e cosa c'è dietro
   return (
-    <div className="grid w-full max-w-[420px] justify-items-center gap-3">
-      {barra && (
-        <div className="grid w-full gap-1.5">
-          <div role="progressbar" aria-label={`Avanzamento: ${barra.etichetta}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
-            className="h-2 w-full overflow-hidden rounded-full" style={{ background: 'var(--focus-linea)' }}>
-            <div className="h-full rounded-full bg-focus-accento transition-[width] duration-1000 ease-linear motion-reduce:transition-none" style={{ width: `${pct}%` }} />
-          </div>
-          <p className="m-0 text-center text-dettaglio font-semibold text-focus-testo numeri">{barra.etichetta}</p>
-        </div>
+    <button type="button" onClick={onDettagli} aria-haspopup="dialog"
+      className="focus-premi focus-scheda grid w-full max-w-[560px] gap-2 rounded-[20px] px-4 py-3 text-left hover:bg-focus-elevata">
+      {barra && barra.quota > 0 && (
+        <span className="block h-2 w-full overflow-hidden rounded-full" aria-hidden="true" style={{ background: 'var(--focus-linea)' }}>
+          <span className="block h-full rounded-full bg-focus-accento transition-[width] duration-1000 ease-linear motion-reduce:transition-none" style={{ width: `${pct}%` }} />
+        </span>
       )}
-      {pausa > 0 && (
-        <p className="m-0 text-[0.85rem] text-focus-testo-2">Pausa <span className="font-semibold text-focus-testo numeri">{cronometro(pausa)}</span></p>
-      )}
-    </div>
+      <span className="flex items-center justify-between gap-3">
+        <span className="min-w-0 text-[0.88rem] font-semibold leading-snug text-focus-testo numeri">
+          {barra?.etichetta ?? 'Questa sessione'}{pausa > 0 && <span className="font-normal text-focus-testo-2"> · pausa {cronometro(pausa)}</span>}
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.88rem] font-bold text-focus-accento">Dettagli<Icona nome="freccia" size={16} /></span>
+      </span>
+    </button>
   );
 }
 
@@ -112,18 +113,6 @@ function RestoDelGiorno({ d, nomeDi, sessione, vivoMin = 0 }) {
   );
 }
 
-// Chi studia nella stanza, sotto il titolo: i volti in fila e chi guida
-function InStanza({ membri, guida }) {
-  const host = membri.find((m) => m.host);
-  const studiano = membri.filter((m) => !m.finito).length;
-  return (
-    <p className="flex items-center gap-2.5 text-[0.85rem] text-focus-testo-2">
-      <span className="flex -space-x-2" aria-hidden="true">{membri.slice(0, 5).map((m) => <span key={m.user_id} className="rounded-full ring-2 ring-[var(--focus-fondo)]"><Volto m={m} size={26} /></span>)}</span>
-      <span>{guida ? 'Guidi tu' : `Stanza di ${host?.nome_utente ?? ''}`} · {studiano === membri.length ? `${membri.length} ${membri.length === 1 ? 'persona' : 'persone'}` : `${studiano} di ${membri.length} studiano`}</span>
-    </p>
-  );
-}
-
 // Le pause proposte da chi segue, sopra i comandi dell'host: decide lui
 function Proposte({ proposte, onPausa, onNonOra }) {
   const ridotto = useReducedMotion();
@@ -131,11 +120,11 @@ function Proposte({ proposte, onPausa, onNonOra }) {
     <AnimatePresence>
       {proposte.length > 0 && (
         <motion.div role="status" initial={ridotto ? { opacity: 0 } : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: curvaUscita }}
-          className="focus-scheda flex w-full max-w-[440px] flex-wrap items-center gap-x-3 gap-y-2 rounded-scheda p-2.5 pl-4">
+          className="focus-scheda flex w-full max-w-[560px] flex-wrap items-center gap-x-3 gap-y-2 rounded-[20px] p-2 pl-4">
           <span className="min-w-0 flex-1 text-[0.92rem]"><b>{proposte.map((p) => p.nome_utente).join(', ')}</b> {proposte.length === 1 ? 'propone' : 'propongono'} una pausa</span>
-          <span className="flex gap-1.5">
-            <button type="button" onClick={onNonOra} className="focus-premi h-11 rounded-full px-3.5 text-[0.88rem] font-semibold text-focus-testo-2 hover:text-focus-testo">Non ora</button>
-            <button type="button" onClick={onPausa} className="focus-premi relative z-10 h-11 rounded-full bg-focus-accento px-4 text-[0.88rem] font-bold text-[#0B1511]">Metti in pausa</button>
+          <span className="ml-auto flex gap-2">
+            <FPulsante variante="secondario" className="!h-11 !px-4 text-[0.9rem]" onClick={onNonOra}>Non ora</FPulsante>
+            <FPulsante className="!h-11 !px-4 text-[0.9rem]" onClick={onPausa}>Metti in pausa</FPulsante>
           </span>
         </motion.div>
       )}
@@ -148,11 +137,14 @@ function Proposte({ proposte, onPausa, onNonOra }) {
 // stanza per il turno dopo) o esce dalla stanza e continua da solo.
 export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = null }) {
   const s = f.sessione;
-  const inStanza = Boolean(s.stanza && stanza?.stato && stanza.stato.id === s.stanza.id && ['host', 'membro'].includes(stanza.stato.io));
-  const guida = inStanza && stanza.stato.io === 'host';
-  const membri = inStanza ? vistaMembri(stanza.stato.membri, Date.now() + (stanza.scarto ?? 0)) : [];
+  const dentro = Boolean(stanza?.stato && ['host', 'membro'].includes(stanza.stato.io)); // nella stanza, anche con una sessione solo mia
+  const inStanza = Boolean(s.stanza && stanza?.stato && stanza.stato.id === s.stanza.id) && dentro;
+  const guida = dentro && stanza.stato.io === 'host';
+  const membri = dentro ? vistaMembri(stanza.stato.membri, Date.now() + (stanza.scarto ?? 0)) : [];
   const nomeHost = membri.find((m) => m.host)?.nome_utente ?? 'chi guida';
   const [uscita, setUscita] = useState(false);
+  const [foglioStanza, setFoglioStanza] = useState(false);
+  const [segui, setSegui] = useState(false);
   const adessoServer = Date.now() + (stanza?.scarto ?? 0);
   const proposte = inStanza ? proposteVisibili(stanza.stato, adessoServer) : [];
   const ioId = stanza?.io;
@@ -162,7 +154,8 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
   // l'host: la decisione vale subito qui e parte per tutti; la versione della stanza evita di riapplicarla
   const perTutti = (locale, azione) => () => {
     locale();
-    if (!guida) { if (inStanza && azione === 'termina') stanza.finisci(); return; } // chi segue finisce solo per sé: la stanza lo sa
+    if (!inStanza) return;
+    if (!guida) { if (azione === 'termina') stanza.finisci(); return; } // chi segue finisce solo per sé: la stanza lo sa
     stanza.comanda(azione).then((v) => f.versioneStanza(v)).catch(() => onCambiata('Non riesco a raggiungere la stanza: gli altri non lo vedono ancora'));
   };
   const ridotto = useReducedMotion();
@@ -185,9 +178,11 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
   useSchermoAcceso(s.stato === 'attiva');
   const studioOra = tempi(s, Date.now()).studioMs;
 
+  const nome = nomeDi(corrente?.esameId);
+  const attesaPausa = stanzaInPausa || hoProposto;
   return (
-    <div className="mx-auto grid h-dvh w-full max-w-[1280px] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] gutter">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 tablet:gap-3">
+    <div className="focus-attiva isolate mx-auto w-full max-w-[1280px] overflow-x-clip pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] gutter">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 [grid-area:testa] tablet:gap-3">
         <div className="min-w-0"><MarchioFocus piccolo /></div>
         <span className={`inline-flex h-8 items-center gap-2 justify-self-center whitespace-nowrap rounded-full px-3 text-[0.8rem] font-bold shadow-[inset_0_0_0_1px_var(--focus-linea)] ${inPausa ? 'text-focus-testo-2' : 'text-focus-accento'}`} role="status">
           <span className={`h-2 w-2 rounded-full ${inPausa ? 'bg-focus-testo-2' : 'bg-focus-accento focus-respiro'}`} aria-hidden="true" />
@@ -198,64 +193,61 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
         </div>
       </header>
 
-      <div className="grid min-h-0 grid-cols-[minmax(0,1fr)]">
-
-        <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_auto] justify-items-center gap-3 pt-3 tablet:gap-4">
-          <div className="grid justify-items-center gap-0.5 text-center">
-            <h1 className="text-[1.35rem] font-[650] leading-tight tablet:text-[1.6rem]">{nomeDi(corrente?.esameId)}</h1>
-            <p className="text-[0.88rem] text-focus-testo-2">{corrente?.argomento && corrente.argomento !== 'Studio' ? `${corrente.argomento} · ` : ''}{inStanza ? 'Insieme' : inPausa ? 'In pausa' : 'Studio'} · dalle {oraDi(s.inizio)}</p>
-            {inStanza && <div className="pt-1.5"><InStanza membri={membri} guida={guida} /></div>}
+      <div className="relative z-10 grid content-start justify-items-center gap-3 [grid-area:titolo]">
+        {dentro && <BarraStanza membri={membri} guida={guida} collegata={inStanza} onApri={() => setFoglioStanza(true)} onEsci={() => setUscita(true)} />}
+        {dentro && !inStanza && (
+          <div className="focus-scheda flex w-full max-w-[560px] flex-wrap items-center gap-x-3 gap-y-2 rounded-[20px] p-2 pl-4">
+            <span className="min-w-0 flex-1 basis-[11rem] text-[0.9rem]">Questa sessione è solo tua: chiudila per seguire la stanza.</span>
+            <FPulsante className="ml-auto !h-11 !px-4 text-[0.9rem]" onClick={() => setSegui(true)}>Segui la stanza</FPulsante>
           </div>
-
-          <div className="relative grid min-h-0 w-full place-items-center">
-            <div className="relative aspect-square" style={{ width: 'min(100%, 520px, calc(100dvh - 390px))', minWidth: 220 }}>
-              {/* Luce ambientale: respira piano in sessione, si spegne in pausa. */}
-              <div aria-hidden="true" data-stato={inPausa ? 'pausa' : 'attiva'} className={`focus-luce absolute inset-[-18%] rounded-full ${inPausa || ridotto ? '' : 'focus-respiro'}`} />
-              <motion.div className="relative h-full w-full" initial={ridotto ? false : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5, ease: curvaUscita, delay: 0.08 }}>
-                <Quadrante sessione={s} materia={materiaCorrente} />
-              </motion.div>
-            </div>
-          </div>
-
-          <Avanzamento sessione={s} d={d} materia={materiaCorrente} esameId={corrente?.esameId} />
-
-          <div className="grid w-full justify-items-center gap-3">
-            {guida && <Proposte proposte={proposte} onPausa={perTutti(f.pausa, 'pausa')} onNonOra={() => proposte.forEach((p) => stanza.lascia(p.user_id))} />}
-            <div className="flex items-start justify-center gap-8 pt-1 tablet:gap-14">
-              <TastoTondo etichetta="Cambia attività" sotto="Cambia" onClick={() => setFoglio(true)}><Icona nome="scambia" size={22} /></TastoTondo>
-              {inStanza && !guida ? (
-                stanzaInPausa || hoProposto ? (
-                  <div className="grid h-[84px] w-[150px] place-items-center rounded-full px-4 text-center text-[0.8rem] leading-snug text-focus-testo-2 shadow-[inset_0_0_0_1px_var(--focus-linea)]" role="status">
-                    {stanzaInPausa ? `In pausa: riprende ${nomeHost}` : `Pausa proposta: decide ${nomeHost}`}
-                  </div>
-                ) : <TastoTondo grande etichetta={`Proponi una pausa a ${nomeHost}`} sotto="Proponi pausa" onClick={proponi}><Icona nome="pausa" size={28} /></TastoTondo>
-              ) : inPausa
-                ? <TastoTondo grande attivo etichetta={guida ? 'Riprendi per tutti' : s.prossima ? `Riprendi con ${nomeDi(s.prossima.esameId)}` : 'Riprendi'} sotto="Riprendi" onClick={perTutti(f.riprendi, 'riprendi')}><Icona nome="avvia" size={28} /></TastoTondo>
-                : <TastoTondo grande etichetta={guida ? 'Pausa per tutti' : 'Pausa'} sotto="Pausa" onClick={perTutti(f.pausa, 'pausa')}><Icona nome="pausa" size={28} /></TastoTondo>}
-              <TastoTondo avviso={pronto} etichetta={pronto ? 'Conferma: termina la sessione' : guida ? 'Termina la sessione per tutti' : inStanza ? 'Termina la tua sessione' : 'Termina sessione'} sotto={pronto ? 'Confermi?' : 'Termina'}
-                onClick={() => {
-                  if (inStanza) { setConferma(true); return; } // in stanza la finestra spiega cosa succede agli altri; da solo basta il doppio tocco
-                  if (pronto) { setPronto(false); perTutti(f.termina, 'termina')(); } else setPronto(true);
-                }}><Icona nome="ferma" size={18} /></TastoTondo>
-            </div>
-            {/* telefono e iPad: le schede laterali del computer stanno qui, a richiesta, così il timer resta solo in scena */}
-            {s.prossima && (
-              <p role="status" className="m-0 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[0.88rem] text-focus-testo-2">
-                <span>Dopo la pausa: <b className="font-semibold text-focus-testo">{nomeDi(s.prossima.esameId)}</b></span>
-                <button type="button" onClick={() => f.scartaAttesa()} className="focus-premi h-11 px-2 font-semibold underline">Annulla il cambio</button>
-              </p>
-            )}
-            <button type="button" onClick={() => setDettagli(true)} aria-haspopup="dialog" className="focus-premi inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.85rem] font-semibold text-focus-testo-2 hover:text-focus-testo">
-              <Icona nome="info" size={16} />Dettagli della sessione
-            </button>
-            {inStanza && !guida && (
-              <button type="button" onClick={() => setUscita(true)} className="focus-premi inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.85rem] font-semibold text-focus-testo-2 hover:text-focus-testo">
-                <Icona nome="esci" size={16} />Esci dalla stanza e continua da solo
-              </button>
-            )}
-          </div>
+        )}
+        <div className="grid justify-items-center gap-0.5 text-center">
+          <h1 title={nome} className={`line-clamp-2 [@media(min-height:760px)]:line-clamp-3 text-balance font-[650] leading-tight ${nome.length > 40 ? 'text-[1.15rem] tablet:text-[1.4rem]' : 'text-[1.35rem] tablet:text-[1.6rem]'}`}>{nome}</h1>
+          <p className="text-[0.88rem] text-focus-testo-2">{corrente?.argomento && corrente.argomento !== 'Studio' ? `${corrente.argomento} · ` : ''}{inStanza ? 'Insieme' : inPausa ? 'In pausa' : 'Studio'} · dalle {oraDi(s.inizio)}</p>
         </div>
+      </div>
 
+      {/* il quadrante misura il suo spazio (cqw e cqh): non copre mai quello che ha sopra e sotto */}
+      <div className="grid min-h-0 w-full place-items-center [container-type:size] [grid-area:quadrante]">
+        <div className="relative aspect-square" style={{ width: 'min(100cqw, 100cqh, 520px)' }}>
+          {/* Luce ambientale: respira piano in sessione, si spegne in pausa. */}
+          <div aria-hidden="true" data-stato={inPausa ? 'pausa' : 'attiva'} className={`focus-luce pointer-events-none absolute inset-[-12%] rounded-full ${inPausa || ridotto ? '' : 'focus-respiro'}`} />
+          <motion.div className="relative h-full w-full" initial={ridotto ? false : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5, ease: curvaUscita, delay: 0.08 }}>
+            <Quadrante sessione={s} materia={materiaCorrente} />
+          </motion.div>
+        </div>
+      </div>
+
+      <div className="relative z-10 grid justify-items-center [grid-area:avanti]">
+        <Avanzamento sessione={s} d={d} materia={materiaCorrente} esameId={corrente?.esameId} onDettagli={() => setDettagli(true)} />
+      </div>
+
+      <div className="relative z-10 grid content-start justify-items-center gap-3 [grid-area:comandi]">
+        {guida && <Richieste richieste={stanza.stato.richieste ?? []} onRispondi={(u, si) => stanza.rispondi(u, si).catch(() => onCambiata('Non riesco a raggiungere la stanza: riprova'))} />}
+        {guida && inStanza && <Proposte proposte={proposte} onPausa={perTutti(f.pausa, 'pausa')} onNonOra={() => proposte.forEach((p) => stanza.lascia(p.user_id))} />}
+        {s.prossima && (
+          <div role="status" className="focus-scheda flex w-full max-w-[560px] flex-wrap items-center gap-x-3 gap-y-2 rounded-[20px] p-2 pl-4 text-[0.9rem]">
+            <span className="min-w-0 flex-1 basis-[11rem]">Dopo la pausa: <b>{nomeDi(s.prossima.esameId)}</b></span>
+            <FPulsante variante="secondario" className="ml-auto !h-11 !px-4 text-[0.9rem]" onClick={() => f.scartaAttesa()}>Annulla il cambio</FPulsante>
+          </div>
+        )}
+        <div className="grid w-full max-w-[560px] grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)] gap-2.5 tablet:gap-3">
+          <TastoComando etichetta="Cambia materia" onClick={() => setFoglio(true)} icona={<Icona nome="scambia" size={22} />}>Cambia</TastoComando>
+          {inStanza && !guida ? (
+            attesaPausa ? (
+              <div className="grid h-[72px] place-items-center rounded-[22px] px-2 text-center text-[0.84rem] font-semibold leading-snug text-focus-testo shadow-[inset_0_0_0_1.5px_var(--focus-linea)]" role="status">
+                <span className="line-clamp-3 [overflow-wrap:anywhere]">{stanzaInPausa ? `Riprende ${nomeHost}` : `Pausa proposta a ${nomeHost}`}</span>
+              </div>
+            ) : <TastoComando tipo="guida" etichetta={`Proponi pausa a ${nomeHost}`} onClick={proponi} icona={<Icona nome="pausa" size={24} />}>Proponi pausa</TastoComando>
+          ) : inPausa
+            ? <TastoComando tipo="riprendi" etichetta={guida && inStanza ? 'Riprendi per tutti' : s.prossima ? `Riprendi con ${nomeDi(s.prossima.esameId)}` : 'Riprendi'} onClick={perTutti(f.riprendi, 'riprendi')} icona={<Icona nome="avvia" size={24} />}>Riprendi</TastoComando>
+            : <TastoComando tipo="guida" etichetta={guida && inStanza ? 'Pausa per tutti' : 'Pausa'} onClick={perTutti(f.pausa, 'pausa')} icona={<Icona nome="pausa" size={24} />}>Pausa</TastoComando>}
+          <TastoComando tipo={pronto ? 'conferma' : 'normale'} etichetta={pronto ? 'Confermi? Termina la sessione' : guida && inStanza ? 'Termina la sessione per tutti' : inStanza ? 'Termina la tua sessione' : 'Termina la sessione'} icona={<Icona nome="ferma" size={20} />}
+            onClick={() => {
+              if (inStanza) { setConferma(true); return; } // in stanza la finestra spiega cosa succede agli altri; da solo basta il doppio tocco
+              if (pronto) { setPronto(false); perTutti(f.termina, 'termina')(); } else setPronto(true);
+            }}>{pronto ? 'Confermi?' : 'Termina'}</TastoComando>
+        </div>
       </div>
 
       <AnimatePresence>
@@ -288,12 +280,13 @@ export function Attiva({ f, d, storico, nomeDi, onEsci, onCambiata, stanza = nul
             <button type="button" onClick={() => setCambio(null)} className="focus-premi mt-2 h-11 font-semibold underline">Annulla il cambio</button>
           </Conferma>
         )}
-        {uscita && (
-          <Conferma titolo="Uscire dalla stanza?" si="Esci e continua da solo" no="Resta"
-            onNo={() => setUscita(false)} onSi={() => { setUscita(false); f.stacca(); stanza.esci(); onCambiata('Sei uscito dalla stanza: la sessione continua'); }}>
-            La tua sessione continua: pause e fine le decidi tu. Nella stanza non segui più {nomeHost}.
+        {segui && (
+          <Conferma titolo="Seguire la stanza?" si="Chiudi la mia e segui la stanza" no="Continua la mia" onNo={() => setSegui(false)} onSi={() => { setSegui(false); f.termina(); }}>
+            La tua sessione finisce qui, con {formatoDurata(Math.floor(studioOra / 60_000))} di studio: la salvi nel riepilogo e poi {stanza?.stato?.fase === 'attesa' ? 'vai in sala d’attesa' : 'parti con gli altri'}.
           </Conferma>
         )}
+        {dentro && foglioStanza && <FoglioStanza stanza={stanza} membri={membri} onChiudi={() => setFoglioStanza(false)} onEsci={() => { setFoglioStanza(false); setUscita(true); }} />}
+        {dentro && uscita && <UscitaStanza stanza={stanza} membri={membri} adesso={adessoServer} sessione onChiudi={() => setUscita(false)} onTermina={f.termina} onUscito={(t) => t && onCambiata(t)} />}
       </AnimatePresence>
     </div>
   );

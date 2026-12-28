@@ -17,6 +17,9 @@ meglio un iPhone con l'app sulla Home e un iPad o un computer.
 - [ ] A: "Inizia per tutti": la sessione parte su entrambi con lo stesso tempo (scarto massimo 1–2 s).
 - [ ] A: pausa e ripresa valgono per tutti. B: "Proponi pausa": A vede "B propone una pausa", con notifica se l'app è chiusa; "Metti in pausa" / "Non ora".
 - [ ] B: "Termina" chiude solo la sua sessione e resta nella stanza. B: "Esci dalla stanza e continua da solo".
+- [ ] Durante la sessione A e B: "Invita" in alto apre l'elenco degli amici; anche B (che non guida) può invitare C, e l'avviso di C dice chi ha invitato.
+- [ ] C ha il check-in aperto quando arriva l'invito: l'avviso compare appena lo chiude. "No, grazie" toglie l'invito.
+- [ ] "Esci" in alto: una sola finestra con continua da solo, termina ed esci e, per chi guida, chiudi la stanza per tutti.
 - [ ] A: termina per tutti; se A esce, la guida passa a chi è entrato prima; da soli la stanza si chiude.
 - [ ] Chiudere e riaprire l'app su B durante la sessione: il tempo è corretto; oltre 15 minuti di assenza compare "Stavi studiando?".
 - [ ] Studio insieme almeno 25 minuti: i MedlyPoints bonus (10%) compaiono, e contano per i reparti speciali.

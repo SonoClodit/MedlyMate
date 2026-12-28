@@ -28,7 +28,7 @@ const tra = (da, a, passo) => Array.from({ length: Math.floor((a - da) / passo) 
 const TITOLI = { corso: 'Il tuo corso', esami: 'I tuoi esami', lezioni: 'Le tue lezioni', ore: 'Quando e quanto studiare', ospedale: 'Il tuo ospedale' };
 const NOMI_PASSI = { corso: 'Corso', esami: 'Esami', lezioni: 'Lezioni', ore: 'Ore', ospedale: 'Ospedale' };
 const PERCHE = {
-  corso: 'Da qui arrivano gli esami e le lezioni. La coorte dice in che anno sei: l’anno passa da solo a settembre.',
+  corso: 'Da qui arrivano gli esami e le lezioni. Dall’anno di immatricolazione sappiamo in che anno sei: poi passa da solo a settembre.',
   esami: 'Gli esami del tuo anno. Segna quelli che hai già superato: non entrano più nel piano. Puoi saltare questo passo.',
   lezioni: 'Le scarico da orari.units.it: togli quelle che non segui.',
   ore: 'Il piano mette lo studio solo dentro questi orari.',
@@ -58,7 +58,7 @@ export function PassoCorso({ imp }) {
           return (
             <button key={valore} type="button" role="radio" tabIndex={scelto || (!CORSI[imp.corso] && i === 0) ? 0 : -1} aria-checked={scelto} onClick={() => corso(valore)}
               className={`flex min-h-[68px] items-center gap-3 rounded-riga px-4 py-3 text-left transition-shadow ${scelto ? 'bg-tenue shadow-[inset_0_0_0_2px_var(--grafica)]' : 'bg-superficie-2'}`}>
-              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${scelto ? 'bg-grafica text-su-azione' : 'bordo-sottile bg-superficie'}`} aria-hidden="true">
+              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${scelto ? 'bg-grafica text-su-azione' : 'bg-superficie shadow-[inset_0_0_0_1.5px_var(--bordo-campo)]'}`} aria-hidden="true">
                 {scelto && <span className="h-2.5 w-2.5 rounded-full bg-su-azione" />}
               </span>
               <span className="grid min-w-0">
@@ -71,7 +71,7 @@ export function PassoCorso({ imp }) {
       </div>
       <div className="grid gap-2">
         <div role="radiogroup" aria-labelledby="etichetta-coorte" className="grid gap-2">
-          <span id="etichetta-coorte" className="text-[0.9rem] font-semibold text-testo-2">Coorte</span>
+          <span id="etichetta-coorte" className="text-[0.9rem] font-semibold text-testo-2">Anno di immatricolazione (coorte)</span>
           <button type="button" role="radio" tabIndex={0} aria-checked={coorte === '2025'} onClick={() => salva({ coorte: '2025' })}
             className={`flex min-h-12 items-center rounded-riga px-4 py-3 text-left font-bold transition-shadow ${coorte === '2025' ? 'bg-tenue shadow-[inset_0_0_0_2px_var(--grafica)]' : 'bg-superficie-2'}`}>
             2025/26
@@ -79,7 +79,7 @@ export function PassoCorso({ imp }) {
         </div>
         {/* le coorte future non si scelgono ancora: una riga spenta, niente pulsanti */}
         <div className="flex min-h-12 items-center justify-between gap-3 rounded-riga bordo-sottile px-4 py-3 text-testo-3" aria-disabled="true">
-          <span className="font-semibold">Altre coorti</span>
+          <span className="font-semibold">Altri anni</span>
           <span className="text-dettaglio">In arrivo</span>
         </div>
       </div>

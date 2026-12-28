@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scarto, sincronizza, vistaMembri, voceStanza, MAX_MEMBRI, studioStanzaMs } from '../src/core/stanza.js';
+import { scarto, sincronizza, vistaMembri, voceStanza, MAX_MEMBRI, studioStanzaMs, prossimaGuida, invitoNuovo, firmaStanza } from '../src/core/stanza.js';
 import { tempi, riepilogo } from '../src/core/focus.js';
 
 const MIN = 60_000;
@@ -193,4 +193,61 @@ test('membri: chi ha già finito il turno risulta "ha finito", anche se ha ancor
   assert.equal(m[0].stato, 'Guida la stanza');
   assert.equal(vistaMembri([{ user_id: 'b', entrato: 1, segno: T0 - 200_000 }], T0)[0].stato, 'Fuori dall’app');
   assert.equal(vistaMembri([{ user_id: 'c', entrato: 1, segno: T0 }], T0)[0].stato, 'Collegato');
+});
+
+test('chi era in una sessione da solo segue la stanza da quando l’ha chiusa, mai prima: nessun minuto contato due volte', () => {
+  // entrato nella stanza a +10, ma la sua sessione da solo è finita (e registrata) a +30
+  const r = sincronizza({ ...base, sessione: null, stanza: stanza(), entratoMs: T0 + 10 * MIN, liberoMs: T0 + 30 * MIN, ora: T0 + 40 * MIN });
+  assert.equal(r.evento, 'avviata');
+  assert.equal(r.sessione.inizio, T0 + 30 * MIN);
+  assert.equal(tempi(r.sessione, T0 + 40 * MIN).studioMs, 10 * MIN);
+});
+
+test('turno nuovo partito mentre guardavo il riepilogo: si entra da quando il riepilogo è chiuso (ora del mio orologio)', () => {
+  const s2 = stanza({ turno: 2, versione: 5 });
+  const r = sincronizza({ ...base, sessione: null, stanza: s2, offset: 2000, turnoChiuso: 1, liberoMs: T0 + 5 * MIN, ora: T0 + 6 * MIN });
+  assert.equal(r.sessione.inizio, T0 + 5 * MIN);
+  assert.equal(r.sessione.stanza.turno, 2);
+  // chiuso prima dell'inizio del turno: conta l'inizio del turno
+  const prima = sincronizza({ ...base, sessione: null, stanza: s2, turnoChiuso: 1, liberoMs: T0 - 5 * MIN, ora: T0 + 6 * MIN });
+  assert.equal(prima.sessione.inizio, T0);
+});
+
+test('firmaStanza: cambia quando la sessione locale si libera e quando si rientra in un turno chiuso', () => {
+  const s = { ...stanza(), io: 'membro' };
+  const f = (x) => firmaStanza({ stanza: s, id: 's1', chiusa: false, aperta: false, turnoChiuso: 0, rientro: 0, ...x });
+  assert.notEqual(f({ aperta: true }), f({}));
+  assert.notEqual(f({ turnoChiuso: 1 }), f({}));
+  assert.notEqual(f({ rientro: 5 }), f({}));
+  assert.equal(f({}), f({}));
+  assert.notEqual(firmaStanza({ stanza: null, id: 's1', chiusa: true }), firmaStanza({ stanza: null, id: 's1', chiusa: false }));
+});
+
+test('prossimaGuida: chi ha l’app aperta prima degli altri, poi in ordine di ingresso; nessuno se l’host è solo', () => {
+  const ora = T0;
+  const m = [
+    { user_id: 'h', host: true, entrato: 1, segno: ora },
+    { user_id: 'assente', host: false, entrato: 2, segno: ora - 10 * MIN },
+    { user_id: 'b', host: false, entrato: 4, segno: ora },
+    { user_id: 'a', host: false, entrato: 3, segno: ora - 30_000 },
+  ];
+  assert.equal(prossimaGuida(m, ora).user_id, 'a');
+  assert.equal(prossimaGuida(m.map((x) => ({ ...x, finito: x.user_id === 'a' })), ora).user_id, 'b');
+  assert.equal(prossimaGuida(m.slice(0, 2), ora).user_id, 'assente');
+  assert.equal(prossimaGuida(m.slice(0, 1), ora), null);
+});
+
+test('invitoNuovo: un invito mai mostrato si propone una volta; un invito rimandato (data nuova) si ripropone', () => {
+  const e = [{ id: 's0', mio: 'membro' }, { id: 's1', mio: 'invitato', invitato_il: '2026-12-28T10:00:00Z' }];
+  const primo = invitoNuovo(e, []);
+  assert.equal(primo.voce.id, 's1');
+  assert.equal(invitoNuovo(e, [primo.chiave]), null);
+  assert.equal(invitoNuovo([{ ...e[1], invitato_il: '2026-12-28T10:05:00Z' }], [primo.chiave]).voce.id, 's1');
+  assert.equal(invitoNuovo([{ id: 's2', mio: 'aperta' }], []), null);
+});
+
+test('voceStanza: l’invito dice chi ha invitato, anche se non guida la stanza', () => {
+  const v = voceStanza({ nome_host: 'maryz', membri: 2, fase: 'studio', accesso: 'inviti', mio: 'invitato', invitato_da: 'giulia' });
+  assert.equal(v.nota, 'Ti ha invitato giulia');
+  assert.equal(voceStanza({ nome_host: 'maryz', membri: 2, fase: 'studio', accesso: 'inviti', mio: 'invitato' }).nota, 'Ti ha invitato');
 });

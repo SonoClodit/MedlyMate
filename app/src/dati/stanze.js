@@ -2,7 +2,7 @@
 // reale, con un aggiornamento di riserva), comandi e notifiche push. Regole e permessi nel database
 // (supabase/stanze.sql); come Focus segue l'host in src/core/stanza.js.
 import { useEffect, useRef, useState } from 'react';
-import { sincronizza, scarto } from '@core/stanza.js';
+import { sincronizza, scarto, firmaStanza, invitoNuovo } from '@core/stanza.js';
 import { dati, utente } from './supabase.js';
 import { ascolta, inTempoReale, osservaCollegamento } from './tempoReale.js';
 import { CHIAVI, leggi, scrivi } from './archivio.js';
@@ -18,6 +18,8 @@ export const scegliAttivitaStanza = (attivita) => aggiornaLocale({ attivita });
 export const chiudiTurno = (id, turno) => { const t = statoLocale().turnoChiuso ?? {}; aggiornaLocale({ turnoChiuso: { ...t, [id]: Math.max(t[id] ?? 0, turno) } }); };
 const ricordaStanza = (id) => aggiornaLocale({ id });
 export const dimenticaStanza = () => aggiornaLocale({ id: null });
+// Sessione chiusa e registrata adesso (o scartata): la prossima della stanza non parte prima di qui (src/core/stanza.js)
+export const segnaLibero = () => aggiornaLocale({ libero: Date.now() });
 // "Rientra nel turno" dopo averlo chiuso: si riapre e conta da adesso (ora del server)
 export const riapriTurno = (id, adessoServer) => {
   const l = statoLocale();
@@ -48,6 +50,8 @@ export async function esciDaStanza(stanza) {
   await rpc('esci_stanza', { p_stanza: stanza });
   if (statoLocale().id === stanza) dimenticaStanza();
 }
+// Solo l'host: la stanza si chiude per tutti, ognuno continua la sua sessione da solo. false = non la guido più io
+export const chiudiStanza = (stanza) => rpc('chiudi_stanza', { p_stanza: stanza });
 // Chi segue propone una pausa all'host: 'proposta' | 'gia_proposta' | 'non_si_studia' | …
 export async function proponiPausa(stanza) {
   const r = await rpc('proponi_pausa', { p_stanza: stanza });
@@ -85,17 +89,37 @@ export function useStanze({ attivo }) {
   const [avviso, setAvviso] = useState(null);
   const collegato = useCollegato();
   const vivo = useRef(true);
-  const ricarica = () => (attivo && utente() ? rpc('stanze_per_me').then((r) => { if (vivo.current) setElenco(r ?? []); return r ?? []; }).catch(() => elenco) : Promise.resolve([]));
+  const giro = useRef(0); // uscendo da una stanza le risposte partite prima non contano più
+  const chiesto = useRef(new Set()); // stanze in cui aspetto che l'host mi faccia entrare
+  // L'elenco porta anche gli avvisi: un invito mai mostrato o una richiesta accolta si vedono pure senza tempo reale
+  // e quando l'invito è arrivato ad app chiusa.
+  const avvisa = (r) => {
+    const accolta = r.find((s) => s.mio === 'membro' && chiesto.current.has(s.id));
+    chiesto.current = new Set(r.filter((s) => s.mio === 'richiesta').map((s) => s.id));
+    if (accolta) { setAvviso({ tipo: 'accolto', stanza: accolta.id, voce: accolta, quando: Date.now() }); return; }
+    const visti = statoLocale().invitiVisti ?? [];
+    const n = invitoNuovo(r, visti);
+    if (!n) return;
+    aggiornaLocale({ invitiVisti: [...visti, n.chiave].slice(-30) });
+    setAvviso({ tipo: 'invito', stanza: n.voce.id, voce: n.voce, quando: Date.now() });
+  };
+  const ricarica = () => {
+    if (!attivo || !utente()) return Promise.resolve([]);
+    const mio = giro.current;
+    return rpc('stanze_per_me').then((r) => {
+      if (!vivo.current || mio !== giro.current) return r ?? [];
+      setElenco(r ?? []); avvisa(r ?? []);
+      return r ?? [];
+    }).catch(() => elenco);
+  };
+  const togli = (id) => { giro.current += 1; setElenco((e) => e.filter((s) => s.id !== id)); };
 
   useCanaleMio(({ evento, dati: x }) => {
     if (!attivo) return;
     if (['stanze', 'unito'].includes(evento)) ricarica();
     if (evento === 'invito' || evento === 'accolto') {
-      ricarica().then((r) => {
-        const voce = r.find((s) => s.id === x?.stanza);
-        if (voce) setAvviso({ tipo: evento, stanza: voce.id, voce, quando: Date.now() });
-        if (evento === 'accolto') ricordaStanza(x.stanza);
-      });
+      if (evento === 'accolto') chiesto.current.add(x?.stanza);
+      ricarica(); // l'avviso lo mostra l'elenco, una volta sola
     }
   });
 
@@ -112,7 +136,7 @@ export function useStanze({ attivo }) {
   const mia = elenco.find((s) => s.mio === 'membro') ?? null;
   // la stanza in cui sono secondo il database vale più di quella ricordata sul dispositivo
   useEffect(() => { if (mia && statoLocale().id !== mia.id) ricordaStanza(mia.id); }, [mia?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { elenco, mia, ricarica, avviso, chiudiAvviso: () => setAvviso(null) };
+  return { elenco, mia, ricarica, togli, avviso, chiudiAvviso: () => setAvviso(null) };
 }
 
 // La stanza aperta: stato completo e scarto dell'orologio. Rilegge a ogni avviso; senza tempo reale ogni 4 s.
@@ -169,7 +193,8 @@ export function useStanza(id) {
 // dell'host. Ritorna l'ultimo evento ('avviata', 'pausa', 'ripresa', 'finita', 'staccata') per un avviso breve.
 export function useSincroStanza({ id, stato, chiusa = false, scartoMs, attivitaPredefinita }) {
   const [evento, setEvento] = useState(null);
-  const firma = stato ? `${stato.id}|${stato.io}|${stato.turno}|${stato.versione}|${stato.fase}` : `nessuna|${id ?? ''}|${chiusa}`;
+  const qui = statoLocale();
+  const firma = firmaStanza({ stanza: stato, id, chiusa, aperta: Boolean(leggi(CHIAVI.focus, null)), turnoChiuso: qui.turnoChiuso?.[id] ?? 0, rientro: qui.rientro?.[id] ?? 0 });
   useEffect(() => {
     if (id && !stato && !chiusa) return; // stato non ancora letto: si aspetta
     const io = utente()?.id;
@@ -180,7 +205,7 @@ export function useSincroStanza({ id, stato, chiusa = false, scartoMs, attivitaP
       sessione, stanza: stato, io: stato?.io ?? null, offset: scartoMs, ora: Date.now(),
       attivita: locale.attivita ?? attivitaPredefinita ?? { esameId: null, argomento: 'Studio insieme', bloccoId: null },
       nuovoId: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-      entratoMs: me ? Math.max(me.entrato, locale.rientro?.[stato.id] ?? 0) : null, turnoChiuso: stato ? locale.turnoChiuso?.[stato.id] ?? 0 : 0,
+      entratoMs: me ? Math.max(me.entrato, locale.rientro?.[stato.id] ?? 0) : null, turnoChiuso: stato ? locale.turnoChiuso?.[stato.id] ?? 0 : 0, liberoMs: locale.libero ?? null,
     });
     if (r.sessione !== sessione) scrivi(CHIAVI.focus, r.sessione);
     if (r.evento && r.evento !== 'occupato') setEvento({ tipo: r.evento, quando: Date.now() });

@@ -92,13 +92,13 @@ await P.evaluate(() => {
 });
 await P.reload(); await P.waitForTimeout(3500);
 ok('dopo il ricaricamento la sessione è ancora attiva (non persa)', (await leggi('focus'))?.stato === 'attiva');
-await clic(P.getByRole('button', { name: 'Termina sessione' })); await P.waitForTimeout(1000);
-const dlg = P.getByRole('alertdialog');
-const frase = (await dlg.innerText().catch(() => '')).replace(/\s+/g, ' ');
-ok('la conferma dice 15 min in 2 tratti (la pausa di 20 min non è studio)', /15 min in 2 tratti/.test(frase), frase.slice(0, 120));
-await clic(dlg.getByRole('button', { name: 'Termina e vedi il riepilogo' })); await P.waitForTimeout(1800);
-ok('riepilogo di fine sessione', (await P.getByRole('button', { name: 'Completa sessione' }).count()) === 1);
-await clic(P.getByRole('button', { name: 'Completa sessione' })); await P.waitForTimeout(2500);
+await clic(P.getByRole('button', { name: 'Termina la sessione' })); await P.waitForTimeout(1000);
+// da solo basta il secondo tocco entro 3 secondi: niente finestra
+await clic(P.getByRole('button', { name: 'Confermi? Termina la sessione' })); await P.waitForTimeout(1800);
+const frase = (await P.locator('body').innerText()).replace(/\s+/g, ' ');
+ok('il riepilogo dice 15 min (la pausa di 20 min non è studio)', /15 min/.test(frase) && !/35 min/.test(frase), frase.slice(0, 160));
+ok('riepilogo di fine sessione', (await P.getByRole('button', { name: 'Salva la sessione' }).count()) === 1);
+await clic(P.getByRole('button', { name: 'Salva la sessione' })); await P.waitForTimeout(2500);
 const sess = (await leggi('sessioni')) ?? [];
 const s = sess.at(-1);
 ok('la sessione è nello storico con 15 minuti di studio', Boolean(s) && Math.round(s.studioMin) === 15, JSON.stringify(s)?.slice(0, 160));

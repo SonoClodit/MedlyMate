@@ -1,7 +1,7 @@
 // Sala d'attesa della stanza di studio insieme, dentro Focus. In alto l'ospedale 3D di chi è nella stanza (all'inizio
 // quello dell'host; quando entra qualcuno si vede il suo per qualche secondo), sotto chi c'è. L'host sceglie se la
-// stanza è aperta agli amici o solo su invito, accoglie le richieste, invita e avvia Focus per tutti.
-// Dati e comandi: app/src/dati/stanze.js; regole: supabase/stanze.sql.
+// stanza è aperta agli amici o solo su invito, accoglie le richieste e avvia Focus per tutti; invita chiunque sia dentro.
+// Pezzi in comune con la sessione aperta: InStanza.jsx. Dati e comandi: app/src/dati/stanze.js; regole: supabase/stanze.sql.
 import { terrenoAttivo } from '../../dati/terreno.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -10,27 +10,14 @@ import { vistaMembri, MAX_MEMBRI, studioStanzaMs } from '@core/stanza.js';
 import { STADI } from '@core/ospedale.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { Icona } from '../../componenti/Icona.jsx';
-import { leMieAmicizie } from '../../dati/gioco.js';
 import { supporto, attive, attiva } from '../../dati/notifiche.js';
 import { useOrologio } from '../../dati/tempo.js';
-import { FPulsante, MarchioFocus, TastoEsci, Conferma, cronometro } from './parti.jsx';
+import { FPulsante, MarchioFocus, TastoEsci, cronometro } from './parti.jsx';
+import { Accesso, FoglioStanza, Richieste, UscitaStanza, Volto } from './InStanza.jsx';
 import { SceltaAttivita } from './Attivita.jsx';
 
 const Ospedale3D = lazy(() => import('../../ospedale3d/Ospedale3D.jsx'));
 const NUOVO_MS = 6000;
-
-export const iniziale = (nome = '?') => nome.trim().charAt(0).toUpperCase() || '?';
-
-// Cerchio con l'iniziale; il puntino dice se ha l'app aperta adesso
-export function Volto({ m, size = 40, selezionato = false }) {
-  return (
-    <span className={`relative grid shrink-0 place-items-center rounded-full font-display font-semibold ${selezionato ? 'bg-focus-accento text-[#0B1511]' : 'bg-white/[0.08] text-focus-testo'} ${m.finito && !selezionato ? 'opacity-55' : ''}`}
-      style={{ width: size, height: size, fontSize: size * 0.42 }} aria-hidden="true">
-      {iniziale(m.nome_utente)}
-      <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[var(--focus-fondo,#071A1A)] ${m.collegato && !m.finito ? 'bg-focus-accento' : 'bg-focus-testo-2/60'}`} />
-    </span>
-  );
-}
 
 function Palco({ membri, scelto, onScegli, nuovo }) {
   const ridotto = useReducedMotion();
@@ -39,7 +26,7 @@ function Palco({ membri, scelto, onScegli, nuovo }) {
   const stato = statoDaProfilo(m, { terreno: terrenoAttivo() });
   return (
     <section aria-label="Gli ospedali della stanza" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
-      <div className="focus-scheda relative h-[min(46dvh,460px)] min-h-[260px] overflow-hidden rounded-foglio desktop:h-[min(58dvh,560px)]">
+      <div className="focus-scheda relative h-[min(30dvh,300px)] min-h-[210px] tablet:h-[min(40dvh,460px)] overflow-hidden rounded-foglio desktop:h-[min(58dvh,560px)]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-2/3 bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,0.10),transparent_70%)]" />
         <Suspense fallback={null}>
           <Ospedale3D key={m.user_id} stato={stato} etichetta={`${stato.nome}, l’ospedale di ${m.nome_utente}: ${STADI[stato.indiceStadio].nome.toLowerCase()} con ${stato.reparti.length} reparti`} />
@@ -76,75 +63,6 @@ function Palco({ membri, scelto, onScegli, nuovo }) {
   );
 }
 
-// Aperta / solo su invito (solo l'host)
-function Accesso({ valore, onCambia }) {
-  const voci = [['libero', 'Aperta agli amici', 'I tuoi amici la vedono ed entrano quando vogliono.'], ['inviti', 'Solo su invito', 'Entra chi inviti; gli altri amici chiedono e decidi tu.']];
-  return (
-    <fieldset className="m-0 grid gap-2.5 border-0 p-0">
-      <legend className="mb-2.5 text-[0.85rem] font-bold text-focus-testo-2">Chi può entrare</legend>
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-[var(--focus-tasto)] p-1 shadow-[inset_0_0_0_1px_var(--focus-linea)]">
-        {voci.map(([v, n]) => (
-          <button key={v} type="button" aria-pressed={valore === v} onClick={() => valore !== v && onCambia(v)}
-            className={`focus-premi h-11 rounded-full px-2 text-[0.88rem] font-bold transition-colors ${valore === v ? 'bg-focus-testo text-[#0B1511]' : 'text-focus-testo-2 hover:text-focus-testo'}`}>{n}</button>
-        ))}
-      </div>
-      <p className="text-[0.85rem] text-focus-testo-2">{voci.find(([v]) => v === valore)?.[2]}</p>
-    </fieldset>
-  );
-}
-
-function Richieste({ richieste, onRispondi }) {
-  if (!richieste.length) return null;
-  return (
-    <section aria-labelledby="richieste-stanza" className="grid gap-2">
-      <h2 id="richieste-stanza" className="font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2">Vogliono entrare</h2>
-      <ul className="m-0 grid list-none gap-2 p-0">
-        {richieste.map((r) => (
-          <li key={r.user_id} className="flex items-center gap-3 rounded-scheda bg-white/[0.05] p-2 pl-3">
-            <Volto m={{ ...r, collegato: true }} size={36} />
-            <span className="min-w-0 flex-1 truncate font-bold">{r.nome_utente}</span>
-            <FPulsante variante="testo" className="!h-11 !px-3" onClick={() => onRispondi(r.user_id, false)} aria-label={`Non far entrare ${r.nome_utente}`}>No</FPulsante>
-            <FPulsante className="!h-11 !px-4" onClick={() => onRispondi(r.user_id, true)} aria-label={`Fai entrare ${r.nome_utente}`}>Fai entrare</FPulsante>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-// Amici da invitare (solo l'host): chi è già dentro non compare; chi è invitato ha la spunta
-function Invita({ dentro, invitati, onInvita }) {
-  const [amici, setAmici] = useState(null);
-  const [inviati, setInviati] = useState({});
-  useEffect(() => { leMieAmicizie().then((r) => setAmici((r ?? []).filter((x) => x.stato === 'accettata'))).catch(() => setAmici([])); }, []);
-  const lista = (amici ?? []).filter((a) => !dentro.has(a.user_id));
-  return (
-    <section aria-labelledby="invita-stanza" className="grid gap-2">
-      <h2 id="invita-stanza" className="font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2">Invita</h2>
-      {amici === null ? <p className="text-[0.88rem] text-focus-testo-2">Carico i tuoi amici…</p>
-        : !lista.length ? <p className="text-[0.88rem] text-focus-testo-2">{amici.length ? 'Tutti i tuoi amici sono già qui.' : 'Non hai ancora amici: aggiungili da Community.'}</p>
-        : (
-          <ul className="m-0 grid list-none gap-1 p-0">
-            {lista.map((a) => {
-              const fatto = invitati.includes(a.user_id) || inviati[a.user_id] === 'invitato';
-              return (
-                <li key={a.user_id} className="flex min-h-12 items-center gap-3">
-                  <Volto m={{ ...a, collegato: false }} size={34} />
-                  <span className="min-w-0 flex-1 truncate font-semibold">{a.nome_utente}</span>
-                  <FPulsante variante={fatto ? 'testo' : 'secondario'} className="!h-11 !px-4" disabled={fatto || inviati[a.user_id] === 'invio'}
-                    aria-label={fatto ? `${a.nome_utente} è invitato` : `Invita ${a.nome_utente}`}
-                    onClick={() => { setInviati((x) => ({ ...x, [a.user_id]: 'invio' })); onInvita(a.user_id).then((r) => setInviati((x) => ({ ...x, [a.user_id]: r }))).catch(() => setInviati((x) => ({ ...x, [a.user_id]: null }))); }}>
-                    {fatto ? <><Icona nome="spunta" size={16} />Invitato</> : 'Invita'}
-                  </FPulsante>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-    </section>
-  );
-}
-
 // Avvisi push: chi non li ha accesi non sa quando lo invitano o quando la stanza parte
 function Notifiche() {
   const s = supporto();
@@ -164,7 +82,7 @@ function Notifiche() {
   );
 }
 
-export function Stanza({ stanza, d, storico, nomeDi, io, attivita, onAttivita, onEsci, onComanda, onEsciStanza, onRientra, sessioneSola }) {
+export function Stanza({ stanza, d, storico, nomeDi, io, attivita, onAttivita, onEsci, onComanda, onEsciStanza, onRientra, onDetto }) {
   const ridotto = useReducedMotion();
   const ora = useOrologio(1000);
   const s = stanza.stato;
@@ -175,6 +93,7 @@ export function Stanza({ stanza, d, storico, nomeDi, io, attivita, onAttivita, o
   const [scelto, setScelto] = useState(null);
   const [nuovo, setNuovo] = useState(null);
   const [foglio, setFoglio] = useState(false);
+  const [foglioStanza, setFoglioStanza] = useState(false);
   const [uscita, setUscita] = useState(false);
   const [inCorso, setInCorso] = useState(false);
   const [errore, setErrore] = useState(null);
@@ -209,14 +128,20 @@ export function Stanza({ stanza, d, storico, nomeDi, io, attivita, onAttivita, o
       <div className="mx-auto grid min-h-dvh w-full max-w-[1180px] content-start gap-6 pb-[max(20px,env(safe-area-inset-bottom))] pt-[max(14px,env(safe-area-inset-top))] gutter">
         <header className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3"><div className="min-w-0"><MarchioFocus /></div><div className="col-start-3 flex justify-end"><TastoEsci onClick={onEsci} /></div></header>
         <div className="grid gap-3 pt-8" aria-busy={!stanza.chiusa}>
-          <h1 className="text-[clamp(1.8rem,5vw,2.6rem)] font-[650] leading-tight">{stanza.chiusa ? 'La stanza è chiusa' : 'Entro nella stanza…'}</h1>
-          {stanza.chiusa && <><p className="text-focus-testo-2">Chi l’aveva aperta è uscito. Puoi aprirne una tua e invitare chi vuoi.</p><div><FPulsante onClick={onEsciStanza}>Torna a Focus</FPulsante></div></>}
+          <h1 className="text-[clamp(1.8rem,5vw,2.6rem)] font-[650] leading-tight" role="status">{stanza.chiusa ? 'La stanza è chiusa' : 'Entro nella stanza…'}</h1>
+          {stanza.chiusa && <><p className="text-focus-testo-2">È stata chiusa o non ci sei più dentro. Puoi aprirne una tua e invitare chi vuoi.</p><div><FPulsante onClick={onEsciStanza}>Torna a Focus</FPulsante></div></>}
         </div>
       </div>
     );
   }
 
   const inStudio = s.fase === 'studio' || s.fase === 'pausa';
+  const solo = membri.length === 1;
+  const avvia = (className) => (
+    <FPulsante variante={solo ? 'secondario' : 'principale'} className={`h-14 w-full text-[1rem] ${className}`} disabled={inCorso} onClick={() => comanda(() => onComanda('avvia'))}>
+      <Icona nome="avvia" size={18} />{solo ? 'Inizia da solo' : 'Inizia per tutti'}
+    </FPulsante>
+  );
   const entra = (i) => (ridotto ? {} : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.32, ease: curvaUscita, delay: [0.04, 0.1, 0.16, 0.22][i] } });
 
   return (
@@ -228,7 +153,7 @@ export function Stanza({ stanza, d, storico, nomeDi, io, attivita, onAttivita, o
           <span className={`h-2 w-2 rounded-full ${stanza.collegato ? 'bg-focus-accento focus-respiro' : 'bg-focus-testo-2'}`} aria-hidden="true" />
           {stanza.collegato ? 'In diretta' : 'Collegamento…'}
         </span>
-        <div className="col-start-3 flex justify-end"><TastoEsci onClick={onEsci} /></div>
+        <div className="col-start-3 flex justify-end"><TastoEsci onClick={onEsci} sessione resta="resti nella stanza" /></div>
       </header>
 
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-6 desktop:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] desktop:items-start desktop:gap-10">
@@ -242,39 +167,38 @@ export function Stanza({ stanza, d, storico, nomeDi, io, attivita, onAttivita, o
             <p className="text-focus-testo-2 numeri" role="status">
               {inStudio ? `${s.fase === 'pausa' ? 'In pausa' : 'Si studia'} da ${cronometro(studioStanzaMs(s, adesso))}` : 'Sala d’attesa'} · {membri.length} di {MAX_MEMBRI}
             </p>
-            {/* uscita ben visibile, con il bottone: non è più un testo in fondo alla pagina */}
-            <div className="pt-2"><FPulsante variante="secondario" className="h-11" onClick={() => setUscita(true)}><Icona nome="esci" size={16} />Esci dalla stanza</FPulsante></div>
+            <div className="grid grid-cols-2 gap-2.5 pt-2.5">
+              <FPulsante variante={solo ? 'principale' : 'secondario'} className="w-full !px-3" onClick={() => setFoglioStanza(true)}><Icona nome="piu" size={18} />Invita amici</FPulsante>
+              <FPulsante variante="secondario" className="w-full !px-3" onClick={() => setUscita(true)}><Icona nome="esci" size={18} />Esci<span className="sr-only"> dalla stanza</span></FPulsante>
+            </div>
           </motion.div>
+
+          {sonoHost && <Richieste richieste={s.richieste ?? []} onRispondi={(u, si) => comanda(() => stanza.rispondi(u, si))} />}
 
           <motion.section {...entra(2)} aria-labelledby="cosa-studi" className="focus-scheda grid gap-3 rounded-foglio p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="grid min-w-0 gap-0.5">
                 <h2 id="cosa-studi" className="font-sans text-[0.85rem] font-bold tracking-normal text-focus-testo-2">Tu studi</h2>
-                <p className="truncate text-[1.2rem] font-[650]">{attivita?.esameId ? nomeDi(attivita.esameId) : 'Scegli cosa studiare'}</p>
+                <p className="line-clamp-2 text-[1.15rem] font-[650] leading-tight">{attivita?.esameId ? nomeDi(attivita.esameId) : 'Scegli cosa studiare'}</p>
                 {attivita?.argomento && <p className="truncate text-[0.88rem] text-focus-testo-2">{attivita.argomento}</p>}
               </div>
               <FPulsante variante="secondario" className="!h-11 shrink-0 !px-4" onClick={() => setFoglio(true)}><Icona nome="cambia" size={16} />Cambia</FPulsante>
             </div>
             <p className="text-[0.82rem] text-focus-testo-2">Ognuno sceglie la sua materia, anche diversa dagli altri: in comune ci sono il tempo, le pause e la fine.</p>
 
-            {sonoHost && !inStudio && (
-              <FPulsante className="h-14 w-full text-[1rem]" disabled={inCorso} onClick={() => comanda(() => onComanda('avvia'))}>
-                <Icona nome="avvia" size={18} />Inizia per tutti
-              </FPulsante>
-            )}
+            {sonoHost && !inStudio && avvia('max-desktop:hidden')}
             {!sonoHost && !inStudio && (
               <p className="flex items-center gap-2.5 rounded-scheda bg-white/[0.05] px-4 py-3 text-[0.92rem]">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-focus-accento focus-respiro" aria-hidden="true" />
                 <span>Si parte quando {host?.nome_utente} avvia la sessione: inizierete tutti insieme.</span>
               </p>
             )}
-            {inStudio && sessioneSola && (
-              <p className="text-[0.92rem] text-focus-testo-2">Hai una sessione da solo ancora aperta: chiudila per seguire la stanza.</p>
-            )}
-            {inStudio && !sessioneSola && (
-              <div className="grid gap-2">
-                <p className="text-[0.92rem] text-focus-testo-2">Questo turno l’hai già chiuso. Puoi rientrare: conta da adesso.</p>
-                <div><FPulsante onClick={onRientra}><Icona nome="avvia" size={16} />Rientra nel turno</FPulsante></div>
+            {inStudio && (
+              <div className="grid gap-2.5">
+                <p className="text-[0.92rem] text-focus-testo-2">Hai già chiuso la tua parte di questo turno. Se rientri, conta da adesso.</p>
+                <FPulsante className="w-full" onClick={onRientra}><Icona nome="avvia" size={18} />Rientra nel turno</FPulsante>
+                {/* la guida è passata a chi aveva già finito: qualcuno deve poter fermare il turno */}
+                {sonoHost && <FPulsante variante="secondario" className="w-full" disabled={inCorso} onClick={() => comanda(() => onComanda('termina'))}><Icona nome="ferma" size={18} />Termina il turno per tutti</FPulsante>}
               </div>
             )}
             {errore && <p role="alert" className="text-[0.88rem] font-semibold text-[#FF8F5E]">{errore}</p>}
@@ -282,9 +206,7 @@ export function Stanza({ stanza, d, storico, nomeDi, io, attivita, onAttivita, o
 
           {sonoHost && (
             <motion.div {...entra(3)} className="focus-scheda grid gap-6 rounded-foglio p-5">
-              <Richieste richieste={s.richieste ?? []} onRispondi={(u, si) => comanda(() => stanza.rispondi(u, si))} />
               <Accesso valore={s.accesso} onCambia={(v) => comanda(() => stanza.accesso(v))} />
-              <Invita dentro={new Set(membri.map((m) => m.user_id))} invitati={s.invitati ?? []} onInvita={stanza.invita} />
             </motion.div>
           )}
           <Notifiche />
@@ -292,16 +214,20 @@ export function Stanza({ stanza, d, storico, nomeDi, io, attivita, onAttivita, o
         </div>
       </div>
 
+      {/* telefono e iPad: l'avvio resta sotto il pollice mentre si scorre */}
+      {sonoHost && !inStudio && (
+        <div className="sticky bottom-0 z-20 -mx-4 bg-[linear-gradient(to_top,var(--focus-fondo)_72%,transparent)] px-4 pb-[max(8px,env(safe-area-inset-bottom))] pt-6 desktop:hidden">
+          <div className="mx-auto max-w-[560px]">{avvia('')}</div>
+        </div>
+      )}
+
       <AnimatePresence>
         {foglio && (
           <SceltaAttivita titolo="Cosa studi?" d={d} storico={storico} attuale={attivita} onChiudi={() => setFoglio(false)}
             onScegli={(o) => { onAttivita({ esameId: o.esameId, argomento: o.argomento, bloccoId: o.bloccoId }); setFoglio(false); }} />
         )}
-        {uscita && (
-          <Conferma titolo="Uscire dalla stanza?" si="Esci" no="Resta" onNo={() => setUscita(false)} onSi={() => { setUscita(false); onEsciStanza(); }}>
-            {sonoHost && membri.length > 1 ? `La guida passa a ${membri.find((m) => !m.host)?.nome_utente}.` : sonoHost ? 'Sei l’ultimo: la stanza si chiude.' : 'Potrai rientrare se la stanza è aperta o se ti invitano di nuovo.'}
-          </Conferma>
-        )}
+        {foglioStanza && <FoglioStanza stanza={stanza} membri={membri} onChiudi={() => setFoglioStanza(false)} onEsci={() => { setFoglioStanza(false); setUscita(true); }} />}
+        {uscita && <UscitaStanza stanza={stanza} membri={membri} adesso={adesso} onChiudi={() => setUscita(false)} onUscito={(t) => t && onDetto?.(t)} />}
       </AnimatePresence>
     </div>
   );

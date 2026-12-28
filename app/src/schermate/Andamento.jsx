@@ -54,25 +54,25 @@ function BarreSettimane({ dati }) {
         {s.minuti > 0 && s.focus > 0 ? ` · ${ore(s.focus)} in Focus` : ''}
       </Lettura>
       {s.inCorso && s.minuti === 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-riga bg-tenue p-3 text-[0.92rem] text-testo-2">
-          <span className="min-w-0 flex-1">Questa settimana sei a 0 h: la barra si riempie con lo studio.</span>
-          <PulsanteFocus etichetta="Inizia una sessione Focus" />
+        <div className="grid justify-items-start gap-3 rounded-riga bg-tenue p-3 text-[0.92rem] text-testo-2">
+          <span>Questa settimana non hai ancora studiato: la barra «ora» si riempie appena inizi.</span>
+          <PulsanteFocus etichetta="Inizia Focus" />
         </div>
       )}
-      {/* su telefono il grafico arriva ai bordi della scheda: 8 colonne da almeno 44 px */}
-      <div className="relative flex flex-1 flex-col max-tablet:-mx-4">
+      {/* le etichette delle ore stanno in una colonna a destra, mai sopra le barre */}
+      <div className="relative flex flex-1 flex-col">
         {/* linee di riferimento: massimo, metà scala e zero; la base resta visibile anche per le settimane a 0 h */}
         {/* il grafico prende l'altezza che avanza: accanto al calendario le due schede finiscono insieme */}
         <div className="relative min-h-[140px] flex-1">
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
           {[[0, `${tetto} h`], [50, `${Number.isInteger(tetto / 2) ? tetto / 2 : (tetto / 2).toFixed(1).replace(".", ",")} h`]].map(([top, et]) => (
             <div key={top} className="absolute inset-x-0 border-t border-dashed border-linea" style={{ top: `${top}%` }}>
-              <span className="absolute right-0 -translate-y-1/2 bg-superficie pl-1 text-[0.75rem] text-testo-3 numeri max-tablet:left-4 max-tablet:right-auto max-tablet:translate-y-0">{et}</span>
+              <span className="absolute right-0 -translate-y-1/2 bg-superficie pl-1 text-[0.75rem] text-testo-3 numeri">{et}</span>
             </div>
           ))}
-          <span className="absolute bottom-0 right-0 translate-y-1/2 bg-superficie pl-1 text-[0.75rem] text-testo-3 numeri max-tablet:bottom-[3px] max-tablet:left-4 max-tablet:right-auto max-tablet:translate-y-0">0 h</span>
+          <span className="absolute bottom-0 right-0 translate-y-1/2 bg-superficie pl-1 text-[0.75rem] text-testo-3 numeri">0 h</span>
         </div>
-        <div role="group" aria-label="Ore di studio per settimana" className="absolute inset-y-0 left-0 right-9 flex items-end border-b-2 border-testo-3/50 max-tablet:right-0" onMouseLeave={() => setSel(dati.length - 1)}>
+        <div role="group" aria-label="Ore di studio per settimana" className="absolute inset-y-0 left-0 right-9 flex items-end border-b-2 border-testo-3/50" onMouseLeave={() => setSel(dati.length - 1)}>
           {dati.map((x, i) => (
             <button key={x.dal} type="button" onMouseEnter={() => setSel(i)} onFocus={() => setSel(i)} onClick={() => setSel(i)}
               aria-label={`${x.inCorso ? 'Questa settimana' : `Settimana dal ${dataLunga(x.dal)}`}: ${ore(x.minuti)}`}
@@ -90,7 +90,7 @@ function BarreSettimane({ dati }) {
           ))}
         </div>
         </div>
-        <div className="mr-9 max-tablet:mr-0 mt-1 flex" aria-hidden="true">
+        <div className="mr-9 mt-1 flex" aria-hidden="true">
           {dati.map((x, i) => <span key={x.dal} className={`min-w-0 flex-1 text-center text-[0.75rem] numeri ${i === sel ? 'font-bold text-testo' : 'text-testo-3'}`}>{x.inCorso ? 'ora' : breve(x.dal)}</span>)}
         </div>
         {dati.some((x) => x.focus > 0) && (

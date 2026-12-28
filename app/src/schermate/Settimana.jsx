@@ -15,7 +15,7 @@ import { PulsanteRiepilogo } from '../componenti/PulsanteRiepilogo.jsx';
 // Una barra per giorno, divisa per materia: stessa scala di ore tutti i giorni. Il fatto è pieno, il resto tratteggiato.
 function MiniBarra({ materie, massimo, etichetta, passato = false }) { // passato: solo la barra si attenua, il testo resta leggibile
   return (
-    <div className={`flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-traccia ${passato ? 'opacity-60' : ''}`} role="img" aria-label={etichetta}>
+    <div className={`relative flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-traccia ${passato ? 'opacity-60' : ''}`} role="img" aria-label={etichetta}>
       {materie.map((m) => (
         <span key={m.esameId} className="flex h-full overflow-hidden" style={{ width: `${(m.minuti / massimo) * 100}%` }}>
           {m.fatto > 0 && <i className="block h-full bg-grafica" style={{ width: `${(m.fatto / m.minuti) * 100}%` }} />}
@@ -26,7 +26,9 @@ function MiniBarra({ materie, massimo, etichetta, passato = false }) { // passat
   );
 }
 
-const oreMaterie = (materie) => materie.map((m) => `${m.esame} ${formatoDurata(m.minuti)}`);
+// spazi che non vanno a capo dentro la durata: «1 h 30» resta un pezzo solo
+const durataUnita = (min) => formatoDurata(min).replaceAll(' ', '\u00A0');
+const oreMaterie = (materie) => materie.map((m) => `${m.esame}\u00A0${durataUnita(m.minuti)}`);
 
 // Il dettaglio di un giorno: prima le ore per materia (Focus sulle materie di oggi ancora aperte), poi lezioni e
 // impegni in ordine d'orario.
@@ -81,12 +83,8 @@ export function Settimana({ d, oggi }) {
             {tacche.map((h) => { const q = h / scala; return <span key={h} className="absolute" style={{ left: `${q * 100}%`, transform: `translateX(-${Math.round(q * 100)}%)` }}>{h / 60} h</span>; })}
           </div>
         </div>
-        <div className="relative">
-        {/* guide verticali alle stesse ore della scala sopra: la colonna dei giorni è larga 52 px più 12 di spazio */}
-        <div className="pointer-events-none absolute inset-y-0 left-[64px] right-9" aria-hidden="true">
-          {tacche.map((h) => <span key={h} className="absolute inset-y-0 w-px bg-testo/[0.08]" style={{ left: `${(h / scala) * 100}%` }} />)}
-        </div>
-        <ul className="relative m-0 grid list-none divide-y divide-linea p-0">
+        <div>
+        <ul className="m-0 grid list-none divide-y divide-linea p-0">
           {s.giorni.map((g) => {
             const parti = [];
             if (g.tirocinio) parti.push('Tirocinio');
@@ -94,7 +92,7 @@ export function Settimana({ d, oggi }) {
             if (g.passato) parti.push('passato');
             else if (g.studioMin) parti.push(...oreMaterie(g.materie));
             else parti.push('niente studio');
-            if (!g.passato && g.richiamoMin) parti.push(`richiamo ${formatoDurata(g.richiamoMin)}`);
+            if (!g.passato && g.richiamoMin) parti.push(`richiamo ${durataUnita(g.richiamoMin)}`);
             return (
               <li key={g.data}>
                 <button type="button" aria-haspopup="dialog" onClick={() => setAperto(g.data)}
@@ -104,7 +102,13 @@ export function Settimana({ d, oggi }) {
                     <span className="font-display text-[1.15rem] font-semibold numeri">{g.numero}</span>
                   </span>
                   <span className="grid min-w-0 gap-1.5">
+                    {/* le tacche delle ore stanno solo dietro la barra, mai sul testo */}
+                    <span className="relative block">
+                    <span className="pointer-events-none absolute -inset-y-1 inset-x-0" aria-hidden="true">
+                      {tacche.map((h) => <span key={h} className="absolute inset-y-0 w-px bg-testo/[0.12]" style={{ left: `${(h / scala) * 100}%` }} />)}
+                    </span>
                     <MiniBarra materie={g.materie} massimo={scala} passato={g.passato} etichetta={`${g.giorno} ${g.numero}: ${parti.join(', ')}`} />
+                    </span>
                     <span className="text-dettaglio text-testo-2 numeri">{g.oggi && <b className="text-testo">Oggi · </b>}{parti.join(' · ')}</span>
                   </span>
                   <Icona nome="freccia" size={16} className="text-testo-3" />

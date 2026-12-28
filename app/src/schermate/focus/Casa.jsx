@@ -27,7 +27,7 @@ const MODI = [
 function Chip({ attivo, onClick, children, etichetta }) {
   return (
     <button type="button" aria-pressed={attivo} aria-label={etichetta} onClick={onClick}
-      className={`focus-premi h-11 min-w-16 rounded-full px-4 font-display font-semibold numeri transition-colors ${attivo ? 'bg-focus-accento-2 text-[#0B1511]' : 'text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)] hover:bg-white/5'}`}>
+      className={`focus-premi h-11 whitespace-nowrap rounded-full px-1 font-display font-semibold numeri transition-colors ${attivo ? 'bg-focus-accento-2 text-[#0B1511]' : 'text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)] hover:bg-white/5'}`}>
       {children}
     </button>
   );
@@ -136,7 +136,7 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
               <p className="text-[0.85rem] text-focus-testo-2">{MODI.find(([v]) => v === modo)[2]}</p>
               <AnimatePresence initial={false} mode="wait">
                 {modo === 'programmato' && (
-                  <motion.div key="o" className="flex flex-wrap gap-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
+                  <motion.div key="o" className="grid grid-cols-[repeat(auto-fill,minmax(68px,1fr))] gap-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
                     {valori.map((m) => <Chip key={m} attivo={obiettivo === m} etichetta={`Obiettivo ${formatoDurata(m)}`} onClick={() => setObiettivo(m)}>{formatoDurata(m)}</Chip>)}
                   </motion.div>
                 )}
@@ -145,7 +145,7 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
                     {[['studioMin', 'Studio', STUDIO_CICLO], ['pausaMin', 'Pausa', PAUSA_CICLO]].map(([k, nome, v]) => (
                       <div key={k} role="group" aria-label={`${nome} per ciclo`} className="grid gap-1.5">
                         <span className="text-[0.8rem] font-semibold text-focus-testo-2">{nome}</span>
-                        <div className="flex flex-wrap gap-2">{v.map((m) => <Chip key={m} attivo={ciclo[k] === m} etichetta={`${nome} ${formatoDurata(m)}`} onClick={() => scegliCiclo({ ...ciclo, [k]: m })}>{formatoDurata(m)}</Chip>)}</div>
+                        <div className="grid grid-cols-[repeat(auto-fill,minmax(68px,1fr))] gap-2">{v.map((m) => <Chip key={m} attivo={ciclo[k] === m} etichetta={`${nome} ${formatoDurata(m)}`} onClick={() => scegliCiclo({ ...ciclo, [k]: m })}>{formatoDurata(m)}</Chip>)}</div>
                       </div>
                     ))}
                   </motion.div>
@@ -153,8 +153,8 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
               </AnimatePresence>
             </fieldset>
               <div className="flex flex-wrap items-center gap-2 pt-0">
-                <FPulsante onClick={avvia} className="h-14 px-7 text-[1rem]"><Icona nome="avvia" size={18} />Inizia</FPulsante>
-                <FPulsante variante="secondario" onClick={() => setFoglio(true)}><Icona nome="scambia" size={18} />Cambia attività</FPulsante>
+                <FPulsante onClick={avvia} className="h-14 px-9 text-[1.05rem] max-tablet:w-full"><Icona nome="avvia" size={18} />Inizia</FPulsante>
+                <FPulsante variante="secondario" className="max-tablet:w-full" onClick={() => setFoglio(true)}><Icona nome="scambia" size={18} />Cambia attività</FPulsante>
               </div>
             </motion.section>
           ) : (
@@ -170,7 +170,7 @@ export function Casa({ d, storico, onAvvia, onEsci, insieme = null, stanza = nul
         <div className="grid content-start gap-4">
           {stanza && (
             <motion.div className="grid gap-3" {...entra(3)}>
-              <ElencoStanze elenco={stanza.elenco} io={stanza.io} scuro onEntra={stanza.apri} onNuova={stanza.nuova} />
+              <ElencoStanze elenco={stanza.elenco} io={stanza.io} scuro onEntra={stanza.apri} onNuova={stanza.nuova} onRifiuta={stanza.rifiuta} />
               {insieme && <ChiStudia amici={insieme.amici} scuro conBonus={false} />}
             </motion.div>
           )}

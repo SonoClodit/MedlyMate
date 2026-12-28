@@ -382,3 +382,5 @@ create policy "stanze: avvisi per me" on realtime.messages for select to authent
 -- p_utente) solo l'host; comanda_stanza con "delete from public.stanza_proposte where stanza = p_stanza" prima di
 -- aumentare la versione; esci_stanza toglie anche le mie proposte; stato_stanza restituisce 'proposte'
 -- [{ user_id, nome_utente, creata (ms) }] a chi è dentro. Provato con tre utenti in una transazione annullata.
+
+-- ---------- Migrazione "stanze_inviti_e_chiusura" (28/12/2026): supabase/stanze-inviti.sql ----------

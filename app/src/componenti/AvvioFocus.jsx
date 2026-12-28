@@ -14,7 +14,7 @@ export function PulsanteFocus({ esameId, argomento = 'Studio', bloccoId = null, 
   const stile = variante === 'discreto' ? 'bg-tenue text-azione hover:bg-azione hover:text-su-azione' : 'bg-azione text-su-azione';
   return (
     <button type="button" onClick={() => (inCorso || !esameId ? (location.hash = '#focus') : avvia({ esameId, argomento, bloccoId, minuti }))}
-      aria-label={inCorso ? 'Torna alla sessione Focus in corso' : `Studia in Focus${nome ? `: ${nome}` : ''}`}
+      aria-label={inCorso ? 'Torna alla sessione Focus in corso' : `${etichetta === 'Focus' ? 'Studia in Focus' : etichetta}${nome ? `: ${nome}` : ''}`}
       className={`inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full pl-3 pr-4 text-[0.88rem] font-bold transition-colors ${stile} ${className}`}>
       <Icona nome={inCorso ? 'focus' : 'avvia'} size={16} />{inCorso ? 'Torna a Focus' : etichetta}
     </button>

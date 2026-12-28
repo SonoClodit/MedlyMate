@@ -221,7 +221,7 @@ function Informazioni() {
 const GRUPPI = [
   ['grp-studio', 'Il tuo studio', 'Giornata e ore, impegni, sessione d’esami, tirocini'],
   ['grp-aspetto', 'Aspetto e notifiche', 'Tema chiaro o scuro, avvisi del telefono'],
-  ['grp-corso', 'Corso e lezioni', 'Corso, coorte e lezioni da orari.units.it'],
+  ['grp-corso', 'Corso e lezioni', 'Corso, anno di immatricolazione e lezioni da orari.units.it'],
   ['grp-app', 'App sulla Home', 'Aprila a tutto schermo, anche senza rete'],
   ['grp-account', 'Account', 'Accesso, uscita ed eliminazione dei dati'],
 ];
@@ -253,7 +253,7 @@ function Identita({ imp, giocatore, percorso, etichetta }) {
   const nome = giocatore?.profilo?.nome_utente ?? null;
   const iniziale = (nome ?? io?.email ?? '?').slice(0, 1);
   return (
-    <section aria-labelledby="titolo-identita" className="flex items-center gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
+    <section aria-labelledby="titolo-identita" className="flex flex-wrap items-center gap-4 rounded-scheda bg-superficie p-4 shadow-scheda tablet:p-5">
       <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-azione font-display text-[1.8rem] font-bold uppercase text-su-azione">{iniziale}</span>
       <div className="grid min-w-0 flex-1 gap-0.5">
         <h1 id="titolo-identita" className="truncate text-titolo font-[650] leading-tight">{nome ?? 'Profilo'}</h1>
@@ -261,7 +261,7 @@ function Identita({ imp, giocatore, percorso, etichetta }) {
         <p className="truncate text-dettaglio font-semibold text-testo-3">{etichetta}{percorso?.attivo ? ` · livello ${percorso.livello.livello}` : ''}</p>
         {io?.email && <p className="truncate text-dettaglio text-testo-3">{io.email}</p>}
       </div>
-      <a href="#amici" className="hidden min-h-11 shrink-0 items-center rounded-full px-4 text-[0.88rem] font-semibold text-azione no-underline bordo-sottile tablet:inline-flex">{nome ? 'Modifica in Community' : 'Scegli il nome utente'}</a>
+      <a href="#amici" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-4 text-[0.88rem] font-semibold text-azione no-underline shadow-[inset_0_0_0_1.5px_var(--bordo-campo)] max-tablet:w-full">{nome ? 'Modifica in Community' : 'Scegli il nome utente'}</a>
     </section>
   );
 }
@@ -277,9 +277,9 @@ function Progressi({ oggi }) {
         <a href="#planner-andamento" className="-my-2 inline-flex min-h-11 items-center text-[0.88rem] font-semibold">Andamento</a>
       </div>
       <div role="group" aria-label="Progressi in breve" className="grid grid-cols-3 divide-x divide-linea">
-        <p className="m-0 grid gap-0.5 pr-3"><span className="font-display text-[1.4rem] font-bold leading-none numeri">{ore(r.settimana)}</span><span className="text-[0.75rem] font-semibold text-testo-3">questa settimana{r.scorsa ? `, la scorsa ${ore(r.scorsa)}` : ''}</span></p>
-        <p className="m-0 grid gap-0.5 px-3"><span className="font-display text-[1.4rem] font-bold leading-none numeri">{r.giorniUltimi28}</span><span className="text-[0.75rem] font-semibold text-testo-3">giorni di studio su 28</span></p>
-        <p className="m-0 grid gap-0.5 pl-3"><span className="font-display text-[1.4rem] font-bold leading-none numeri">{r.focusMedia ? ore(r.focusMedia) : '–'}</span><span className="text-[0.75rem] font-semibold text-testo-3">Focus in media</span></p>
+        <p className="m-0 grid content-start gap-1 pr-3"><span className="font-display text-[1.4rem] font-bold leading-none numeri">{ore(r.settimana)}</span><span className="text-[0.75rem] font-semibold text-testo-3">questa settimana{r.scorsa ? <span className="block">la scorsa {ore(r.scorsa)}</span> : null}</span></p>
+        <p className="m-0 grid content-start gap-1 px-3"><span className="font-display text-[1.4rem] font-bold leading-none numeri">{r.giorniUltimi28}</span><span className="text-[0.75rem] font-semibold text-testo-3">giorni di studio su 28</span></p>
+        <p className="m-0 grid content-start gap-1 pl-3"><span className="font-display text-[1.4rem] font-bold leading-none numeri">{r.focusMedia ? ore(r.focusMedia) : '–'}</span><span className="text-[0.75rem] font-semibold text-testo-3">Focus in media</span></p>
       </div>
     </section>
   );
@@ -334,7 +334,7 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
     ),
     'grp-corso': (
       <Gruppo key="grp-corso" id="grp-corso" icona="corso" titolo={GRUPPI[2][1]} sotto={`${etichetta} · ${GRUPPI[2][2]}`}>
-        <Sezione id="sez-corso" titolo="Corso e coorte" descrizione="La coorte dice in che anno sei: l’anno di corso passa da solo il 1° settembre, quando su orari.units.it compaiono le lezioni del nuovo anno. Cambiando corso cambiano esami e lezioni; gli appelli già inseriti restano salvati per quel corso e anno.">
+        <Sezione id="sez-corso" titolo="Corso e immatricolazione" descrizione="L’anno di immatricolazione (la coorte) dice in che anno sei: l’anno di corso passa da solo il 1° settembre, quando su orari.units.it compaiono le lezioni del nuovo anno. Cambiando corso cambiano esami e lezioni; gli appelli già inseriti restano salvati per quel corso e anno.">
           <PassoCorso imp={imp} />
         </Sezione>
         <Lezioni imp={imp} />
@@ -357,7 +357,7 @@ export function Profilo({ onEsci, installata = false, onIstruzioniHome, percorso
   return (
     <div className="grid gap-5 pt-2">
       <Identita imp={imp} giocatore={giocatore} percorso={percorso} etichetta={etichetta} />
-      <nav aria-label="Sezioni del profilo" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 tablet:hidden">
+      <nav aria-label="Sezioni del profilo" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [mask-image:linear-gradient(90deg,transparent,#000_16px,#000_calc(100%-56px),transparent)] tablet:hidden">
         {[['profilo-percorso', 'Percorso'], ...GRUPPI.map(([id, nome]) => [id, nome]), ['sez-informazioni', 'Informazioni']].map(([id, nome]) => (
           <button key={id} type="button" onClick={() => vai(id)} className="h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[0.88rem] font-semibold text-testo-2 bordo-sottile hover:text-azione">{nome}</button>
         ))}

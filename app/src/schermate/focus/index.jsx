@@ -42,10 +42,10 @@ export function Focus({ f, d, nomeDi, onEsci, insieme = null, stanza = null, avv
           {vista === 'casa' && <Casa d={d} storico={storico} insieme={insieme} stanza={stanza} onAvvia={(x) => { f.avvia(x); }} onEsci={onEsci} />}
           {vista === 'stanza' && (
             <Stanza stanza={stanza} d={d} storico={storico} nomeDi={nomeDi} io={stanza.io} attivita={stanza.attivita} onAttivita={stanza.scegliAttivita}
-              onEsci={onEsci} onComanda={stanza.comanda} onEsciStanza={stanza.esci} onRientra={stanza.rientra} sessioneSola={Boolean(f.sessione)} />
+              onEsci={onEsci} onComanda={stanza.comanda} onEsciStanza={stanza.dimentica} onRientra={stanza.rientra} onDetto={setAvviso} />
           )}
           {vista === 'attiva' && <Attiva f={f} d={d} storico={storico} nomeDi={nomeDi} onEsci={onEsci} onCambiata={setAvviso} stanza={stanza} />}
-          {vista === 'riepilogo' && <Riepilogo f={f} d={d} nomeDi={nomeDi} onFatto={setAvviso} />}
+          {vista === 'riepilogo' && <Riepilogo f={f} d={d} nomeDi={nomeDi} onFatto={setAvviso} stanza={stanza} />}
         </motion.div>
       </AnimatePresence>
       <AnimatePresence>{avviso && <Avviso key={avviso} testo={avviso} />}</AnimatePresence>

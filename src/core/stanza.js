@@ -37,8 +37,9 @@ function ripercorri(s, stanza, offset, dopo, ora) {
 // Allinea la mia sessione Focus alla stanza. Ritorna { sessione, evento }:
 // evento 'avviata' | 'pausa' | 'ripresa' | 'finita' | 'staccata' | 'occupato' | null.
 // entratoMs: quando sono entrato nella stanza (orologio del server); turnoChiuso: l'ultimo turno che ho già chiuso
-// io (riepilogo fatto o sessione terminata a mano), che non si riapre.
-export function sincronizza({ sessione, stanza, io, offset = 0, ora, attivita, nuovoId, entratoMs = null, turnoChiuso = 0 }) {
+// io (riepilogo fatto o sessione terminata a mano), che non si riapre; liberoMs (mio orologio): quando ho chiuso la
+// sessione precedente, già registrata: la nuova non parte mai prima, così nessun minuto conta due volte.
+export function sincronizza({ sessione, stanza, io, offset = 0, ora, attivita, nuovoId, entratoMs = null, turnoChiuso = 0, liberoMs = null }) {
   const legata = sessione?.stanza ?? null;
 
   if (sessione && !aperta(sessione)) return { sessione, evento: null }; // finita: prima il riepilogo
@@ -66,7 +67,7 @@ export function sincronizza({ sessione, stanza, io, offset = 0, ora, attivita, n
   if (stanza.turno <= turnoChiuso) return { sessione: null, evento: null };
 
   const primo = stanza.segmenti[0].da - offset;
-  const inizio = Math.min(ora, Math.max(primo, typeof entratoMs === 'number' ? entratoMs - offset : primo));
+  const inizio = Math.min(ora, Math.max(primo, typeof entratoMs === 'number' ? entratoMs - offset : primo, typeof liberoMs === 'number' ? liberoMs : primo));
   let s = focus.avvia({ id: nuovoId, ora: inizio, attivita, modo: 'libero' });
   const dentro = [...stanza.segmenti].reverse().find((seg) => seg.da - offset <= inizio);
   if (dentro?.tipo === 'pausa') s = focus.pausa(s, inizio);
@@ -105,7 +106,7 @@ export function voceStanza(r) {
     : r.mio === 'invitato' || r.mio === 'aperta' ? { id: 'entra', testo: 'Entra' }
     : r.mio === 'su_richiesta' ? { id: 'chiedi', testo: 'Chiedi di entrare' }
     : null;
-  const nota = r.mio === 'invitato' ? 'Ti ha invitato'
+  const nota = r.mio === 'invitato' ? `Ti ha invitato${r.invitato_da ? ` ${r.invitato_da}` : ''}`
     : r.mio === 'richiesta' ? 'Richiesta inviata'
     : r.mio === 'rifiutata' ? 'Richiesta non accolta'
     : piena ? 'Stanza piena'
@@ -122,4 +123,26 @@ export function proposteVisibili(stanza, adessoServer) {
   return (stanza.proposte ?? [])
     .filter((p) => p.creata >= dal && adessoServer - p.creata <= PROPOSTA_MS)
     .sort((a, b) => a.creata - b.creata);
+}
+
+// Cosa fa ricalcolare la mia sessione: lo stato della stanza, ma anche una sessione che si chiude qui (turno nuovo
+// partito durante il riepilogo) e "Rientra nel turno", che nel database non cambiano la versione della stanza.
+export function firmaStanza({ stanza, id, chiusa = false, aperta: conSessione = false, turnoChiuso = 0, rientro = 0 }) {
+  if (!stanza) return `nessuna|${id ?? ''}|${chiusa}`;
+  return [stanza.id, stanza.io, stanza.turno, stanza.versione, stanza.fase, conSessione, turnoChiuso, rientro].join('|');
+}
+
+// A chi passa la guida se l'host esce: prima chi ha l'app aperta, poi chi sta ancora studiando, poi chi è entrato prima
+// (stessa regola di privato.esci in supabase/stanze.sql).
+export function prossimaGuida(membri = [], adessoServer) {
+  const collegato = (m) => typeof m.segno === 'number' && adessoServer - m.segno <= COLLEGATO_MS;
+  return membri.filter((m) => !m.host).sort((a, b) => collegato(b) - collegato(a) || Boolean(a.finito) - Boolean(b.finito) || a.entrato - b.entrato)[0] ?? null;
+}
+
+// L'invito da mostrare in alto quando l'app rilegge l'elenco (senza tempo reale, o invitato ad app chiusa): una volta
+// sola per invito. chiave = da ricordare tra i `visti`; un invito rimandato ha una data nuova e si rivede.
+export const chiaveInvito = (r) => `${r.id}|${r.invitato_il ?? ''}`;
+export function invitoNuovo(elenco = [], visti = []) {
+  const voce = elenco.find((r) => r.mio === 'invitato' && !visti.includes(chiaveInvito(r)));
+  return voce ? { voce, chiave: chiaveInvito(voce) } : null;
 }

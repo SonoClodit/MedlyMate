@@ -49,7 +49,7 @@ export function perche(a, esami) {
   if (!r?.data) return a.dettaglio;
   if (r.mancantiMin > 0) return `Appello il ${dataLunga(r.data)}: ${ore(r.mancantiMin)} non trovano ancora posto nel piano, quindi oggi si parte da qui.`;
   const restano = r.fabbisognoMin - r.fattiMin;
-  return `Appello il ${dataLunga(r.data)}, tra ${r.giorniMancanti} giorni. Restano ${ore(restano)} di studio, distribuite fino ad allora.`;
+  return `Appello il ${dataLunga(r.data)}, ${r.giorniMancanti === 0 ? 'oggi' : r.giorniMancanti === 1 ? 'domani' : `tra ${r.giorniMancanti} giorni`}. Restano ${ore(restano)} di studio, distribuite fino ad allora.`;
 }
 
 function Testa({ g, oraMin }) {
@@ -71,18 +71,16 @@ const PuntiFocus = ({ minuti, className = '' }) => {
 // Il prossimo passo: card scura con bordo verde; il verde pieno è solo del pulsante che avvia Focus.
 function Prossima({ a, esami, onAvvia, inCorso, conPunti }) {
   const { titolo, sotto } = dividiTitolo(a.esame);
-  const pillola = 'rounded-full bg-superficie-2 px-3 py-1 text-testo-2 bordo-sottile';
   const bottone = 'mt-1 inline-flex h-14 items-center justify-center gap-2 rounded-full bg-azione px-6 text-[1.05rem] font-bold text-su-azione shadow-[0_10px_24px_-12px_var(--ombra-azione)] transition-transform active:scale-[0.98] tablet:w-fit';
   return (
     <section aria-labelledby="prossima-titolo" className="grid gap-3 rounded-foglio border border-azione/50 bg-superficie p-5 shadow-scheda tablet:p-6">
       <p className="text-[0.9rem] font-bold text-azione">{inCorso ? 'Sessione in corso' : 'Prossimo passo'}</p>
       <div className="grid gap-0.5">
-        <h2 id="prossima-titolo" className="font-display text-[clamp(1.45rem,4.6vw,1.9rem)] font-bold leading-[1.12] [text-wrap:balance] line-clamp-2">{titolo} · ancora {ore(a.minuti)}</h2>
+        <h2 id="prossima-titolo" className="font-display text-[clamp(1.45rem,4.6vw,1.9rem)] font-bold leading-[1.12] [text-wrap:balance] line-clamp-2">{titolo}</h2>
         {sotto && <p className="m-0 line-clamp-2 text-[0.95rem] font-semibold text-testo-2">{sotto}</p>}
+        {/* il tipo si dice solo quando aggiunge qualcosa: «Studio» è il caso normale */}
+        <p className="m-0 pt-0.5 text-[1.05rem] font-bold text-testo numeri">Ancora {ore(a.minuti)} oggi{a.etichetta !== 'Studio' && <span className="font-semibold text-testo-2">{` · ${a.etichetta}`}</span>}</p>
       </div>
-      <p className="flex flex-wrap gap-2 text-[0.85rem] font-bold numeri">
-        <span className={pillola}>{a.etichetta}</span>
-      </p>
       <p className="text-[0.95rem] leading-relaxed text-testo-2"><b className="text-testo">Perché: </b>{perche(a, esami)}</p>
       {inCorso
         ? <button type="button" onClick={() => { location.hash = '#focus'; }} className={bottone}><Icona nome="focus" size={20} />Torna a Focus</button>
@@ -109,39 +107,22 @@ function SenzaProssima({ d, oggi }) {
   );
 }
 
-// Come sta andando: ore fatte sulla quota di oggi, materie, livello (tutto dai dati veri). Lo studio in più di una
-// materia non copre quello che manca a un'altra.
-function Metriche({ d, percorso }) {
-  const { materie, totale } = d.avanzamento;
-  const fatte = materie.filter((m) => m.resta === 0).length;
+// `chiara`: sulle righe grigie la traccia normale spariva; un filo di bordo la fa leggere anche quando è vuota.
+function Barra({ valore, massimo, etichetta, chiara = false }) {
   return (
-    <Scheda aria-label="Come stai procedendo" className="grid gap-3">
-      <div role="group" aria-label="Studio, materie e livello di oggi" className="grid grid-cols-3 divide-x divide-linea text-center">
-        <p className="m-0 grid gap-0.5 px-3"><span className="font-display text-[1.45rem] font-bold leading-none numeri">{ore(totale.contato)}</span><span className="text-[0.75rem] font-semibold text-testo-3">di {ore(totale.quota)}</span></p>
-        <p className="m-0 grid gap-0.5 px-3"><span className="font-display text-[1.45rem] font-bold leading-none numeri">{fatte}/{materie.length}</span><span className="text-[0.75rem] font-semibold text-testo-3">materie</span></p>
-        <p className="m-0 grid gap-0.5 px-3"><span className="font-display text-[1.45rem] font-bold leading-none numeri">{percorso?.attivo ? percorso.livello.livello : '–'}</span><span className="text-[0.75rem] font-semibold text-testo-3">{percorso?.attivo ? 'livello' : 'gioco spento'}</span></p>
-      </div>
-      <Barra valore={totale.contato} massimo={totale.quota} etichetta="Studio di oggi" />
-      <p className="m-0 flex justify-between text-dettaglio font-semibold text-testo numeri" aria-hidden="true"><span>Avanzamento di oggi</span><span>{Math.round(totale.frazione * 100)}%</span></p>
-      {totale.inPiu > 0 && <p className="m-0 text-dettaglio font-semibold text-testo numeri">{ore(totale.inPiu)} in più, bene.</p>}
-    </Scheda>
-  );
-}
-
-function Barra({ valore, massimo, etichetta }) {
-  return (
-    <div className="h-2.5 overflow-hidden rounded-full bg-traccia" role="progressbar" aria-label={etichetta} aria-valuemin={0} aria-valuemax={massimo} aria-valuenow={Math.min(valore, massimo)}>
+    <div className={`h-2.5 overflow-hidden rounded-full ${chiara ? 'bg-superficie bordo-sottile' : 'bg-traccia'}`} role="progressbar" aria-label={etichetta} aria-valuemin={0} aria-valuemax={massimo} aria-valuenow={Math.min(valore, massimo)}>
       <div className="h-full rounded-full bg-grafica" style={{ width: `${massimo ? Math.min(1, valore / massimo) * 100 : 0}%` }} />
     </div>
   );
 }
 
-// Distintivo discreto: Richiamo, Ripasso o Studio.
+// Distintivo discreto: solo Richiamo o Ripasso. Lo studio normale non ha bisogno di un'etichetta.
 function Distintivo({ tipo }) {
+  if (tipo !== 'richiamo' && tipo !== 'ripasso') return null;
   const ripasso = tipo === 'ripasso';
   return (
     <span className={`inline-flex w-fit shrink-0 items-center rounded-full bordo-sottile bg-superficie px-2 py-0.5 text-[0.75rem] font-semibold ${ripasso ? 'text-azione [border-style:dashed] border-azione' : 'text-testo-2'}`}>
-      {tipo === 'richiamo' ? 'Richiamo' : ripasso ? 'Ripasso' : 'Studio'}
+      {ripasso ? 'Ripasso' : 'Richiamo'}
     </span>
   );
 }
@@ -171,11 +152,19 @@ function RigaMateria({ v, m, onAvvia, onSegna, onCambia }) {
   return (
     <li className={`grid min-w-0 gap-2 rounded-riga p-3 ${fatta ? 'bg-tenue' : 'bg-superficie-2'}`}>
       <div className="flex items-start justify-between gap-2">
-        <div className="grid min-w-0 gap-1">
-          <span className={`truncate text-[0.98rem] font-bold leading-snug ${fatta ? 'text-testo-2' : ''}`}>{v.esame}{richiamo && ` · ${ore(m.quota)}`}</span>
+        <div className="grid min-w-0 gap-1 pt-1">
+          <span className={`line-clamp-2 text-[0.98rem] font-bold leading-snug ${fatta ? 'text-testo-2' : ''}`}>{v.esame}{richiamo && ` · ${ore(m.quota)}`}</span>
           <Distintivo tipo={v.tipo} />
         </div>
-        {punti}
+        <div className="-mr-1.5 -mt-1.5 flex shrink-0 items-center gap-1">
+          {punti}
+          {onCambia && (!fatta || annullabile) && (
+            <button type="button" onClick={onCambia} className="grid h-11 w-11 place-items-center rounded-full text-testo-2 transition-colors hover:bg-superficie hover:text-azione" title="Cambia materia"
+              aria-label={`Cambia materia al posto di ${v.esame}`}>
+              <Icona nome="cambia" size={20} />
+            </button>
+          )}
+        </div>
       </div>
       {richiamo ? (
         <span className="grid gap-1 text-[0.85rem] text-testo-2">
@@ -183,7 +172,7 @@ function RigaMateria({ v, m, onAvvia, onSegna, onCambia }) {
         </span>
       ) : (
         <>
-          <Barra valore={m.fatto} massimo={m.quota} etichetta={`${v.esame}: studio di oggi`} />
+          <Barra valore={m.fatto} massimo={m.quota} etichetta={`${v.esame}: studio di oggi`} chiara />
           <span className="text-dettaglio text-testo-3 numeri">
             {ore(Math.min(m.fatto, m.quota))} di {ore(m.quota)} · {fatta ? 'fatta' : `ti restano ${ore(m.resta)}`}{m.inPiu > 0 ? ` · ${ore(m.inPiu)} in più` : ''}{m.ripasso > 0 && m.ripasso < m.quota ? ` · di cui ${ore(m.ripasso)} di ripasso` : ''}
           </span>
@@ -191,22 +180,16 @@ function RigaMateria({ v, m, onAvvia, onSegna, onCambia }) {
       )}
       <div className="flex flex-wrap gap-2.5">
         {!fatta && (
-          <button type="button" onClick={onAvvia} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-azione px-4 text-[0.9rem] font-bold text-su-azione transition-transform active:scale-[0.98]" aria-label={`Avvia Focus su ${v.esame}`}>
+          <button type="button" onClick={onAvvia} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-superficie px-4 text-[0.9rem] font-bold text-azione shadow-[inset_0_0_0_1.5px_var(--azione)] transition-[background-color,transform] hover:bg-tenue active:scale-[0.98]" aria-label={`Avvia Focus su ${v.esame}`}>
             <Icona nome="avvia" size={16} />Focus
           </button>
         )}
         {(!fatta || annullabile) && (
           <motion.button type="button" whileTap={ridotto ? undefined : { scale: 0.97 }} transition={molle.tocco} onClick={() => { if (!fatta) setVolo((n) => n + 1); onSegna(); }} aria-pressed={fatta}
             aria-label={`${fatta ? 'Fatta, annulla' : 'Segna fatta'}: ${v.esame}`}
-            className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[0.88rem] font-bold transition-colors ${fatta ? 'bg-grafica/15 text-grafica bordo-sottile hover:bg-grafica/25' : 'bg-superficie text-testo-2 bordo-sottile hover:text-azione active:bg-tenue'}`}>
+            className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[0.88rem] font-bold transition-colors ${fatta ? 'bg-grafica/15 text-grafica bordo-sottile hover:bg-grafica/25' : 'bg-superficie text-testo shadow-[inset_0_0_0_1px_var(--bordo-campo)] hover:text-azione active:bg-tenue'}`}>
             <motion.span key={String(fatta)} initial={ridotto ? false : { scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={molle.tasto} className="grid place-items-center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><motion.path d="m5 12.5 4.5 4.5L19 7.5" initial={ridotto || !fatta ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25, ease: curvaUscita }} /></svg></motion.span>{fatta ? 'Fatta · Annulla' : 'Segna fatta'}
           </motion.button>
-        )}
-        {onCambia && (!fatta || annullabile) && (
-          <button type="button" onClick={onCambia} className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-superficie px-3.5 text-[0.88rem] font-bold text-testo-2 bordo-sottile hover:text-azione"
-            aria-label={`Cambia materia al posto di ${v.esame}`}>
-            <Icona nome="cambia" size={18} />Cambia
-          </button>
         )}
       </div>
     </li>
@@ -235,7 +218,7 @@ function richiamiDiOggi(d, oggi) {
 
 // Le ore di oggi, una riga per materia.
 function Percorso({ d, oggi, richiami, onAvvia, onCambia, onAutonomo }) {
-  const { materie } = d.avanzamento;
+  const { materie, totale } = d.avanzamento;
   const fatte = materie.filter((m) => m.resta === 0).length;
   const nome = (id) => nomeLeggibile(d.calcolo.esami.find((e) => e.id === id)?.nome ?? id);
   const segna = (m) => () => cambiaFatto(m, oggi);
@@ -249,10 +232,20 @@ function Percorso({ d, oggi, richiami, onAvvia, onCambia, onAutonomo }) {
       <div className="flex items-center justify-between gap-4">
         <div className="grid min-w-0 gap-0.5">
           <h2 id="giornata-titolo" className="whitespace-nowrap text-sezione font-[650]">Il percorso di oggi</h2>
-          {materie.length > 0 && <span className="whitespace-nowrap text-dettaglio font-semibold text-testo numeri">{fatte} di {materie.length} {materie.length === 1 ? 'materia' : 'materie'}</span>}
         </div>
         {materie.length > 0 && fatte === materie.length && <Sigillo size={48} className="shrink-0" />}
       </div>
+      {/* la giornata intera in una riga: ore fatte sulla quota e materie finite */}
+      {materie.length > 0 && (
+        <div className="grid gap-2">
+          <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-3 numeri">
+            <span className="text-[0.95rem] font-semibold text-testo-2"><b className="font-display text-[1.45rem] font-bold leading-none text-testo">{ore(totale.contato)}</b> di {ore(totale.quota)}</span>
+            <span className="text-dettaglio font-semibold text-testo-2">{fatte} di {materie.length} {materie.length === 1 ? 'materia finita' : 'materie finite'}</span>
+          </p>
+          <Barra valore={totale.contato} massimo={totale.quota} etichetta="Studio di oggi" />
+          {totale.inPiu > 0 && <p className="m-0 text-dettaglio font-semibold text-testo-2 numeri">{ore(totale.inPiu)} in più del previsto</p>}
+        </div>
+      )}
       {materie.length === 0 && richiami.length === 0 && <p className="m-0 text-[0.95rem] leading-relaxed text-testo-2">Oggi non c’è studio in programma. Il percorso compare quando una materia ha del lavoro da fare.</p>}
       <ul className="m-0 grid list-none gap-3 p-0">
         {materie.map((m) => {
@@ -331,7 +324,7 @@ export function Libretto({ esami, compatto = false, percorso = null, larga = fal
               {e.pianificatiMin > 0 && <span><b className="text-testo-2">{ore(e.pianificatiMin)}</b> nel piano</span>}
               {e.mancantiMin > 0 && <span className="text-recupero">{ore(e.mancantiMin)} mancanti</span>}
               {coperto ? <><span>ore coperte</span><Sigillo size={34} className="-my-2 ml-auto" /></>
-                : percorso?.attivo && <Timbri x={percorso.perEsame.get(e.id)} className="ml-auto" />}
+                : percorso?.attivo && percorso.perEsame.get(e.id)?.quanti > 0 && <Timbri x={percorso.perEsame.get(e.id)} className="ml-auto" />}
             </div>
           </article>
         );
@@ -359,7 +352,7 @@ function InvitoEsiti({ oggi }) {
     <a href="#planner-esami" className="flex items-center justify-between gap-3 rounded-riga bg-superficie p-4 text-testo no-underline shadow-scheda">
       <span className="grid min-w-0 gap-0.5">
         <b className="text-[0.98rem] font-semibold">Com’è andato l’appello di {id.split(' › ')[0]}?</b>
-        <span className="text-dettaglio text-testo-3">{altri ? `Ci sono altri ${altri} appelli senza esito. ` : ''}Segnalo l’esito e il piano si aggiorna.</span>
+        <span className="text-dettaglio text-testo-3">{altri ? altri === 1 ? 'C’è un altro appello senza esito. ' : `Ci sono altri ${altri} appelli senza esito. ` : ''}Segna l’esito e il piano si aggiorna.</span>
       </span>
       <span className="shrink-0 text-[0.88rem] font-semibold text-azione">Segna</span>
     </a>
@@ -396,7 +389,7 @@ function Vuoto({ lezioniScaricate }) {
       <h2 className="text-sezione font-[650]">Il piano parte dagli appelli</h2>
       <p className="text-[0.95rem] text-testo-2">
         Scegli la data di almeno un appello: MedlyMate calcola le ore che servono e le distribuisce nei giorni liberi
-        {lezioniScaricate ? '.' : '. Le lezioni si scaricano da orari.units.it appena scegli corso e coorte.'}
+        {lezioniScaricate ? '.' : '. Le lezioni si scaricano da orari.units.it appena scegli corso e anno di immatricolazione.'}
       </p>
       <div><Pulsante onClick={() => { location.hash = '#esami'; }}>Scegli gli appelli</Pulsante></div>
     </Scheda>
@@ -428,13 +421,12 @@ export function Oggi({ d, oggi, onAvvia, oraMin, inCorso = false, percorso = nul
         <Arrotondate d={d} oggi={oggi} nomeEsame={nomeEsame} />
         <InvitoEsiti oggi={oggi} />
         <Avvisi avvisi={d.g.avvisi} />
-        {d.conAppelli && <Metriche d={d} percorso={percorso} />}
         {d.conAppelli && <div className="hidden tablet:block"><Libretto esami={d.esami} percorso={percorso} /></div>}
       </div>
       <div className="grid min-w-0 content-start gap-4">
         {mostraPercorso && <Percorso d={d} oggi={oggi} richiami={richiami} onAvvia={avvia} onCambia={cambio.apri} onAutonomo={() => setAutonomo(true)} />}
         {d.g.lezioni.length > 0 && <LezioniImpegni voci={d.g.lezioni} />}
-        {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} conNuova={false} />}
+        {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} onRifiuta={stanza.rifiuta} conNuova={false} />}
         {insieme && <ChiStudia amici={insieme.amici} />}
       </div>
       {d.conAppelli && <div className="tablet:hidden"><Libretto esami={d.esami} percorso={percorso} /></div>}

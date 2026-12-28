@@ -66,7 +66,7 @@ function Segnaposto({ quante = 3, alta = 64 }) {
 
 function Iniziale({ nome, io = false }) {
   return (
-    <span aria-hidden="true" className={`grid h-11 w-11 shrink-0 place-items-center rounded-full font-display text-[1.05rem] font-bold uppercase ${io ? 'bg-azione text-su-azione' : 'bg-tenue text-azione'}`}>
+    <span aria-hidden="true" className={`grid h-11 w-11 shrink-0 place-items-center rounded-full font-display text-[1.05rem] font-bold uppercase ${io ? 'bg-azione text-su-azione' : 'bg-superficie text-azione shadow-[inset_0_0_0_1.5px_var(--bordo-campo)]'}`}>
       {(nome ?? '?').slice(0, 1)}
     </span>
   );
@@ -80,8 +80,7 @@ function Classifica({ amiciIds, onVedi, onSegnala, versione }) {
   return (
     <section aria-labelledby="titolo-classifica" className={SCHEDA}>
       <h2 id="titolo-classifica" className="text-sezione font-[650]">Classifica</h2>
-      {/* i due filtri stanno sulla stessa riga già da telefono: la classifica resta in vista */}
-      <div className="grid grid-cols-2 gap-2 tablet:gap-3">
+      <div className="grid gap-3 desktop:grid-cols-2">
         <Segmenti etichetta="Chi vedi" valore={chi} onCambia={setChi} opzioni={[{ valore: 'amici', testo: 'Amici' }, { valore: 'tutti', testo: 'Tutti' }]} />
         <Segmenti etichetta="Punti" valore={quando} onCambia={setQuando} opzioni={[{ valore: 'settimana', testo: 'Settimana' }, { valore: 'sempre', testo: 'Sempre' }]} />
       </div>
@@ -156,7 +155,7 @@ function StudiaCon({ amico, nome, onStudia }) {
   return (
     <Pulsante variante="secondario" disabled={invio} onClick={() => { setInvio(true); Promise.resolve(onStudia(amico)).finally(() => setInvio(false)); }}
       className="!h-11 shrink-0 !px-3.5" aria-label={`Invita ${nome} nella tua stanza a studiare insieme`}>
-      <Icona nome="stanza" size={16} />Invita a studiare
+      <Icona nome="stanza" size={16} /><span>Invita<span className="max-desktop:hidden"> a studiare</span></span>
     </Pulsante>
   );
 }
@@ -198,7 +197,7 @@ function Amicizie({ a, onVedi, onCambia, presenze = [], onStudia }) {
               </span>
               <button type="button" onClick={() => onVedi(r.user_id)} className="grid min-h-11 min-w-0 flex-1 text-left" aria-label={`Vedi l’ospedale di ${r.nome_utente ?? 'questo amico'}`}>
                 <span className="truncate font-bold">{r.nome_utente ?? 'Nome in revisione'}</span>
-                <span className="text-dettaglio leading-snug text-testo-3">{presenzaDi.get(r.user_id)?.testo ?? 'Tocca per vedere il suo ospedale'}</span>
+                <span className="text-dettaglio leading-snug text-testo-3">{presenzaDi.get(r.user_id)?.testo ?? 'Vedi l’ospedale'}</span>
               </button>
               {r.nome_utente && <StudiaCon amico={r.user_id} nome={r.nome_utente} onStudia={onStudia} />}
             </Riga>
@@ -286,7 +285,7 @@ function TraguardiAmici({ amici, invitati }) {
   return (
     <section aria-labelledby="titolo-traguardi-amici" className={SCHEDA}>
       <h2 id="titolo-traguardi-amici" className="text-sezione font-[650]">Traguardi da amico</h2>
-      <ul className="m-0 grid list-none gap-2 p-0 tablet:grid-cols-3 desktop:grid-cols-1">
+      <ul className="m-0 grid list-none gap-2 p-0">
         {t.map((x) => (
           <li key={x.id} className={`flex items-start gap-3 rounded-riga p-3 ${x.ottenuto ? 'bg-tenue' : 'bordo-sottile'}`}>
             <span aria-hidden="true" className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${x.ottenuto ? 'bg-moneta text-[#3A2600]' : 'bordo-sottile text-testo-3'}`}>
@@ -471,7 +470,7 @@ export function Amici({ giocatore, percorso, insieme, stanza = null, onStudia, m
           <div className="grid gap-4 tablet:grid-cols-2 tablet:items-start" style={{ '--dx': `${dx}px` }}>
             <div className="grid content-start gap-4">
               <div role="tabpanel" id="pannello-com-insieme" aria-labelledby="tab-com-insieme" className={`${mostra('insieme')} content-start gap-4`}>
-                {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} titolo="Stanze di studio" nota="Studiando in stanza almeno 25 minuti insieme a un amico, la sessione vale il 10% di punti in più." />}
+                {stanza && <ElencoStanze elenco={stanza.elenco} io={stanza.io} onEntra={stanza.apri} onNuova={stanza.nuova} onRifiuta={stanza.rifiuta} titolo="Stanze di studio" nota="Studiando in stanza almeno 25 minuti insieme a un amico, la sessione vale il 10% di punti in più." />}
                 {insieme && <div id="chi-studia" className="scroll-mt-20"><ChiStudia amici={insieme.amici} conBonus={false} /></div>}
                 {!stanza && !insieme && <p className="rounded-scheda bg-superficie p-4 text-[0.95rem] text-testo-2 shadow-scheda">Le stanze di studio si aprono dopo aver scelto il nome utente.</p>}
                 <QuandoStudi mostra={mostraStudio} notifiche={<InterruttoreNotifiche />} />

@@ -1,6 +1,6 @@
 // Notifiche push di MedlyMate (stanze di studio insieme e amici in Focus).
 // GET  → la chiave pubblica per iscrivere il dispositivo (le chiavi si creano qui al primo uso, in chiavi_push).
-// POST { tipo: 'stanza-invito', stanza, a }  → avvisa l'amico invitato (solo se chi chiama è l'host e l'invito c'è).
+// POST { tipo: 'stanza-invito', stanza, a }  → avvisa l'amico invitato (solo se l'invito l'ha mandato chi chiama).
 // POST { tipo: 'stanza-richiesta', stanza }  → avvisa l'host che chi chiama ha chiesto di entrare.
 // POST { tipo: 'stanza-avvio', stanza }      → avvisa i membri con l'app chiusa che l'host ha iniziato la sessione.
 // POST { tipo: 'stanza-pausa', stanza }      → avvisa l'host che chi chiama propone una pausa.
@@ -67,12 +67,12 @@ async function avvisoStanza(io: string, c: { tipo: string; stanza?: string; a?: 
   const prima = new Date(Date.now() - 2 * 60_000).toISOString();
 
   if (c.tipo === 'stanza-invito') {
-    if (s.host !== io || !c.a || !UUID.test(c.a)) return { inviati: 0 };
-    const { data: inv } = await admin.from('stanza_inviti').select('avvisato').eq('stanza', s.id).eq('a', c.a).maybeSingle();
-    if (!inv || (inv.avvisato && Date.parse(inv.avvisato) > Date.parse(prima))) return { inviati: 0 };
+    if (!c.a || !UUID.test(c.a)) return { inviati: 0 };
+    const { data: inv } = await admin.from('stanza_inviti').select('avvisato, da').eq('stanza', s.id).eq('a', c.a).maybeSingle();
+    if (!inv || (inv.da ?? s.host) !== io || (inv.avvisato && Date.parse(inv.avvisato) > Date.parse(prima))) return { inviati: 0 };
     await admin.from('stanza_inviti').update({ avvisato: new Date().toISOString() }).eq('stanza', s.id).eq('a', c.a);
     const n = await nomeDi(io);
-    const r = await manda([c.a], { titolo: `${n} ti invita a studiare`, testo: 'Entra nella stanza: il Focus lo guida lui, poi studi con lui.', url, tag: `stanza-${s.id}` }, 'stanze');
+    const r = await manda([c.a], { titolo: `${n} ti invita a studiare`, testo: s.fase === 'attesa' ? 'Entra nella stanza: si parte insieme, con lo stesso Focus.' : 'Stanno già studiando: entra e segui lo stesso Focus.', url, tag: `stanza-${s.id}` }, 'stanze');
     return { inviati: r.size };
   }
   if (c.tipo === 'stanza-richiesta') {

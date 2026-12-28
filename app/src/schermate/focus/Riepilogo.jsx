@@ -12,6 +12,7 @@ import { puntiSessioneFinita } from '../../dati/economia.js';
 import { formatoDurata } from '@core/testi.js';
 import { curvaUscita } from '@sistema/movimento.js';
 import { Sigillo } from '../../componenti/base.jsx';
+import { Icona } from '../../componenti/Icona.jsx';
 import { Moneta } from '../../componenti/Moneta.jsx';
 import { Conferma, FPulsante, MarchioFocus, oraDi } from './parti.jsx';
 
@@ -41,8 +42,9 @@ function Segmentato({ valore, onCambia, etichetta }) {
   );
 }
 
-export function Riepilogo({ f, d, nomeDi, onFatto }) {
+export function Riepilogo({ f, d, nomeDi, onFatto, stanza = null }) {
   const s = f.finita;
+  const inStanza = Boolean(stanza?.stato && ['host', 'membro'].includes(stanza.stato.io));
   const r = riepilogo(s);
   const ridotto = useReducedMotion();
   const attivita = r.perAttivita.filter((a) => a.minuti > 0);
@@ -71,6 +73,8 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
   const obiettivo = s.obiettivoMin ? Math.min(100, Math.round((r.studioMin / s.obiettivoMin) * 100)) : null;
   const entra = (i) => (ridotto ? {} : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.32, ease: curvaUscita, delay: 0.05 + i * 0.06 } });
 
+  // in una stanza si sceglie qui se restare per il prossimo turno o uscire: niente altro giro dopo il riepilogo
+  const esciDallaStanza = () => stanza.esci().catch(() => onFatto('Salvata, ma non riesco a uscire dalla stanza: riprova'));
   const completa = () => {
     const minuti = r.studioMin;
     f.completa({ esiti, pagine, chiavePiano: d.chiave, nota });
@@ -158,11 +162,13 @@ export function Riepilogo({ f, d, nomeDi, onFatto }) {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--focus-linea)] bg-[var(--focus-fondo)]/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md">
         <motion.div className="mx-auto grid w-full max-w-sm gap-2" {...entra(3)}>
           {r.studioMin > 0 ? (<>
-            <FPulsante className="h-14 w-full text-[1rem]" onClick={completa}>Completa sessione</FPulsante>
-            <FPulsante variante="testo" className="w-full" onClick={() => setAnnulla(true)}>Non registrare questa sessione</FPulsante>
+            <FPulsante className="h-14 w-full text-[1rem]" onClick={completa}>{inStanza ? 'Salva e resta nella stanza' : 'Salva la sessione'}</FPulsante>
+            {inStanza && <FPulsante variante="secondario" className="w-full" onClick={() => { completa(); esciDallaStanza(); }}><Icona nome="esci" size={18} />Salva ed esci dalla stanza</FPulsante>}
+            <FPulsante variante="testo" className="!h-11 w-full" onClick={() => setAnnulla(true)}>Non registrare questa sessione</FPulsante>
           </>) : (<>
             <p className="text-center text-[0.92rem] text-focus-testo-2">Meno di un minuto di studio: la sessione non viene registrata.</p>
-            <FPulsante className="h-14 w-full text-[1rem]" onClick={() => { f.scarta(); onFatto(null); }}>Chiudi</FPulsante>
+            <FPulsante className="h-14 w-full text-[1rem]" onClick={() => { f.scarta(); onFatto(null); }}>{inStanza ? 'Resta nella stanza' : 'Chiudi'}</FPulsante>
+            {inStanza && <FPulsante variante="secondario" className="w-full" onClick={() => { f.scarta(); esciDallaStanza(); }}><Icona nome="esci" size={18} />Esci dalla stanza</FPulsante>}
           </>)}
         </motion.div>
       </div>

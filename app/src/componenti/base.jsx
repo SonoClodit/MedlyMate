@@ -33,7 +33,7 @@ export function Pulsante({ variante = 'principale', className = '', children, ..
   const ridotto = useReducedMotion();
   const stili = {
     principale: 'bg-azione text-su-azione font-bold px-5',
-    secondario: 'bordo-sottile text-testo-2 font-semibold px-4',
+    secondario: 'shadow-[inset_0_0_0_1px_var(--bordo-campo)] text-testo font-semibold px-4',
     testo: 'text-azione font-semibold px-3',
   }[variante];
   return (

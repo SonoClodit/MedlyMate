@@ -79,7 +79,7 @@ function Settimana({ p, oggi }) {
         return (
           <li key={i} className="grid justify-items-center gap-1">
             <span role="img" aria-label={`${NOMI_GIORNI[i]}: ${futuro ? 'deve ancora arrivare' : fatto ? 'studiato' : 'nessuno studio'}`}
-              className={`grid h-8 w-8 place-items-center rounded-full ${fatto ? 'bg-grafica text-su-azione' : data === oggi ? 'shadow-[inset_0_0_0_2px_var(--grafica)]' : futuro ? 'bordo-sottile opacity-50' : 'bordo-sottile'}`}>
+              className={`grid h-8 w-8 place-items-center rounded-full ${fatto ? 'bg-grafica text-su-azione' : data === oggi ? 'shadow-[inset_0_0_0_2px_var(--grafica)]' : futuro ? 'bordo-sottile' : 'bg-superficie-2 shadow-[inset_0_0_0_1.5px_var(--bordo-campo)]'}`}>
               {fatto && <Icona nome="spunta" size={14} />}
             </span>
             <span className="text-[0.75rem] font-semibold text-testo-3" aria-hidden="true">{g}</span>
@@ -141,7 +141,7 @@ export function SezionePercorso({ p, oggi, onAttiva }) {
 
           <div className="grid gap-2">
             <h3 className="font-sans text-[0.95rem] font-bold tracking-normal">Traguardi <span className="font-semibold text-testo numeri">{p.traguardi.filter((t) => t.ottenuto).length} di {p.traguardi.length}</span></h3>
-            <ul className="m-0 grid list-none gap-2 p-0 tablet:grid-cols-2">
+            <ul className="m-0 grid list-none gap-2 p-0 grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))]">
               {p.traguardi.map((t) => (
                 <li key={t.id} className={`flex items-start gap-3 rounded-riga p-3 ${t.ottenuto ? 'bg-tenue' : 'bordo-sottile'}`}>
                   <span className="mt-0.5 shrink-0"><Timbro pieno={t.ottenuto} size={24} /></span>

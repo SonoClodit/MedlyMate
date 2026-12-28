@@ -6,7 +6,7 @@ import { archiviaSessione, unisciSessioni } from '@core/storico.js';
 import { segnaPagineSessione } from '@core/pagine.js';
 import { CHIAVI, leggi, scrivi, useVersioneDati } from './archivio.js';
 import { oggiLocale } from './tempo.js';
-import { chiudiTurno } from './stanze.js';
+import { chiudiTurno, segnaLibero } from './stanze.js';
 
 const SEGNO_MS = 30_000;
 
@@ -91,6 +91,7 @@ export function useFocus() {
       const record = archiviaSessione(s, { esiti, nota });
       if (record) scrivi(CHIAVI.sessioni, unisciSessioni(leggi(CHIAVI.sessioni, []), [record]));
       if (s.stanza) chiudiTurno(s.stanza.id, s.stanza.turno); // il turno della stanza non si riapre da solo
+      segnaLibero();
       salva(null);
     },
     // "Non registrare": la sessione è annullata e non lascia traccia, anche nei fatti scritti ai cambi di materia.
@@ -102,12 +103,13 @@ export function useFocus() {
         const senza = Object.fromEntries(Object.entries(fatti).filter(([k]) => !k.includes(`|focus|${s.id}|`)));
         if (Object.keys(senza).length !== Object.keys(fatti).length) scrivi(CHIAVI.fatti, senza);
       }
+      segnaLibero();
       salva(null);
     },
     // Stanza: l'host mette in pausa, riprende o termina; nella mia sessione si segna la versione della stanza
     // così la stessa decisione non si applica due volte (src/core/stanza.js).
     versioneStanza: (v) => { const s = leggi(CHIAVI.focus, null); if (s?.stanza && typeof v === 'number') salva({ ...s, stanza: { ...s.stanza, versione: Math.max(v, s.stanza.versione) } }); },
     // Esco dalla stanza ma continuo a studiare da solo
-    stacca: () => { const s = leggi(CHIAVI.focus, null); if (s?.stanza) salva({ ...s, stanza: null }); },
+    stacca: () => { const s = leggi(CHIAVI.focus, null); if (s?.stanza && s.stato !== 'finita') salva({ ...s, stanza: null }); },
   };
 }

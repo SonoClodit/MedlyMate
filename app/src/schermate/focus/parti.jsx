@@ -32,8 +32,9 @@ export function MarchioFocus({ piccolo = false }) {
 export function FPulsante({ variante = 'principale', className = '', children, ...resto }) {
   const stili = {
     principale: 'bg-focus-accento text-[#0B1511] font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_12px_26px_-12px_rgba(0,0,0,0.85)]', // emerge con un'ombra, senza alone colorato
-    secondario: 'text-focus-testo font-semibold shadow-[inset_0_0_0_1px_var(--focus-linea)] hover:bg-white/5',
-    testo: 'text-focus-testo-2 font-semibold hover:text-focus-testo',
+    secondario: 'bg-focus-elevata text-focus-testo font-bold shadow-[inset_0_0_0_1.5px_var(--focus-bordo-campo)] hover:bg-[#1D4544]', // pieno e con bordo ≥ 3:1: si vede che è un pulsante
+    pericolo: 'bg-focus-elevata text-[#F4A98E] font-bold shadow-[inset_0_0_0_1.5px_#B4694F] hover:bg-[#1D4544]',
+    testo: 'text-focus-testo font-semibold hover:bg-white/5',
   }[variante];
   return (
     <button type="button" className={`focus-premi inline-flex h-12 min-w-11 items-center justify-center gap-2 rounded-full px-5 text-[0.95rem] disabled:opacity-50 ${stili} ${className}`} {...resto}>
@@ -42,19 +43,20 @@ export function FPulsante({ variante = 'principale', className = '', children, .
   );
 }
 
-export function TastoTondo({ etichetta, onClick, grande = false, attivo = false, avviso = false, children, sotto }) {
+// I comandi della sessione: tre tasti larghi con icona e nome dentro, affiancati. tipo: 'normale' | 'guida' (il
+// principale, chiaro) | 'riprendi' (verde) | 'conferma' (secondo tocco di Termina).
+const COMANDI = {
+  normale: 'bg-focus-elevata text-focus-testo shadow-[inset_0_0_0_1.5px_var(--focus-bordo-campo)] hover:bg-[#1D4544]',
+  guida: 'bg-focus-testo text-[#0B1511]',
+  riprendi: 'bg-focus-accento text-[#0B1511]',
+  conferma: 'bg-[#EE9677] text-[#0B1511]',
+};
+export function TastoComando({ etichetta, onClick, tipo = 'normale', icona, children }) {
   return (
-    <div className="grid justify-items-center gap-2">
-      <div className="grid h-[84px] place-items-center">
-      <button type="button" onClick={onClick} aria-label={etichetta}
-        className={`focus-premi grid place-items-center rounded-full transition-colors duration-300 ${grande
-          ? `h-[84px] w-[84px] ${attivo ? 'bg-focus-accento text-[#0B1511] shadow-[0_16px_40px_-14px_rgba(54,217,149,0.7)]' : 'bg-focus-testo text-[#0B1511]'}`
-          : avviso ? 'h-14 w-14 bg-[#EE9677] text-[#0B1511]' : 'h-14 w-14 bg-[var(--focus-tasto)] text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)] hover:bg-white/10'}`}>
-        {children}
-      </button>
-      </div>
-      {sotto && <span aria-live="polite" className={`text-[0.75rem] font-semibold ${avviso ? 'text-[#EE9677]' : 'text-focus-testo-2'}`}>{sotto}</span>}
-    </div>
+    <button type="button" onClick={onClick} aria-label={etichetta}
+      className={`focus-premi grid h-[72px] min-w-0 place-content-center justify-items-center gap-1 rounded-[22px] px-1.5 text-[0.92rem] font-bold leading-tight transition-colors duration-300 ${COMANDI[tipo]}`}>
+      {icona}<span aria-live="polite">{children}</span>
+    </button>
   );
 }
 
@@ -91,8 +93,9 @@ export function FoglioScuro({ titolo, onChiudi, children, largo = false }) {
 }
 
 // Dialogo di conferma centrato (modale: resta al centro, scala leggera).
+// altre: scelte in più tra la principale e "no" [{ testo, onClick, pericolo }]; occupato le blocca, errore sotto il testo.
 // basso: in fondo allo schermo, con il velo più chiaro, così dietro si vedono quadrante e luce
-export function Conferma({ titolo, children, onSi, onNo, onEsc = onNo ?? onSi, si, no, pericolo = false, basso = false }) {
+export function Conferma({ titolo, children, onSi, onNo, onEsc = onNo ?? onSi, si, no, pericolo = false, basso = false, altre = [], occupato = false, errore = null }) {
   const ridotto = useReducedMotion();
   const pannello = useRef(null);
   const esci = useRef(onEsc);
@@ -112,8 +115,10 @@ export function Conferma({ titolo, children, onSi, onNo, onEsc = onNo ?? onSi, s
         className="focus-scheda grid w-full max-w-[420px] gap-4 rounded-foglio p-6 text-focus-testo">
         <h2 id="conferma-titolo" className="text-sezione font-[650]">{titolo}</h2>
         <div className="text-[0.95rem] text-focus-testo-2">{children}</div>
+        {errore && <p role="alert" className="text-[0.9rem] font-semibold text-[#FF8F5E]">{errore}</p>}
         <div className="grid gap-2" data-azioni>
-          <FPulsante className={`!h-auto min-h-12 py-2 text-center ${pericolo ? '!bg-[#EE9677]' : ''}`} onClick={onSi}>{si}</FPulsante>
+          <FPulsante className={`!h-auto min-h-12 py-2 text-center ${pericolo ? '!bg-[#EE9677]' : ''}`} disabled={occupato} onClick={onSi}>{si}</FPulsante>
+          {altre.map((x) => <FPulsante key={x.testo} variante={x.pericolo ? 'pericolo' : 'secondario'} className="!h-auto min-h-12 py-2 text-center" disabled={occupato} onClick={x.onClick}>{x.testo}</FPulsante>)}
           {no && <FPulsante variante="testo" onClick={onNo}>{no}</FPulsante>}
         </div>
       </motion.div>
@@ -124,22 +129,23 @@ export function Conferma({ titolo, children, onSi, onNo, onEsc = onNo ?? onSi, s
 // Avviso breve in alto (salvataggio, cambio attività), annunciato ai lettori di schermo.
 export function Avviso({ testo }) {
   return (
-    <motion.p role="status" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8, transition: { duration: 0.16 } }}
+    <motion.p role="status" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8, transition: { duration: 0.16 } }}
       transition={{ duration: 0.24, ease: curvaUscita }}
-      className="focus-vetro pointer-events-none fixed bottom-[max(24px,calc(env(safe-area-inset-bottom)+12px))] left-1/2 z-50 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-full px-4 py-2.5 text-center text-[0.88rem] font-semibold text-focus-testo">
+      className="pointer-events-none fixed top-[calc(max(12px,env(safe-area-inset-top))+52px)] left-1/2 z-50 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-[20px] bg-focus-testo px-4 py-2.5 text-center text-[0.9rem] font-bold text-[#0B1511] shadow-[0_12px_30px_-10px_rgba(0,0,0,0.9)]">
       {testo}
     </motion.p>
   );
 }
 
-// Uscita da Focus, ben visibile: pillola piena con icona e testo. La sessione aperta continua in background.
-export function TastoEsci({ onClick, sessione = false }) {
+// Uscita da Focus, ben visibile: pillola piena con icona e testo. Con una sessione aperta o in una stanza si chiama
+// "Riduci": si torna all'app e tutto continua (non si confonde con "Esci" dalla stanza). resta: cosa continua.
+export function TastoEsci({ onClick, sessione = false, resta = 'la sessione continua' }) {
   return (
-    <button type="button" onClick={onClick} aria-label={sessione ? 'Esci da Focus, la sessione continua' : 'Esci da Focus'}
+    <button type="button" onClick={onClick} aria-label={sessione ? `Riduci Focus, ${resta}` : 'Esci da Focus'}
       className="focus-premi inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-focus-elevata pl-3 pr-4 text-[0.9rem] font-bold text-focus-testo shadow-[inset_0_0_0_1px_rgba(247,248,245,0.22),0_8px_20px_-10px_rgba(0,0,0,0.8)] transition-colors hover:bg-[#24402F]">
       <Icona nome="indietro" size={18} className="text-focus-accento" />
-      <span>Esci<span className="hidden tablet:inline"> da Focus</span></span>
-      {sessione && <span className="hidden text-[0.78rem] font-semibold text-focus-testo-2 tablet:inline">· la sessione continua</span>}
+      {sessione ? <span>Riduci</span> : <span>Esci<span className="hidden tablet:inline"> da Focus</span></span>}
+      {sessione && <span className="hidden text-[0.78rem] font-semibold text-focus-testo-2 tablet:inline">· {resta}</span>}
     </button>
   );
 }

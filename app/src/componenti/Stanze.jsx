@@ -7,12 +7,12 @@ import { Icona } from './Icona.jsx';
 import { TastoChiudi } from './base.jsx';
 
 // elenco: righe di stanze_per_me; onEntra(voce, azione) con azione 'entra' | 'chiedi'
-export function ElencoStanze({ elenco = [], io = null, onEntra, onNuova, scuro = false, titolo = 'Studia con gli amici', conNuova = true, nota = null }) {
+export function ElencoStanze({ elenco = [], io = null, onEntra, onNuova, onRifiuta = null, scuro = false, titolo = 'Studia con gli amici', conNuova = true, nota = null }) {
   const altre = elenco.filter((s) => s.mio !== 'membro');
   const mia = elenco.find((s) => s.mio === 'membro');
   if (!conNuova && !elenco.length) return null;
   const tasto = (principale) => `inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[0.9rem] font-bold ${scuro
-    ? (principale ? 'focus-premi bg-focus-accento text-[#0B1511]' : 'focus-premi text-focus-testo shadow-[inset_0_0_0_1px_var(--focus-linea)] hover:bg-white/5')
+    ? (principale ? 'focus-premi bg-focus-accento text-[#0B1511]' : 'focus-premi bg-focus-elevata text-focus-testo shadow-[inset_0_0_0_1.5px_var(--focus-bordo-campo)]')
     : (principale ? 'bg-azione text-su-azione' : 'text-azione bordo-sottile')}`;
   const secondario = scuro ? 'text-focus-testo-2' : 'text-testo-3';
   return (
@@ -35,7 +35,10 @@ export function ElencoStanze({ elenco = [], io = null, onEntra, onNuova, scuro =
                   <span className="font-bold [overflow-wrap:anywhere]">{s.mio === 'membro' ? (s.host === io ? 'La tua stanza' : `Stanza di ${s.nome_host} · ci sei`) : `${s.nome_host} ha aperto una stanza`}</span>
                   <span className={`text-dettaglio ${secondario}`}>{v.stato} · {v.nota}</span>
                 </span>
-                {v.azione && <button type="button" className={`${tasto(s.mio !== 'su_richiesta')} ml-auto`} onClick={() => onEntra(s, v.azione.id)}>{v.azione.testo}</button>}
+                <span className="ml-auto flex flex-wrap gap-2">
+                {s.mio === 'invitato' && onRifiuta && <button type="button" className={tasto(false)} aria-label={`No, grazie: rifiuta l’invito nella stanza di ${s.nome_host}`} onClick={() => onRifiuta(s)}>No, grazie</button>}
+                {v.azione && <button type="button" className={tasto(s.mio !== 'su_richiesta')} onClick={() => onEntra(s, v.azione.id)}>{v.azione.testo}</button>}
+                </span>
               </li>
             );
           })}
@@ -58,8 +61,8 @@ export function AvvisoStanza({ avviso, onEntra, onChiudi }) {
           className="fixed inset-x-3 top-[max(10px,env(safe-area-inset-top))] z-[60] mx-auto flex max-w-[480px] items-center gap-3 rounded-scheda bg-azione p-2.5 pl-4 text-su-azione shadow-scheda">
           <Icona nome="stanza" size={22} className="shrink-0" />
           <span className="grid min-w-0 flex-1 leading-tight">
-            <span className="truncate font-bold">{avviso.tipo === 'accolto' ? `Sei nella stanza di ${avviso.voce.nome_host}` : `${avviso.voce.nome_host} ti invita a studiare`}</span>
-            <span className="truncate text-dettaglio opacity-85">{avviso.tipo === 'accolto' ? 'Ti ha fatto entrare' : 'Nella sua stanza, con lo stesso Focus'}</span>
+            <span className="line-clamp-2 font-bold [overflow-wrap:anywhere]">{avviso.tipo === 'accolto' ? `Sei nella stanza di ${avviso.voce.nome_host}` : `${avviso.voce.invitato_da ?? avviso.voce.nome_host} ti invita a studiare`}</span>
+            <span className="text-dettaglio opacity-85">{avviso.tipo === 'accolto' ? 'Ti ha fatto entrare' : avviso.voce.fase === 'attesa' ? 'Si parte insieme' : 'Stanno già studiando'}</span>
           </span>
           <button type="button" onClick={onEntra} className="inline-flex h-11 shrink-0 items-center rounded-full bg-su-azione px-4 font-bold text-azione">{avviso.tipo === 'accolto' ? 'Apri' : 'Entra'}</button>
           <TastoChiudi onClick={onChiudi} etichetta="Chiudi l’avviso" tono="azione" size={18} />

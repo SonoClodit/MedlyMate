@@ -25,7 +25,7 @@ import { useGiocatore, usaInvito, chiInvita, cacheGiocatore } from './dati/gioco
 import { useStudioInsieme } from './dati/insieme.js';
 import { useNovita } from './dati/novita.js';
 import { PannelloNovita, ToastNovita } from './componenti/Novita.jsx';
-import { useStanze, useStanza, useSincroStanza, statoLocale, creaStanza, entraInStanza, esciDaStanza, invitaInStanza, rispondiRichiesta, impostaAccesso, comandaStanza, proponiPausa, finisciTurno, lasciaProposta, scegliAttivitaStanza, dimenticaStanza, riapriTurno } from './dati/stanze.js';
+import { useStanze, useStanza, useSincroStanza, statoLocale, creaStanza, entraInStanza, esciDaStanza, chiudiStanza, invitaInStanza, rispondiRichiesta, impostaAccesso, comandaStanza, proponiPausa, finisciTurno, lasciaProposta, scegliAttivitaStanza, dimenticaStanza, riapriTurno } from './dati/stanze.js';
 import { AvvisoStanza } from './componenti/Stanze.jsx';
 import { FoglioNotifiche, useStatoNotifiche } from './componenti/Notifiche.jsx';
 import { StatoRete } from './componenti/StatoRete.jsx';
@@ -286,6 +286,7 @@ function AppPrincipale({ onEsci }) {
   const attivitaPredefinita = prossima ? { esameId: prossima.esameId, argomento: prossima.etichetta, bloccoId: prossima.id } : null;
   const eventoStanza = useSincroStanza({ id: idStanza, stato: st.stato, chiusa: st.chiusa, scartoMs: st.scarto, attivitaPredefinita });
   const [avvisoFocus, setAvvisoFocus] = useState(null);
+  const dilloStanza = (testo) => { if (location.hash === '#focus') setAvvisoFocus({ testo, quando: Date.now() }); else avvisa(testo); };
   useEffect(() => {
     if (!eventoStanza) return;
     const guida = st.stato?.io === 'host';
@@ -298,35 +299,50 @@ function AppPrincipale({ onEsci }) {
       staccata: 'Non sei più nella stanza: la sessione continua da sola',
     }[eventoStanza.tipo];
     if (eventoStanza.tipo === 'avviata' && location.hash !== '#focus') location.hash = '#focus';
-    if (t) { if (location.hash === '#focus') setAvvisoFocus({ testo: t, quando: eventoStanza.quando }); else avvisa(t); }
+    if (t) dilloStanza(t);
   }, [eventoStanza?.quando]); // eslint-disable-line react-hooks/exhaustive-deps
+  // chi guidava è uscito e la guida è passata a me
+  const ruoloPrima = useRef(null);
+  useEffect(() => {
+    if (ruoloPrima.current === `${idStanza}|membro` && st.stato?.io === 'host') dilloStanza('Ora guidi tu la stanza: inizio, pause e fine valgono per tutti');
+    ruoloPrima.current = st.stato ? `${idStanza}|${st.stato.io}` : null;
+  }, [idStanza, st.stato?.io]); // eslint-disable-line react-hooks/exhaustive-deps
   const apriStanza = async (voce) => {
     try {
       const r = await entraInStanza(voce.id);
       stanze.ricarica();
-      if (r === 'entrato') { location.hash = '#focus'; return; }
-      avvisa({
+      if (r === 'entrato') {
+        location.hash = '#focus';
+        if (f.sessione && f.sessione.stanza?.id !== voce.id) setAvvisoFocus({ testo: 'Sei nella stanza: chiudi la sessione che hai aperta per seguirla', quando: Date.now() });
+        return;
+      }
+      dilloStanza({
         richiesta: `Hai chiesto di entrare${voce.nome_host ? ` a ${voce.nome_host}` : ''}: ti avviso quando ti fa entrare`,
         rifiutata: 'Questa volta non ti ha fatto entrare',
         piena: 'La stanza è piena',
-        non_trovata: 'Questa stanza non c’è più',
+        non_trovata: 'Questa stanza non c’è più, o serve un invito per entrare',
       }[r] ?? 'Non è andata: riprova tra poco');
-    } catch { avvisa('Non riesco a raggiungere la stanza: controlla la connessione'); }
+    } catch { dilloStanza('Non riesco a raggiungere la stanza: controlla la connessione'); }
   };
   const nuovaStanza = async (invitati = []) => {
     try {
-      if (idStanza && st.stato?.io === 'host') await Promise.all(invitati.map((a) => invitaInStanza(idStanza, a)));
+      if (idStanza && ['host', 'membro'].includes(st.stato?.io)) await Promise.all(invitati.map((a) => invitaInStanza(idStanza, a)));
       else await creaStanza({ invitati });
       stanze.ricarica();
       location.hash = '#focus';
-    } catch { avvisa('Non riesco ad aprire la stanza: riprova tra poco'); }
+    } catch { dilloStanza('Non riesco ad aprire la stanza: riprova tra poco'); }
   };
+  const lasciata = () => { f.stacca(); dimenticaStanza(); stanze.togli(idStanza); stanze.ricarica(); };
   const stanza = conStanze ? {
     id: idStanza, stato: st.stato, scarto: st.scarto, collegato: st.collegato, chiusa: st.chiusa, io: utente()?.id ?? null,
     elenco: stanze.elenco, apri: apriStanza, nuova: () => nuovaStanza(),
     attivita: statoLocale().attivita ?? attivitaPredefinita, scegliAttivita: scegliAttivitaStanza,
     comanda: async (a) => { const v = await comandaStanza(idStanza, a); st.ricarica(); return v; },
-    esci: async () => { await esciDaStanza(idStanza).catch(() => {}); dimenticaStanza(); stanze.ricarica(); },
+    // se il server non risponde si resta dentro (l'errore lo mostra chi chiama): prima sembrava di uscire e si rientrava da soli
+    dimentica: () => lasciata(),
+    esci: async () => { await esciDaStanza(idStanza); lasciata(); },
+    chiudi: async () => { if (!(await chiudiStanza(idStanza))) throw new Error('Ora la stanza la guida un altro'); lasciata(); },
+    rifiuta: (voce) => esciDaStanza(voce.id).then(() => stanze.togli(voce.id)).catch(() => dilloStanza('Non riesco a raggiungere la stanza: riprova')),
     invita: (u) => invitaInStanza(idStanza, u).finally(st.ricarica),
     rispondi: (u, si) => rispondiRichiesta(idStanza, u, si).finally(st.ricarica),
     accesso: (v) => impostaAccesso(idStanza, v).finally(st.ricarica),
@@ -347,11 +363,6 @@ function AppPrincipale({ onEsci }) {
     navigator.serviceWorker?.addEventListener('message', messaggio);
     return () => navigator.serviceWorker?.removeEventListener('message', messaggio);
   }, [conStanze]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { // l'avviso d'invito resta 30 secondi
-    if (!stanze.avviso) return undefined;
-    const t = setTimeout(stanze.chiudiAvviso, 30_000);
-    return () => clearTimeout(t);
-  }, [stanze.avviso?.quando]); // eslint-disable-line react-hooks/exhaustive-deps
   // Invito aperto da un link: con il profilo di gioco si diventa subito amici; senza, prima si sceglie il nome utente.
   const invito = leggi(CHIAVI.invito, null);
   const [chiInvitaNome, setChiInvitaNome] = useState(null);
@@ -389,6 +400,7 @@ function AppPrincipale({ onEsci }) {
     setNonOra(n);
     try { localStorage.setItem('medlymate.notificheNonOra', JSON.stringify(n)); } catch { /* resta per questa apertura */ }
   };
+  // Un invito in stanza in alto ha la precedenza: sotto un foglio non si potrebbe toccare.
   // Primo accesso su questo dispositivo: Home, notifiche, check-in, in quest'ordine e una sola volta
   // (decide src/core/sequenzaPopup.js; lo stato resta solo sul dispositivo).
   const [seq, setSeq] = useState(() => { try { return JSON.parse(localStorage.getItem('medlymate.sequenzaPopup')) ?? {}; } catch { return {}; } });
@@ -408,7 +420,7 @@ function AppPrincipale({ onEsci }) {
     giorno: oggi,
   };
   const sequenzaPronta = Boolean(d.imp.configurato) && notifiche.stato !== null;
-  const passoSequenza = sequenzaPronta && vista !== 'focus' && !foglioHome && !checkin && (vista === 'oggi' || prossimoFoglio(statoSequenza) !== 'checkin') ? prossimoFoglio(statoSequenza) : null; // il check-in si apre solo in Oggi
+  const passoSequenza = sequenzaPronta && !stanze.avviso && vista !== 'focus' && !foglioHome && !checkin && (vista === 'oggi' || prossimoFoglio(statoSequenza) !== 'checkin') ? prossimoFoglio(statoSequenza) : null; // il check-in si apre solo in Oggi
   const sospesi = fogliSospesi(statoSequenza);
   // invito da link senza profilo di gioco: il foglio del nome arriva dopo la sequenza del primo accesso
   useEffect(() => {
@@ -430,21 +442,28 @@ function AppPrincipale({ onEsci }) {
   const [propostoIl, setPropostoIl] = useState(() => { try { return localStorage.getItem('medlymate.checkinProposto'); } catch { return null; } });
   const daChiedere = Boolean(d.imp.configurato) && d.conAppelli && oraMin < 22 * 60 && serveCheckin(d.imp.perGiorno, oggi) && propostoIl !== oggi;
   useEffect(() => {
-    if (!daChiedere || vista !== 'oggi' || foglioHome || passoSequenza || notifiche.stato === null) return undefined;
+    if (!daChiedere || stanze.avviso || vista !== 'oggi' || foglioHome || passoSequenza || notifiche.stato === null) return undefined;
     const t = setTimeout(() => {
       setCheckin(true); setPropostoIl(oggi);
       try { localStorage.setItem('medlymate.checkinProposto', oggi); } catch { /* resta per questa visita */ }
     }, 600);
     return () => clearTimeout(t);
-  }, [daChiedere, vista, foglioHome, oggi, passoSequenza, notifiche.stato]);
+  }, [daChiedere, vista, foglioHome, oggi, passoSequenza, notifiche.stato, stanze.avviso]);
   // Riepilogo della settimana: una volta, domenica dalle 17 o lunedì e martedì, dopo il check-in e mai in Focus
   const [riepilogo, setRiepilogo] = useState(null); // lunedì della settimana mostrata
   const riepilogoAuto = riepilogoDaAprire({ oggi, oraMin, configurato: Boolean(d.imp.configurato) });
   useEffect(() => {
-    if (!riepilogoAuto || sospesi || checkin || daChiedere || foglioHome || foglioGioco || vista === 'focus') return undefined;
+    if (!riepilogoAuto || stanze.avviso || sospesi || checkin || daChiedere || foglioHome || foglioGioco || vista === 'focus') return undefined;
     const t = setTimeout(() => setRiepilogo(riepilogoAuto), 1200);
     return () => clearTimeout(t);
-  }, [riepilogoAuto, sospesi, checkin, daChiedere, foglioHome, foglioGioco, vista]);
+  }, [riepilogoAuto, sospesi, checkin, daChiedere, foglioHome, foglioGioco, vista, stanze.avviso]);
+  // L'avviso d'invito resta 30 secondi. Se è già aperto un foglio (check-in, riepilogo…) aspetta che si chiuda: sotto non si toccherebbe
+  const invitoCoperto = Boolean(checkin || riepilogo || foglioHome || foglioGioco);
+  useEffect(() => {
+    if (!stanze.avviso || invitoCoperto) return undefined;
+    const t = setTimeout(stanze.chiudiAvviso, 30_000);
+    return () => clearTimeout(t);
+  }, [stanze.avviso?.quando, invitoCoperto]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const apri = (e) => setRiepilogo(e.detail);
     window.addEventListener('medlymate:riepilogo', apri);
@@ -514,7 +533,7 @@ function AppPrincipale({ onEsci }) {
           <motion.main key={mostrata} id="contenuto" tabIndex={-1} custom={cambio}
             variants={variantiPagina(ridotto)}
             initial="entra" animate="visibile" exit="esce"
-            className={`gutter mx-auto w-full pb-[calc(120px+env(safe-area-inset-bottom))] outline-none tablet:pb-16 tablet:pt-6 max-w-[1280px]`}>
+            className={`gutter mx-auto w-full pb-[calc(120px+env(safe-area-inset-bottom))] pt-2 outline-none tablet:pb-16 tablet:pt-6 max-w-[1280px]`}>
             {(inFocus ? ultima.current : vista) === 'amici' && gioco ? (
               <Suspense fallback={<Attesa />}><Amici giocatore={giocatore} percorso={percorso} insieme={insieme} stanza={stanza} onStudia={(id) => nuovaStanza([id])} mostraStudio={d.imp.mostraStudio !== false} onInvita={() => setFoglioInvita(true)} /></Suspense>
             ) : ['ospedale', 'amici'].includes(inFocus ? ultima.current : vista) && gioco ? (
@@ -567,7 +586,7 @@ function AppPrincipale({ onEsci }) {
       </AnimatePresence>
       <AnimatePresence>{foglioHome && <FoglioInstalla oggi={oggi} conScelte={foglioHome === 'proposta'} onChiudi={() => setFoglioHome(null)} />}</AnimatePresence>
     </div>
-    <AvvisoStanza avviso={stanze.avviso} onEntra={() => { const v = stanze.avviso.voce; stanze.chiudiAvviso(); apriStanza(v); }} onChiudi={stanze.chiudiAvviso} />
+    <AvvisoStanza avviso={invitoCoperto ? null : stanze.avviso} onEntra={() => { const v = stanze.avviso.voce; stanze.chiudiAvviso(); apriStanza(v); }} onChiudi={stanze.chiudiAvviso} />
     <AnimatePresence>
       {inFocus && <PassaggioFocus key="focus"><Focus f={f} d={d} nomeDi={nomeDi} onEsci={esciDaFocus} insieme={gioco && giocatore.profilo ? insieme : null} stanza={stanza} avvisoEsterno={avvisoFocus} /></PassaggioFocus>}
     </AnimatePresence>

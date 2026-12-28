@@ -131,7 +131,7 @@ function OreNonBastano({ gruppi, calcolo, chiave, oggi, onAppello }) {
         {scoperti.map((x) => (
           <Pulsante key={x.e.id} variante="secondario" className="!h-auto min-h-11 !whitespace-normal !px-4 !py-2 !text-[0.88rem]" onClick={() => onAppello(x.g)}>Cambia appello di {x.nome}</Pulsante>
         ))}
-        <a href="#profilo-ore" className="inline-flex min-h-11 items-center rounded-full bg-superficie-2 px-4 text-[0.88rem] font-semibold text-testo no-underline">Aumenta le ore</a>
+        <a href="#profilo-ore" className="inline-flex min-h-11 items-center rounded-full px-4 text-[0.88rem] font-semibold text-testo no-underline shadow-[inset_0_0_0_1px_var(--bordo-campo)]">Aumenta le ore</a>
         {scelta && <Pulsante variante="secondario" className="!h-11 !px-4 !text-[0.88rem]" onClick={() => dai(null)}>Togli la priorità</Pulsante>}
       </div>
     </section>
@@ -377,10 +377,10 @@ function AnnoLibretto({ imp, anno, oggi }) {
 function AppelliConAmici({ imp, condividi }) {
   const cambia = (v) => scrivi(CHIAVI.impostazioni, { ...leggi(CHIAVI.impostazioni, {}), condividiAppelli: v });
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-riga bg-superficie-2 p-3 pl-4">
+    <label className="flex cursor-pointer items-center justify-between gap-4">
       <span className="grid gap-0.5">
-        <span className="font-bold">Appelli con gli amici del {nomeAnno(imp.anno)}</span>
-        <span className="text-dettaglio text-testo-3">Condividi solo esame e data degli appelli che inserisci; in cambio vedi quelli dei tuoi amici e li aggiungi con un tocco.</span>
+        <span className="text-[0.95rem] font-semibold">Scambia le date con gli amici del {nomeAnno(imp.anno)}</span>
+        <span className="text-dettaglio text-testo-3">Condividi solo esame e data. In cambio vedi le date dei tuoi amici e le aggiungi con un tocco.</span>
       </span>
       <Interruttore role="switch" checked={condividi} onChange={(e) => cambia(e.target.checked)} />
     </label>
@@ -486,7 +486,7 @@ function UnisciModuli({ esame, gruppi, chiave }) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Piano esami: un gruppo per insegnamento (esame unico o moduli), con le ore e la data dell'appello.
-const LIVELLI = ['Avvio', 'In corso', 'Consolidato', 'Pronto'];
+const LIVELLI = ['all’inizio', 'in corso', 'consolidata', 'pronta'];
 const livelloDi = (quota) => (quota >= 1 ? 3 : quota >= 0.6 ? 2 : quota >= 0.25 ? 1 : 0);
 const FILTRI = [['tutti', 'Tutti'], [1, '1° sem.'], [2, '2° sem.'], ['annuale', 'Annuali']];
 const MOSTRA_ALTRI = 5;
@@ -510,14 +510,6 @@ function RipassoCorto({ parti }) {
 const sommaGruppo = (g) => g.parti.reduce((t, e) => ({ fatti: t.fatti + e.fattiMin, piano: t.piano + e.pianificatiMin, fabb: t.fabb + e.fabbisognoMin, manc: t.manc + e.mancantiMin }), { fatti: 0, piano: 0, fabb: 0, manc: 0 });
 const conDataDi = (g) => g.parti.filter((e) => e.stato === 'in-linea' || e.stato === 'a-rischio');
 const vicino = (g) => [...conDataDi(g)].sort((a, b) => a.data.localeCompare(b.data))[0];
-
-function PillolaNumero({ valore, etichetta, tono }) {
-  return (
-    <p className={`m-0 inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.88rem] font-semibold ${tono === 'recupero' ? 'bg-[color-mix(in_srgb,var(--recupero)_16%,transparent)] text-recupero' : 'bg-superficie-2 text-testo-2'}`}>
-      <b className="font-display text-[1.1rem] numeri">{valore}</b>{etichetta}
-    </p>
-  );
-}
 
 // La quota di oggi delle parti di un insegnamento: «Oggi 45 min di 2 h».
 function QuotaOggi({ parti, materie }) {
@@ -569,20 +561,16 @@ function SchedaEsame({ g, onConfigura, focus, materie = [] }) {
             etichetta={`${ore(t.fatti)} fatte, ${ore(t.piano)} nel piano, ${ore(t.manc)} non pianificate, su ${ore(t.fabb)}`} />
           <p className="flex flex-wrap gap-x-3 text-dettaglio font-semibold text-testo-3 numeri">
             <span><b className="text-testo-2">{ore(t.fatti)}</b> su {ore(t.fabb)}</span>
-            <span>{pct}%</span>
+            <span>{pct}% · preparazione {LIVELLI[liv]}</span>
             {t.manc > 0 && <span className="text-recupero">{ore(t.manc)} non pianificate</span>}
           </p>
           {conDataDi(g).some((e) => e.minimoRidotto) && <p className="text-dettaglio text-testo-2">Sessioni più corte del consigliato, per farci stare tutte le ore.</p>}
           <QuotaOggi parti={conDataDi(g)} materie={materie} />
           <RipassoCorto parti={conDataDi(g)} />
         </div>
-        <div className="flex items-center gap-2" role="img" aria-label={`Livello di preparazione: ${LIVELLI[liv]}`}>
-          <span className="flex gap-1" aria-hidden="true">{LIVELLI.map((l, i) => <span key={l} className={`h-1.5 w-6 rounded-full ${i <= liv ? 'bg-grafica' : 'bg-traccia'}`} />)}</span>
-          <span className="text-dettaglio font-semibold text-testo-3">{LIVELLI[liv]}</span>
-        </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Pulsante variante="secondario" className="!h-11 !px-4 !text-[0.88rem]" onClick={onConfigura} aria-label={`Configura ${nome}`}><Icona nome="regola" size={16} />Configura</Pulsante>
+        <Pulsante variante="secondario" className="!h-11 !px-4 !text-[0.88rem]" onClick={onConfigura} aria-label={`Data e ore di ${nome}`}><Icona nome="regola" size={16} />Data e ore</Pulsante>
         {focus && <PulsanteFocus esameId={p.id} nome={nome} etichetta="Focus" />}
       </div>
     </motion.li>
@@ -605,7 +593,7 @@ function RigaDaPianificare({ g, onData }) {
   );
 }
 
-// Pannello "Configura esame": appelli e moduli, stima delle ore con studio pregresso. Si salva da solo
+// Pannello "Data e ore": appelli e moduli, stima delle ore con studio pregresso. Si salva da solo
 // a ogni modifica: "Salva modifiche" conferma e chiude. "Ho superato l'esame" apre il voto in cima.
 function ConfiguraEsame({ g, chiave, oggi, onChiudi }) {
   const [superato, setSuperato] = useState(false);
@@ -619,11 +607,11 @@ function ConfiguraEsame({ g, chiave, oggi, onChiudi }) {
   );
   const partiConData = g.parti.filter((e) => e.stato !== 'passato');
   return (
-    <Drawer titolo="Configura esame" soprattitolo={nome} sottotitolo={`${cfu(g.esame.cfu)} CFU`} onChiudi={onChiudi}
+    <Drawer titolo="Data e ore" soprattitolo={nome} sottotitolo={`${cfu(g.esame.cfu)} CFU`} onChiudi={onChiudi}
       piede={(
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Pulsante variante="secondario" className="!h-11 !px-4 !text-[0.88rem]" onClick={() => setSuperato(true)} disabled={superato}><Icona nome="spunta" size={16} />Ho superato l’esame</Pulsante>
-          <Pulsante className="!h-11" onClick={() => onChiudi('Modifiche salvate')}>Salva modifiche</Pulsante>
+          <Pulsante className="!h-11" onClick={() => onChiudi()}>Fatto</Pulsante>
         </div>
       )}>
       <div className="grid gap-5">
@@ -749,7 +737,6 @@ export function Esami({ d, oggi }) {
   const inPrep = gruppi.filter((g) => conDataDi(g).length);
   const daSegnare = gruppi.flatMap((g) => g.parti.filter((e) => e.stato === 'passato').map((e) => ({ g, e })));
   const daPian = gruppi.filter((g) => !conDataDi(g).length && !g.parti.some((e) => e.stato === 'passato'));
-  const aRischio = inPrep.filter((g) => conDataDi(g).some((e) => e.stato === 'a-rischio')).length;
   const filtrati = daPian.filter((g) => filtro === 'tutti' || g.semestre === filtro);
   const visibili = espansa ? filtrati : filtrati.slice(0, MOSTRA_ALTRI);
 
@@ -816,13 +803,12 @@ export function Esami({ d, oggi }) {
             <h2 id="titolo-piano" className={SEZIONE}>Piano esami</h2>
             <p className="m-0 max-w-[60ch] text-[0.92rem] text-testo-2">Metti la data di un appello: vedi quante ore servono per quell’esame.</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {corrente && aRischio > 0 && <PillolaNumero valore={aRischio} etichetta="a rischio" tono="recupero" />}
-            <Pulsante className="!h-11" onClick={() => setModale({ id: null })}><Icona nome="piu" size={18} />Aggiungi appello</Pulsante>
-          </div>
+          <Pulsante className="!h-11" onClick={() => setModale({ id: null })}><Icona nome="piu" size={18} />Aggiungi appello</Pulsante>
         </div>
 
-        <div role="group" aria-label="Anno del piano esami" className="flex flex-wrap gap-1 rounded-full bg-superficie-2 p-1">
+        <div className="grid gap-2">
+        <span id="etichetta-anno-piano" className="text-[0.9rem] font-semibold text-testo-2">Anno di corso</span>
+        <div role="group" aria-labelledby="etichetta-anno-piano" className="flex flex-wrap gap-1 rounded-full bg-superficie-2 p-1">
           {ANNI.map((a) => (
             <button key={a} type="button" aria-pressed={annoP === a}
               aria-label={a === imp.anno ? `${nomeAnno(a)}, anno che stai studiando` : nomeAnno(a)}
@@ -836,12 +822,11 @@ export function Esami({ d, oggi }) {
             </button>
           ))}
         </div>
-        {/* Sempre presente, con spazio fisso per tre righe: cambiare anno non spinge più in giù il resto della pagina */}
-        <p aria-live="polite" className="m-0 min-h-[3lh] text-dettaglio text-testo-3">
-          {corrente
-            ? <>Questo è l’anno che stai studiando: qui metti le date e vedi le ore.</>
-            : <>Stai guardando il {nomeAnno(annoP)}: qui puoi mettere le date e vedere le ore. Il piano di studio di oggi resta quello del {nomeAnno(imp.anno)}.</>}
+        {/* Sempre presente, con spazio fisso: cambiare anno non spinge più in giù il resto della pagina */}
+        <p aria-live="polite" className="m-0 min-h-[2lh] text-dettaglio text-testo-3 tablet:min-h-[1lh]">
+          {corrente ? 'È l’anno che stai studiando.' : `Stai guardando il ${nomeAnno(annoP)}. Lo studio di oggi segue sempre il ${nomeAnno(imp.anno)}.`}
         </p>
+        </div>
 
         <div className="grid items-start gap-5 tablet:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] tablet:gap-6">
           <div className="grid gap-5 tablet:gap-6">
@@ -886,7 +871,7 @@ export function Esami({ d, oggi }) {
               <div role="group" aria-label="Filtra per semestre" className="flex flex-wrap gap-1 rounded-full bg-superficie-2 p-1">
                 {FILTRI.map(([v, n]) => (
                   <button key={v} type="button" aria-pressed={filtro === v} onClick={() => { setFiltro(v); setEspansa(false); }}
-                    className={`relative h-11 flex-1 rounded-full px-3 text-[0.85rem] font-bold transition-colors ${filtro === v ? 'text-su-azione' : 'text-testo-2'}`}>
+                    className={`relative h-11 flex-1 whitespace-nowrap rounded-full px-1.5 text-[0.85rem] font-bold transition-colors ${filtro === v ? 'text-su-azione' : 'text-testo-2'}`}>
                     <Indicatore attivo={filtro === v} gruppo="filtro-semestre" className="bg-azione" /><span className="relative">{n}</span>
                   </button>
                 ))}
@@ -910,9 +895,17 @@ export function Esami({ d, oggi }) {
         </div>
       </section>
 
-      <p className="w-full text-dettaglio text-testo-3">
-        Gli esami sono quelli del piano di studi 2025/26 di UniTS. Semestri e moduli sono quelli del piano ufficiale. Le ore consigliate sono una stima per una preparazione solida, non una garanzia: partono da un sondaggio anonimo tra studenti (per gli esami misurati le loro ore, per gli altri un valore per tipo di studio) e non scendono mai sotto lo studio individuale indicato nella scheda ufficiale dell’insegnamento. Tirocini e laboratori contano 3 ore per CFU. Si aggiorneranno con più risposte.
-      </p>
+      <details className="group rounded-scheda bordo-sottile">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-[0.92rem] font-semibold text-testo-2">
+          Come sono calcolate le ore
+          <Icona nome="freccia" size={16} className="shrink-0 rotate-90 transition-transform group-open:-rotate-90" />
+        </summary>
+        <div className="grid max-w-[75ch] gap-2 border-t border-linea p-4 text-[0.92rem] text-testo-2">
+          <p className="m-0">Le ore consigliate sono una stima per una preparazione solida, non una garanzia. Partono da un sondaggio anonimo tra studenti: per gli esami misurati contano le loro ore, per gli altri un valore per tipo di studio.</p>
+          <p className="m-0">Non scendono mai sotto lo studio individuale indicato nella scheda ufficiale dell’insegnamento. Tirocini e laboratori contano 3 ore per CFU.</p>
+          <p className="m-0">Esami, semestri e moduli sono quelli del piano di studi 2025/26 di UniTS. Le stime si aggiorneranno con più risposte.</p>
+        </div>
+      </details>
 
       <AnimatePresence>{aperto && <ConfiguraEsame key={`${chiaveP}|${aperto.esame.nome}`} g={aperto} chiave={chiaveP} oggi={oggi} onChiudi={chiudiPannello} />}</AnimatePresence>
       <AnimatePresence>

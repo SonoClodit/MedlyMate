@@ -86,6 +86,19 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
       radial-gradient(90% 60% at 50% 110%, rgba(16, 39, 31, 0.6), transparent 70%),
       var(--focus-fondo);
   }
+  /* Sessione aperta: il quadrante prende lo spazio che resta tra titolo e comandi, mai di più. Con lo schermo basso e
+     largo (telefono in orizzontale) sta a sinistra e il resto a destra. */
+  .focus-attiva {
+    display: grid; min-height: 100dvh; gap: 12px 24px;
+    grid-template: "testa" auto "titolo" auto "quadrante" minmax(200px, 1fr) "avanti" auto "comandi" auto / minmax(0, 1fr);
+  }
+  @media (max-height: 560px) and (min-width: 600px) {
+    .focus-attiva {
+      grid-template: "testa testa" auto "quadrante titolo" auto "quadrante avanti" auto "quadrante comandi" 1fr / minmax(0, 1fr) minmax(0, 1fr);
+      row-gap: 8px;
+    }
+    .focus-attiva h1 { -webkit-line-clamp: 1; }
+  }
   .focus-luce {
     background: radial-gradient(closest-side, var(--focus-luce), transparent 72%);
     transition: opacity 600ms cubic-bezier(0.23, 1, 0.32, 1), filter 600ms ease;

@@ -40,7 +40,7 @@ export function Contatore({ valore, className = '' }) {
 export function Saldo({ valore, href = '#ospedale-costruisci', scuro = false, compatto = false }) {
   return (
     <a href={href} aria-label={`${formato(valore)} MedlyPoints: apri Costruisci`}
-      className={`inline-flex items-center rounded-full font-display font-bold no-underline ${compatto ? "relative h-9 gap-1.5 pl-1 pr-3 text-[0.95rem] before:absolute before:-inset-1 before:content-['']" : 'h-11 gap-2 pl-1.5 pr-3.5 text-[1rem]'} ${scuro ? 'bg-black/30 text-moneta' : 'bg-superficie-2 text-moneta-testo'}`}>
+      className={`inline-flex items-center rounded-full font-display font-bold no-underline ${compatto ? 'h-11 gap-1.5 pl-1.5 pr-3 text-[0.95rem]' : 'h-11 gap-2 pl-1.5 pr-3.5 text-[1rem]'} ${scuro ? 'bg-black/30 text-moneta' : 'bg-superficie-2 text-moneta-testo'}`}>
       <Moneta size={compatto ? 26 : 30} />
       <Contatore valore={valore} />
     </a>
