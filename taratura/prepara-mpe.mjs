@@ -27,9 +27,12 @@ function leggiCsv(testo) {
 }
 
 const osservazioni = {};
+let questionario = JSON.parse(readFileSync('src/data/mpe.json', 'utf8')).fonti.questionario;
 const fileCsv = process.argv[2];
 if (fileCsv) {
   const [intestazione, ...righe] = leggiCsv(readFileSync(fileCsv, 'utf8'));
+  const giorni = righe.map((r) => r[0].slice(0, 10).split('/').reverse().join('/')); // il CSV è in ordine di compilazione
+  questionario = `Quanto si studia al 1° anno di Medicina? (UniTS), modulo anonimo, ${righe.length} risposte, ${giorni[0]}–${giorni.at(-1)}`;
   for (let c = 4; c + 7 < intestazione.length; c += 8) {
     const nomeSondaggio = intestazione[c].replace(/^Hai già dato\s*/i, '').replace(/\?$/, '').trim();
     const piano = piani.find((p) => p.corso === 'medicina' && p.anno === 1 && norm(p.nome) === norm(nomeSondaggio));
@@ -63,7 +66,7 @@ if (senza.length) console.error('senza scheda ufficiale:', senza.join('; '));
 
 writeFileSync('src/data/mpe.json', JSON.stringify({
   fonti: {
-    questionario: 'Quanto si studia al 1° anno di Medicina? (UniTS), modulo anonimo, 13 risposte, 24–26/11/2026',
+    questionario,
     schede: `Catalogo dei corsi UniTS (${syllabus.fonte}), offerta ${syllabus.annoOfferta}, scaricato il ${syllabus.scaricato}`,
   },
   osservazioni, schede,

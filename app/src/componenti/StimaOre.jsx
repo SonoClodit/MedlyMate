@@ -11,7 +11,7 @@ const FRASE = {
   buona: 'molte risposte, con ore contate',
   discreta: 'abbastanza risposte, ma ore stimate a memoria',
   limitata: 'poche risposte, o da un altro corso',
-  bassa: 'nessuna risposta diretta: stima da esami simili',
+  bassa: 'nessuna risposta su questo esame: stima dai CFU e dalle pagine',
 };
 
 function Affidabilita({ livello }) {
@@ -53,7 +53,8 @@ export function StimaOre({ stima, studiateMin = 0, fabbisognoMin = null, pagine 
         </dl>
         {restano === 0 && <p className="text-dettaglio text-testo-2">Hai raggiunto le ore consigliate: ora conta coprire tutto il programma e ripassarlo, non aggiungere ore.</p>}
         <p className="text-[0.9rem] text-testo-2">
-          Di solito tra <b className="numeri text-testo">{h(stima.ore.basso)}</b> e <b className="numeri text-testo">{h(stima.ore.alto)}</b>; metà degli studenti ne usa almeno <b className="numeri text-testo">{h(stima.ore.tipiche)}</b>.
+          {stima.fonte === 'piano' ? 'Potrebbero servirne' : 'Di solito'} tra <b className="numeri text-testo">{h(stima.ore.basso)}</b> e <b className="numeri text-testo">{h(stima.ore.alto)}</b>
+          {stima.fonte === 'piano' ? '.' : <>; metà degli studenti ne usa almeno <b className="numeri text-testo">{h(stima.ore.tipiche)}</b>.</>}{' '}
           Le consigliate puntano a una preparazione eccellente: non garantiscono un voto, decidi tu quanto investire.
         </p>
         <p className="text-dettaglio text-testo-2"><Affidabilita livello={stima.affidabilita} /></p>
@@ -73,7 +74,7 @@ export function StimaOre({ stima, studiateMin = 0, fabbisognoMin = null, pagine 
           </ul>
           {!stima.modalita && <p className="text-dettaglio text-testo-3">La scheda UniTS non indica ancora la modalità d’esame: divisione generale.</p>}
         </section>
-        <p className="text-[0.75rem] text-testo-3">Modello {stima.versione}. Fonti: questionario anonimo sul 1° anno di Medicina e schede ufficiali UniTS.</p>
+        <p className="text-[0.75rem] text-testo-3">Modello {stima.versione}. Fonti: questionario anonimo sul 1° anno di Medicina, piano di studi e schede ufficiali UniTS.</p>
       </div>
     </details>
   );

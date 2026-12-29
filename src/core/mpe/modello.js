@@ -8,23 +8,31 @@
 //   varianza della posizione v = 1 / (n/s² + 1/τ²)
 //   ore per CFU al quantile p = exp(posizione + z_p · √(s² + v))
 // Senza risposte: posizione = μ e v = τ² (intervallo più largo). "Consigliate" = 75° percentile: le ore del quarto di
-// studenti che ha investito di più, per una preparazione eccellente; con almeno 5 voti da 30 mai sotto la loro mediana;
-// mai sotto lo studio individuale previsto dal regolamento.
-import { medianaPesata, madPesata, Z } from './statistica.js';
+// studenti che ha investito di più, per una preparazione eccellente; con almeno 8 risposte mai sotto il loro quarto più
+// alto (la MAD guarda solo il centro e non vede chi ha studiato molto); con almeno 5 voti da 30 mai sotto la loro
+// mediana; mai sotto lo studio individuale previsto dal regolamento.
+// Il gruppo degli esami generali è una base fissa per CFU (BASE): le risposte correggono solo l'esame a cui si riferiscono.
+import { medianaPesata, madPesata, quantilePesato, Z } from './statistica.js';
 import { fasciaVoto } from './osservazioni.js';
 
-export const VERSIONE_MPE = 'mpe-1.0 (29/11/2026)';
+export const VERSIONE_MPE = 'mpe-2.0 (29/12/2026)';
 export const PARAMETRI = Object.freeze({
   quantileConsigliato: 0.75, // obiettivo: massima preparazione, non il minimo per passare
   intervallo: [0.25, 0.9], // intervallo di previsione mostrato
   kScala: 3, // quante "risposte" vale la dispersione del gruppo nel regolarizzare quella dell'esame
   sMin: 0.15, // dispersione minima su scala log (evita intervalli finti stretti con risposte tutte uguali)
   tau2Min: 0.02, // varianza minima tra esami
+  nQuarto: 8, // risposte necessarie per usare il loro 75° percentile come minimo
   nTop: 5, // voti da 30 necessari per usare la loro distribuzione
   oreMin: 0.5, // ore minime per il logaritmo (risposte da 0 ore)
   estremiZ: 3, // oltre 3 MAD dalla mediana: valore segnalato come estremo (resta nei dati)
   pesi: null, // null = tutte le risposte uguali; per l'analisi di sensibilità { contate, precisa, occhio }
 });
+// Base per CFU degli esami generali: 25 pagine per CFU (carico.js), 21,5 ore consigliate. Valori fissati dalle prime 13
+// risposte e non più ricalcolati: tre risposte in più sul 1° anno di Medicina non devono togliere ore ad Anatomia o a
+// Odontoiatria. Sta tra lo studio individuale (circa 13 h/CFU) e l'impegno totale previsto (25 h/CFU).
+export const BASE = Object.freeze({ mu: 2.4567, tau2: 0.341, sigma: 0.6968, nEsami: 9 });
+export const ORE_BASE_PER_CFU = Math.round(Math.exp(BASE.mu + Z[0.75] * Math.sqrt(BASE.sigma ** 2 + BASE.tau2)) * 10) / 10;
 // gruppo di ripiego quando non ci sono almeno due esami misurati: il valore di prima (15 h/CFU) con incertezza ampia
 const PRIOR_RIPIEGO = { mu: Math.log(15), tau2: 0.25, sigma: 0.6, nEsami: 0 };
 
@@ -73,6 +81,7 @@ export function stimaEsame({ oss, cfu, prior, studioUfficiale = null, par = PARA
   const sd = Math.sqrt(s2 + v);
   const q = (x) => Math.exp(posizione + Z[x] * sd);
   let consigliate = q(par.quantileConsigliato);
+  if (n >= par.nQuarto) consigliate = Math.max(consigliate, Math.exp(quantilePesato(p.y, p.w, par.quantileConsigliato)));
   // massima preparazione: con abbastanza voti da 30 (lode compresa) la soglia non scende sotto la loro mediana
   const top = n ? p.u.map((o, i) => [o, i]).filter(([o]) => o.voto === 30) : [];
   if (top.length >= par.nTop) consigliate = Math.max(consigliate, Math.exp(medianaPesata(top.map(([, i]) => p.y[i]), top.map(([, i]) => p.w[i]))));
@@ -94,6 +103,6 @@ export function stimaEsame({ oss, cfu, prior, studioUfficiale = null, par = PARA
     n, nTop: top.length, nonSuperati: (oss ?? []).filter((o) => o.esito === 'non-superato').length, estremi, fasce,
     quotaMisurate: Math.round(misurate * 100) / 100,
     basso: q(par.intervallo[0]), centro: q(0.5), consigliate, alto,
-    affidabilita, fonte: n ? 'questionario' : 'gruppo', minimoRegolamento,
+    affidabilita, fonte: n ? 'questionario' : 'piano', minimoRegolamento,
   };
 }

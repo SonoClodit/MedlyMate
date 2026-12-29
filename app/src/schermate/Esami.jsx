@@ -67,7 +67,7 @@ function PagineMateriale({ e, chiave }) {
       <label htmlFor={id} className="text-[0.9rem] font-semibold text-testo-2 numeri">{salvate ? `Pagine di materiale: ${salvate}` : 'Pagine di materiale'}</label>
       <input id={id} inputMode="numeric" value={testo} onChange={(ev) => { setTesto(ev.target.value.replace(/\D/g, '').slice(0, 6)); setErrore(null); }} onBlur={salva}
         placeholder="Quante pagine hai?" aria-describedby={`${id}-aiuto`} className={`${CAMPO} selezionabile w-full`} />
-      <p id={`${id}-aiuto`} className="text-dettaglio text-testo-3">Scrivi quante pagine di materiale hai da studiare: rendono più affidabile il calcolo delle ore.</p>
+      <p id={`${id}-aiuto`} className="text-dettaglio text-testo-3">{e.stima?.paginePreviste > 0 ? `La stima ne prevede circa ${e.stima.paginePreviste}. Se ne hai di più, le ore aumentano, fino al 30%.` : 'Scrivi quante pagine di materiale hai da studiare.'} Un numero vero rende più affidabile il calcolo delle ore.</p>
       {errore && <p role="alert" className="text-dettaglio font-semibold text-recupero">{errore}</p>}
     </form>
   );

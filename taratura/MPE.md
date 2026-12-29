@@ -2,7 +2,23 @@
 
 Il motore che stima quante ore conviene investire in ogni esame per una **preparazione eccellente** (obiettivo 30 e lode),
 non il minimo per passare. Non garantisce un voto: dice quanto hanno investito gli studenti più preparati e quanto è
-incerta la stima. Lo studente decide quanto studiare. Versione attuale: `mpe-1.0 (29/11/2026)` (`VERSIONE_MPE`).
+incerta la stima. Lo studente decide quanto studiare. Versione attuale: `mpe-2.0 (29/12/2026)` (`VERSIONE_MPE`).
+
+## Cosa cambia nella 2.0 (29/12/2026)
+
+- **Base dal piano e dalle pagine.** Un esame senza risposte parte dai suoi CFU: 25 pagine per CFU di teoria e 21,5 ore
+  consigliate per CFU, mai sotto lo studio individuale UniTS. La base è fissa (`BASE` in `modello.js`): nuove risposte sul
+  1° anno di Medicina non cambiano più le ore degli altri anni né di Odontoiatria. Il valore 21,5 viene dalle prime 13
+  risposte e sta tra lo studio individuale (circa 13 h/CFU) e l'impegno totale previsto (25 h/CFU).
+- **Il questionario corregge solo l'esame a cui si riferisce**, attorno alla base.
+- **Mai sotto il quarto più preparato.** Con almeno 8 risposte le consigliate non scendono sotto il 75° percentile vero. La
+  MAD guarda solo il centro: con 16 risposte Anatomia dell'apparato locomotore sarebbe scesa a 62 h, quando un quarto degli
+  studenti ne ha fatte almeno 120.
+- **Pagine dello studente**: più del previsto aggiungono ore in proporzione, al massimo +30%; meno del previsto non ne
+  tolgono; quelle già lette riducono ciò che resta. Le attese si contano sui soli CFU di teoria.
+- **16 risposte** (24/11–01/12/2026), 3 in più, tutte della coorte 2025/26.
+- **Piano di studi** ricontrollato sul catalogo UniTS, offerte 2025 e 2026: i CFU degli esami trovati coincidono. Non sono
+  nel catalogo Medicina basata sulle prove di evidenza (4° e 5° anno) e Igiene (2° anno di Odontoiatria).
 
 ## Dove sta
 
@@ -31,8 +47,8 @@ una modifica non necessaria all'architettura).
    programma e testo della verifica. 71 dei 74 esami del piano trovano la scheda. Il campo "tipo esame" del catalogo vale
    "Orale" per tutti (anche per i quiz): la modalità si legge dal testo della verifica (34 schede lo hanno; per il 2° anno di
    Medicina si usa la modalità già verificata in `piani.json`). 44 esami restano senza modalità: non si indovina.
-2. **Questionario** "Quanto si studia al 1° anno di Medicina? (UniTS)", anonimo, 13 risposte (24–26/11/2026), 11 esami.
-   12 risposte della coorte 2025/26 (semestre filtro), 1 della 2024/25. In `mpe.json` restano le osservazioni per esame,
+2. **Questionario** "Quanto si studia al 1° anno di Medicina? (UniTS)", anonimo, 16 risposte (24/11–01/12/2026), 11 esami.
+   15 risposte della coorte 2025/26 (semestre filtro), 1 della 2024/25. In `mpe.json` restano le osservazioni per esame,
    ordinate per ore, senza data di compilazione né coorte esplicita e senza legami tra esami diversi: non si può ricostruire
    chi ha risposto. Il CSV resta fuori dal repository.
 3. **Dati dell'app** dello studente: sessioni del piano, Focus e ore inserite a mano (`medlymate.fatti`, una voce per id: la
@@ -48,7 +64,7 @@ una modifica non necessaria all'architettura).
 - Valori estremi: non si tolgono. Sono segnalati (oltre 3 MAD dalla mediana su scala log) e pesano poco perché il modello
   usa mediane e MAD.
 - Regime: Biologia, Chimica e Fisica dalla coorte 2025/26 = semestre filtro (DM 418/2025). Per questi tre esami le risposte
-  dei due regimi non si mescolano: si usano le 11 del semestre filtro; quelle precedenti solo se il regime giusto avesse meno
+  dei due regimi non si mescolano: si usano le 13–14 del semestre filtro; quelle precedenti solo se il regime giusto avesse meno
   di 3 risposte, dichiarandolo e abbassando l'affidabilità.
 
 ## Formula implementata
@@ -65,14 +81,15 @@ v = 1 / (n/s² + 1/τ²)                                                        
 ore per CFU al quantile p = exp(posizione + z_p · √(s² + v))
 ```
 
-- **Gruppo** (μ, τ², σ): dagli esami misurati con almeno 3 risposte. μ = mediana delle posizioni degli esami, τ² = varianza
-  tra esami meno il rumore di stima (minimo 0,02), σ = mediana delle MAD. Due gruppi: esami generali e lingue (le prove
+- **Esami generali** (μ, τ², σ): base fissa, vedi sopra. **Lingue**: dagli esami misurati con almeno 3 risposte. μ = mediana delle posizioni degli esami, τ² = varianza
+  tra esami meno il rumore di stima (minimo 0,02), σ = mediana delle MAD. Le lingue fanno gruppo a sé (le prove
   d'inglese dipendono dal livello di partenza, non si mescolano con gli altri).
 - **Senza risposte**: posizione = μ, v = τ² (intervallo più largo, affidabilità bassa).
 - **Tipiche** = 50° percentile. **Consigliate** = 75° percentile: le ore del quarto di studenti che ha investito di più.
   **Intervallo** = 25°–90° percentile.
 - **Massima preparazione**: con almeno 5 voti da 30 (lode compresa) le consigliate non scendono sotto la loro mediana.
   Oggi succede solo per Statistica medica e Scienze umane, dove i 30 sono la norma.
+- **Quarto più preparato**: con almeno 8 risposte le consigliate non scendono sotto il loro 75° percentile.
 - **Minimo del regolamento**: le consigliate non scendono mai sotto lo studio individuale previsto dalla scheda
   (25 h per CFU meno le ore di didattica; 13 h/CFU per un insegnamento di sole lezioni a 12 h/CFU). Le tipiche restano
   quelle dei dati. Pesa sugli esami leggeri e su quelli dove ha risposto soprattutto chi partiva avvantaggiato (Inglese
@@ -83,7 +100,7 @@ ore per CFU al quantile p = exp(posizione + z_p · √(s² + v))
   di coprire il programma e ripassare.
 - **Odontoiatria**: nessun questionario. Biologia, Chimica e Fisica del 1° anno usano le risposte di Medicina perché il
   semestre filtro è la stessa prova nazionale (similarità motivata), con affidabilità abbassata di un livello e la fonte
-  dichiarata. Tutti gli altri esami usano il gruppo, mai presentato come dato di Odontoiatria.
+  dichiarata. Tutti gli altri esami usano la base per CFU, mai presentata come dato di Odontoiatria.
 - **Modalità d'esame**: non moltiplica le ore. Cambia come dividerle tra le attività (regola di pianificazione, non un dato
   misurato): un orale ha esposizione a voce e richiamo attivo, uno scritto esercizi e simulazioni del formato.
 
@@ -94,7 +111,7 @@ ore per CFU al quantile p = exp(posizione + z_p · √(s² + v))
 | buona | almeno 10 risposte e almeno metà con ore contate o stimate con precisione |
 | discreta | almeno 8 risposte |
 | limitata | 3–7 risposte, oppure regimi mescolati, oppure dati di un altro corso |
-| bassa | nessuna risposta diretta (stima dal gruppo) o meno di 3 |
+| bassa | nessuna risposta diretta (stima dalla base) o meno di 3 |
 
 ### Profilo personale
 
@@ -118,33 +135,29 @@ in `impostazioni.esiti`): la previsione resta tracciabile e il profilo confronta
 | k (regolarizzazione della dispersione) | 3 | scelta di progetto, controllata nella validazione |
 | s minima, τ² minima | 0,15 · 0,02 | evitano intervalli finti stretti con risposte uguali |
 | voti da 30 per la loro distribuzione | 5 | scelta di progetto |
-| Gruppo generale (9 esami) | μ = 11,7 h/CFU, τ² = 0,34, σ = 0,70 | stimati dal questionario |
+| Base degli esami generali | μ = 11,7 h/CFU, τ² = 0,341, σ = 0,697 → 21,5 h/CFU consigliate | dalle prime 13 risposte, poi fissata |
+| Pagine per CFU di teoria | 25; fattore tra 1 e 1,3 | criterio deciso il 22/12/2026, da calibrare con dati veri |
+| Risposte per usare il quarto più alto | 8 | scelta di progetto |
 | Gruppo lingue (2 esami) | μ = 0,5 h/CFU, σ = 1,03 | stimati dal questionario |
 | Studio individuale del regolamento | 25 h/CFU − didattica | schede UniTS |
 | Tirocini e laboratori (TAF F) | 3 h/CFU | regola esistente di `carico.js`, non misurata dal questionario |
 | Profilo | k = 3, tra 0,85 e 1,5, voto alto ≥ 28, ore registrate ≥ 50% | scelte di progetto prudenti |
 | Pesi per affidabilità delle ore | nessuno (tutte uguali) | nessun coefficiente validato: vedi analisi di sensibilità |
 
-## Validazione (29/11/2026)
+## Validazione (29/12/2026)
 
 Tabelle complete in `taratura/validazione-mpe.md`. In sintesi:
 
-- **Leave-one-out per risposta** (102 risposte, 9 esami, lingue escluse): errore medio sulle ore tipiche 46 h, uguale alla
-  mediana dell'esame (46 h) e un po' meglio di 15 h/CFU fisse (49 h). Il 24% delle risposte sta sopra le consigliate
-  (atteso 25%). L'intervallo 25°–90° copre il 60% delle risposte (atteso 65%): un po' stretto per gli esami da 6–8 CFU
-  (55%) e per il semestre filtro (55%).
-- **Leave-one-exam-out** (l'esame come se non avesse risposte, il caso degli altri anni): copertura media 66%. Il caso
-  peggiore è Scienze umane (8 h vere contro 37 previste: esame molto più leggero del gruppo) e, al contrario, Anatomia
-  dell'apparato locomotore (80 h contro 32: molto più pesante per CFU).
-- **Sensibilità ai pesi** (ore contate 1, precise 0,7, a occhio 0,4, oppure 1 / 0,5 / 0,25): quasi tutti gli esami
-  cambiano meno del 12%; Anatomia dell'apparato locomotore +21–23% perché le poche ore precise sono le più alte. Per questo
-  oggi i pesi non si usano: lo scarto dice quanto è fragile quell'esame.
-- **Stabilità** (togliendo una risposta alla volta): consigliate entro il 25% per 8 esami su 9; Anatomia dell'apparato
-  locomotore fino al 33% (9 risposte molto disperse).
-- **Ore e voto**: correlazioni tra −0,47 e +0,55, nessuna regolare. Non si deduce nessuna relazione causale e nessun
-  monte ore "da 30".
+- **Leave-one-out per risposta** (125 risposte, 9 esami, lingue escluse): errore medio sulle ore tipiche 41 h, come la mediana
+  dell'esame (42 h) e meglio di 15 h/CFU fisse (48 h). Il 22% delle risposte sta sopra le consigliate (atteso 25%). L'intervallo
+  25°–90° copre il 64% (atteso 65%); con la 1.0 sulle stesse risposte era il 58%.
+- **Esame trattato come senza risposte**: copertura media 66%. Il caso peggiore resta Scienze umane (8 h vere contro 35
+  tipiche previste). La base viene in parte dalle stesse risposte: non è una prova indipendente.
+- **Sensibilità ai pesi**: al massimo +11% (Anatomia dell'apparato locomotore).
+- **Stabilità** (togliendo una risposta alla volta): entro il 15% per 8 esami su 9; Chimica fino al 35%, sempre verso l'alto.
+- **Ore e voto**: nessuna relazione regolare, nessun monte ore "da 30".
 
-**Il modello non è validato scientificamente**: 13 persone, quasi tutte ore stimate a memoria, solo 1° anno di Medicina.
+**Il modello non è validato scientificamente**: 16 persone, quasi tutte ore stimate a memoria, solo 1° anno di Medicina.
 
 ## Database
 
@@ -164,8 +177,9 @@ Nessuna tabella nuova su Supabase. Le osservazioni aggregate e i parametri sono 
 
 ## Limiti
 
-- 13 risposte, quasi tutte "a occhio"; un solo anno di un solo corso; Odontoiatria senza dati propri.
-- Gli esami degli altri anni hanno solo la stima dal gruppo del 1° anno: intervallo largo e affidabilità bassa.
+- 16 risposte, quasi tutte "a occhio"; un solo anno di un solo corso; Odontoiatria senza dati propri.
+- Gli esami degli altri anni hanno solo la base per CFU, uguale per tutti: intervallo largo e affidabilità bassa. Li distinguono
+  le pagine e la difficoltà indicate dallo studente.
 - La modalità d'esame manca per 44 esami (schede senza testo di verifica) e non pesa sulle ore: non ci sono dati per farlo.
 - La lunghezza del programma è scaricata ma non usata: con 9 esami non si può stimare il suo effetto in modo stabile.
 - Il profilo personale usa solo le ore registrate nell'app; chi studia senza registrare non viene personalizzato.

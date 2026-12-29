@@ -1,7 +1,7 @@
 // Tutto ciò che serve al piano di oggi, dai dati dello studente.
 // Quantità: fabbisogno = fatto prima di oggi + pianificato da oggi (+ mancante se non c'è tempo).
 // Le ore saltate restano nel residuo (fabbisogno − fatto): il piano le ridistribuisce, non sono un debito da saldare.
-import { fabbisognoMin, fabbisognoConPagineLette, fattorePagine, ORE_PER_CFU_PRATICO } from './carico.js';
+import { cfuTeorici, fabbisognoMin, fabbisognoConPagineLette, fattorePagine, ORE_PER_CFU_PRATICO } from './carico.js';
 import { stimaMpe } from './mpe/index.js';
 import { costruisciPiano, SALTATI_ALLARME_MIN } from './piano.js';
 export { SALTATI_ALLARME_MIN };
@@ -34,7 +34,7 @@ function conAppelli(grezzo, appelli, pagine, difficolta) {
   const date = [...new Set(mie.appelli ?? [])].sort();
   const data = date.includes(mie.scelto) ? mie.scelto : null;
   const n = pagine[base.id] > 0 ? pagine[base.id] : 0;
-  const e = { ...base, appelli: date, data, ...(n ? { pagine: n, stima: stimaConPagine(base.stima, fattorePagine(base.cfu, n)) } : {}) };
+  const e = { ...base, appelli: date, data, ...(n ? { pagine: n, stima: stimaConPagine(base.stima, fattorePagine(cfuTeorici(base.cfu, base.cfuPratici), n)) } : {}) };
   return { ...e, fabbisognoMin: fabbisognoMin(e) };
 }
 
@@ -147,7 +147,7 @@ export function costruisciStato({ oggi, piani, corso, anno, appelli, moduli = {}
   const esami = inPiano.map((e) => {
     const lette = pagineLette[e.id] ?? 0;
     if (!e.pagine || !lette) return e;
-    const praticaMin = Math.round(Math.min(e.cfu, e.cfuPratici) * ORE_PER_CFU_PRATICO * 60 * (e.fattore ?? 1) * fattorePagine(e.cfu, e.pagine));
+    const praticaMin = Math.round(Math.min(e.cfu, e.cfuPratici) * ORE_PER_CFU_PRATICO * 60 * (e.fattore ?? 1) * fattorePagine(cfuTeorici(e.cfu, e.cfuPratici), e.pagine));
     return { ...e, fabbisognoMin: fabbisognoConPagineLette({ fabbisognoMin: e.fabbisognoMin, praticaMin, pagine: e.pagine, lette, fattiMin: fattiMin[e.id] ?? 0 }) };
   });
   const conData = esami.filter((e) => e.data).map((e) => (e.id === priorita ? { ...e, prioritario: true } : e));

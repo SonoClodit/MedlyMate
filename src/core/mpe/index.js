@@ -2,10 +2,10 @@
 // consigliate per una preparazione eccellente, le ore tipiche, l'intervallo, l'affidabilità, la fonte e il perché.
 // Dati: src/data/mpe.json (questionario e schede ufficiali UniTS, da taratura/prepara-mpe.mjs).
 import MPE from '../../data/mpe.json' with { type: 'json' };
-import { stimaPrior, stimaEsame, abbassa, PARAMETRI, VERSIONE_MPE } from './modello.js';
+import { stimaPrior, stimaEsame, abbassa, BASE, PARAMETRI, VERSIONE_MPE } from './modello.js';
 import { delSemestreFiltro } from './osservazioni.js';
 import { attivitaPer, NOMI_MODALITA } from './modalita.js';
-import { ORE_PER_CFU_PRATICO } from '../carico.js';
+import { ORE_PER_CFU_PRATICO, PAGINE_PER_CFU } from '../carico.js';
 
 export { VERSIONE_MPE } from './modello.js';
 export const oreRimanenti = (consigliate, fatte) => Math.max(0, consigliate - fatte);
@@ -24,6 +24,7 @@ function osservazioniPer(dati, chiave, nome, regime) {
 
 const cachePrior = new WeakMap();
 function priorPer(dati, fam, par) {
+  if (fam === 'generale') return BASE; // fissa: vedi modello.js
   let m = cachePrior.get(dati);
   if (!m) cachePrior.set(dati, (m = new Map()));
   const k = `${fam}|${JSON.stringify(par.pesi)}`;
@@ -65,23 +66,23 @@ export function stimaMpe({ corso, anno, nome, cfu, cfuPratici = 0 }, { dati = MP
   if (fonteMedicina) affidabilita = abbassa(affidabilita);
   const teorici = Math.max(0, cfu - cfuPratici);
   const totale = (x) => (x * teorici + ORE_PER_CFU_PRATICO * Math.min(cfu, cfuPratici)) * fattore;
-  const fonte = s.n ? (fonteMedicina ? 'questionario-medicina' : 'questionario') : 'gruppo';
+  const fonte = s.n ? (fonteMedicina ? 'questionario-medicina' : 'questionario') : 'piano';
   return {
     versione: VERSIONE_MPE, chiave, fonte, regime: filtro ? regime : 'unico', n: s.n, nTop: s.nTop, nonSuperati: s.nonSuperati,
     estremi: s.estremi, fasce: s.fasce, quotaMisurate: s.quotaMisurate, affidabilita,
-    orePerCfu: s.consigliate, fattore,
+    orePerCfu: s.consigliate, paginePreviste: teorici * PAGINE_PER_CFU, fattore,
     ore: { basso: totale(s.basso), tipiche: totale(s.centro), consigliate: totale(s.consigliate), alto: totale(s.alto) },
     modalita: scheda?.modalita ?? null, attivita: attivitaPer(scheda?.modalita ?? null),
     studioUfficialePerCfu: scheda?.studioUfficialePerCfu ?? null,
-    motivazione: motivazione({ s, fonte, filtro, misto, prior, scheda, totale, regime }),
+    motivazione: motivazione({ s, fonte, filtro, misto, teorici, scheda, totale }),
     parametri: { quantile: par.quantileConsigliato, intervallo: par.intervallo, pesi: par.pesi },
   };
 }
 
-function motivazione({ s, fonte, filtro, misto, prior, scheda, totale }) {
+function motivazione({ s, fonte, filtro, misto, teorici, scheda, totale }) {
   const parti = [];
-  if (fonte === 'gruppo') {
-    parti.push(`Per questo esame non c’è ancora nessuna risposta al questionario: la stima viene dai ${prior.nEsami} esami del 1° anno di Medicina misurati, quindi l’intervallo è largo.`);
+  if (fonte === 'piano') {
+    parti.push(`Per questo esame non c’è ancora nessuna risposta al questionario: le ore vengono dal piano di studi, ${teorici} CFU di teoria con ${PAGINE_PER_CFU} pagine per CFU (circa ${teorici * PAGINE_PER_CFU} pagine). Se il tuo materiale è più lungo, scrivi le pagine e le ore aumentano.`);
   } else {
     const chi = fonte === 'questionario-medicina'
       ? `${s.n} studenti di Medicina (la prova del semestre filtro è la stessa per Odontoiatria; nessuna risposta di Odontoiatria per ora)`

@@ -1,7 +1,7 @@
 // Validazione del Maximum Preparation Engine sul questionario (leave-one-out) e analisi di sensibilità.
 // Uso: node taratura/valida-mpe.mjs   (legge src/data/mpe.json; stampa tabelle in Markdown)
 import MPE from '../src/data/mpe.json' with { type: 'json' };
-import { stimaEsame, stimaPrior, valide, PARAMETRI } from '../src/core/mpe/modello.js';
+import { stimaEsame, BASE, valide, PARAMETRI } from '../src/core/mpe/modello.js';
 import { stimaMpe } from '../src/core/mpe/index.js';
 import { medianaPesata } from '../src/core/mpe/statistica.js';
 import { delSemestreFiltro } from '../src/core/mpe/osservazioni.js';
@@ -19,7 +19,7 @@ for (const k of esami) {
   const oss = valide(ossPer(k));
   oss.forEach((o, i) => {
     const senza = oss.filter((_, j) => j !== i);
-    const prior = stimaPrior(esami.map((e) => ({ oss: e === k ? senza : valide(ossPer(e)), cfu: cfu(e) })));
+    const prior = BASE;
     const s = stimaEsame({ oss: senza, cfu: cfu(k), prior });
     const piatto = 15 * cfu(k);
     const mediana = medianaPesata(senza.map((x) => x.ore));
@@ -52,7 +52,7 @@ console.log('\nAtteso se il modello è ben calibrato: circa 25% di risposte sopr
 console.log(`\n### Leave-one-exam-out (esame trattato come senza risposte)\n\n| Esame | CFU | Mediana vera | Tipiche previste | Consigliate previste | Risposte dentro P25–P90 |\n|---|---|---|---|---|---|`);
 const tuttiEsami = [];
 for (const k of esami) {
-  const prior = stimaPrior(esami.filter((e) => e !== k).map((e) => ({ oss: valide(ossPer(e)), cfu: cfu(e) })));
+  const prior = BASE;
   const s = stimaEsame({ oss: [], cfu: cfu(k), prior });
   const ore = valide(ossPer(k)).map((o) => o.ore);
   const dentro = ore.filter((h) => h >= s.basso * cfu(k) && h <= s.alto * cfu(k)).length / ore.length;
@@ -75,7 +75,7 @@ for (const k of Object.keys(MPE.osservazioni)) {
 console.log(`\n### Stabilità (togliendo una risposta alla volta)\n\n| Esame | Consigliate | Minimo | Massimo | Scarto massimo |\n|---|---|---|---|---|`);
 for (const k of esami) {
   const oss = valide(ossPer(k));
-  const prior = stimaPrior(esami.map((e) => ({ oss: valide(ossPer(e)), cfu: cfu(e) })));
+  const prior = BASE;
   const base = stimaEsame({ oss, cfu: cfu(k), prior }).consigliate * cfu(k);
   const v = oss.map((_, i) => stimaEsame({ oss: oss.filter((__, j) => j !== i), cfu: cfu(k), prior }).consigliate * cfu(k));
   const scarto = Math.max(...v.map((x) => Math.abs(x / base - 1)));

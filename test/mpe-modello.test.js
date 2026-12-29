@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stimaPrior, stimaEsame, PARAMETRI, VERSIONE_MPE } from '../src/core/mpe/modello.js';
+import { stimaPrior, stimaEsame, PARAMETRI, VERSIONE_MPE, ORE_BASE_PER_CFU } from '../src/core/mpe/modello.js';
 import { fattorePersonale } from '../src/core/mpe/profilo.js';
 import { stimaMpe, oreRimanenti } from '../src/core/mpe/index.js';
 import MPE from '../src/data/mpe.json' with { type: 'json' };
@@ -31,12 +31,12 @@ test('con molte ore contate l’affidabilità diventa buona', () => {
   assert.equal(s.affidabilita, 'buona');
 });
 
-test('esame senza dati: stima dal gruppo, intervallo più largo, affidabilità bassa e minimo del regolamento', () => {
+test('esame senza dati: stima dalla base, intervallo più largo, affidabilità bassa e minimo del regolamento', () => {
   const conDati = stimaEsame({ oss: serie([80, 90, 100, 110, 120, 130, 140, 150]), cfu: 6, prior: PRIOR });
   const senza = stimaEsame({ oss: [], cfu: 6, prior: PRIOR, studioUfficiale: 13 });
   assert.equal(senza.n, 0);
   assert.equal(senza.affidabilita, 'bassa');
-  assert.equal(senza.fonte, 'gruppo');
+  assert.equal(senza.fonte, 'piano');
   assert.ok(senza.alto / senza.basso > conDati.alto / conDati.basso, 'più incertezza');
   const altoMinimo = stimaEsame({ oss: [], cfu: 6, prior: { ...PRIOR, mu: Math.log(4) }, studioUfficiale: 13 });
   assert.ok(altoMinimo.consigliate >= 13, 'senza dati diretti mai sotto lo studio individuale del regolamento');
@@ -137,7 +137,7 @@ test('Medicina 1° anno, Biologia: dal questionario, solo risposte del semestre 
   const s = piano('medicina', 1, 'BIOLOGIA', 6);
   assert.equal(s.fonte, 'questionario');
   assert.equal(s.regime, 'semestre-filtro');
-  assert.equal(s.n, 11, 'la risposta del 2024/25 resta fuori');
+  assert.equal(s.n, 14, 'la risposta del 2024/25 resta fuori');
   assert.ok(s.ore.consigliate > s.ore.tipiche);
   assert.equal(s.versione, VERSIONE_MPE);
   assert.equal(s.modalita, 'quiz-nazionale');
@@ -153,9 +153,9 @@ test('Odontoiatria: Biologia del semestre filtro usa la stessa prova nazionale, 
   assert.equal(Math.round(o.ore.consigliate), Math.round(m.ore.consigliate));
 });
 
-test('Odontoiatria, esame senza dati: dal gruppo di esami di Medicina, mai presentato come dato di Odontoiatria', () => {
+test('Odontoiatria, esame senza dati: dal piano di studi, mai presentato come dato di Odontoiatria', () => {
   const s = piano('odontoiatria', 2, 'ANATOMIA UMANA', 10);
-  assert.equal(s.fonte, 'gruppo');
+  assert.equal(s.fonte, 'piano');
   assert.equal(s.affidabilita, 'bassa');
   assert.match(s.motivazione, /nessuna risposta/i);
 });
@@ -195,4 +195,42 @@ test('tutti gli esami del piano hanno una stima finita e positiva', async () => 
     assert.ok(s.ore.basso <= s.ore.tipiche && s.ore.tipiche <= s.ore.consigliate && s.ore.consigliate <= s.ore.alto, e.nome);
   }
   assert.ok(Object.keys(MPE.osservazioni).length >= 9);
+});
+
+// --- base dal piano di studi e dalle pagine (29/12/2026): il questionario corregge solo gli esami a cui si riferisce ---
+test('esame senza risposte: base per CFU, 25 pagine per CFU, e non cambia quando arrivano risposte su altri esami', () => {
+  const e = { corso: 'medicina', anno: 2, nome: 'IMMUNOLOGIA', cfu: 5 };
+  const vuoto = { ...MPE, osservazioni: Object.fromEntries(Object.entries(MPE.osservazioni).filter(([k]) => /INGLESE/.test(k))) };
+  const leggere = { ...MPE, osservazioni: { ...MPE.osservazioni, 'medicina|1|BIOCHIMICA': serie([1, 1, 1, 1, 1, 1, 1, 1]) } };
+  const s = stimaMpe(e);
+  assert.equal(s.fonte, 'piano');
+  assert.equal(s.orePerCfu, ORE_BASE_PER_CFU);
+  assert.equal(s.paginePreviste, 125);
+  assert.deepEqual(stimaMpe(e, { dati: vuoto }).ore, s.ore);
+  assert.deepEqual(stimaMpe(e, { dati: leggere }).ore, s.ore);
+  assert.match(s.motivazione, /125 pagine/);
+});
+
+test('pagine previste: solo sui CFU teorici, come le ore', () => {
+  assert.equal(stimaMpe({ corso: 'medicina', anno: 2, nome: 'C.I. FISIOLOGIA', cfu: 12, cfuPratici: 2 }).paginePreviste, 250);
+});
+
+test('risposte molto disperse verso l’alto: le consigliate non scendono sotto il quarto che ha studiato di più', () => {
+  // la dispersione robusta guarda solo il centro (tanti 40) e da sola consiglierebbe circa la metà
+  const s = stimaEsame({ oss: serie([25, 30, 40, 40, 40, 40, 80, 120, 120, 180, 375]), cfu: 3, prior: PRIOR });
+  assert.ok(s.consigliate * 3 >= 120 - 1e-9, String(s.consigliate * 3));
+  assert.ok(s.alto >= s.consigliate);
+});
+
+test('con meno di 8 risposte il quarto più alto non è affidabile: vale solo il modello', () => {
+  const s = stimaEsame({ oss: serie([40, 40, 40, 300]), cfu: 6, prior: PRIOR });
+  assert.ok(s.consigliate * 6 < 200, String(s.consigliate * 6));
+});
+
+test('ore consigliate mai sotto lo studio individuale UniTS, in tutti gli esami del piano', async () => {
+  const piani = (await import('../src/data/piani.json', { with: { type: 'json' } })).default;
+  for (const e of piani) {
+    const s = stimaMpe(e);
+    if (s.studioUfficialePerCfu) assert.ok(s.orePerCfu >= s.studioUfficialePerCfu - 0.05, `${e.nome} ${s.orePerCfu}`);
+  }
 });

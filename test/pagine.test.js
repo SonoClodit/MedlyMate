@@ -1,4 +1,4 @@
-// Pagine di materiale: correggono le ore per CFU (fattore tra 0,8 e 1,3); le pagine lette riducono quello che resta.
+// Pagine di materiale: correggono le ore per CFU (fattore tra 1 e 1,3, solo CFU di teoria); le pagine lette riducono quello che resta.
 // Errore peggiore: sbagliare le ore di studio.
 import { test } from 'node:test';
 import { ripassoMinimoMin } from '../src/core/ripasso.js';
@@ -157,4 +157,18 @@ test('riepilogo di Focus: pagine lette per esame studiato, con id e giorno della
 test('senza pagine da segnare le impostazioni restano identiche', () => {
   const imp = conPagine(100);
   assert.equal(segnaPagineSessione(imp, K, { id: 'f1', segmenti: [] }, undefined, oggi), imp);
+});
+
+test('pagine attese solo sui CFU di teoria: tirocini e laboratori non hanno pagine', () => {
+  const senza = fabbisognoMin({ cfu: 12, cfuPratici: 2, tipo: 'misto' });
+  assert.equal(fabbisognoMin({ cfu: 12, cfuPratici: 2, tipo: 'misto', pagine: 250 }), senza);
+  assert.equal(fabbisognoMin({ cfu: 12, cfuPratici: 2, tipo: 'misto', pagine: 300 }), Math.round(senza * 1.2));
+  assert.equal(fabbisognoMin({ cfu: 2, cfuPratici: 2, tipo: 'misto', pagine: 300 }), fabbisognoMin({ cfu: 2, cfuPratici: 2, tipo: 'misto' }), 'solo pratica: le pagine non contano');
+});
+test('la stima mostrata e il piano usano lo stesso fattore anche con moduli pratici', () => {
+  const p = [{ ...piani[0], cfu: 9, moduli: [{ nome: 'T', cfu: 7 }, { nome: 'L', cfu: 2, taf: 'F' }] }];
+  const imp = conPagine(210, {}); const m = { IMMUNOLOGIA: [['T', 'L']] };
+  const e = calcolaGiornata({ oggi, imp, piani: p, appelli, moduli: m, fatti: {}, chiave: K }).esami.find((x) => x.id === 'IMMUNOLOGIA');
+  assert.equal(e.stima.fattorePagine, 1.2);
+  assert.ok(Math.abs(e.fabbisognoMin - e.stima.ore.consigliate * 60) <= 1);
 });
