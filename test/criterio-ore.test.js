@@ -1,19 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stimaMpe } from '../src/core/mpe/index.js';
-import { ORE_CRITERIO, impegnoDi, minutiPerPagina } from '../src/core/mpe/criterio.js';
+import { stimaEsame, BASE } from '../src/core/mpe/modello.js';
+import { impegnoDi, UNITS_PER_CFU } from '../src/core/mpe/criterio.js';
 import piani from '../src/data/piani.json' with { type: 'json' };
 
 const pratici = (e) => (e.moduli ?? []).reduce((s, m) => s + (m.taf === 'F' ? m.cfu : 0), 0);
+const stimaDi = (e) => stimaMpe({ ...e, cfuPratici: pratici(e) });
 const stima = (corso, anno, nome) => {
   const e = piani.find((p) => p.corso === corso && p.anno === anno && p.nome === nome);
   assert.ok(e, nome);
-  return stimaMpe({ ...e, cfuPratici: pratici(e) });
+  return stimaDi(e);
 };
 
-test('minuti per pagina: 31 leggero, 52 pieno, 60 impegnativo (25 pagine per CFU)', () => {
-  assert.deepEqual(['leggero', 'pieno', 'impegnativo'].map(minutiPerPagina), [31, 52, 60]);
-  assert.deepEqual(ORE_CRITERIO, { leggero: 13, pieno: 21.5, impegnativo: 25 });
+test('le consigliate sono la media tra UniTS, studente medio e quarto che studia di più', () => {
+  const s = stimaEsame({ oss: [], cfu: 6, prior: BASE, studioUfficiale: 13 });
+  assert.ok(Math.abs(s.consigliate - (13 + s.centro + s.quarto) / 3) < 1e-9);
+  assert.ok(s.centro < s.consigliate && s.consigliate < s.quarto, 'né lo studente medio né il più preparato');
+});
+test('la media non scende mai sotto UniTS', () => {
+  const s = stimaEsame({ oss: [], cfu: 6, prior: { ...BASE, mu: Math.log(3) }, studioUfficiale: 13 });
+  assert.equal(s.consigliate, 13); assert.equal(s.minimoRegolamento, true);
 });
 test('ogni esame ha un impegno: leggeri e impegnativi solo quelli simili a un esame misurato', () => {
   const di = (v) => [...new Set(piani.filter((e) => impegnoDi(e.nome) === v).map((e) => e.nome))].sort();
@@ -23,16 +30,18 @@ test('ogni esame ha un impegno: leggeri e impegnativi solo quelli simili a un es
   assert.equal(impegnoDi('ANATOMIA PATOLOGICA'), 'pieno');
   assert.equal(impegnoDi('ESAME MAI VISTO'), 'pieno', 'nel dubbio mai leggero');
 });
-test('le ore seguono il criterio negli esami senza risposte', () => {
-  const a = stima('medicina', 2, 'C.I. ANATOMIA UMANA');
-  assert.equal(a.orePerCfu, 25); assert.equal(Math.round(a.ore.consigliate), 325); assert.equal(a.impegno, 'impegnativo');
-  assert.match(a.motivazione, /60 minuti per pagina/);
-  const l = stima('odontoiatria', 5, 'STATISTICA E INFORMATICA');
-  assert.equal(l.orePerCfu, 13); assert.match(l.motivazione, /31 minuti per pagina/);
-  assert.equal(stima('medicina', 2, 'IMMUNOLOGIA').orePerCfu, 21.5);
-  for (const e of [a, l]) assert.ok(e.ore.basso < e.ore.tipiche && e.ore.tipiche < e.ore.consigliate && e.ore.consigliate < e.ore.alto);
+test('esami senza risposte: pieni poco sopra UniTS, leggeri come UniTS, Anatomia umana più alta', () => {
+  const immuno = stima('medicina', 2, 'IMMUNOLOGIA'), anat = stima('medicina', 2, 'C.I. ANATOMIA UMANA'), stat = stima('odontoiatria', 5, 'STATISTICA E INFORMATICA');
+  assert.equal(immuno.orePerCfu, 15.4); assert.match(immuno.motivazione, /37 minuti per pagina/);
+  assert.equal(stat.orePerCfu, UNITS_PER_CFU);
+  assert.ok(anat.orePerCfu > 17 && anat.orePerCfu < 20, String(anat.orePerCfu));
 });
-test('gli esami con risposte restano sulle loro risposte', () => {
-  assert.equal(stima('medicina', 1, "ANATOMIA DELL'APPARATO LOCOMOTORE").fonte, 'questionario');
-  assert.equal(Math.round(stima('medicina', 1, 'SCIENZE UMANE').ore.consigliate), 38);
+test('nessun esame fuori scala: tra UniTS e 25 ore per CFU di teoria', () => {
+  for (const e of piani.filter((p) => !/INGLESE/.test(p.nome))) {
+    const s = stimaDi(e);
+    assert.ok(s.orePerCfu >= UNITS_PER_CFU - 0.25 && s.orePerCfu <= 25, `${e.nome} ${s.orePerCfu}`);
+  }
+});
+test('con i tirocini lo studio UniTS della sola teoria resta 13 ore per CFU', () => {
+  assert.ok(stima('odontoiatria', 6, 'TERAPIA ODONTOSTOMATOLOGICA 1').orePerCfu >= UNITS_PER_CFU);
 });

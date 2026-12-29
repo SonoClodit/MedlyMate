@@ -1,9 +1,9 @@
 // Interfaccia del Maximum Preparation Engine per il resto dell'app: per un esame del piano restituisce le ore
-// consigliate per una preparazione eccellente, le ore tipiche, l'intervallo, l'affidabilità, la fonte e il perché.
+// consigliate realistiche, le ore tipiche, l'intervallo, l'affidabilità, la fonte e il perché.
 // Dati: src/data/mpe.json (questionario e schede ufficiali UniTS, da taratura/prepara-mpe.mjs).
 import MPE from '../../data/mpe.json' with { type: 'json' };
 import { stimaPrior, stimaEsame, abbassa, BASE, PARAMETRI, VERSIONE_MPE } from './modello.js';
-import { ORE_CRITERIO, impegnoDi, minutiPerPagina } from './criterio.js';
+import { PESO_IMPEGNO, UNITS_PER_CFU, impegnoDi } from './criterio.js';
 import { delSemestreFiltro } from './osservazioni.js';
 import { attivitaPer, NOMI_MODALITA } from './modalita.js';
 import { ORE_PER_CFU_PRATICO, PAGINE_PER_CFU } from '../carico.js';
@@ -60,8 +60,10 @@ export function stimaMpe({ corso, anno, nome, cfu, cfuPratici = 0 }, { dati = MP
   const fam = famiglia(nome), impegno = fam === 'generale' ? impegnoDi(nome) : null;
   const gruppo = priorPer(dati, fam, par);
   // il criterio vale solo senza risposte: chi ha le sue risposte resta su quelle
-  const prior = impegno && !oss.length ? { ...gruppo, mu: gruppo.mu + Math.log(ORE_CRITERIO[impegno] / ORE_CRITERIO.pieno) } : gruppo;
-  const s = stimaEsame({ oss, cfu: cfuOss, prior, studioUfficiale: scheda?.studioUfficialePerCfu ?? null, par });
+  const prior = impegno && !oss.length ? { ...gruppo, mu: gruppo.mu + Math.log(PESO_IMPEGNO[impegno]) } : gruppo;
+  // con i tirocini la media della scheda scende, ma la teoria resta a 13 h/CFU; le lingue tengono il valore della scheda
+  const studioUfficiale = impegno && (cfuPratici > 0 || !scheda?.studioUfficialePerCfu) ? UNITS_PER_CFU : scheda?.studioUfficialePerCfu ?? null;
+  const s = stimaEsame({ oss, cfu: cfuOss, prior, studioUfficiale, par });
   // a un decimale di ora per CFU (6 minuti): unire o separare i moduli dà sempre lo stesso totale in minuti
   const d1 = (x) => Math.round(x * 10) / 10;
   for (const k of ['basso', 'centro', 'consigliate', 'alto']) s[k] = d1(s[k]);
@@ -87,18 +89,19 @@ function motivazione({ s, fonte, filtro, misto, teorici, impegno, scheda, totale
   const parti = [];
   if (fonte === 'piano') {
     const come = { leggero: 'come gli esami più leggeri del questionario (Statistica, Scienze umane)', impegnativo: 'come l’Anatomia del 1° anno, la più pesante del questionario', pieno: 'come la maggior parte degli esami del questionario' }[impegno];
-    parti.push(`Per questo esame non c’è ancora nessuna risposta al questionario: le ore vengono dal piano di studi, ${teorici} CFU di teoria con ${PAGINE_PER_CFU} pagine per CFU (circa ${teorici * PAGINE_PER_CFU} pagine)${come ? ` e circa ${minutiPerPagina(impegno)} minuti per pagina, ${come}` : ''}. Se il tuo materiale è più lungo, scrivi le pagine e le ore aumentano.`);
+    parti.push(`Per questo esame non c’è ancora nessuna risposta al questionario: le ore vengono dal piano di studi, ${teorici} CFU di teoria con ${PAGINE_PER_CFU} pagine per CFU (circa ${teorici * PAGINE_PER_CFU} pagine)${come ? ` e circa ${Math.round((s.consigliate * 60) / PAGINE_PER_CFU)} minuti per pagina, ${come}` : ''}. Se il tuo materiale è più lungo, scrivi le pagine e le ore aumentano.`);
   } else {
     const chi = fonte === 'questionario-medicina'
       ? `${s.n} studenti di Medicina (la prova del semestre filtro è la stessa per Odontoiatria; nessuna risposta di Odontoiatria per ora)`
       : `${s.n} studenti che l’hanno superato${filtro ? (misto ? ' (regimi diversi insieme: poche risposte del semestre filtro)' : ' nel semestre filtro') : ''}`;
     parti.push(`Dalle risposte di ${chi}: metà ha studiato almeno ${h(totale(s.centro))} h.`);
-    parti.push(`Le ore consigliate sono quelle del quarto più preparato, per puntare al massimo${s.nTop >= PARAMETRI.nTop ? ' e mai meno di chi ha preso 30' : ''}.`);
+    parti.push(`Un quarto ne ha fatte almeno ${h(totale(s.quarto))}.`);
     if (s.quotaMisurate < 0.5) parti.push('Quasi tutte le ore sono stimate a memoria, non contate.');
     if (s.nonSuperati) parti.push(`${s.nonSuperati} ${s.nonSuperati === 1 ? 'studente che l’ha sostenuto non l’ha' : 'studenti che l’hanno sostenuto non l’hanno'} ancora superato: le loro ore non entrano nella stima.`);
   }
+  if (s.minimoRegolamento) parti.push('Le ore consigliate sono quelle dello studio individuale UniTS: gli studenti di solito ne fanno meno.');
+  else if (impegno) parti.push('Le ore consigliate sono la media tra lo studio individuale UniTS, lo studente medio e il quarto che studia di più.');
   if (scheda?.modalita) parti.push(`Esame: ${NOMI_MODALITA[scheda.modalita]} (scheda UniTS).`);
-  if (s.minimoRegolamento) parti.push('Le risposte stanno sotto lo studio individuale previsto dal regolamento: per puntare al massimo MedlyMate consiglia almeno quello.');
   if (scheda?.studioUfficialePerCfu) parti.push(`Il regolamento prevede circa ${String(scheda.studioUfficialePerCfu).replace('.', ',')} h di studio individuale per CFU, oltre alle lezioni.`);
   return parti.join(' ');
 }

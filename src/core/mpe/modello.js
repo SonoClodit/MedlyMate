@@ -7,15 +7,15 @@
 //   posizione = (n/s²·m + μ/τ²) / (n/s² + 1/τ²) media precisione-pesata tra esame e gruppo (stima gerarchica)
 //   varianza della posizione v = 1 / (n/s² + 1/τ²)
 //   ore per CFU al quantile p = exp(posizione + z_p · √(s² + v))
-// Senza risposte: posizione = μ e v = τ² (intervallo più largo). "Consigliate" = 75° percentile: le ore del quarto di
-// studenti che ha investito di più, per una preparazione eccellente; con almeno 8 risposte mai sotto il loro quarto più
+// Senza risposte: posizione = μ e v = τ² (intervallo più largo). "Consigliate" = media tra studio individuale UniTS, ore
+// dello studente medio (50° percentile) e ore del quarto che ha investito di più (75°, senza UniTS solo questo); con almeno 8 risposte mai sotto il loro quarto più
 // alto (la MAD guarda solo il centro e non vede chi ha studiato molto); con almeno 5 voti da 30 mai sotto la loro
 // mediana; mai sotto lo studio individuale previsto dal regolamento.
 // Il gruppo degli esami generali è una base fissa per CFU (BASE): le risposte correggono solo l'esame a cui si riferiscono.
 import { medianaPesata, madPesata, quantilePesato, Z } from './statistica.js';
 import { fasciaVoto } from './osservazioni.js';
 
-export const VERSIONE_MPE = 'mpe-2.1 (29/12/2026)';
+export const VERSIONE_MPE = 'mpe-3.0 (29/12/2026)';
 export const PARAMETRI = Object.freeze({
   quantileConsigliato: 0.75, // obiettivo: massima preparazione, non il minimo per passare
   intervallo: [0.25, 0.9], // intervallo di previsione mostrato
@@ -28,11 +28,10 @@ export const PARAMETRI = Object.freeze({
   estremiZ: 3, // oltre 3 MAD dalla mediana: valore segnalato come estremo (resta nei dati)
   pesi: null, // null = tutte le risposte uguali; per l'analisi di sensibilità { contate, precisa, occhio }
 });
-// Base per CFU degli esami generali: 25 pagine per CFU (carico.js), 21,5 ore consigliate. Valori fissati dalle prime 13
+// Base per CFU degli esami generali: 25 pagine per CFU (carico.js), 11,7 ore lo studente medio e 21,5 il quarto più preparato. Valori fissati dalle prime 13
 // risposte e non più ricalcolati: tre risposte in più sul 1° anno di Medicina non devono togliere ore ad Anatomia o a
 // Odontoiatria. Sta tra lo studio individuale (circa 13 h/CFU) e l'impegno totale previsto (25 h/CFU).
 export const BASE = Object.freeze({ mu: 2.4567, tau2: 0.341, sigma: 0.6968, nEsami: 9 });
-export const ORE_BASE_PER_CFU = Math.round(Math.exp(BASE.mu + Z[0.75] * Math.sqrt(BASE.sigma ** 2 + BASE.tau2)) * 10) / 10;
 // gruppo di ripiego quando non ci sono almeno due esami misurati: il valore di prima (15 h/CFU) con incertezza ampia
 const PRIOR_RIPIEGO = { mu: Math.log(15), tau2: 0.25, sigma: 0.6, nEsami: 0 };
 
@@ -85,11 +84,13 @@ export function stimaEsame({ oss, cfu, prior, studioUfficiale = null, par = PARA
   // massima preparazione: con abbastanza voti da 30 (lode compresa) la soglia non scende sotto la loro mediana
   const top = n ? p.u.map((o, i) => [o, i]).filter(([o]) => o.voto === 30) : [];
   if (top.length >= par.nTop) consigliate = Math.max(consigliate, Math.exp(medianaPesata(top.map(([, i]) => p.y[i]), top.map(([, i]) => p.w[i]))));
-  // l'obiettivo eccellente non scende mai sotto lo studio individuale previsto dal regolamento (25 h/CFU meno la
-  // didattica): pesa sugli esami leggeri e su quelli dove ha risposto soprattutto chi partiva avvantaggiato
+  const quarto = consigliate;
+  // valore realistico: media tra studio individuale UniTS, studente medio e quarto più preparato. Mai sotto UniTS: pesa
+  // sugli esami leggeri e su quelli dove ha risposto soprattutto chi partiva avvantaggiato
+  if (studioUfficiale) consigliate = (studioUfficiale + q(0.5) + quarto) / 3;
   const minimoRegolamento = Boolean(studioUfficiale) && consigliate < studioUfficiale;
   if (minimoRegolamento) consigliate = studioUfficiale;
-  const alto = Math.max(q(par.intervallo[1]), consigliate);
+  const alto = Math.max(q(par.intervallo[1]), quarto, consigliate);
   const estremi = n >= 3 ? p.y.filter((y) => Math.abs(y - p.m) / p.s > par.estremiZ).length : 0;
   const fasce = {};
   for (const o of (n ? p.u : [])) {
@@ -102,7 +103,7 @@ export function stimaEsame({ oss, cfu, prior, studioUfficiale = null, par = PARA
   return {
     n, nTop: top.length, nonSuperati: (oss ?? []).filter((o) => o.esito === 'non-superato').length, estremi, fasce,
     quotaMisurate: Math.round(misurate * 100) / 100,
-    basso: q(par.intervallo[0]), centro: q(0.5), consigliate, alto,
+    basso: q(par.intervallo[0]), centro: q(0.5), quarto, consigliate, alto,
     affidabilita, fonte: n ? 'questionario' : 'piano', minimoRegolamento,
   };
 }

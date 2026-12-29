@@ -20,7 +20,7 @@ for (const k of esami) {
   oss.forEach((o, i) => {
     const senza = oss.filter((_, j) => j !== i);
     const prior = BASE;
-    const s = stimaEsame({ oss: senza, cfu: cfu(k), prior });
+    const s = stimaEsame({ oss: senza, cfu: cfu(k), prior, studioUfficiale: 13 });
     const piatto = 15 * cfu(k);
     const mediana = medianaPesata(senza.map((x) => x.ore));
     righe.push({ k, cfu: cfu(k), filtro: delSemestreFiltro(k.split('|')[2]), vero: o.ore, p50: s.centro * cfu(k), p75: s.consigliate * cfu(k), basso: s.basso * cfu(k), alto: s.alto * cfu(k), piatto, mediana });
@@ -46,14 +46,14 @@ tab('Leave-one-out per risposta (9 esami del 1° anno, lingue escluse)', [
   ['Semestre filtro (Biologia, Chimica, Fisica)', righe.filter((x) => x.filtro)],
   ['Altri esami', righe.filter((x) => !x.filtro)],
 ]);
-console.log('\nAtteso se il modello è ben calibrato: circa 25% di risposte sopra le consigliate (75° percentile) e circa 65% dentro P25–P90.');
+console.log('\nLe consigliate sono un valore realistico, non un percentile: tra il 25% e il 50% di risposte sopra è atteso. Circa 65% dentro P25–P90.');
 
 // --- 2. leave-one-exam-out: l'esame non esiste nei dati (come gli esami degli altri anni)
 console.log(`\n### Leave-one-exam-out (esame trattato come senza risposte)\n\n| Esame | CFU | Mediana vera | Tipiche previste | Consigliate previste | Risposte dentro P25–P90 |\n|---|---|---|---|---|---|`);
 const tuttiEsami = [];
 for (const k of esami) {
   const prior = BASE;
-  const s = stimaEsame({ oss: [], cfu: cfu(k), prior });
+  const s = stimaEsame({ oss: [], cfu: cfu(k), prior, studioUfficiale: 13 });
   const ore = valide(ossPer(k)).map((o) => o.ore);
   const dentro = ore.filter((h) => h >= s.basso * cfu(k) && h <= s.alto * cfu(k)).length / ore.length;
   tuttiEsami.push(dentro);
@@ -76,8 +76,8 @@ console.log(`\n### Stabilità (togliendo una risposta alla volta)\n\n| Esame | C
 for (const k of esami) {
   const oss = valide(ossPer(k));
   const prior = BASE;
-  const base = stimaEsame({ oss, cfu: cfu(k), prior }).consigliate * cfu(k);
-  const v = oss.map((_, i) => stimaEsame({ oss: oss.filter((__, j) => j !== i), cfu: cfu(k), prior }).consigliate * cfu(k));
+  const base = stimaEsame({ oss, cfu: cfu(k), prior, studioUfficiale: 13 }).consigliate * cfu(k);
+  const v = oss.map((_, i) => stimaEsame({ oss: oss.filter((__, j) => j !== i), cfu: cfu(k), prior, studioUfficiale: 13 }).consigliate * cfu(k));
   const scarto = Math.max(...v.map((x) => Math.abs(x / base - 1)));
   console.log(`| ${k.split('|')[2].toLowerCase()} | ${fmt(base, 0)} h | ${fmt(Math.min(...v), 0)} h | ${fmt(Math.max(...v), 0)} h | ${pct(scarto)} |`);
 }

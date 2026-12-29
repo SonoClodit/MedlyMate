@@ -2,7 +2,24 @@
 
 Il motore che stima quante ore conviene investire in ogni esame per una **preparazione eccellente** (obiettivo 30 e lode),
 non il minimo per passare. Non garantisce un voto: dice quanto hanno investito gli studenti più preparati e quanto è
-incerta la stima. Lo studente decide quanto studiare. Versione attuale: `mpe-2.1 (29/12/2026)` (`VERSIONE_MPE`).
+incerta la stima. Lo studente decide quanto studiare. Versione attuale: `mpe-3.0 (29/12/2026)` (`VERSIONE_MPE`).
+
+## Formula attuale (3.0, 29/12/2026): prevale sulle sezioni sotto dove differiscono
+
+Ore consigliate per CFU di teoria = **media di tre misure**, mai sotto la prima:
+
+1. **UniTS**: studio individuale della scheda (circa 13 h/CFU; 13 anche per la teoria degli esami con tirocini);
+2. **studente medio**: 50° percentile del modello (con le risposte dell'esame, altrimenti la base di 11,7 h/CFU);
+3. **quarto che studia di più**: 75° percentile, con le protezioni della 2.0 (base 21,5 h/CFU).
+
+Senza risposte fa 15,4 h/CFU, cioè 37 minuti per pagina con 25 pagine per CFU. L'impegno della materia (`criterio.js`)
+moltiplica la 2 e la 3: 0,6 leggero (si torna al minimo UniTS), 1 pieno, 1,26 impegnativo (Anatomia umana, 18 h/CFU: metà
+strada verso l'Anatomia dell'apparato locomotore, che è un esame solo). Poi valgono le scelte dello studente: più pagine del
+previsto fino a +30%, «Pesante» +20%, tirocini 3 h/CFU, profilo personale.
+
+La 2.0 e la 2.1 consigliavano il solo quarto più preparato (21,5 h/CFU, 25 per Anatomia umana): circa il 65% sopra UniTS,
+troppo. Dare lo stesso peso alle tre misure è una scelta di progetto, non un risultato statistico. Verifica: il 26% delle 125
+risposte sta sopra le nuove consigliate; togliendo una risposta alla volta cambiano al massimo del 16% (Chimica, verso l'alto).
 
 ## Cosa cambia nella 2.0 (29/12/2026)
 
@@ -20,7 +37,7 @@ incerta la stima. Lo studente decide quanto studiare. Versione attuale: `mpe-2.1
 - **Piano di studi** ricontrollato sul catalogo UniTS, offerte 2025 e 2026: i CFU degli esami trovati coincidono. Non sono
   nel catalogo Medicina basata sulle prove di evidenza (4° e 5° anno) e Igiene (2° anno di Odontoiatria).
 
-## Criterio per tutti gli esami (2.1, `src/core/mpe/criterio.js`)
+## Criterio per tutti gli esami (2.1, superato dalla 3.0)
 
 Ore = pagine × minuti per pagina, con 25 pagine per CFU di teoria. Vale solo per gli esami senza risposte. Il questionario
 non chiede le pagine: i minuti presuppongono le 25 per CFU e non sono una misura diretta.
@@ -159,7 +176,7 @@ in `impostazioni.esiti`): la previsione resta tracciabile e il profilo confronta
 | Profilo | k = 3, tra 0,85 e 1,5, voto alto ≥ 28, ore registrate ≥ 50% | scelte di progetto prudenti |
 | Pesi per affidabilità delle ore | nessuno (tutte uguali) | nessun coefficiente validato: vedi analisi di sensibilità |
 
-## Validazione (29/12/2026)
+## Validazione della 2.0 (quella attuale è in `validazione-mpe.md`)
 
 Tabelle complete in `taratura/validazione-mpe.md`. In sintesi:
 

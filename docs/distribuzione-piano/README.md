@@ -29,4 +29,4 @@ nella storia di git: guardavano solo il piano del primo giorno, quindi i loro nu
 
 ## Limiti noti
 - Coefficienti (2/3, 90 min, pesi, +20%) scelti a ragionamento, non tarati su dati d'uso.
-- Dal 2° anno le ore stimate sono 21,5 per ogni CFU teorico: finché non ci sono risposte al questionario, la differenza di difficoltà viene solo dalla scelta dello studente.
+- Dal 2° anno le ore stimate sono 15,4 per ogni CFU teorico (Anatomia umana circa 18, esami di metodologia 13): finché non ci sono risposte al questionario, la differenza di difficoltà viene solo dalla scelta dello studente.

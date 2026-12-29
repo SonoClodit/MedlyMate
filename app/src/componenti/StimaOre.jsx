@@ -1,5 +1,5 @@
 // "Quante ore servono": la stima del Maximum Preparation Engine (src/core/mpe) dentro ogni esame della pagina Esami.
-// Ore consigliate per una preparazione eccellente, già studiate e rimanenti, intervallo, affidabilità, perché e come
+// Ore consigliate realistiche, già studiate e rimanenti, intervallo, affidabilità, perché e come
 // dividere le ore tra le attività. Si apre a richiesta: la scheda dell'esame resta corta.
 import { formatoDurata } from '@core/testi.js';
 import { oreRimanenti } from '@core/mpe/index.js';
@@ -55,7 +55,7 @@ export function StimaOre({ stima, studiateMin = 0, fabbisognoMin = null, pagine 
         <p className="text-[0.9rem] text-testo-2">
           {stima.fonte === 'piano' ? 'Potrebbero servirne' : 'Di solito'} tra <b className="numeri text-testo">{h(stima.ore.basso)}</b> e <b className="numeri text-testo">{h(stima.ore.alto)}</b>
           {stima.fonte === 'piano' ? '.' : <>; metà degli studenti ne usa almeno <b className="numeri text-testo">{h(stima.ore.tipiche)}</b>.</>}{' '}
-          Le consigliate puntano a una preparazione eccellente: non garantiscono un voto, decidi tu quanto investire.
+          Le consigliate sono un valore realistico, non garantiscono un voto: decidi tu quanto investire.
         </p>
         <p className="text-dettaglio text-testo-2"><Affidabilita livello={stima.affidabilita} /></p>
         <p className="text-dettaglio text-testo-3">{stima.motivazione}</p>

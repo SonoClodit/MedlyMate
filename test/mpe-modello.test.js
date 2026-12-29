@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stimaPrior, stimaEsame, PARAMETRI, VERSIONE_MPE, ORE_BASE_PER_CFU } from '../src/core/mpe/modello.js';
+import { stimaPrior, stimaEsame, PARAMETRI, VERSIONE_MPE } from '../src/core/mpe/modello.js';
 import { fattorePersonale } from '../src/core/mpe/profilo.js';
 import { stimaMpe, oreRimanenti } from '../src/core/mpe/index.js';
 import MPE from '../src/data/mpe.json' with { type: 'json' };
@@ -204,7 +204,6 @@ test('esame senza risposte: base per CFU, 25 pagine per CFU, e non cambia quando
   const leggere = { ...MPE, osservazioni: { ...MPE.osservazioni, 'medicina|1|BIOCHIMICA': serie([1, 1, 1, 1, 1, 1, 1, 1]) } };
   const s = stimaMpe(e);
   assert.equal(s.fonte, 'piano');
-  assert.equal(s.orePerCfu, ORE_BASE_PER_CFU);
   assert.equal(s.paginePreviste, 125);
   assert.deepEqual(stimaMpe(e, { dati: vuoto }).ore, s.ore);
   assert.deepEqual(stimaMpe(e, { dati: leggere }).ore, s.ore);

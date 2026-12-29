@@ -136,7 +136,7 @@ test('calcolaGiornata legge difficoltà e priorità dalle impostazioni', () => {
   const piani = ['A', 'B'].map((nome) => ({ corso: 'medicina', anno: 2, nome, cfu: 6, tipo: 'misto', semestre: 1 }));
   const appelli = { A: { appelli: ['2027-01-30'], scelto: '2027-01-30' }, B: { appelli: ['2027-02-08'], scelto: '2027-02-08' } };
   const k = 'medicina|2';
-  const g = (altro) => calcolaGiornata({ oggi: OGGI, piani, appelli, chiave: k, imp: { corso: 'medicina', anno: 2, oreStudio: [5, 5, 5, 5, 5, 5, 5], ...altro } });
+  const g = (altro) => calcolaGiornata({ oggi: OGGI, piani, appelli, chiave: k, imp: { corso: 'medicina', anno: 2, oreStudio: [3.5, 3.5, 3.5, 3.5, 3.5, 3.5, 3.5], ...altro } });
   assert.ok(g({}).piano.rischi.some((r) => r.esameId === 'B') && !g({}).piano.rischi.some((r) => r.esameId === 'A'));
   assert.ok(g({ priorita: { [k]: 'B' } }).piano.rischi.some((r) => r.esameId === 'A'));
   assert.ok(g({ difficolta: { [k]: { A: 'pesante' } } }).esami[0].fabbisognoMin > g({}).esami[0].fabbisognoMin);
