@@ -15,7 +15,7 @@
 import { medianaPesata, madPesata, quantilePesato, Z } from './statistica.js';
 import { fasciaVoto } from './osservazioni.js';
 
-export const VERSIONE_MPE = 'mpe-2.0 (29/12/2026)';
+export const VERSIONE_MPE = 'mpe-2.1 (29/12/2026)';
 export const PARAMETRI = Object.freeze({
   quantileConsigliato: 0.75, // obiettivo: massima preparazione, non il minimo per passare
   intervallo: [0.25, 0.9], // intervallo di previsione mostrato

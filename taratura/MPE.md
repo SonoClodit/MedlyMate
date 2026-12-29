@@ -2,7 +2,7 @@
 
 Il motore che stima quante ore conviene investire in ogni esame per una **preparazione eccellente** (obiettivo 30 e lode),
 non il minimo per passare. Non garantisce un voto: dice quanto hanno investito gli studenti più preparati e quanto è
-incerta la stima. Lo studente decide quanto studiare. Versione attuale: `mpe-2.0 (29/12/2026)` (`VERSIONE_MPE`).
+incerta la stima. Lo studente decide quanto studiare. Versione attuale: `mpe-2.1 (29/12/2026)` (`VERSIONE_MPE`).
 
 ## Cosa cambia nella 2.0 (29/12/2026)
 
@@ -19,6 +19,21 @@ incerta la stima. Lo studente decide quanto studiare. Versione attuale: `mpe-2.0
 - **16 risposte** (24/11–01/12/2026), 3 in più, tutte della coorte 2025/26.
 - **Piano di studi** ricontrollato sul catalogo UniTS, offerte 2025 e 2026: i CFU degli esami trovati coincidono. Non sono
   nel catalogo Medicina basata sulle prove di evidenza (4° e 5° anno) e Igiene (2° anno di Odontoiatria).
+
+## Criterio per tutti gli esami (2.1, `src/core/mpe/criterio.js`)
+
+Ore = pagine × minuti per pagina, con 25 pagine per CFU di teoria. Vale solo per gli esami senza risposte. Il questionario
+non chiede le pagine: i minuti presuppongono le 25 per CFU e non sono una misura diretta.
+
+| Impegno | Questionario (quarto più preparato) | Minuti usati | Ore per CFU | Esami |
+|---|---|---|---|---|
+| Leggero | 24 min (Statistica, Scienze umane) | 31 | 13, il minimo UniTS | Medicina basata sulle prove, Scienze comportamentali e metodologia, Statistica e informatica |
+| Pieno | 45 min (altri 7 esami; 40–48 togliendone uno) | 52 | 21,5, la base di prima | tutti gli altri |
+| Impegnativo | 96 min (Anatomia dell'apparato locomotore, un solo esame) | 60 | 25, il totale previsto per CFU | Anatomia umana |
+
+L'impegno è assegnato per somiglianza della materia: è una scelta di progetto, non un risultato statistico. Nel dubbio un esame
+è pieno. La difficoltà percepita segue le ore per CFU (correlazione 0,74 su 9 esami), ma per gli altri esami non è nota.
+Con le pagine vere degli esami misurati i minuti vanno ricalcolati.
 
 ## Dove sta
 
@@ -178,7 +193,7 @@ Nessuna tabella nuova su Supabase. Le osservazioni aggregate e i parametri sono 
 ## Limiti
 
 - 16 risposte, quasi tutte "a occhio"; un solo anno di un solo corso; Odontoiatria senza dati propri.
-- Gli esami degli altri anni hanno solo la base per CFU, uguale per tutti: intervallo largo e affidabilità bassa. Li distinguono
+- Gli esami degli altri anni hanno solo il criterio per CFU, con tre livelli di impegno: intervallo largo e affidabilità bassa. Li distinguono
   le pagine e la difficoltà indicate dallo studente.
 - La modalità d'esame manca per 44 esami (schede senza testo di verifica) e non pesa sulle ore: non ci sono dati per farlo.
 - La lunghezza del programma è scaricata ma non usata: con 9 esami non si può stimare il suo effetto in modo stabile.

@@ -3,6 +3,7 @@
 // Dati: src/data/mpe.json (questionario e schede ufficiali UniTS, da taratura/prepara-mpe.mjs).
 import MPE from '../../data/mpe.json' with { type: 'json' };
 import { stimaPrior, stimaEsame, abbassa, BASE, PARAMETRI, VERSIONE_MPE } from './modello.js';
+import { ORE_CRITERIO, impegnoDi, minutiPerPagina } from './criterio.js';
 import { delSemestreFiltro } from './osservazioni.js';
 import { attivitaPer, NOMI_MODALITA } from './modalita.js';
 import { ORE_PER_CFU_PRATICO, PAGINE_PER_CFU } from '../carico.js';
@@ -56,7 +57,10 @@ export function stimaMpe({ corso, anno, nome, cfu, cfuPratici = 0 }, { dati = MP
   const filtro = delSemestreFiltro(nome) && anno === 1;
   const { oss, misto } = osservazioniPer(dati, sorgente, nome, regime);
   const cfuOss = dati.schede[sorgente]?.cfu ?? cfu;
-  const prior = priorPer(dati, famiglia(nome), par);
+  const fam = famiglia(nome), impegno = fam === 'generale' ? impegnoDi(nome) : null;
+  const gruppo = priorPer(dati, fam, par);
+  // il criterio vale solo senza risposte: chi ha le sue risposte resta su quelle
+  const prior = impegno && !oss.length ? { ...gruppo, mu: gruppo.mu + Math.log(ORE_CRITERIO[impegno] / ORE_CRITERIO.pieno) } : gruppo;
   const s = stimaEsame({ oss, cfu: cfuOss, prior, studioUfficiale: scheda?.studioUfficialePerCfu ?? null, par });
   // a un decimale di ora per CFU (6 minuti): unire o separare i moduli dà sempre lo stesso totale in minuti
   const d1 = (x) => Math.round(x * 10) / 10;
@@ -68,21 +72,22 @@ export function stimaMpe({ corso, anno, nome, cfu, cfuPratici = 0 }, { dati = MP
   const totale = (x) => (x * teorici + ORE_PER_CFU_PRATICO * Math.min(cfu, cfuPratici)) * fattore;
   const fonte = s.n ? (fonteMedicina ? 'questionario-medicina' : 'questionario') : 'piano';
   return {
-    versione: VERSIONE_MPE, chiave, fonte, regime: filtro ? regime : 'unico', n: s.n, nTop: s.nTop, nonSuperati: s.nonSuperati,
+    versione: VERSIONE_MPE, chiave, fonte, impegno, regime: filtro ? regime : 'unico', n: s.n, nTop: s.nTop, nonSuperati: s.nonSuperati,
     estremi: s.estremi, fasce: s.fasce, quotaMisurate: s.quotaMisurate, affidabilita,
     orePerCfu: s.consigliate, paginePreviste: teorici * PAGINE_PER_CFU, fattore,
     ore: { basso: totale(s.basso), tipiche: totale(s.centro), consigliate: totale(s.consigliate), alto: totale(s.alto) },
     modalita: scheda?.modalita ?? null, attivita: attivitaPer(scheda?.modalita ?? null),
     studioUfficialePerCfu: scheda?.studioUfficialePerCfu ?? null,
-    motivazione: motivazione({ s, fonte, filtro, misto, teorici, scheda, totale }),
+    motivazione: motivazione({ s, fonte, filtro, misto, teorici, impegno, scheda, totale }),
     parametri: { quantile: par.quantileConsigliato, intervallo: par.intervallo, pesi: par.pesi },
   };
 }
 
-function motivazione({ s, fonte, filtro, misto, teorici, scheda, totale }) {
+function motivazione({ s, fonte, filtro, misto, teorici, impegno, scheda, totale }) {
   const parti = [];
   if (fonte === 'piano') {
-    parti.push(`Per questo esame non c’è ancora nessuna risposta al questionario: le ore vengono dal piano di studi, ${teorici} CFU di teoria con ${PAGINE_PER_CFU} pagine per CFU (circa ${teorici * PAGINE_PER_CFU} pagine). Se il tuo materiale è più lungo, scrivi le pagine e le ore aumentano.`);
+    const come = { leggero: 'come gli esami più leggeri del questionario (Statistica, Scienze umane)', impegnativo: 'come l’Anatomia del 1° anno, la più pesante del questionario', pieno: 'come la maggior parte degli esami del questionario' }[impegno];
+    parti.push(`Per questo esame non c’è ancora nessuna risposta al questionario: le ore vengono dal piano di studi, ${teorici} CFU di teoria con ${PAGINE_PER_CFU} pagine per CFU (circa ${teorici * PAGINE_PER_CFU} pagine)${come ? ` e circa ${minutiPerPagina(impegno)} minuti per pagina, ${come}` : ''}. Se il tuo materiale è più lungo, scrivi le pagine e le ore aumentano.`);
   } else {
     const chi = fonte === 'questionario-medicina'
       ? `${s.n} studenti di Medicina (la prova del semestre filtro è la stessa per Odontoiatria; nessuna risposta di Odontoiatria per ora)`
